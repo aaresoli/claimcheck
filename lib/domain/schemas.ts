@@ -1,0 +1,369 @@
+import { z } from "zod";
+
+/* ------------------------------------------------------------------ */
+/* Primitives                                                          */
+/* ------------------------------------------------------------------ */
+
+export const ISODate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD")
+  .refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s), {
+    message: "Not a real calendar date",
+  });
+export type ISODate = z.infer<typeof ISODate>;
+
+/** Inclusive date window: both `start` and `end` days are inside the window. */
+export const DateWindow = z
+  .object({ start: ISODate, end: ISODate })
+  .refine((w) => w.start <= w.end, { message: "Window start must be on or before end" });
+export type DateWindow = z.infer<typeof DateWindow>;
+
+export const BrandId = z.enum(["w-hotels", "courtyard"]);
+export type BrandId = z.infer<typeof BrandId>;
+
+export const Region = z.enum(["US", "EU"]);
+export type Region = z.infer<typeof Region>;
+
+export const Currency = z.enum(["USD", "EUR"]);
+export type Currency = z.infer<typeof Currency>;
+
+export const ClaimType = z.enum(["rate", "fee", "offer", "loyalty_perk", "property_fact", "brand_rule", "legal_rule"]);
+export type ClaimType = z.infer<typeof ClaimType>;
+
+export const SourceStatus = z.enum(["approved", "draft", "retired"]);
+export type SourceStatus = z.infer<typeof SourceStatus>;
+
+export const Verdict = z.enum(["PASS", "CLARIFY", "ESCALATE"]);
+export type Verdict = z.infer<typeof Verdict>;
+
+export const ReasonCode = z.enum([
+  "LEGAL_RULE",
+  "FEE_DISCLOSURE",
+  "SOURCE_CONFLICT",
+  "CONTRADICTS_SOURCE",
+  "EXPIRED",
+  "NOT_YET_VALID",
+  "OUT_OF_SCOPE",
+  "PARTIAL_COVERAGE",
+  "NO_SOURCE",
+  "VERIFIED",
+]);
+export type ReasonCode = z.infer<typeof ReasonCode>;
+
+/* ------------------------------------------------------------------ */
+/* Owners, brands, features, properties                                */
+/* ------------------------------------------------------------------ */
+
+export const Owner = z.object({
+  id: z.string().min(1),
+  role: z.string().min(1),
+  team: z.string().min(1),
+  owns: z.array(ClaimType).min(1),
+  description: z.string().min(1),
+  slaHours: z.number().int().positive(),
+});
+export type Owner = z.infer<typeof Owner>;
+
+export const RequiredElement = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  /** Case-insensitive regular expression sources; the element is present if any matches. */
+  patterns: z.array(z.string().min(1)).min(1),
+});
+export type RequiredElement = z.infer<typeof RequiredElement>;
+
+export const Brand = z.object({
+  id: BrandId,
+  name: z.string().min(1),
+  shortName: z.string().min(1),
+  positioning: z.string().min(1),
+  voiceDescriptors: z.array(z.string()).min(1),
+  voiceDo: z.array(z.string()).min(1),
+  voiceDont: z.array(z.string()).min(1),
+  bannedPhrases: z.array(z.string()).min(1),
+  /** Vocabulary that must NOT appear in the other brand's emails. */
+  exclusiveTerms: z.array(z.string()).min(1),
+  requiredElements: z.array(RequiredElement).min(1),
+  ipRules: z.array(z.string()).min(1),
+  /** Target writing style used by the heuristic voice scorer. */
+  style: z.object({
+    maxAvgSentenceWords: z.number().positive(),
+    maxExclamationsPer100Words: z.number().nonnegative(),
+    secondPersonExpected: z.boolean(),
+  }),
+  voiceNote: z.string().min(1),
+});
+export type Brand = z.infer<typeof Brand>;
+
+/** A feature is anything a hotel, offer or loyalty program can provide: an amenity or a perk. */
+export const Feature = z.object({
+  id: z.string().regex(/^[a-z_]+$/),
+  label: z.string().min(1),
+  kind: z.enum(["amenity", "perk"]),
+  /** Lower-case phrases that refer to this feature in email copy. */
+  synonyms: z.array(z.string().min(1)).min(1),
+});
+export type Feature = z.infer<typeof Feature>;
+
+export const AmenityFact = z.object({
+  featureId: z.string().min(1),
+  available: z.boolean(),
+  /** True when the feature is included at no extra charge for every guest. */
+  complimentary: z.boolean(),
+  detail: z.string().min(1),
+});
+export type AmenityFact = z.infer<typeof AmenityFact>;
+
+export const MandatoryFee = z.object({
+  name: z.string().min(1),
+  amount: z.number().positive(),
+  currency: Currency,
+  per: z.literal("night"),
+});
+export type MandatoryFee = z.infer<typeof MandatoryFee>;
+
+export const Property = z.object({
+  id: z.string().min(1),
+  brandId: BrandId,
+  name: z.string().min(1),
+  city: z.string().min(1),
+  region: Region,
+  currency: Currency,
+  addressLine: z.string().min(1),
+  amenities: z.array(AmenityFact).min(1),
+  mandatoryFee: MandatoryFee.nullable(),
+  status: z.enum(["open", "pre-opening", "closed"]),
+  sampleNote: z.string().min(1),
+});
+export type Property = z.infer<typeof Property>;
+
+/* ------------------------------------------------------------------ */
+/* Sources (the authority registry)                                    */
+/* ------------------------------------------------------------------ */
+
+export const Provenance = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("PUBLIC"), url: z.url(), citation: z.string().min(1) }),
+  z.object({ kind: z.literal("SAMPLE"), note: z.string().min(1) }),
+]);
+export type Provenance = z.infer<typeof Provenance>;
+
+/** Empty arrays mean "applies to all". */
+export const Scope = z.object({
+  brandIds: z.array(BrandId),
+  propertyIds: z.array(z.string()),
+  regions: z.array(Region),
+});
+export type Scope = z.infer<typeof Scope>;
+
+export const Mechanic = z.enum(["third_night_free", "two_for_one"]);
+export type Mechanic = z.infer<typeof Mechanic>;
+
+export const RateValue = z.object({
+  roomType: z.string().min(1),
+  amount: z.number().positive(),
+  currency: Currency,
+  per: z.literal("night"),
+});
+export const FeeValue = z.object({
+  feeName: z.string().min(1),
+  kind: z.enum(["mandatory", "optional", "none"]),
+  amount: z.number().nonnegative(),
+  currency: Currency,
+  per: z.enum(["night", "stay"]),
+});
+export const OfferValue = z.object({
+  offerName: z.string().min(1),
+  discountPercent: z.number().positive().max(100).optional(),
+  packagePrice: z
+    .object({ amount: z.number().positive(), currency: Currency, nights: z.number().int().positive() })
+    .optional(),
+  mechanic: Mechanic.optional(),
+  includes: z.array(z.string()),
+  minNights: z.number().int().positive().optional(),
+  terms: z.string().min(1),
+});
+export const LoyaltyValue = z.object({
+  perkName: z.string().min(1),
+  kind: z.enum(["points_multiplier", "member_discount", "bonus_points", "benefit"]),
+  multiplier: z.number().positive().optional(),
+  percent: z.number().positive().max(100).optional(),
+  points: z.number().int().positive().optional(),
+  featureId: z.string().optional(),
+  conditions: z.string().min(1),
+});
+export const PropertyFactValue = z.object({ amenities: z.array(AmenityFact).min(1) });
+export const BrandRuleValue = z.discriminatedUnion("ruleKind", [
+  z.object({ ruleKind: z.literal("exclusive_terms"), exclusiveTo: BrandId, terms: z.array(z.string().min(1)).min(1) }),
+  z.object({ ruleKind: z.literal("voice_and_assets"), rules: z.array(z.string().min(1)).min(1) }),
+]);
+export const ClaimCategory = z.enum(["guarantee", "superlative", "comparison"]);
+export type ClaimCategory = z.infer<typeof ClaimCategory>;
+export const LegalRuleValue = z.discriminatedUnion("ruleKind", [
+  /** Prices must be shown as the total including mandatory fees. */
+  z.object({ ruleKind: z.literal("total_price_disclosure"), summary: z.string().min(1) }),
+  /** "From" prices must be genuinely available for the advertised dates. */
+  z.object({ ruleKind: z.literal("from_price_availability"), summary: z.string().min(1) }),
+  /** Superlative / guarantee / comparison language is restricted. */
+  z.object({
+    ruleKind: z.literal("claim_restriction"),
+    categories: z.array(ClaimCategory).min(1),
+    /** If true, a substantiating source is not enough: Legal must review every such claim. */
+    requiresLegalReview: z.boolean(),
+    summary: z.string().min(1),
+  }),
+  /** An approved substantiation for a specific restricted phrase (e.g., a rate-guarantee program). */
+  z.object({ ruleKind: z.literal("substantiation"), category: ClaimCategory, summary: z.string().min(1) }),
+]);
+
+const sourceBase = {
+  id: z.string().regex(/^SRC-[A-Z0-9-]+$/),
+  title: z.string().min(1),
+  ownerId: z.string().min(1),
+  scope: Scope,
+  /** When the content may appear in sent marketing; checked against the send date. */
+  publishWindow: DateWindow,
+  /** Absent = not bound to booking dates. */
+  bookingWindow: DateWindow.optional(),
+  /** Absent = not bound to stay dates. */
+  stayWindow: DateWindow.optional(),
+  status: SourceStatus,
+  version: z.string().regex(/^v\d+$/),
+  provenance: Provenance,
+  lastVerified: ISODate,
+  /** Sources describing the same fact share a subject key; approved, valid sources with one key must agree. */
+  subjectKey: z.string().min(1),
+  /** Names/phrases that identify this source in email copy (offer names, program names). */
+  matchTerms: z.array(z.string().min(1)),
+  notes: z.string().optional(),
+};
+
+export const Source = z.discriminatedUnion("claimType", [
+  z.object({ ...sourceBase, claimType: z.literal("rate"), value: RateValue }),
+  z.object({ ...sourceBase, claimType: z.literal("fee"), value: FeeValue }),
+  z.object({ ...sourceBase, claimType: z.literal("offer"), value: OfferValue }),
+  z.object({ ...sourceBase, claimType: z.literal("loyalty_perk"), value: LoyaltyValue }),
+  z.object({ ...sourceBase, claimType: z.literal("property_fact"), value: PropertyFactValue }),
+  z.object({ ...sourceBase, claimType: z.literal("brand_rule"), value: BrandRuleValue }),
+  z.object({ ...sourceBase, claimType: z.literal("legal_rule"), value: LegalRuleValue }),
+]);
+export type Source = z.infer<typeof Source>;
+export type SourceOf<T extends ClaimType> = Extract<Source, { claimType: T }>;
+
+/* ------------------------------------------------------------------ */
+/* Campaigns, drafts, claims, verdicts                                 */
+/* ------------------------------------------------------------------ */
+
+export const Campaign = z
+  .object({
+    brandId: BrandId,
+    propertyId: z.string().min(1),
+    region: Region,
+    audience: z.string(),
+    offerIntent: z.string(),
+    sendDate: ISODate,
+    bookingWindow: DateWindow,
+    stayWindow: DateWindow,
+  })
+  .refine((c) => c.sendDate <= c.bookingWindow.end, {
+    message: "The booking window must not end before the send date",
+    path: ["bookingWindow"],
+  });
+export type Campaign = z.infer<typeof Campaign>;
+
+export const EmailDraft = z.object({
+  subject: z.string(),
+  preheader: z.string(),
+  body: z.string(),
+});
+export type EmailDraft = z.infer<typeof EmailDraft>;
+
+export const EmailPart = z.enum(["subject", "preheader", "body"]);
+export type EmailPart = z.infer<typeof EmailPart>;
+
+export const NormalizedValue = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("money"),
+    amount: z.number().nonnegative(),
+    currency: Currency,
+    per: z.enum(["night", "stay", "unspecified"]),
+    /** What the amount describes, inferred from surrounding words. */
+    role: z.enum(["rate", "package", "fee", "credit"]),
+    qualifier: z.enum(["from", "exact", "total"]),
+    nights: z.number().int().positive().optional(),
+    feeName: z.string().optional(),
+    featureId: z.string().optional(),
+  }),
+  z.object({ kind: z.literal("no_fee"), feeName: z.string() }),
+  z.object({ kind: z.literal("percent"), value: z.number(), member: z.boolean() }),
+  z.object({ kind: z.literal("multiplier"), value: z.number() }),
+  z.object({ kind: z.literal("points"), value: z.number() }),
+  z.object({ kind: z.literal("mechanic"), value: Mechanic }),
+  z.object({ kind: z.literal("feature"), featureId: z.string().nullable(), name: z.string(), complimentary: z.boolean() }),
+  z.object({
+    kind: z.literal("date_range"),
+    start: ISODate.nullable(),
+    end: ISODate,
+    role: z.enum(["stay", "booking", "unknown"]),
+  }),
+  z.object({ kind: z.literal("offer_ref"), name: z.string() }),
+  z.object({ kind: z.literal("brand_term"), term: z.string() }),
+  z.object({ kind: z.literal("restricted_phrase"), category: ClaimCategory, phrase: z.string() }),
+]);
+export type NormalizedValue = z.infer<typeof NormalizedValue>;
+
+export const Claim = z.object({
+  id: z.string().min(1),
+  part: EmailPart,
+  /** Offsets into the email part's text: text.slice(start, end) === claim.text. */
+  start: z.number().int().nonnegative(),
+  end: z.number().int().positive(),
+  text: z.string().min(1),
+  claimType: ClaimType,
+  value: NormalizedValue,
+  /** Registry source ids named in the same sentence (offer/program names), used to narrow matching. */
+  subjectRefs: z.array(z.string()),
+  confidence: z.number().min(0).max(1),
+  extractor: z.enum(["rules", "llm"]),
+});
+export type Claim = z.infer<typeof Claim>;
+
+export const CheckId = z.enum([
+  "approved",
+  "property_scope",
+  "region_scope",
+  "publish_window",
+  "booking_window",
+  "stay_window",
+  "value_match",
+  "legal",
+  "fee_disclosure",
+]);
+export type CheckId = z.infer<typeof CheckId>;
+
+export const Check = z.object({
+  id: CheckId,
+  label: z.string(),
+  status: z.enum(["pass", "fail", "na"]),
+  detail: z.string(),
+});
+export type Check = z.infer<typeof Check>;
+
+export const SuggestedFix = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("replace"), replacement: z.string(), sourceIds: z.array(z.string()), description: z.string() }),
+  z.object({ kind: z.literal("remove_sentence"), description: z.string() }),
+  z.object({ kind: z.literal("none"), description: z.string() }),
+]);
+export type SuggestedFix = z.infer<typeof SuggestedFix>;
+
+export const VerdictRecord = z.object({
+  claimId: z.string(),
+  result: Verdict,
+  reasonCode: ReasonCode,
+  explanation: z.string(),
+  matchedSourceIds: z.array(z.string()),
+  /** Always present: the matched source's owner, else the default owner for the claim type. */
+  ownerId: z.string().min(1),
+  checks: z.array(Check),
+  fix: SuggestedFix,
+});
+export type VerdictRecord = z.infer<typeof VerdictRecord>;
