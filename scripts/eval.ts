@@ -1,0 +1,47 @@
+/**
+ * npm run eval — runs the evaluation harness over the committed corpus in deterministic mock mode,
+ * prints the metrics, and writes eval-results/latest.json (main + holdout reported separately).
+ */
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { loadCorpus } from "@/lib/eval/corpus";
+import { runEvaluation, TARGETS, type EvalReport } from "@/lib/eval/harness";
+
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+function print(report: EvalReport) {
+  const m = report.metrics;
+  const line = (label: string, value: string, target?: string, ok?: boolean) =>
+    console.log(`  ${label.padEnd(42)} ${value.padStart(10)}${target ? `   target ${target} ${ok ? "✓" : "✗"}` : ""}`);
+  console.log(`\n== ${report.set.toUpperCase()} set (${m.emails} emails, mode: ${report.mode}) ==`);
+  line("Planted mistakes caught (primary)", `${m.caught}/${m.plantedTotal} ${pct(m.catchRate)}`, "≥ 85%", m.catchRate >= TARGETS.catchRate);
+  line("  …caught with the expected verdict", `${m.caughtCorrectVerdict}/${m.plantedTotal} ${pct(m.strictRate)}`);
+  line("Results showing source and owner", `${m.provenanceComplete}/${m.verdictsTotal} ${pct(m.provenanceCoverage)}`, "100%", m.provenanceCoverage >= 1);
+  line("False positives on correct claims", `${m.falsePositives}/${m.correctTotal} ${pct(m.falsePositiveRate)}`);
+  line("Correct claims extracted", `${m.correctExtracted}/${m.correctTotal}`);
+  line("Unlabeled non-PASS flags", `${m.unlabeledFlags}`);
+  console.log("\n  By error type:");
+  for (const t of m.byErrorType) console.log(`    ${t.label.padEnd(40)} ${`${t.caught}/${t.total}`.padStart(6)} caught   ${`${t.correctVerdict}/${t.total}`.padStart(6)} exact`);
+  const missed = report.emails.flatMap((e) => e.planted.filter((p) => !p.caught).map((p) => `${e.id} ${p.id} [${p.errorType}] ${p.spans.map((s) => `"${s.text}"`).join(", ")} → ${p.actual}`));
+  if (missed.length) {
+    console.log("\n  Missed planted mistakes:");
+    for (const x of missed) console.log(`    ${x}`);
+  }
+  const fps = report.emails.flatMap((e) => e.correct.filter((c) => c.falsePositive).map((c) => `${e.id} "${c.text}" → ${c.actual} ${c.reason}`));
+  if (fps.length) {
+    console.log("\n  False positives:");
+    for (const x of fps) console.log(`    ${x}`);
+  }
+}
+
+const main = runEvaluation(loadCorpus("main"), "main");
+const holdoutItems = loadCorpus("holdout");
+const holdout = holdoutItems.length ? runEvaluation(holdoutItems, "holdout") : null;
+print(main);
+if (holdout) print(holdout);
+else console.log("\n(no holdout set yet)");
+
+const out = path.join(process.cwd(), "eval-results");
+mkdirSync(out, { recursive: true });
+writeFileSync(path.join(out, "latest.json"), JSON.stringify({ generatedAt: main.generatedAt, mode: main.mode, main, holdout }, null, 2) + "\n");
+console.log(`\nWrote eval-results/latest.json`);

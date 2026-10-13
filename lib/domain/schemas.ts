@@ -318,6 +318,8 @@ export const Claim = z.object({
   start: z.number().int().nonnegative(),
   end: z.number().int().positive(),
   text: z.string().min(1),
+  /** "<part>:<index>" — claims in the same sentence qualify each other (e.g., a date and an offer). */
+  sentenceId: z.string(),
   claimType: ClaimType,
   value: NormalizedValue,
   /** Registry source ids named in the same sentence (offer/program names), used to narrow matching. */

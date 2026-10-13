@@ -1,0 +1,424 @@
+import { restrictedPhrasePatterns } from "@/data/lexicon";
+import type { Brand, Currency, Feature, NormalizedValue, Source } from "@/lib/domain/schemas";
+import { dateRole, findDates } from "./dates";
+import { escapeRegExp, findPhrase, parseCount, type Sentence } from "./text";
+
+/**
+ * Rule-based pattern families. Each family scans one email part and returns raw claims with offsets
+ * relative to that part. Families are generic: they rely on regular expressions and on the lexicons and
+ * registry names in /data, never on specific test emails.
+ */
+
+export interface RawClaim {
+  start: number;
+  end: number;
+  claimType: import("@/lib/domain/schemas").ClaimType;
+  value: NormalizedValue;
+  /** Registry sources named by this claim itself (offer/program names). */
+  refs?: string[];
+  confidence: number;
+  /** Higher wins when two claims overlap. */
+  priority: number;
+}
+
+export const PRIORITY = {
+  restricted: 100,
+  offerRef: 90,
+  money: 80,
+  mechanic: 70,
+  multiplier: 60,
+  points: 60,
+  percent: 60,
+  noFee: 55,
+  date: 50,
+  brandTerm: 40,
+  feature: 30,
+  genericFree: 20,
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Restricted phrases (superlatives, guarantees, comparisons)          */
+/* ------------------------------------------------------------------ */
+
+export function extractRestricted(text: string, sentences: Sentence[]): RawClaim[] {
+  const out: RawClaim[] = [];
+  for (const s of sentences) {
+    for (const { category, pattern } of restrictedPhrasePatterns) {
+      const re = new RegExp(`(?<![\\w])(?:${pattern})`, "gi");
+      for (const m of s.text.matchAll(re)) {
+        const raw = m[0].replace(/[\s.,;:!?'-]+$/, "");
+        const start = s.start + m.index!;
+        out.push({
+          start,
+          end: start + raw.length,
+          claimType: "legal_rule",
+          value: { kind: "restricted_phrase", category, phrase: raw.toLowerCase() },
+          confidence: 0.9,
+          priority: PRIORITY.restricted,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Money                                                               */
+/* ------------------------------------------------------------------ */
+
+const MONEY_RE =
+  /(?:(US\$|\$|€|\bUSD\s?|\bEUR\s?)\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?)|(?:\b(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s?(dollars|euros|USD|EUR)\b)/gi;
+
+const SUFFIX_RE =
+  /^(?:\s*(?:\/\s?(?:night|nt)\b|(?:per|a|each)\s+(?:room\s+)?(?:per\s+)?night\b|nightly\b|for\s+(?:a\s+|the\s+)?(?:\w+)[- ]nights?(?:\s+stay)?\b|for\s+\w+\s+nights\b|per\s+stay\b|for\s+the\s+weekend\b))?(?:\s*(?:total|all-in|all in)\b)?/i;
+
+function currencyOf(symbol: string): Currency {
+  const s = symbol.trim().toUpperCase();
+  return s === "€" || s.startsWith("EUR") ? "EUR" : "USD";
+}
+
+const FEE_AFTER =
+  /^\s*(?:(?:per|a|each)\s+night\s+|nightly\s+|daily\s+|per\s+stay\s+)?(?:(destination|resort|amenity|facility|urban|service|parking|valet|pet|cleaning|booking)\s+)?(?:parking\s+)?(?:fee|charge|surcharge)s?\b/i;
+const FEE_BEFORE = /\b(destination|resort|amenity|facility|urban|service|parking|valet|pet|cleaning)?\s*(?:fee|charge|surcharge)s?\s*(?:of|is|are|:)?\s*$/i;
+const PARKING_BEFORE = /\b(valet|parking)\b[^$€]*$/i;
+const CREDIT_AFTER =
+  /^\s*(?:(?:daily|nightly|per night|per stay)\s+)?(?:(dining|food and beverage|f&b|bistro|restaurant|spa|resort|property|hotel|bar)\s+)?credit\b/i;
+const TOTAL_AFTER = /\btotal\b|\ball[- ]in\b|\binclusive\b|\binclud(?:ing|es)\s+(?:the\s+|all\s+)?(?:taxes|fees|mandatory|destination|resort|$)/i;
+const TOTAL_BEFORE = /\b(?:total(?:\s+price|\s+cost)?|all[- ]in(?:\s+price)?)\s*(?:is|of|:)?\s*$/i;
+const FROM_BEFORE = /\b(?:from|starting at|starts at|start at|as low as|rates from|starting from)\s*$/i;
+const PACKAGE_WORDS = /\bpackage\b/i;
+
+export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
+  const out: RawClaim[] = [];
+  for (const s of sentences) {
+    const matches = [...s.text.matchAll(MONEY_RE)];
+    matches.forEach((m, i) => {
+      const amountStr = (m[2] ?? m[4]).replace(/,/g, "");
+      const cents = m[3] ?? m[5];
+      const amount = Number(cents ? `${amountStr}.${cents}` : amountStr);
+      const currency = currencyOf(m[1] ?? m[6]);
+      const localStart = m.index!;
+      let localEnd = localStart + m[0].replace(/\s+$/, "").length;
+      const nextMoney = matches[i + 1]?.index ?? s.text.length;
+      const prevMoneyEnd = i > 0 ? matches[i - 1].index! + matches[i - 1][0].length : 0;
+      const before = s.text.slice(Math.max(prevMoneyEnd, localStart - 30), localStart);
+      let after = s.text.slice(localEnd, nextMoney);
+
+      const fee = FEE_AFTER.exec(after);
+      const credit = CREDIT_AFTER.exec(after);
+      const feeBefore = FEE_BEFORE.exec(before);
+      const parkingBefore = PARKING_BEFORE.exec(before);
+
+      const suffix = SUFFIX_RE.exec(after)?.[0] ?? "";
+      const suffixText = suffix.toLowerCase();
+      let per: "night" | "stay" | "unspecified" = "unspecified";
+      let nights: number | undefined;
+      if (/night\b|\/nt|nightly/.test(suffixText) && !/nights/.test(suffixText) && !/-night/.test(suffixText)) per = "night";
+      const nightsMatch = /(\w+)[- ]nights?/.exec(suffixText) ?? /for\s+(\w+)\s+nights/.exec(suffixText);
+      if (nightsMatch && parseCount(nightsMatch[1])) {
+        per = "stay";
+        nights = parseCount(nightsMatch[1]);
+      } else if (/per stay|weekend/.test(suffixText)) per = "stay";
+
+      let role: "rate" | "package" | "fee" | "credit" = "rate";
+      let feeName: string | undefined;
+      let featureId: string | undefined;
+      if (fee) {
+        role = "fee";
+        feeName = `${fee[1] ? `${fee[1].toLowerCase()} ` : ""}fee`;
+        localEnd += fee[0].length;
+      } else if (credit) {
+        role = "credit";
+        const kind = (credit[1] ?? "").toLowerCase();
+        featureId = /spa/.test(kind) ? "spa_credit" : kind ? "dining_credit" : undefined;
+        localEnd += credit[0].length;
+      } else if (feeBefore && feeBefore[0].trim()) {
+        role = "fee";
+        feeName = `${feeBefore[1] ? `${feeBefore[1].toLowerCase()} ` : ""}fee`;
+        localEnd += suffix.length;
+      } else if (parkingBefore) {
+        role = "fee";
+        feeName = `${parkingBefore[1].toLowerCase()} fee`;
+        localEnd += suffix.length;
+      } else {
+        localEnd += suffix.replace(/\s+$/, "").length;
+        if (per === "stay" || PACKAGE_WORDS.test(before) || PACKAGE_WORDS.test(after.slice(0, 30))) role = "package";
+      }
+      after = s.text.slice(localStart + m[0].length, nextMoney);
+
+      let qualifier: "from" | "exact" | "total" = "exact";
+      if (TOTAL_AFTER.test(after.slice(0, 40)) || TOTAL_BEFORE.test(before)) qualifier = "total";
+      else if (FROM_BEFORE.test(before)) qualifier = "from";
+
+      const start = s.start + localStart;
+      out.push({
+        start,
+        end: s.start + localEnd,
+        claimType: role === "fee" ? "fee" : role === "rate" ? "rate" : "offer",
+        value: { kind: "money", amount, currency, per, role, qualifier, nights, feeName, featureId },
+        confidence: 0.95,
+        priority: PRIORITY.money,
+      });
+    });
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Percentages, multipliers, points, mechanics, "no fee"               */
+/* ------------------------------------------------------------------ */
+
+export function extractPercent(text: string, sentences: Sentence[]): RawClaim[] {
+  const out: RawClaim[] = [];
+  for (const s of sentences) {
+    for (const m of s.text.matchAll(/\b(\d{1,2}(?:\.\d+)?)\s?(?:%|percent\b)(\s+off\b)?/gi)) {
+      const after = s.text.slice(m.index! + m[0].length, m.index! + m[0].length + 30);
+      if (/^\s*(?:cheaper|less|lower)\s+than\b/i.test(after)) continue; // comparison; handled as restricted phrase
+      const before = s.text.slice(Math.max(0, m.index! - 40), m.index!);
+      const member = /\bmembers?\b/i.test(before) || /^\s*(?:\w+\s+){0,3}member rates?\b/i.test(after);
+      const start = s.start + m.index!;
+      out.push({
+        start,
+        end: start + m[0].length,
+        claimType: member ? "loyalty_perk" : "offer",
+        value: { kind: "percent", value: Number(m[1]), member },
+        confidence: 0.9,
+        priority: PRIORITY.percent,
+      });
+    }
+  }
+  return out;
+}
+
+const MULT_WORDS: Record<string, number> = { double: 2, twice: 2, triple: 3, quadruple: 4 };
+
+export function extractMultipliers(text: string): RawClaim[] {
+  const out: RawClaim[] = [];
+  const re =
+    /\b(?:(\d)\s?[x×]|(double|triple|quadruple|twice)(?:\s+the)?)\s+(?:the\s+)?(?:marriott\s+bonvoy\s+|bonvoy\s+)?points\b/gi;
+  for (const m of text.matchAll(re)) {
+    const value = m[1] ? Number(m[1]) : MULT_WORDS[m[2].toLowerCase()];
+    out.push({
+      start: m.index!,
+      end: m.index! + m[0].length,
+      claimType: "loyalty_perk",
+      value: { kind: "multiplier", value },
+      confidence: 0.95,
+      priority: PRIORITY.multiplier,
+    });
+  }
+  return out;
+}
+
+export function extractPoints(text: string): RawClaim[] {
+  const out: RawClaim[] = [];
+  const re = /\b(\d{1,3}(?:,\d{3})+|\d{3,7})\s+(?:bonus\s+)?(?:marriott\s+bonvoy\s+|bonvoy\s+)?points\b/gi;
+  for (const m of text.matchAll(re)) {
+    out.push({
+      start: m.index!,
+      end: m.index! + m[0].length,
+      claimType: "loyalty_perk",
+      value: { kind: "points", value: Number(m[1].replace(/,/g, "")) },
+      confidence: 0.9,
+      priority: PRIORITY.points,
+    });
+  }
+  return out;
+}
+
+export function extractMechanics(text: string): RawClaim[] {
+  const out: RawClaim[] = [];
+  const families: Array<[RegExp, "third_night_free" | "two_for_one"]> = [
+    [/\b(?:(?:third|3rd)\s+night\s+(?:is\s+)?(?:free|on\s+us|complimentary)|(?:your\s+)?(?:third|3rd)\s+night\s+(?:for\s+)?free|stay\s+(?:three|3)(?:\s+nights)?,?\s+(?:and\s+)?pay\s+(?:for\s+)?(?:two|2))\b/gi, "third_night_free"],
+    [/\b(?:two[- ]for[- ]one|2[- ]for[- ]1|buy\s+one,?\s+get\s+one(?:\s+free)?|bogo)\b/gi, "two_for_one"],
+  ];
+  for (const [re, value] of families) {
+    for (const m of text.matchAll(re)) {
+      out.push({
+        start: m.index!,
+        end: m.index! + m[0].length,
+        claimType: "offer",
+        value: { kind: "mechanic", value },
+        confidence: 0.9,
+        priority: PRIORITY.mechanic,
+      });
+    }
+  }
+  return out;
+}
+
+export function extractNoFee(text: string): RawClaim[] {
+  const out: RawClaim[] = [];
+  const re =
+    /\b(?:no\s+(?:(resort|destination|hidden|amenity|facility|booking|extra|surprise|mandatory)\s+)?fees?|(resort|destination)[- ]fee[- ]free|without\s+(?:any\s+)?(resort|destination|hidden|mandatory)\s+fees?)\b/gi;
+  for (const m of text.matchAll(re)) {
+    const word = (m[1] ?? m[2] ?? m[3] ?? "").toLowerCase();
+    out.push({
+      start: m.index!,
+      end: m.index! + m[0].length,
+      claimType: "fee",
+      value: { kind: "no_fee", feeName: word ? `${word} fee` : "fee" },
+      confidence: 0.9,
+      priority: PRIORITY.noFee,
+    });
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Dates                                                               */
+/* ------------------------------------------------------------------ */
+
+export function extractDates(text: string, sentences: Sentence[], reference: string): RawClaim[] {
+  const out: RawClaim[] = [];
+  for (const s of sentences) {
+    for (const h of findDates(s.text, reference)) {
+      const role = dateRole(s.text.slice(0, h.start + (h.startDate === null ? h.end - h.start : 0)), h.inlineRole);
+      out.push({
+        start: s.start + h.start,
+        end: s.start + h.end,
+        claimType: "offer",
+        value: { kind: "date_range", start: h.startDate, end: h.endDate, role },
+        confidence: h.inlineRole || h.startDate === null ? 0.75 : 0.9,
+        priority: PRIORITY.date,
+      });
+    }
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Registry names, brand terms, features                               */
+/* ------------------------------------------------------------------ */
+
+/** Offer and loyalty program names from the registry's matchTerms. */
+export function extractOfferRefs(text: string, sources: Source[]): RawClaim[] {
+  const bySpan = new Map<string, RawClaim>();
+  for (const src of sources) {
+    if (src.claimType !== "offer" && src.claimType !== "loyalty_perk") continue;
+    for (const term of src.matchTerms) {
+      for (const hit of findPhrase(text, term)) {
+        const key = `${hit.start}:${hit.end}`;
+        const existing = bySpan.get(key);
+        if (existing) {
+          existing.refs = [...new Set([...(existing.refs ?? []), src.id])];
+          continue;
+        }
+        bySpan.set(key, {
+          ...hit,
+          claimType: src.claimType,
+          value: { kind: "offer_ref", name: text.slice(hit.start, hit.end) },
+          refs: [src.id],
+          confidence: 0.95,
+          priority: PRIORITY.offerRef,
+        });
+      }
+    }
+  }
+  return [...bySpan.values()];
+}
+
+export function extractBrandTerms(text: string, brands: Brand[]): RawClaim[] {
+  const out: RawClaim[] = [];
+  for (const b of brands) {
+    for (const term of b.exclusiveTerms) {
+      for (const hit of findPhrase(text, term)) {
+        out.push({
+          ...hit,
+          claimType: "brand_rule",
+          value: { kind: "brand_term", term },
+          confidence: 0.95,
+          priority: PRIORITY.brandTerm,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+const COMP_ADJACENT = /\b(?:free|complimentary)\s+(?:[\w-]+\s+)?$/i;
+const COMP_INCLUDES = /\binclud(?:es|ing|ed)\b/i;
+const COMP_AFTER = /^\s*(?:(?:is|are)\s+)?(?:included|free|complimentary|on\s+us|at\s+no\s+(?:extra\s+)?(?:charge|cost)|for\s+free|free\s+of\s+charge)\b/i;
+
+/** Amenities and perks from the feature lexicon, flagged complimentary when free/included cues are nearby. */
+export function extractFeatures(text: string, sentences: Sentence[], features: Feature[]): RawClaim[] {
+  const synonyms = features
+    .flatMap((f) => f.synonyms.map((syn) => ({ f, syn })))
+    .sort((a, b) => b.syn.length - a.syn.length);
+  const out: RawClaim[] = [];
+  const taken: Array<[number, number]> = [];
+  for (const { f, syn } of synonyms) {
+    for (const hit of findPhrase(text, syn)) {
+      if (taken.some(([a, b]) => hit.start < b && a < hit.end)) continue;
+      taken.push([hit.start, hit.end]);
+      const s = sentences.find((x) => hit.start >= x.start && hit.start < x.end);
+      const sStart = s?.start ?? 0;
+      const sEnd = s?.end ?? text.length;
+      const pre = text.slice(Math.max(sStart, hit.start - 28), hit.start);
+      const post = text.slice(hit.end, Math.min(sEnd, hit.end + 22));
+      const adjacent = COMP_ADJACENT.exec(pre);
+      const complimentary = Boolean(adjacent) || COMP_INCLUDES.test(pre) || COMP_AFTER.test(post);
+      const start = adjacent && adjacent[0].length <= 16 ? hit.start - adjacent[0].length : hit.start;
+      const name = text.slice(hit.start, hit.end);
+      out.push({
+        start,
+        end: hit.end,
+        claimType: f.kind === "amenity" ? "property_fact" : "offer",
+        value: { kind: "feature", featureId: f.id, name: name.toLowerCase(), complimentary },
+        confidence: 0.85,
+        priority: PRIORITY.feature,
+      });
+    }
+  }
+  return out;
+}
+
+const STOP = new Set([
+  "and", "or", "with", "when", "for", "on", "at", "in", "to", "every", "each", "per", "from", "during", "if", "as",
+  "is", "are", "this", "that", "all", "your", "you", "our", "by", "waiting", "plus", "the",
+]);
+
+/** "free X" / "complimentary X" for things not in the feature lexicon (these usually have no source). */
+export function extractGenericFree(text: string, features: Feature[]): RawClaim[] {
+  const out: RawClaim[] = [];
+  const synonyms = features.flatMap((f) => f.synonyms.map((syn) => ({ f, syn: syn.toLowerCase() })));
+  for (const m of text.matchAll(/\b(free|complimentary)\s+((?:[A-Za-z&'-]+\s*){1,4})/gi)) {
+    const words: string[] = [];
+    for (const w of m[2].trim().split(/\s+/)) {
+      const clean = w.replace(/[^A-Za-z&'-]/g, "");
+      if (!clean || STOP.has(clean.toLowerCase())) break;
+      words.push(clean);
+      if (words.length === 3 || /[.,;:!?]$/.test(w)) break;
+    }
+    if (words[0]?.toLowerCase() === "of" ) continue;
+    while (words.length && ["of", "a", "an"].includes(words.at(-1)!.toLowerCase())) words.pop();
+    if (!words.length) continue;
+    const phrase = words.join(" ").toLowerCase();
+    if (synonyms.some(({ syn }) => new RegExp(`(?<![\\w])${escapeRegExp(syn)}(?![\\w])`, "i").test(phrase))) continue;
+    const start = m.index!;
+    const end = text.indexOf(words.at(-1)!, start + m[1].length) + words.at(-1)!.length;
+    out.push({
+      start,
+      end,
+      claimType: "offer",
+      value: { kind: "feature", featureId: null, name: phrase, complimentary: true },
+      confidence: 0.6,
+      priority: PRIORITY.genericFree,
+    });
+  }
+  // "<park> for free": a verb/noun whose stem matches a feature synonym.
+  for (const m of text.matchAll(/\b([A-Za-z]{4,})\s+for\s+free\b/gi)) {
+    const word = m[1].toLowerCase();
+    const hit = synonyms.find(({ syn }) => syn.startsWith(word));
+    if (!hit) continue;
+    out.push({
+      start: m.index!,
+      end: m.index! + m[0].length,
+      claimType: hit.f.kind === "amenity" ? "property_fact" : "offer",
+      value: { kind: "feature", featureId: hit.f.id, name: word, complimentary: true },
+      confidence: 0.7,
+      priority: PRIORITY.feature,
+    });
+  }
+  return out;
+}

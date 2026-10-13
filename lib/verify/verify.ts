@@ -382,7 +382,25 @@ export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
   };
 }
 
+/**
+ * Verify every claim of one email. Two passes: dates are verified after the other claims, so a date
+ * ("book by Dec 15") is checked against the sources matched by the claims in its own sentence.
+ */
 export function verifyClaims(claims: Claim[], campaign: Campaign, registry: Registry = staticRegistry): VerdictRecord[] {
   const ctx: VerifyContext = { campaign, registry, claims };
-  return claims.map((c) => verifyClaim(c, ctx));
+  const out = new Map<string, VerdictRecord>();
+  const sentenceSources = new Map<string, string[]>();
+  for (const c of claims) {
+    if (c.value.kind === "date_range") continue;
+    const v = verifyClaim(c, ctx);
+    out.set(c.id, v);
+    const datable = v.matchedSourceIds.filter((id) => {
+      const t = registry.sources.find((s) => s.id === id)?.claimType;
+      return t === "offer" || t === "loyalty_perk" || t === "rate";
+    });
+    sentenceSources.set(c.sentenceId, [...new Set([...(sentenceSources.get(c.sentenceId) ?? []), ...datable])]);
+  }
+  const ctx2: VerifyContext = { ...ctx, sentenceSources };
+  for (const c of claims) if (c.value.kind === "date_range") out.set(c.id, verifyClaim(c, ctx2));
+  return claims.map((c) => out.get(c.id)!);
 }

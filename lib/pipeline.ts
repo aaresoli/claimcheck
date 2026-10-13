@@ -1,0 +1,30 @@
+import { extractClaims } from "@/lib/extract";
+import { staticRegistry, type Registry } from "@/lib/domain/registry";
+import type { Campaign, Claim, EmailDraft, VerdictRecord } from "@/lib/domain/schemas";
+import { verifyClaims } from "@/lib/verify/verify";
+
+export interface CheckResult {
+  claims: Claim[];
+  verdicts: VerdictRecord[];
+}
+
+/**
+ * The deterministic check: re-extract every claim from the final text and verify each one from scratch.
+ * It never looks at any tags a generator may have attached to the draft (defense in depth).
+ */
+export function checkEmail(draft: EmailDraft, campaign: Campaign, registry: Registry = staticRegistry, extraClaims: Claim[] = []): CheckResult {
+  const claims = mergeClaims(extractClaims(draft, { registry, campaign }), extraClaims);
+  const verdicts = verifyClaims(claims, campaign, registry);
+  return { claims, verdicts };
+}
+
+/** Add claims from another extractor (e.g., the optional LLM pass) that don't overlap rule-based ones. */
+export function mergeClaims(base: Claim[], extra: Claim[]): Claim[] {
+  const out = [...base];
+  for (const c of extra) {
+    if (out.some((b) => b.part === c.part && c.start < b.end && b.start < c.end)) continue;
+    out.push(c);
+  }
+  const order = { subject: 0, preheader: 1, body: 2 } as const;
+  return out.sort((a, b) => order[a.part] - order[b.part] || a.start - b.start);
+}

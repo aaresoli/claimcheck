@@ -11,6 +11,8 @@ export interface VerifyContext {
   registry: Registry;
   /** Every claim extracted from the same email (used for total-price checks and offer references). */
   claims: Claim[];
+  /** Sources matched by non-date claims, per sentence (filled by the first verification pass). */
+  sentenceSources?: Map<string, string[]>;
 }
 
 /** A registry source that talks about the same thing as a claim, and whether it supports or contradicts it. */
@@ -234,6 +236,8 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
         (s) => (s.claimType === "offer" || s.claimType === "loyalty_perk" || s.claimType === "rate") && windowOf(s),
       );
       let pool = datable.filter((s) => refs.includes(s.id));
+      const inSentence = ctx.sentenceSources?.get(claim.sentenceId) ?? [];
+      if (!pool.length) pool = datable.filter((s) => inSentence.includes(s.id));
       if (!pool.length) pool = datable.filter((s) => emailRefs(ctx).includes(s.id));
       if (!pool.length) pool = datable.filter((s) => s.claimType === "rate" || s.claimType === "offer");
       return pool.map((s) => {

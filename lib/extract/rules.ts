@@ -1,0 +1,121 @@
+import { staticRegistry, type Registry } from "@/lib/domain/registry";
+import type { Campaign, Claim, EmailDraft, EmailPart } from "@/lib/domain/schemas";
+import {
+  extractBrandTerms,
+  extractDates,
+  extractFeatures,
+  extractGenericFree,
+  extractMechanics,
+  extractMoney,
+  extractMultipliers,
+  extractNoFee,
+  extractOfferRefs,
+  extractPercent,
+  extractPoints,
+  extractRestricted,
+  type RawClaim,
+} from "./families";
+import { splitSentences, type Sentence } from "./text";
+
+export interface ExtractOptions {
+  registry?: Registry;
+  campaign?: Campaign;
+  /** Reference date for inferring years in "Dec 18 – Jan 3"; defaults to the campaign send date. */
+  referenceDate?: string;
+}
+
+export const PARTS: EmailPart[] = ["subject", "preheader", "body"];
+
+/** Keep the higher-priority (then longer) claim when spans overlap. */
+export function resolveOverlaps<T extends { start: number; end: number; priority: number }>(claims: T[]): T[] {
+  const sorted = [...claims].sort((a, b) => b.priority - a.priority || b.end - b.start - (a.end - a.start) || a.start - b.start);
+  const kept: T[] = [];
+  for (const c of sorted) {
+    if (kept.some((k) => c.start < k.end && k.start < c.end)) continue;
+    kept.push(c);
+  }
+  return kept.sort((a, b) => a.start - b.start);
+}
+
+function sentenceIndex(sentences: Sentence[], offset: number): number {
+  const s = sentences.find((x) => offset >= x.start && offset < x.end);
+  return s ? s.index : sentences.length - 1;
+}
+
+/** Rule-based claim extraction for one email part. */
+export function extractPart(text: string, part: EmailPart, opts: ExtractOptions = {}): Claim[] {
+  const registry = opts.registry ?? staticRegistry;
+  const reference = opts.referenceDate ?? opts.campaign?.sendDate ?? new Date().toISOString().slice(0, 10);
+  const sentences = splitSentences(text);
+
+  const raw: RawClaim[] = [
+    ...extractRestricted(text, sentences),
+    ...extractOfferRefs(text, registry.sources),
+    ...extractMoney(text, sentences),
+    ...extractMechanics(text),
+    ...extractMultipliers(text),
+    ...extractPoints(text),
+    ...extractPercent(text, sentences),
+    ...extractNoFee(text),
+    ...extractDates(text, sentences, reference),
+    ...extractBrandTerms(text, registry.brands),
+    ...extractFeatures(text, sentences, registry.features),
+    ...extractGenericFree(text, registry.features),
+  ];
+  const kept = resolveOverlaps(raw);
+
+  // Link claims to registry sources named in the same sentence (e.g., "Holiday Weekend Takeover … 20% off").
+  const refsBySentence = new Map<number, string[]>();
+  for (const c of kept) {
+    if (!c.refs?.length) continue;
+    const i = sentenceIndex(sentences, c.start);
+    refsBySentence.set(i, [...new Set([...(refsBySentence.get(i) ?? []), ...c.refs])]);
+  }
+  const sourceById = new Map(registry.sources.map((s) => [s.id, s]));
+
+  return kept.map((c) => {
+    const si = sentenceIndex(sentences, c.start);
+    const sentenceRefs = refsBySentence.get(si) ?? [];
+    const subjectRefs = c.refs?.length ? c.refs : sentenceRefs;
+    let value = c.value;
+    let claimType = c.claimType;
+    if (value.kind === "money" && value.role === "rate" && value.per !== "night") {
+      // A non-nightly price in a sentence that names a package is the package price.
+      const pkg = subjectRefs.some((id) => {
+        const s = sourceById.get(id);
+        return s?.claimType === "offer" && s.value.packagePrice;
+      });
+      if (pkg) {
+        value = { ...value, role: "package" };
+        claimType = "offer";
+      }
+    }
+    if (value.kind === "percent" && value.member) {
+      // A named offer in the sentence wins over a generic "member" mention.
+      const namesOffer = subjectRefs.some((id) => sourceById.get(id)?.claimType === "offer");
+      if (namesOffer) {
+        value = { ...value, member: false };
+        claimType = "offer";
+      }
+    }
+    const textSlice = text.slice(c.start, c.end);
+    return {
+      id: `${part}-${c.start}-${c.end}`,
+      part,
+      start: c.start,
+      end: c.end,
+      text: textSlice,
+      sentenceId: `${part}:${si}`,
+      claimType,
+      value,
+      subjectRefs,
+      confidence: c.confidence,
+      extractor: "rules" as const,
+    };
+  });
+}
+
+/** Extract every claim from subject, preheader and body. Deterministic. */
+export function extractClaims(draft: EmailDraft, opts: ExtractOptions = {}): Claim[] {
+  return PARTS.flatMap((part) => extractPart(draft[part], part, opts));
+}

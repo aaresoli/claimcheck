@@ -5,7 +5,7 @@ let n = 0;
 /** Build a claim by hand (tests of the verifier must not depend on the extractor). */
 export function claim(text: string, claimType: Claim["claimType"], value: NormalizedValue, subjectRefs: string[] = []): Claim {
   n += 1;
-  return { id: `t${n}`, part: "body", start: 0, end: text.length, text, claimType, value, subjectRefs, confidence: 1, extractor: "rules" };
+  return { id: `t${n}`, part: "body", start: 0, end: text.length, text, sentenceId: `body:${n}`, claimType, value, subjectRefs, confidence: 1, extractor: "rules" };
 }
 
 export const money = (
