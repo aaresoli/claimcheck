@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/*
+ * ClaimCheck design tokens. Neutral "ink on paper" palette, one product accent,
+ * one accent per brand (chips/badges only) and three verdict colors.
+ */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --color-ink: #0f172a;
+  --color-ink-soft: #334155;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+  --color-paper: #ffffff;
+  --color-canvas: #f8fafc;
+
+  --color-accent: #1d4ed8;
+  --color-accent-soft: #eff6ff;
+
+  --color-brand-w: #a21caf;
+  --color-brand-w-soft: #fdf4ff;
+  --color-brand-cy: #0f766e;
+  --color-brand-cy-soft: #f0fdfa;
+
+  --color-pass: #047857;
+  --color-pass-soft: #ecfdf5;
+  --color-pass-line: #6ee7b7;
+  --color-clarify: #b45309;
+  --color-clarify-soft: #fffbeb;
+  --color-clarify-line: #fcd34d;
+  --color-escalate: #be123c;
+  --color-escalate-soft: #fff1f2;
+  --color-escalate-line: #fda4af;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}
