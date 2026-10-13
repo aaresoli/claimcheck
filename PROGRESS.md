@@ -1,0 +1,17 @@
+# Progress
+
+Milestone checklist from `BUILD_BRIEF.md` §3. Each checked milestone has passed typecheck, tests and build, and is committed.
+
+- [ ] **M0 Scaffold** — Next.js + TS + Tailwind + Vitest, scripts, layout, nav, sample-data banner, README skeleton
+- [ ] **M1 Domain + data** — Zod schemas, owners, brands, properties, sources, legal rules, data validation tests
+- [ ] **M2 Scope + verifier** — source selection, decision table (pure function), tests for every row + date edge cases
+- [ ] **M3 Test corpus + ground truth** — 24 planted-error + 6 clean emails, committed before extractor finalization
+- [ ] **M4 Extractor + evaluation harness (CLI)** — `npm run eval` → metrics table + `eval-results/latest.json`
+- [ ] **M5 Review workspace UI** — 5-step `/review` flow, inline highlights, claim cards, scenarios, approval gate, exports, timer
+- [ ] **M6 Sources registry + Owner inbox** — runtime overrides, closed loop (clarify → owner approves → re-check passes)
+- [ ] **M7 Evaluate page + human study tools** — dashboard, blind brand test, survey, CSV/JSON export, holdout set
+- [ ] **M8 Overview, How it works, Why + optional LLM mode + Playwright smoke test**
+- [ ] **M9 Polish** — consistency, empty/error states, a11y, performance, README, DEMO_SCRIPT.md
+- [ ] **M10 If time remains** — generic extractor improvements (before/after logged), more scenarios, print audit, Dockerfile
+
+## Notes

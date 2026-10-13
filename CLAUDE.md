@@ -1,0 +1,16 @@
+# ClaimCheck — project notes for Claude
+
+ClaimCheck is a demo-ready POC (MSIS capstone, Indiana University Kelley; sponsor Accenture; target Marriott) that checks
+every factual claim in a hotel promo email against an **authority registry** of approved sources, enforcing
+*temporal authority*: the source must be approved, in scope for this brand/property/region, and valid on the
+send, booking and stay dates. Each claim gets PASS / CLARIFY / ESCALATE with its source and owner.
+
+- **Full spec:** `BUILD_BRIEF.md` (source of truth). Progress: `PROGRESS.md`. Decisions log: `DECISIONS.md`.
+- **Resuming?** Read `BUILD_BRIEF.md`, `PROGRESS.md`, `DECISIONS.md`, run `npm test`, continue from the first unchecked item.
+- Stack: Next.js 16 (App Router) + TypeScript strict + Tailwind 4 + Zod + Vitest. Data in `/data`, runtime state in `/.runtime/` (gitignored).
+- Must work offline with no API key (deterministic mock mode). Optional Anthropic LLM via `ANTHROPIC_API_KEY`.
+- The verifier (`lib/verify`) is always deterministic and never trusts generator tags; it re-extracts claims from the final text.
+- Anti-overfitting: nothing under `/lib` may reference test corpus IDs or exact test strings (enforced by a unit test).
+- After each milestone: `npm run typecheck && npm test && npm run build`, update `PROGRESS.md`, commit.
+
+@AGENTS.md
