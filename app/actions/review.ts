@@ -1,0 +1,193 @@
+"use server";
+
+import { z } from "zod";
+import { Campaign, Claim, ClaimType, EmailDraft, ReasonCode, Verdict } from "@/lib/domain/schemas";
+import { selectSources } from "@/lib/scope/assess";
+import { generateDraft, RISKS, type GeneratedDraft, type RiskKind } from "@/lib/generate/template";
+import { checkEmail } from "@/lib/pipeline";
+import { scoreVoice } from "@/lib/voice/heuristic";
+import { effectiveRegistry, logActivity, newId, readState, updateState } from "@/lib/runtime/store";
+import { buildAuditRecord, auditToMarkdown, emailToHtml } from "@/lib/review/audit";
+import type { CheckResponse, ScopeResponse } from "@/lib/review/types";
+import type { AuditRecord, Ticket } from "@/lib/runtime/types";
+import { getOwner } from "@/lib/domain/registry";
+import { llmConfigured } from "@/lib/llm/config";
+import { llmExtractClaims, llmGenerateDraft, llmScoreVoice } from "@/lib/llm/client";
+
+/**
+ * Server actions for the review workspace. Every input is validated; verdicts are always recomputed on the
+ * server from the text (never accepted from the client).
+ */
+
+export async function scopeAction(input: unknown): Promise<ScopeResponse> {
+  const campaign = Campaign.parse(input);
+  const state = readState();
+  const registry = effectiveRegistry(state);
+  const { included, excluded } = selectSources(campaign, registry.sources);
+  return { included, excluded, overriddenIds: Object.keys(state.overrides) };
+}
+
+const GenerateInput = z.object({
+  campaign: Campaign,
+  risk: z.enum(Object.keys(RISKS) as [RiskKind, ...RiskKind[]]).nullable(),
+  useLlm: z.boolean().default(true),
+});
+
+export async function generateAction(input: unknown): Promise<GeneratedDraft & { modeNote?: string }> {
+  const { campaign, risk, useLlm } = GenerateInput.parse(input);
+  const registry = effectiveRegistry();
+  if (useLlm && llmConfigured() && !risk) {
+    const res = await llmGenerateDraft(campaign, registry);
+    if (res.ok) return res.value;
+    return { ...generateDraft(campaign, { risk, registry }), modeNote: `LLM drafting unavailable (${res.error}); used the template generator.` };
+  }
+  return generateDraft(campaign, { risk, registry });
+}
+
+const CheckInput = z.object({ campaign: Campaign, draft: EmailDraft, useLlm: z.boolean().default(true) });
+
+export async function checkAction(input: unknown): Promise<CheckResponse> {
+  const { campaign, draft, useLlm } = CheckInput.parse(input);
+  const registry = effectiveRegistry();
+  let extra: Claim[] = [];
+  let mode: "mock" | "llm" = "mock";
+  let modeNote: string | undefined;
+  let voice = scoreVoice(draft, campaign.brandId);
+  if (useLlm && llmConfigured()) {
+    const [ex, vs] = await Promise.all([llmExtractClaims(draft, campaign, registry), llmScoreVoice(draft, campaign.brandId)]);
+    if (ex.ok) {
+      extra = ex.value;
+      mode = "llm";
+    } else modeNote = `LLM extraction unavailable (${ex.error}); rule-based extraction only.`;
+    if (vs.ok) voice = vs.value;
+  }
+  const { claims, verdicts } = checkEmail(draft, campaign, registry, extra);
+  const sources: CheckResponse["sources"] = {};
+  const owners: CheckResponse["owners"] = {};
+  for (const v of verdicts) {
+    for (const id of v.matchedSourceIds) {
+      const s = registry.sources.find((x) => x.id === id);
+      if (s) sources[id] = s;
+    }
+    owners[v.ownerId] = getOwner(v.ownerId, registry);
+  }
+  return {
+    claims,
+    verdicts,
+    sources,
+    owners,
+    voice,
+    mode,
+    modeNote,
+    llmClaims: claims.filter((c) => c.extractor === "llm").length,
+    checkedAt: new Date().toISOString(),
+  };
+}
+
+const TicketInput = z.object({
+  kind: z.enum(["clarification", "escalation"]),
+  campaign: Campaign,
+  claimText: z.string().min(1).max(500),
+  claimType: ClaimType,
+  result: Verdict,
+  reasonCode: ReasonCode,
+  explanation: z.string().max(2000),
+  sourceIds: z.array(z.string()).max(20),
+  ownerId: z.string(),
+  note: z.string().max(2000),
+  requestedBy: z.string().max(120),
+});
+
+export async function createTicketAction(input: unknown): Promise<Ticket> {
+  const t = TicketInput.parse(input);
+  const registry = effectiveRegistry();
+  const owner = getOwner(t.ownerId, registry);
+  return updateState((state) => {
+    const ticket: Ticket = {
+      id: newId(t.kind === "clarification" ? "CLR" : "ESC"),
+      kind: t.kind,
+      status: "open",
+      createdAt: new Date().toISOString(),
+      ownerId: owner.id,
+      claimText: t.claimText,
+      claimType: t.claimType,
+      result: t.result,
+      reasonCode: t.reasonCode,
+      explanation: t.explanation,
+      sourceIds: t.sourceIds,
+      campaign: t.campaign,
+      requestNote: t.note,
+      requestedBy: t.requestedBy || "Reviewer",
+    };
+    state.tickets.unshift(ticket);
+    logActivity(state, t.kind, `${t.kind === "clarification" ? "Clarification requested" : "Escalated"}: "${t.claimText}" → ${owner.role}`);
+    return ticket;
+  });
+}
+
+const ApproveInput = z.object({
+  campaign: Campaign,
+  draft: EmailDraft,
+  reviewer: z.string().trim().min(1).max(120),
+  overrideJustification: z.string().trim().max(2000).nullable(),
+  startedAt: z.number().int().positive().nullable(),
+});
+
+export type ApproveResult =
+  | { ok: true; audit: AuditRecord; markdown: string; html: string }
+  | { ok: false; error: string };
+
+export async function approveAction(input: unknown): Promise<ApproveResult> {
+  const a = ApproveInput.parse(input);
+  const registry = effectiveRegistry();
+  const { claims, verdicts } = checkEmail(a.draft, a.campaign, registry);
+  const unresolved = verdicts.filter((v) => v.result !== "PASS").length;
+  const justification = a.overrideJustification?.trim() || null;
+  if (unresolved > 0 && (!justification || justification.length < 20)) {
+    return { ok: false, error: `${unresolved} claim(s) still need clarification or escalation. Resolve them, or override with a written justification (at least 20 characters).` };
+  }
+  const durationMs = a.startedAt ? Math.max(0, Date.now() - a.startedAt) : null;
+  const audit = buildAuditRecord({
+    id: newId("AUD"),
+    reviewer: a.reviewer,
+    campaign: a.campaign,
+    draft: a.draft,
+    claims,
+    verdicts,
+    overrideJustification: unresolved > 0 ? justification : null,
+    reviewDurationMs: durationMs,
+    mode: "mock",
+    registry,
+  });
+  await updateState((state) => {
+    state.audits.unshift(audit);
+    if (durationMs != null) {
+      state.sessions.unshift({
+        id: audit.id,
+        startedAt: new Date(a.startedAt!).toISOString(),
+        endedAt: audit.approvedAt,
+        durationMs,
+        brandId: a.campaign.brandId,
+        claims: claims.length,
+        overridden: unresolved > 0,
+      });
+    }
+    logActivity(
+      state,
+      "approval",
+      `Approved for send by ${a.reviewer}: "${a.draft.subject}"${unresolved ? ` (override: ${unresolved} unresolved)` : ""}`,
+    );
+  });
+  return { ok: true, audit, markdown: auditToMarkdown(audit), html: emailToHtml(audit) };
+}
+
+const RateInput = z.object({ score: z.number().int().min(1).max(5), comment: z.string().max(2000), auditId: z.string().optional() });
+
+export async function rateAction(input: unknown): Promise<{ ok: true }> {
+  const r = RateInput.parse(input);
+  await updateState((state) => {
+    state.ratings.unshift({ id: newId("RAT"), at: new Date().toISOString(), score: r.score, comment: r.comment, auditId: r.auditId });
+    logActivity(state, "rating", `Usefulness rating ${r.score}/5`);
+  });
+  return { ok: true };
+}

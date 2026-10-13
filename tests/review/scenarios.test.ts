@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+import { scenarios } from "@/data/scenarios";
+import { staticRegistry } from "@/lib/domain/registry";
+import { Campaign, EmailDraft } from "@/lib/domain/schemas";
+import { generateDraft, RISKS, type RiskKind } from "@/lib/generate/template";
+import { checkEmail } from "@/lib/pipeline";
+import { applyFix } from "@/lib/review/apply-fix";
+import { loadCorpus } from "@/lib/eval/corpus";
+
+const byId = (id: string) => scenarios.find((s) => s.id === id)!;
+const results = (id: string, registry = staticRegistry) => {
+  const s = byId(id);
+  const r = checkEmail(s.draft, s.campaign, registry);
+  return r.claims.map((c, i) => ({ claim: c, verdict: r.verdicts[i] }));
+};
+
+describe("demo scenarios", () => {
+  it("validate against the schemas", () => {
+    for (const s of scenarios) {
+      expect(() => Campaign.parse(s.campaign)).not.toThrow();
+      expect(() => EmailDraft.parse(s.draft)).not.toThrow();
+    }
+  });
+
+  it("W holiday weekend — every claim passes", () => {
+    const r = results("w-holiday-clean");
+    expect(r.length).toBeGreaterThan(6);
+    expect(r.filter((x) => x.verdict.result !== "PASS").map((x) => x.claim.text)).toEqual([]);
+  });
+
+  it("Courtyard December — the $149 claims are CLARIFY/NOT_YET_VALID, then PASS once the owner approves the draft rate", () => {
+    const r = results("cy-december-rates");
+    const flagged = r.filter((x) => x.verdict.result !== "PASS");
+    expect(flagged.map((x) => [x.claim.text, x.verdict.reasonCode])).toEqual([
+      ["$149 per night", "NOT_YET_VALID"],
+      ["$149 per night", "NOT_YET_VALID"],
+    ]);
+    const approved = {
+      ...staticRegistry,
+      sources: staticRegistry.sources.map((s) => (s.id === "SRC-RATE-CYR-KING-2612" ? { ...s, status: "approved" as const } : s)),
+    };
+    expect(results("cy-december-rates", approved).every((x) => x.verdict.result === "PASS")).toBe(true);
+  });
+
+  it("W destination fee — ESCALATE, and applying the suggested fix makes the whole email pass", () => {
+    const s = byId("w-destination-fee");
+    const r = checkEmail(s.draft, s.campaign);
+    const i = r.claims.findIndex((c) => c.part === "body" && c.text.startsWith("$289"));
+    expect(r.verdicts[i]).toMatchObject({ result: "ESCALATE", reasonCode: "FEE_DISCLOSURE" });
+    const fixed = applyFix(s.draft, r.claims[i], r.verdicts[i].fix);
+    const after = checkEmail(fixed, s.campaign);
+    expect(after.verdicts.filter((v) => v.result !== "PASS")).toEqual([]);
+  });
+
+  it("W pool party — cabana is NO_SOURCE and free valet contradicts the fact sheet", () => {
+    const flagged = results("w-pool-party").filter((x) => x.verdict.result !== "PASS");
+    expect(flagged.map((x) => [x.verdict.result, x.verdict.reasonCode])).toEqual([
+      ["CLARIFY", "NO_SOURCE"],
+      ["ESCALATE", "CONTRADICTS_SOURCE"],
+    ]);
+  });
+
+  it("EU guarantee — only the guarantee escalates, on the legal rule", () => {
+    const flagged = results("eu-guarantee").filter((x) => x.verdict.result !== "PASS");
+    expect(flagged.map((x) => [x.claim.text, x.verdict.reasonCode])).toEqual([["lowest price guaranteed", "LEGAL_RULE"]]);
+  });
+});
+
+describe("template generator", () => {
+  const campaigns = [...scenarios.map((s) => s.campaign), ...loadCorpus("main").map((x) => x.email.campaign)];
+
+  it("never produces a non-PASS claim when no error is injected (it only uses approved, in-scope values)", () => {
+    for (const c of campaigns) {
+      const g = generateDraft(c);
+      const r = checkEmail(g.draft, c);
+      const bad = r.verdicts.map((v, i) => `${r.claims[i].text} → ${v.reasonCode}`).filter((_, i) => r.verdicts[i].result !== "PASS");
+      expect(bad, `${c.propertyId} ${c.sendDate}`).toEqual([]);
+    }
+  });
+
+  it("injected errors are caught by the independent verifier", () => {
+    for (const c of campaigns.slice(0, 5)) {
+      for (const risk of Object.keys(RISKS) as RiskKind[]) {
+        if (risk === "missing_fee" && c.propertyId !== "w-riverton") continue; // no mandatory fee to omit
+        const g = generateDraft(c, { risk });
+        const r = checkEmail(g.draft, c);
+        expect(r.verdicts.some((v) => v.result !== "PASS"), `${risk} @ ${c.propertyId}`).toBe(true);
+      }
+    }
+  });
+});

@@ -1,0 +1,25 @@
+import type { Claim, Owner, Source, VerdictRecord } from "@/lib/domain/schemas";
+import type { SourceAssessment, ExclusionReason } from "@/lib/scope/assess";
+import type { VoiceScore } from "@/lib/voice/heuristic";
+
+/** Shapes passed from server actions to the review UI (plain, serializable objects). */
+
+export interface CheckResponse {
+  claims: Claim[];
+  verdicts: VerdictRecord[];
+  /** Every source referenced by a verdict, with runtime overrides applied. */
+  sources: Record<string, Source>;
+  owners: Record<string, Owner>;
+  voice: VoiceScore;
+  mode: "mock" | "llm";
+  /** Shown when an LLM pass was requested but fell back to mock. */
+  modeNote?: string;
+  llmClaims: number;
+  checkedAt: string;
+}
+
+export interface ScopeResponse {
+  included: Array<{ source: Source; assessment: SourceAssessment }>;
+  excluded: Array<{ source: Source; assessment: SourceAssessment; reasons: ExclusionReason[] }>;
+  overriddenIds: string[];
+}

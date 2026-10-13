@@ -1,0 +1,259 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import type { CheckResponse } from "@/lib/review/types";
+import type { AuditRecord } from "@/lib/runtime/types";
+import { REASON_LABEL } from "@/lib/domain/labels";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { VerdictChip } from "@/components/verdict";
+import { cn } from "@/lib/cn";
+import { formatDuration, ReviewTimer } from "./timer";
+import type { ReviewState } from "./state";
+
+function download(name: string, content: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function ApproveStep({
+  check,
+  stale,
+  reviewer,
+  timer,
+  approval,
+  rated,
+  approving,
+  error,
+  onReviewer,
+  onApprove,
+  onRate,
+  onBack,
+  onNew,
+}: {
+  check: CheckResponse | null;
+  stale: boolean;
+  reviewer: string;
+  timer: ReviewState["timer"];
+  approval: ReviewState["approval"];
+  rated: boolean;
+  approving: boolean;
+  error: string | null;
+  onReviewer: (r: string) => void;
+  onApprove: (justification: string | null) => void;
+  onRate: (score: number, comment: string) => void;
+  onBack: () => void;
+  onNew: () => void;
+}) {
+  const [override, setOverride] = useState(false);
+  const [justification, setJustification] = useState("");
+  const [score, setScore] = useState(0);
+  const [comment, setComment] = useState("");
+
+  if (approval) return <Approved audit={approval.audit} markdown={approval.markdown} html={approval.html} rated={rated} score={score} setScore={setScore} comment={comment} setComment={setComment} onRate={onRate} onNew={onNew} />;
+
+  const unresolved = check ? check.claims.map((c, i) => ({ c, v: check.verdicts[i] })).filter((x) => x.v.result !== "PASS") : [];
+  const canApprove = Boolean(check) && !stale && reviewer.trim().length > 0 && (unresolved.length === 0 || (override && justification.trim().length >= 20));
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-3">
+      <Card className="lg:col-span-2">
+        <CardHeader>
+          <CardTitle>Step 5 · Human approval</CardTitle>
+          <p className="mt-1 text-sm text-muted">A person makes the final send decision. ClaimCheck never sends email — approving exports the draft and an audit record.</p>
+        </CardHeader>
+        <CardBody className="space-y-4">
+          {!check ? (
+            <p className="text-sm text-muted">Run the check first.</p>
+          ) : unresolved.length === 0 ? (
+            <div className="rounded-lg bg-pass-soft px-4 py-3 text-sm text-pass ring-1 ring-pass-line">
+              <strong>All {check.claims.length} claims pass.</strong> Every claim has a current, approved, in-scope source with an owner.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-ink">{unresolved.length} claim(s) are unresolved, so approval is locked:</p>
+              <ul className="divide-y divide-line rounded-lg ring-1 ring-line">
+                {unresolved.map(({ c, v }) => (
+                  <li key={c.id} className="flex items-center gap-2 px-3 py-2 text-sm">
+                    <VerdictChip verdict={v.result} size="sm" />
+                    <span className="font-medium text-ink">“{c.text}”</span>
+                    <span className="text-xs text-muted">{REASON_LABEL[v.reasonCode]}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-muted">Resolve them in Step 4 (apply a fix, or get the owner to approve and re-check) — or override below with a written justification. Overrides are logged.</p>
+              <label className="flex items-center gap-2 pt-2 text-sm text-ink">
+                <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} />
+                Override with written justification
+              </label>
+              {override && (
+                <div>
+                  <label htmlFor="justification" className="sr-only">
+                    Justification
+                  </label>
+                  <textarea
+                    id="justification"
+                    rows={3}
+                    value={justification}
+                    onChange={(e) => setJustification(e.target.value)}
+                    placeholder="Why is it acceptable to send with these claims unresolved? (min. 20 characters)"
+                    className="w-full rounded-md border border-line-strong bg-paper p-2 text-sm"
+                  />
+                  <p className={cn("text-xs", justification.trim().length >= 20 ? "text-pass" : "text-muted")}>{justification.trim().length}/20 characters minimum</p>
+                </div>
+              )}
+            </div>
+          )}
+          {stale && <p className="rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify">The draft changed since the last check — go back and re-check first.</p>}
+          {error && (
+            <p className="rounded-md bg-escalate-soft px-3 py-2 text-sm text-escalate" role="alert">
+              {error}
+            </p>
+          )}
+          <div>
+            <label htmlFor="reviewer" className="mb-1 block text-xs font-medium text-ink-soft">
+              Reviewer (name or role)
+            </label>
+            <input id="reviewer" value={reviewer} onChange={(e) => onReviewer(e.target.value)} className="h-10 w-full max-w-sm rounded-md border border-line-strong bg-paper px-3 text-sm" />
+          </div>
+        </CardBody>
+        <div className="flex items-center justify-between border-t border-line px-5 py-3">
+          <Button variant="secondary" onClick={onBack}>
+            ← Back to check
+          </Button>
+          <Button onClick={() => onApprove(unresolved.length ? justification : null)} disabled={!canApprove || approving} variant={unresolved.length && override ? "danger" : "primary"}>
+            {approving ? "Approving…" : unresolved.length && override ? "Approve with override" : "Approve for send"}
+          </Button>
+        </div>
+      </Card>
+      <Card className="h-fit">
+        <CardBody className="space-y-3 text-sm">
+          <p className="font-semibold text-ink">What approval does</p>
+          <ul className="list-disc space-y-1 pl-5 text-ink-soft">
+            <li>Re-checks the final text on the server.</li>
+            <li>Exports the email (HTML) and an audit record (JSON + Markdown) with every claim, verdict, source, owner and the dates checked.</li>
+            <li>Stores the review time for the ≤ 5 min metric.</li>
+          </ul>
+          <p className="rounded-md bg-canvas px-3 py-2 text-xs font-medium text-ink ring-1 ring-line">ClaimCheck never sends email.</p>
+          <ReviewTimer startedAt={timer.startedAt} stoppedAt={timer.stoppedAt} />
+        </CardBody>
+      </Card>
+    </div>
+  );
+}
+
+function Approved({
+  audit,
+  markdown,
+  html,
+  rated,
+  score,
+  setScore,
+  comment,
+  setComment,
+  onRate,
+  onNew,
+}: {
+  audit: AuditRecord;
+  markdown: string;
+  html: string;
+  rated: boolean;
+  score: number;
+  setScore: (n: number) => void;
+  comment: string;
+  setComment: (s: string) => void;
+  onRate: (score: number, comment: string) => void;
+  onNew: () => void;
+}) {
+  return (
+    <div className="grid gap-6 lg:grid-cols-3">
+      <Card className="lg:col-span-2">
+        <CardBody className="space-y-4">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 items-center justify-center rounded-full bg-pass text-lg text-white" aria-hidden>
+              ✓
+            </span>
+            <div>
+              <h2 className="text-lg font-semibold text-ink">Approved for send by {audit.reviewer}</h2>
+              <p className="text-sm text-muted">
+                Audit {audit.id} · {audit.summary.pass} pass · {audit.summary.clarify} clarify · {audit.summary.escalate} escalate
+                {audit.reviewDurationMs != null && <> · review time {formatDuration(audit.reviewDurationMs)}</>}
+              </p>
+              {audit.overrideJustification && <p className="mt-1 text-sm text-escalate">Override logged: “{audit.overrideJustification}”</p>}
+            </div>
+          </div>
+          <p className="rounded-md bg-canvas px-3 py-2 text-sm text-ink ring-1 ring-line">
+            <strong>ClaimCheck never sends email.</strong> Hand the exported HTML to your email platform; keep the audit record with the campaign.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => download(`${audit.id}-email.html`, html, "text/html")}>Download email (HTML)</Button>
+            <Button variant="secondary" onClick={() => download(`${audit.id}-audit.json`, JSON.stringify(audit, null, 2), "application/json")}>
+              Audit record (JSON)
+            </Button>
+            <Button variant="secondary" onClick={() => download(`${audit.id}-audit.md`, markdown, "text/markdown")}>
+              Audit record (Markdown)
+            </Button>
+            <ButtonLink variant="ghost" href={`/api/audit/${audit.id}?format=print`} target="_blank">
+              Printable audit ↗
+            </ButtonLink>
+          </div>
+          <div className="flex gap-2 pt-2">
+            <Button variant="secondary" onClick={onNew}>
+              Start a new review
+            </Button>
+            <Link href="/inbox" className="self-center text-sm text-accent hover:underline">
+              Owner inbox →
+            </Link>
+          </div>
+        </CardBody>
+      </Card>
+      <Card className="h-fit">
+        <CardHeader>
+          <CardTitle>How useful was this review?</CardTitle>
+          <p className="mt-1 text-xs text-muted">Reviewer usefulness survey (target ≥ 4/5).</p>
+        </CardHeader>
+        <CardBody>
+          {rated ? (
+            <p className="text-sm text-pass">Thanks — your rating was recorded.</p>
+          ) : (
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (score) onRate(score, comment);
+              }}
+            >
+              <fieldset>
+                <legend className="sr-only">Usefulness, 1 to 5</legend>
+                <div className="flex gap-1.5">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <label key={n} className={cn("flex size-10 cursor-pointer items-center justify-center rounded-lg text-sm font-semibold ring-1", score === n ? "bg-ink text-white ring-ink" : "bg-paper text-ink ring-line-strong hover:bg-canvas")}>
+                      <input type="radio" name="score" value={n} className="sr-only" checked={score === n} onChange={() => setScore(n)} />
+                      {n}
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-1 flex justify-between text-[11px] text-muted">
+                  <span>Not useful</span>
+                  <span>Very useful</span>
+                </p>
+              </fieldset>
+              <label htmlFor="comment" className="sr-only">
+                Comment
+              </label>
+              <textarea id="comment" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Optional comment" className="w-full rounded-md border border-line-strong bg-paper p-2 text-sm" />
+              <Button type="submit" size="sm" disabled={!score}>
+                Submit rating
+              </Button>
+            </form>
+          )}
+        </CardBody>
+      </Card>
+    </div>
+  );
+}

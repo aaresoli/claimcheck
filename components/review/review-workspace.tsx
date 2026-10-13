@@ -1,0 +1,267 @@
+"use client";
+
+import { useCallback, useEffect, useState, useTransition } from "react";
+import type { Scenario } from "@/data/scenarios";
+import { Campaign as CampaignSchema, type Campaign, type EmailDraft } from "@/lib/domain/schemas";
+import type { RiskKind } from "@/lib/generate/template";
+import { applyFix } from "@/lib/review/apply-fix";
+import { approveAction, checkAction, createTicketAction, generateAction, rateAction, scopeAction } from "@/app/actions/review";
+import { Button } from "@/components/ui/button";
+import { ApproveStep } from "./approve-step";
+import { CampaignStep } from "./campaign-step";
+import { CampaignSummary } from "./campaign-summary";
+import { CheckStep, ticketKey } from "./check-step";
+import { DraftStep } from "./draft-step";
+import { SourcesStep } from "./sources-step";
+import { Stepper } from "./stepper";
+import { emptyDraft, initialState, keyOf, STORAGE_KEY, type ReviewState, type Step } from "./state";
+
+function restore(): ReviewState | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as ReviewState;
+    return CampaignSchema.safeParse(saved.campaign).success ? { ...initialState(saved.campaign), ...saved } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function ReviewWorkspace({ scenarios, llm }: { scenarios: Scenario[]; llm: boolean }) {
+  // Rendered client-only (see review-loader.tsx), so the saved review can be restored in the initializer.
+  const [state, setState] = useState<ReviewState>(() => restore() ?? initialState(scenarios[0].campaign));
+  const [busy, startTransition] = useTransition();
+  const [busyWhat, setBusyWhat] = useState<null | "scope" | "generate" | "check" | "approve">(null);
+  const [error, setError] = useState<string | null>(null);
+  const [modeNote, setModeNote] = useState<string | undefined>();
+  // Persist the in-progress review (so you can visit the owner inbox and come back).
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      /* storage full or blocked: the review still works, it just won't persist */
+    }
+  }, [state]);
+
+  const patch = useCallback((p: Partial<ReviewState>) => setState((s) => ({ ...s, ...p })), []);
+
+  const loadScope = useCallback((campaign: Campaign) => {
+    setBusyWhat("scope");
+    startTransition(async () => {
+      const scope = await scopeAction(campaign);
+      setState((s) => ({ ...s, scope, scopeKey: keyOf(campaign) }));
+      setBusyWhat(null);
+    });
+  }, []);
+
+  const runCheck = useCallback((campaign: Campaign, draft: EmailDraft) => {
+    setBusyWhat("check");
+    setError(null);
+    startTransition(async () => {
+      try {
+        const check = await checkAction({ campaign, draft });
+        setState((s) => ({ ...s, check, checkedKey: keyOf(campaign, draft) }));
+      } catch {
+        setError("The check failed. Please try again.");
+      }
+      setBusyWhat(null);
+    });
+  }, []);
+
+  const go = (step: Step) => {
+    const s = state;
+    setError(null);
+    if (step === 2 && s.scopeKey !== keyOf(s.campaign)) loadScope(s.campaign);
+    if (step === 4) {
+      if (s.checkedKey !== keyOf(s.campaign, s.draft)) runCheck(s.campaign, s.draft);
+      if (!s.timer.startedAt) patch({ timer: { startedAt: Date.now(), stoppedAt: null } });
+    }
+    patch({ step });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const reachable = (step: Step) => {
+    if (step === 1) return true;
+    if (step === 2) return CampaignSchema.safeParse(state.campaign).success;
+    if (step === 3) return Boolean(state.scope);
+    if (step === 4) return Boolean(state.draft.subject.trim() || state.draft.body.trim());
+    return Boolean(state.check);
+  };
+
+  const onScenario = (s: Scenario) => {
+    const fresh = initialState(s.campaign);
+    setState({ ...fresh, reviewer: state.reviewer, scenarioId: s.id, draft: s.draft, draftOrigin: "scenario", step: 2 });
+    loadScope(s.campaign);
+  };
+
+  const onGenerate = (risk: RiskKind | null) => {
+    setBusyWhat("generate");
+    startTransition(async () => {
+      const g = await generateAction({ campaign: state.campaign, risk, useLlm: true });
+      setModeNote(g.modeNote);
+      patch({
+        draft: g.draft,
+        draftOrigin: "generated",
+        generator: { usedSourceIds: g.usedSourceIds, notes: g.notes, injected: g.injected, generator: g.generator },
+      });
+      setBusyWhat(null);
+    });
+  };
+
+  const onApplyFix = (claimId: string) => {
+    const s = state;
+    const i = s.check?.claims.findIndex((c) => c.id === claimId) ?? -1;
+    if (!s.check || i < 0) return;
+    const next = applyFix(s.draft, s.check.claims[i], s.check.verdicts[i].fix);
+    patch({ draft: next });
+    runCheck(s.campaign, next);
+  };
+
+  const onTicket = (claimId: string, kind: "clarification" | "escalation", note: string) => {
+    const s = state;
+    const i = s.check?.claims.findIndex((c) => c.id === claimId) ?? -1;
+    if (!s.check || i < 0) return;
+    const c = s.check.claims[i];
+    const v = s.check.verdicts[i];
+    startTransition(async () => {
+      const t = await createTicketAction({
+        kind,
+        campaign: s.campaign,
+        claimText: c.text,
+        claimType: c.claimType,
+        result: v.result,
+        reasonCode: v.reasonCode,
+        explanation: v.explanation,
+        sourceIds: v.matchedSourceIds,
+        ownerId: v.ownerId,
+        note,
+        requestedBy: s.reviewer,
+      });
+      setState((st) => ({ ...st, tickets: { ...st.tickets, [ticketKey(c, v.reasonCode)]: { id: t.id, kind } } }));
+    });
+  };
+
+  const onApprove = (justification: string | null) => {
+    const s = state;
+    setBusyWhat("approve");
+    setError(null);
+    startTransition(async () => {
+      const res = await approveAction({
+        campaign: s.campaign,
+        draft: s.draft,
+        reviewer: s.reviewer,
+        overrideJustification: justification,
+        startedAt: s.timer.startedAt,
+      });
+      if (res.ok) patch({ approval: res, timer: { startedAt: s.timer.startedAt, stoppedAt: Date.now() } });
+      else setError(res.error);
+      setBusyWhat(null);
+    });
+  };
+
+  const onRate = (score: number, comment: string) => {
+    startTransition(async () => {
+      await rateAction({ score, comment, auditId: state.approval?.audit.id });
+      patch({ rated: true });
+    });
+  };
+
+  const onNew = () => {
+    setState({ ...initialState(state.campaign), reviewer: state.reviewer });
+    setModeNote(undefined);
+  };
+
+  const stale = Boolean(state.check) && state.checkedKey !== keyOf(state.campaign, state.draft);
+
+  return (
+    <div>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="mb-1 text-xs font-semibold tracking-wider text-accent uppercase">Review workspace</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">Check a promotional email before it goes out</h1>
+          {state.step > 1 && (
+            <div className="mt-2">
+              <CampaignSummary campaign={state.campaign} />
+            </div>
+          )}
+        </div>
+        {state.step > 1 && (
+          <Button variant="ghost" size="sm" onClick={onNew}>
+            Start over
+          </Button>
+        )}
+      </div>
+
+      <Stepper step={state.step} reachable={reachable} onGo={go} />
+
+      <div aria-live="polite" className={busy ? "opacity-[0.98]" : undefined}>
+        {state.step === 1 && (
+          <CampaignStep
+            campaign={state.campaign}
+            scenarios={scenarios}
+            activeScenario={state.scenarioId}
+            onChange={(campaign) => patch({ campaign, scenarioId: null })}
+            onScenario={onScenario}
+            onNext={() => go(2)}
+          />
+        )}
+        {state.step === 2 && <SourcesStep scope={state.scopeKey === keyOf(state.campaign) ? state.scope : null} loading={busyWhat === "scope"} onBack={() => go(1)} onNext={() => go(3)} />}
+        {state.step === 3 && (
+          <DraftStep
+            draft={state.draft}
+            origin={state.draftOrigin}
+            generator={state.generator}
+            generating={busyWhat === "generate"}
+            llm={llm}
+            modeNote={modeNote}
+            onDraft={(draft) => patch({ draft })}
+            onGenerate={onGenerate}
+            onPasteMode={() => {
+              if (state.draftOrigin !== "pasted") patch({ draft: emptyDraft, draftOrigin: "pasted", generator: null });
+            }}
+            onBack={() => go(2)}
+            onNext={() => go(4)}
+          />
+        )}
+        {state.step === 4 && (
+          <CheckStep
+            campaign={state.campaign}
+            draft={state.draft}
+            check={state.check}
+            stale={stale}
+            checking={busyWhat === "check"}
+            tickets={state.tickets}
+            timer={state.timer}
+            onRecheck={() => runCheck(state.campaign, state.draft)}
+            onApplyFix={onApplyFix}
+            onTicket={onTicket}
+            onBack={() => go(3)}
+            onNext={() => go(5)}
+          />
+        )}
+        {state.step === 5 && (
+          <ApproveStep
+            check={state.check}
+            stale={stale}
+            reviewer={state.reviewer}
+            timer={state.timer}
+            approval={state.approval}
+            rated={state.rated}
+            approving={busyWhat === "approve"}
+            error={error}
+            onReviewer={(reviewer) => patch({ reviewer })}
+            onApprove={onApprove}
+            onRate={onRate}
+            onBack={() => go(4)}
+            onNew={onNew}
+          />
+        )}
+        {error && state.step !== 5 && (
+          <p className="mt-4 rounded-md bg-escalate-soft px-3 py-2 text-sm text-escalate" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

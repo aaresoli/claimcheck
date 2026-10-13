@@ -1,0 +1,144 @@
+import { formatDate, formatWindow } from "@/lib/dates";
+import { CLAIM_TYPE_LABEL, REASON_LABEL } from "@/lib/domain/labels";
+import { getBrand, getOwner, getProperty, type Registry } from "@/lib/domain/registry";
+import type { Campaign, Claim, EmailDraft, VerdictRecord } from "@/lib/domain/schemas";
+import type { AuditRecord } from "@/lib/runtime/types";
+import { DATA_VERSION } from "@/data/config";
+
+export const NEVER_SENDS = "ClaimCheck never sends email. This record documents a human approval decision; sending happens outside this tool.";
+
+export function buildAuditRecord(input: {
+  id: string;
+  reviewer: string;
+  campaign: Campaign;
+  draft: EmailDraft;
+  claims: Claim[];
+  verdicts: VerdictRecord[];
+  overrideJustification: string | null;
+  reviewDurationMs: number | null;
+  mode: "mock" | "llm";
+  registry: Registry;
+}): AuditRecord {
+  const { campaign, registry } = input;
+  const summary = { pass: 0, clarify: 0, escalate: 0 };
+  for (const v of input.verdicts) summary[v.result.toLowerCase() as "pass" | "clarify" | "escalate"] += 1;
+  return {
+    id: input.id,
+    approvedAt: new Date().toISOString(),
+    reviewer: input.reviewer,
+    campaign,
+    propertyName: getProperty(campaign.propertyId, registry).name,
+    brandName: getBrand(campaign.brandId, registry).name,
+    draft: input.draft,
+    summary,
+    overrideJustification: input.overrideJustification,
+    reviewDurationMs: input.reviewDurationMs,
+    mode: input.mode,
+    dataVersion: DATA_VERSION,
+    statement: NEVER_SENDS,
+    claims: input.claims.map((c, i) => {
+      const v = input.verdicts[i];
+      const owner = getOwner(v.ownerId, registry);
+      return {
+        text: c.text,
+        part: c.part,
+        claimType: c.claimType,
+        result: v.result,
+        reasonCode: v.reasonCode,
+        explanation: v.explanation,
+        sources: v.matchedSourceIds.map((id) => {
+          const s = registry.sources.find((x) => x.id === id)!;
+          return {
+            id,
+            title: s.title,
+            version: s.version,
+            status: s.status,
+            provenance: s.provenance.kind === "PUBLIC" ? `PUBLIC — ${s.provenance.citation} ${s.provenance.url}` : `SAMPLE — ${s.provenance.note}`,
+          };
+        }),
+        owner: { id: owner.id, role: owner.role },
+        checks: v.checks.map((k) => ({ label: k.label, status: k.status, detail: k.detail })),
+      };
+    }),
+  };
+}
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const mdCell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
+
+export function auditToMarkdown(r: AuditRecord): string {
+  const c = r.campaign;
+  const lines = [
+    `# ClaimCheck audit record ${r.id}`,
+    "",
+    `> ${r.statement}`,
+    "",
+    `- **Approved:** ${r.approvedAt} by **${r.reviewer}**`,
+    `- **Brand / property:** ${r.brandName} — ${r.propertyName} (${c.region})`,
+    `- **Dates checked:** send ${formatDate(c.sendDate)} · booking ${formatWindow(c.bookingWindow)} · stay ${formatWindow(c.stayWindow)}`,
+    `- **Audience / intent:** ${c.audience || "—"} / ${c.offerIntent || "—"}`,
+    `- **Result:** ${r.summary.pass} pass · ${r.summary.clarify} clarify · ${r.summary.escalate} escalate`,
+    `- **Reviewer override:** ${r.overrideJustification ? `YES — "${r.overrideJustification}"` : "no"}`,
+    `- **Review time:** ${r.reviewDurationMs != null ? `${Math.round(r.reviewDurationMs / 1000)} s` : "—"} · mode ${r.mode} · data ${r.dataVersion}`,
+    "",
+    "## Email",
+    "",
+    `**Subject:** ${r.draft.subject}  `,
+    `**Preheader:** ${r.draft.preheader}`,
+    "",
+    "```text",
+    r.draft.body,
+    "```",
+    "",
+    "## Claims",
+    "",
+    "| # | Claim | Type | Verdict | Reason | Source(s) | Owner |",
+    "|---|---|---|---|---|---|---|",
+    ...r.claims.map(
+      (x, i) =>
+        `| ${i + 1} | ${mdCell(x.text)} | ${CLAIM_TYPE_LABEL[x.claimType]} | **${x.result}** | ${REASON_LABEL[x.reasonCode]} | ${mdCell(
+          x.sources.length ? x.sources.map((s) => `${s.id} ${s.version} (${s.status})`).join("; ") : "No source found",
+        )} | ${x.owner.role} |`,
+    ),
+    "",
+    "## Details",
+    "",
+    ...r.claims.flatMap((x, i) => [
+      `### ${i + 1}. "${x.text}" — ${x.result}`,
+      "",
+      x.explanation,
+      "",
+      ...x.sources.map((s) => `- Source: **${s.title}** (${s.id} ${s.version}, ${s.status}) — ${s.provenance}`),
+      ...x.checks.map((k) => `- ${k.status === "pass" ? "✓" : k.status === "fail" ? "✗" : "–"} ${k.label}: ${k.detail}`),
+      "",
+    ]),
+  ];
+  return lines.join("\n");
+}
+
+/** A plain, inline-styled HTML rendering of the approved email (text wordmark only — no logos). */
+export function emailToHtml(r: Pick<AuditRecord, "draft" | "brandName" | "propertyName" | "id">): string {
+  const paragraphs = r.draft.body
+    .split(/\n{2,}/)
+    .map((p) => `<p style="margin:0 0 16px;line-height:1.55">${esc(p).replace(/\n/g, "<br>")}</p>`)
+    .join("\n");
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>${esc(r.draft.subject)}</title>
+</head>
+<body style="margin:0;background:#f4f4f5;font-family:Helvetica,Arial,sans-serif;color:#111">
+<span style="display:none">${esc(r.draft.preheader)}</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:8px">
+<tr><td style="padding:28px 32px 8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#555">${esc(r.propertyName)}</td></tr>
+<tr><td style="padding:0 32px 8px;font-size:22px;font-weight:bold">${esc(r.draft.subject)}</td></tr>
+<tr><td style="padding:8px 32px 24px;font-size:15px">${paragraphs}</td></tr>
+</table>
+<p style="font-size:11px;color:#777">Approved in ClaimCheck (audit ${esc(r.id)}). Sample data — not Marriott data or systems. ClaimCheck never sends email.</p>
+</td></tr></table>
+</body>
+</html>
+`;
+}

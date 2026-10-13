@@ -1,0 +1,198 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { Campaign, EmailDraft, Verdict } from "@/lib/domain/schemas";
+import type { CheckResponse } from "@/lib/review/types";
+import { properties } from "@/data/properties";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { VERDICT_STYLE } from "@/components/verdict";
+import { EmptyState } from "@/components/empty-state";
+import { cn } from "@/lib/cn";
+import { ClaimCard } from "./claim-card";
+import { EmailPreview } from "./email-preview";
+import { ReviewTimer } from "./timer";
+import type { ReviewState } from "./state";
+
+type Filter = "attention" | "all" | "pass";
+
+export function ticketKey(c: { text: string; part: string }, reason: string) {
+  return `${c.part}|${c.text}|${reason}`;
+}
+
+export function CheckStep({
+  campaign,
+  draft,
+  check,
+  stale,
+  checking,
+  tickets,
+  timer,
+  onRecheck,
+  onApplyFix,
+  onTicket,
+  onBack,
+  onNext,
+}: {
+  campaign: Campaign;
+  draft: EmailDraft;
+  check: CheckResponse | null;
+  stale: boolean;
+  checking: boolean;
+  tickets: ReviewState["tickets"];
+  timer: ReviewState["timer"];
+  onRecheck: () => void;
+  onApplyFix: (claimId: string) => void;
+  onTicket: (claimId: string, kind: "clarification" | "escalation", note: string) => void;
+  onBack: () => void;
+  onNext: () => void;
+}) {
+  const [focused, setFocused] = useState<string | null>(null);
+  const counts = useMemo(() => {
+    const c: Record<Verdict, number> = { PASS: 0, CLARIFY: 0, ESCALATE: 0 };
+    check?.verdicts.forEach((v) => (c[v.result] += 1));
+    return c;
+  }, [check]);
+  const attention = counts.CLARIFY + counts.ESCALATE;
+  const [chosen, setFilter] = useState<Filter>("attention");
+  const filter: Filter = chosen === "attention" && !attention ? "all" : chosen;
+
+  if (!check) {
+    return checking ? (
+      <EmptyState title="Checking every claim…">Extracting prices, fees, offers, perks and hotel facts, then verifying each against the authority registry.</EmptyState>
+    ) : (
+      <EmptyState title="Not checked yet" action={<Button onClick={onRecheck}>Run the check</Button>} />
+    );
+  }
+
+  const verdictById = new Map(check.verdicts.map((v) => [v.claimId, v]));
+  const order: Record<Verdict, number> = { ESCALATE: 0, CLARIFY: 1, PASS: 2 };
+  const rows = check.claims
+    .map((c) => ({ claim: c, verdict: verdictById.get(c.id)! }))
+    .filter((r) => (filter === "all" ? true : filter === "pass" ? r.verdict.result === "PASS" : r.verdict.result !== "PASS"))
+    .sort((a, b) => order[a.verdict.result] - order[b.verdict.result]);
+  const propertyName = properties.find((p) => p.id === campaign.propertyId)?.name ?? "";
+
+  const focus = (id: string, from: "mark" | "card") => {
+    setFocused(id);
+    const v = verdictById.get(id);
+    if (v && filter !== "all" && (filter === "pass") !== (v.result === "PASS")) setFilter("all");
+    requestAnimationFrame(() =>
+      document.getElementById(from === "mark" ? `card-${id}` : `mark-${id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="sticky top-14 z-20 -mx-1 rounded-xl border border-line bg-paper/95 px-4 py-3 shadow-sm backdrop-blur">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2" aria-label="Verdict summary">
+            {(["PASS", "CLARIFY", "ESCALATE"] as Verdict[]).map((v) => (
+              <span key={v} className={cn("inline-flex items-baseline gap-1.5 rounded-lg px-3 py-1 ring-1 ring-inset", VERDICT_STYLE[v].chip)}>
+                <span className="text-lg font-bold tabular-nums">{counts[v]}</span>
+                <span className="text-xs font-semibold uppercase">{v.toLowerCase()}</span>
+              </span>
+            ))}
+          </div>
+          <details className="relative text-xs text-muted">
+            <summary className="cursor-pointer list-none rounded-md px-2 py-1 hover:bg-canvas" title="Secondary: heuristic brand-voice rubric">
+              Brand voice <span className="font-semibold text-ink-soft">{check.voice.overall.toFixed(1)}/5</span> · secondary ▾
+            </summary>
+            <div className="absolute left-0 z-30 mt-2 w-80 rounded-lg border border-line bg-paper p-3 shadow-lg">
+              <p className="mb-2 text-xs text-muted">{check.voice.scorer === "llm" ? "LLM rubric" : "Heuristic rubric"} — informational; it never blocks approval.</p>
+              <ul className="space-y-1.5">
+                {check.voice.dimensions.map((d) => (
+                  <li key={d.id}>
+                    <span className="font-medium text-ink">{d.label}</span> <span className="tabular-nums">{d.score}/5</span>
+                    <span className="block text-[11px] text-muted">{d.explanation}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
+          <span className="flex-1" />
+          <ReviewTimer startedAt={timer.startedAt} stoppedAt={timer.stoppedAt} />
+          <Badge tone={check.mode === "llm" ? "accent" : "neutral"}>{check.mode === "llm" ? `LLM + rules (${check.llmClaims} LLM-found)` : "Mock mode · rules"}</Badge>
+          <Button size="sm" variant="secondary" onClick={onRecheck} disabled={checking}>
+            {checking ? "Checking…" : "Re-check"}
+          </Button>
+          <Button size="sm" onClick={onNext}>
+            Approval →
+          </Button>
+        </div>
+        {stale && (
+          <p className="mt-2 rounded-md bg-clarify-soft px-3 py-1.5 text-xs text-clarify" role="status">
+            The draft or campaign changed since the last check. Re-check before approving.
+          </p>
+        )}
+        {check.modeNote && <p className="mt-2 text-xs text-clarify">{check.modeNote}</p>}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-3 lg:col-span-7">
+          <EmailPreview draft={draft} claims={check.claims} verdicts={verdictById} focusedId={focused} onFocus={(id) => focus(id, "mark")} propertyName={propertyName} />
+          <p className="text-xs leading-5 text-muted">
+            Click any highlight to see its claim card. Claims are re-extracted from this final text and verified from scratch — generator tags are never trusted. The
+            verifier is deterministic in every mode.
+          </p>
+          <div className="flex justify-start">
+            <Button variant="secondary" size="sm" onClick={onBack}>
+              ← Edit draft
+            </Button>
+          </div>
+        </div>
+
+        <section aria-labelledby="claims-h" className="lg:col-span-5">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 id="claims-h" className="text-sm font-semibold text-ink">
+              Claims ({check.claims.length})
+            </h2>
+            <div role="tablist" aria-label="Filter claims" className="flex rounded-lg bg-canvas p-0.5 text-xs ring-1 ring-line">
+              {(
+                [
+                  ["attention", `Needs attention (${attention})`],
+                  ["all", "All"],
+                  ["pass", `Pass (${counts.PASS})`],
+                ] as Array<[Filter, string]>
+              ).map(([f, l]) => (
+                <button
+                  key={f}
+                  role="tab"
+                  type="button"
+                  aria-selected={filter === f}
+                  onClick={() => setFilter(f)}
+                  className={cn("rounded-md px-2.5 py-1 font-medium", filter === f ? "bg-paper text-ink shadow-sm" : "text-muted hover:text-ink")}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+          {rows.length === 0 ? (
+            <EmptyState title={filter === "attention" ? "Nothing needs attention" : "No claims in this view"}>
+              {filter === "attention" ? "Every claim has a current, approved, in-scope source." : check.claims.length === 0 ? "No prices, fees, offers, perks or hotel facts were found." : null}
+            </EmptyState>
+          ) : (
+            <ul className="space-y-2 lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto lg:pr-1">
+              {rows.map(({ claim, verdict }) => (
+                <ClaimCard
+                  key={`${claim.id}-${check.checkedAt}`}
+                  claim={claim}
+                  verdict={verdict}
+                  sources={check.sources}
+                  owner={check.owners[verdict.ownerId]}
+                  focused={focused === claim.id}
+                  ticket={tickets[ticketKey(claim, verdict.reasonCode)]}
+                  busy={checking}
+                  onFocus={() => focus(claim.id, "card")}
+                  onApplyFix={() => onApplyFix(claim.id)}
+                  onTicket={(kind, note) => onTicket(claim.id, kind, note)}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

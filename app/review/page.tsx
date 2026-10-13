@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/page-header";
+import { scenarios } from "@/data/scenarios";
+import { llmConfigured } from "@/lib/llm/config";
+import { ReviewLoader } from "@/components/review/review-loader";
 
 export const metadata: Metadata = { title: "Review workspace" };
+export const dynamic = "force-dynamic";
 
 export default function ReviewPage() {
-  return (
-    <>
-      <PageHeader title="Review workspace" />
-      <EmptyState title="Coming soon">This page is being built.</EmptyState>
-    </>
-  );
+  return <ReviewLoader scenarios={scenarios} llm={llmConfigured()} />;
 }
