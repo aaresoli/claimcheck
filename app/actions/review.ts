@@ -38,7 +38,16 @@ export async function generateAction(input: unknown): Promise<GeneratedDraft & {
   const registry = effectiveRegistry();
   if (useLlm && llmConfigured() && !risk) {
     const res = await llmGenerateDraft(campaign, registry);
-    if (res.ok) return res.value;
+    if (res.ok) {
+      // Defense in depth: the LLM draft must pass the deterministic verifier, or it is not offered.
+      const { verdicts } = checkEmail(res.value.draft, campaign, registry);
+      const flagged = verdicts.filter((v) => v.result !== "PASS").length;
+      if (flagged === 0) return res.value;
+      return {
+        ...generateDraft(campaign, { risk, registry }),
+        modeNote: `The LLM draft had ${flagged} claim(s) without a valid approved source, so it was discarded; used the template generator.`,
+      };
+    }
     return { ...generateDraft(campaign, { risk, registry }), modeNote: `LLM drafting unavailable (${res.error}); used the template generator.` };
   }
   return generateDraft(campaign, { risk, registry });
@@ -140,7 +149,16 @@ export type ApproveResult =
 export async function approveAction(input: unknown): Promise<ApproveResult> {
   const a = ApproveInput.parse(input);
   const registry = effectiveRegistry();
-  const { claims, verdicts } = checkEmail(a.draft, a.campaign, registry);
+  let extra: Claim[] = [];
+  let mode: "mock" | "llm" = "mock";
+  if (llmConfigured()) {
+    const ex = await llmExtractClaims(a.draft, a.campaign, registry);
+    if (ex.ok) {
+      extra = ex.value;
+      mode = "llm";
+    }
+  }
+  const { claims, verdicts } = checkEmail(a.draft, a.campaign, registry, extra);
   const unresolved = verdicts.filter((v) => v.result !== "PASS").length;
   const justification = a.overrideJustification?.trim() || null;
   if (unresolved > 0 && (!justification || justification.length < 20)) {
@@ -156,7 +174,7 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
     verdicts,
     overrideJustification: unresolved > 0 ? justification : null,
     reviewDurationMs: durationMs,
-    mode: "mock",
+    mode,
     registry,
   });
   await updateState((state) => {

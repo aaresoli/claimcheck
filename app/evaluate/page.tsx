@@ -12,6 +12,7 @@ import { ByTypeBars, ConfusionMatrix } from "@/components/evaluate/charts";
 import { loadLatestEval } from "@/lib/eval/load";
 import { TARGETS, type EvalReport } from "@/lib/eval/harness";
 import { readState } from "@/lib/runtime/store";
+import { llmConfigured } from "@/lib/llm/config";
 import { cn } from "@/lib/cn";
 import type { Verdict } from "@/lib/domain/schemas";
 
@@ -87,6 +88,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             <ButtonLink variant="secondary" href="/api/eval?format=json">
               Export JSON
             </ButtonLink>
+            {llmConfigured() && <RunEvalButton llm />}
             <RunEvalButton />
           </>
         }

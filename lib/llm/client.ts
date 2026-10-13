@@ -1,17 +1,200 @@
-import type { Registry } from "@/lib/domain/registry";
-import type { BrandId, Campaign, Claim, EmailDraft } from "@/lib/domain/schemas";
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { z } from "zod";
+import { featureById, features } from "@/data/features";
+import { getBrand, getProperty, type Registry } from "@/lib/domain/registry";
+import { NormalizedValue, type BrandId, type Campaign, type Claim, type EmailDraft, type EmailPart } from "@/lib/domain/schemas";
+import { selectSources } from "@/lib/scope/assess";
+import { sourceValueSummary } from "@/lib/review/source-summary";
+import { splitSentences } from "@/lib/extract/text";
+import { formatWindow } from "@/lib/dates";
 import type { GeneratedDraft } from "@/lib/generate/template";
 import type { VoiceScore } from "@/lib/voice/heuristic";
+import { llmConfigured, llmModel } from "./config";
 
-/** Optional LLM features. Placeholder until M8: always reports "not configured" so callers fall back to mock. */
+/**
+ * Optional LLM features (drafting, an extra extraction pass, rubric voice scoring). Every call validates
+ * structured output with Zod and has a timeout; any failure returns { ok: false } and callers fall back to the
+ * deterministic implementation. The verifier itself never uses the LLM.
+ */
 export type LlmResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
-export async function llmGenerateDraft(_c: Campaign, _r: Registry): Promise<LlmResult<GeneratedDraft>> {
-  return { ok: false, error: "LLM mode not enabled" };
+const TIMEOUT_MS = 25_000;
+let client: Anthropic | null = null;
+function getClient(): Anthropic {
+  client ??= new Anthropic({ timeout: TIMEOUT_MS, maxRetries: 1 });
+  return client;
 }
-export async function llmExtractClaims(_d: EmailDraft, _c: Campaign, _r: Registry): Promise<LlmResult<Claim[]>> {
-  return { ok: false, error: "LLM mode not enabled" };
+
+async function structured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens = 4000): Promise<LlmResult<z.infer<S>>> {
+  if (!llmConfigured()) return { ok: false, error: "no ANTHROPIC_API_KEY" };
+  try {
+    const response = await getClient().messages.parse({
+      model: llmModel(),
+      max_tokens: maxTokens,
+      system,
+      messages: [{ role: "user", content: user }],
+      output_config: { format: zodOutputFormat(schema), effort: "low" },
+    });
+    if (response.stop_reason === "refusal") return { ok: false, error: "model declined" };
+    if (response.stop_reason === "max_tokens") return { ok: false, error: "output truncated" };
+    if (response.parsed_output == null) return { ok: false, error: "unparseable output" };
+    const checked = schema.safeParse(response.parsed_output);
+    return checked.success ? { ok: true, value: checked.data } : { ok: false, error: "output failed validation" };
+  } catch (error) {
+    if (error instanceof Anthropic.AuthenticationError) return { ok: false, error: "invalid API key" };
+    if (error instanceof Anthropic.RateLimitError) return { ok: false, error: "rate limited" };
+    if (error instanceof Anthropic.APIConnectionTimeoutError) return { ok: false, error: "timed out" };
+    if (error instanceof Anthropic.APIError) return { ok: false, error: `API error ${error.status ?? ""}`.trim() };
+    return { ok: false, error: "LLM call failed" };
+  }
 }
-export async function llmScoreVoice(_d: EmailDraft, _b: BrandId): Promise<LlmResult<VoiceScore>> {
-  return { ok: false, error: "LLM mode not enabled" };
+
+function sourceBrief(campaign: Campaign, registry: Registry): string {
+  return selectSources(campaign, registry.sources)
+    .included.map(({ source: s }) =>
+      `- [${s.id}] ${s.claimType}: ${s.title} — ${sourceValueSummary(s)}${s.stayWindow ? ` (stays ${formatWindow(s.stayWindow)})` : ""}${s.bookingWindow ? ` (book ${formatWindow(s.bookingWindow)})` : ""}`,
+    )
+    .join("\n");
+}
+
+/* ------------------------------ Drafting ------------------------------ */
+
+const DraftOut = z.object({
+  subject: z.string(),
+  preheader: z.string(),
+  body: z.string(),
+  usedSourceIds: z.array(z.string()),
+});
+
+export async function llmGenerateDraft(campaign: Campaign, registry: Registry): Promise<LlmResult<GeneratedDraft>> {
+  const brand = getBrand(campaign.brandId, registry);
+  const property = getProperty(campaign.propertyId, registry);
+  const system = [
+    `You write promotional emails for ${property.name} (${brand.name}).`,
+    `Voice: ${brand.voiceDescriptors.join(", ")}. Do: ${brand.voiceDo.join("; ")}. Don't: ${brand.voiceDont.join("; ")}. Never use: ${brand.bannedPhrases.join(", ")}.`,
+    "Every price, fee, discount, points offer, perk, date and hotel fact you mention must come verbatim from the approved sources provided. If something is not in the sources, leave it out.",
+    "If the property charges a mandatory fee, any price you show must also state the total including that fee.",
+    "No superlatives, guarantees or price comparisons. End the body with a footer: property name and address, 'Terms and conditions apply.', and 'Unsubscribe'.",
+  ].join("\n");
+  const user = `Campaign: audience "${campaign.audience}", intent "${campaign.offerIntent}", send ${campaign.sendDate}, booking ${formatWindow(campaign.bookingWindow)}, stay ${formatWindow(campaign.stayWindow)}. Address: ${property.addressLine.replace(" (fictional)", "")}.\n\nApproved, in-scope sources (the only facts you may use):\n${sourceBrief(campaign, registry)}\n\nWrite the email. Separate body paragraphs with blank lines. List the source IDs you used.`;
+  const r = await structured(DraftOut, system, user);
+  if (!r.ok) return r;
+  return {
+    ok: true,
+    value: {
+      draft: { subject: r.value.subject, preheader: r.value.preheader, body: r.value.body },
+      usedSourceIds: r.value.usedSourceIds,
+      notes: ["Drafted by the LLM from in-scope approved sources; the verifier re-checks it from scratch."],
+      injected: null,
+      generator: "llm",
+    },
+  };
+}
+
+/* ------------------------------ Extraction ------------------------------ */
+
+const KINDS = ["money", "no_fee", "percent", "multiplier", "points", "feature", "date_range", "restricted_phrase"] as const;
+const LlmClaim = z.object({
+  part: z.enum(["subject", "preheader", "body"]),
+  quote: z.string(),
+  kind: z.enum(KINDS),
+  claimType: z.enum(["rate", "fee", "offer", "loyalty_perk", "property_fact", "brand_rule", "legal_rule"]),
+  amount: z.number().nullable(),
+  currency: z.enum(["USD", "EUR"]).nullable(),
+  perNight: z.boolean().nullable(),
+  isTotal: z.boolean().nullable(),
+  number: z.number().nullable(),
+  featureName: z.string().nullable(),
+  complimentary: z.boolean().nullable(),
+  startDate: z.string().nullable(),
+  endDate: z.string().nullable(),
+  dateRole: z.enum(["stay", "booking", "unknown"]).nullable(),
+  category: z.enum(["guarantee", "superlative", "comparison"]).nullable(),
+});
+const ExtractOut = z.object({ claims: z.array(LlmClaim) });
+
+function featureIdFor(name: string | null): string | null {
+  if (!name) return null;
+  const n = name.toLowerCase();
+  const hit = features.find((f) => f.synonyms.some((s) => n.includes(s)));
+  return hit?.id ?? null;
+}
+
+function toValue(c: z.infer<typeof LlmClaim>): NormalizedValue | null {
+  const v: unknown = (() => {
+    switch (c.kind) {
+      case "money":
+        return c.amount == null
+          ? null
+          : { kind: "money", amount: c.amount, currency: c.currency ?? "USD", per: c.perNight ? "night" : "unspecified", role: c.claimType === "fee" ? "fee" : c.claimType === "offer" ? "package" : "rate", qualifier: c.isTotal ? "total" : "exact" };
+      case "no_fee":
+        return { kind: "no_fee", feeName: "fee" };
+      case "percent":
+        return c.number == null ? null : { kind: "percent", value: c.number, member: c.claimType === "loyalty_perk" };
+      case "multiplier":
+        return c.number == null ? null : { kind: "multiplier", value: c.number };
+      case "points":
+        return c.number == null ? null : { kind: "points", value: c.number };
+      case "feature": {
+        const id = featureIdFor(c.featureName ?? c.quote);
+        return { kind: "feature", featureId: id, name: (c.featureName ?? c.quote).toLowerCase(), complimentary: Boolean(c.complimentary) };
+      }
+      case "date_range":
+        return c.endDate ? { kind: "date_range", start: c.startDate, end: c.endDate, role: c.dateRole ?? "unknown" } : null;
+      case "restricted_phrase":
+        return { kind: "restricted_phrase", category: c.category ?? "superlative", phrase: c.quote.toLowerCase() };
+    }
+  })();
+  const parsed = NormalizedValue.safeParse(v);
+  return parsed.success ? parsed.data : null;
+}
+
+/** Second extraction pass. Claims are located verbatim in the text; anything unlocatable or invalid is dropped. */
+export async function llmExtractClaims(draft: EmailDraft, campaign: Campaign, _registry: Registry): Promise<LlmResult<Claim[]>> {
+  const system =
+    "You extract factual marketing claims from hotel emails: prices, fees, 'no fee' statements, discounts, points multipliers, bonus points, perks and amenities, date ranges, and superlative/guarantee/comparison language. Quote each claim exactly as written (a short span, verbatim). Do not judge truth. Dates as YYYY-MM-DD; infer years relative to the send date.";
+  const user = `Send date: ${campaign.sendDate}.\n\nSUBJECT: ${draft.subject}\nPREHEADER: ${draft.preheader}\nBODY:\n${draft.body}`;
+  const r = await structured(ExtractOut, system, user);
+  if (!r.ok) return r;
+  const out: Claim[] = [];
+  for (const c of r.value.claims) {
+    const text: string = draft[c.part as EmailPart];
+    const start = text.indexOf(c.quote);
+    const value = toValue(c);
+    if (start < 0 || !c.quote.trim() || !value) continue;
+    const sentences = splitSentences(text);
+    const si = sentences.find((s) => start >= s.start && start < s.end)?.index ?? 0;
+    if (value.kind === "feature" && value.featureId && !featureById.has(value.featureId)) continue;
+    out.push({
+      id: `llm-${c.part}-${start}-${start + c.quote.length}`,
+      part: c.part,
+      start,
+      end: start + c.quote.length,
+      text: c.quote,
+      sentenceId: `${c.part}:${si}`,
+      claimType: c.claimType,
+      value,
+      subjectRefs: [],
+      confidence: 0.7,
+      extractor: "llm",
+    });
+  }
+  return { ok: true, value: out };
+}
+
+/* ------------------------------ Voice rubric ------------------------------ */
+
+const VoiceOut = z.object({
+  dimensions: z.array(z.object({ id: z.string(), label: z.string(), score: z.number().int().min(1).max(5), explanation: z.string() })),
+});
+
+export async function llmScoreVoice(draft: EmailDraft, brandId: BrandId): Promise<LlmResult<VoiceScore>> {
+  const brand = getBrand(brandId);
+  const system = `You score marketing copy against a brand voice rubric (team interpretation of public positioning). Brand: ${brand.name}. Voice: ${brand.voiceDescriptors.join(", ")}. Do: ${brand.voiceDo.join("; ")}. Don't: ${brand.voiceDont.join("; ")}. Banned: ${brand.bannedPhrases.join(", ")}. Score 1–5 on: vocabulary, banned (avoids off-brand phrases), rhythm, energy, second_person, register, required (unsubscribe, terms, footer). One-sentence explanation each.`;
+  const r = await structured(VoiceOut, system, `SUBJECT: ${draft.subject}\nPREHEADER: ${draft.preheader}\nBODY:\n${draft.body}`, 2000);
+  if (!r.ok) return r;
+  if (!r.value.dimensions.length) return { ok: false, error: "empty rubric" };
+  const overall = Math.round((r.value.dimensions.reduce((n, d) => n + d.score, 0) / r.value.dimensions.length) * 10) / 10;
+  return { ok: true, value: { brandId, overall, dimensions: r.value.dimensions, scorer: "llm" } };
 }

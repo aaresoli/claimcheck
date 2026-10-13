@@ -5,7 +5,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { loadCorpus } from "@/lib/eval/corpus";
-import { runEvaluation, TARGETS, type EvalReport } from "@/lib/eval/harness";
+import { runEvaluation, runEvaluationWithExtra, TARGETS, type EvalReport } from "@/lib/eval/harness";
+import { llmConfigured } from "@/lib/llm/config";
+import { llmExtractClaims } from "@/lib/llm/client";
+import { staticRegistry } from "@/lib/domain/registry";
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
@@ -34,14 +37,35 @@ function print(report: EvalReport) {
   }
 }
 
+const wantLlm = process.argv.includes("--llm");
+const out = path.join(process.cwd(), "eval-results");
+mkdirSync(out, { recursive: true });
+
+if (wantLlm && !llmConfigured()) {
+  console.log("--llm requested but ANTHROPIC_API_KEY is not set; running mock mode only.");
+}
+
 const main = runEvaluation(loadCorpus("main"), "main");
 const holdoutItems = loadCorpus("holdout");
 const holdout = holdoutItems.length ? runEvaluation(holdoutItems, "holdout") : null;
 print(main);
 if (holdout) print(holdout);
 else console.log("\n(no holdout set yet)");
-
-const out = path.join(process.cwd(), "eval-results");
-mkdirSync(out, { recursive: true });
 writeFileSync(path.join(out, "latest.json"), JSON.stringify({ generatedAt: main.generatedAt, mode: main.mode, main, holdout }, null, 2) + "\n");
 console.log(`\nWrote eval-results/latest.json`);
+
+async function runLlm() {
+  const extract = async (item: Parameters<Parameters<typeof runEvaluationWithExtra>[2]>[0]) => {
+    const r = await llmExtractClaims(item.email.email, item.email.campaign, staticRegistry);
+    return r.ok ? r.value : null;
+  };
+  const lMain = await runEvaluationWithExtra(loadCorpus("main"), "main", extract);
+  const lHold = holdoutItems.length ? await runEvaluationWithExtra(holdoutItems, "holdout", extract) : null;
+  print(lMain);
+  if (lHold) print(lHold);
+  console.log(`\nLLM calls failed for ${lMain.llmFailures + (lHold?.llmFailures ?? 0)} email(s) (scored rules-only).`);
+  writeFileSync(path.join(out, "latest-llm.json"), JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", main: lMain, holdout: lHold }, null, 2) + "\n");
+  console.log("Wrote eval-results/latest-llm.json");
+}
+
+if (wantLlm && llmConfigured()) void runLlm();

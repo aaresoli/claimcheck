@@ -1,14 +1,213 @@
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { VerdictChip } from "@/components/verdict";
+import { DECISION_TABLE } from "@/lib/verify/decision-table";
+import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "How it works" };
 
+function Box({ title, body, tone = "neutral" }: { title: string; body: string; tone?: "neutral" | "trusted" | "untrusted" | "data" }) {
+  return (
+    <div
+      className={cn(
+        "rounded-lg border px-3 py-2.5 text-sm",
+        tone === "neutral" && "border-line bg-paper",
+        tone === "trusted" && "border-pass-line bg-pass-soft",
+        tone === "untrusted" && "border-dashed border-clarify-line bg-clarify-soft",
+        tone === "data" && "border-accent/30 bg-accent-soft",
+      )}
+    >
+      <p className="font-semibold text-ink">{title}</p>
+      <p className="mt-0.5 text-xs leading-5 text-ink-soft">{body}</p>
+    </div>
+  );
+}
+
+const Arrow = ({ label }: { label?: string }) => (
+  <div aria-hidden className="flex items-center justify-center py-1 text-xs text-muted md:py-0">
+    <span className="md:hidden">▼ {label}</span>
+    <span className="hidden md:inline">{label} ▶</span>
+  </div>
+);
+
+const W = (start: number, end: number) => ({ left: `${start}%`, width: `${end - start}%` });
+
 export default function HowItWorksPage() {
   return (
-    <>
-      <PageHeader title="How it works" />
-      <EmptyState title="Coming soon">This page is being built.</EmptyState>
-    </>
+    <div className="space-y-10">
+      <PageHeader
+        eyebrow="How it works"
+        title="An independent, deterministic verifier for every claim"
+        description="The generator may help write the email, but it is never trusted. The verifier re-extracts claims from the final text and checks each one from scratch against the authority registry."
+      />
+
+      <section aria-labelledby="arch-h">
+        <h2 id="arch-h" className="mb-3 text-lg font-semibold text-ink">
+          Architecture
+        </h2>
+        <div className="space-y-4 rounded-2xl border border-line bg-canvas p-5">
+          <div className="grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
+            <Box title="1 · Campaign" body="Brand, hotel, region, send date, booking & stay windows." />
+            <Arrow />
+            <Box tone="untrusted" title="Generator (optional)" body="Template (mock) or LLM limited to in-scope approved sources. Its source tags are informational only." />
+            <Arrow label="final text" />
+            <Box title="Email draft" body="Generated, edited, or pasted by property staff. This text is what gets checked." />
+          </div>
+          <div className="grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
+            <Box tone="trusted" title="Extractor" body="12 rule-based pattern families (prices, fees, %, points, dates, perks, offer names, brand terms, restricted phrases) + optional LLM pass, merged." />
+            <Arrow label="claims" />
+            <Box tone="trusted" title="Verifier (always deterministic)" body="Source selection by scope & dates, value comparison, conflict detection, then the decision table." />
+            <Arrow label="verdicts" />
+            <Box title="Review & approval" body="Inline highlights, claim cards, owner tickets, human approval, exported email + audit record. Never sends email." />
+          </div>
+          <div className="grid gap-2 md:grid-cols-3">
+            <Box tone="data" title="Authority registry (/data)" body="48 versioned sources: rates, fees, offers, loyalty perks, fact sheets, brand & legal rules — each with owner, scope, windows, status, provenance." />
+            <Box tone="data" title="Runtime state (/.runtime)" body="Demo overrides (e.g., owner approves December rates), tickets, approvals, timings, ratings. Never written to /data." />
+            <Box tone="data" title="Evaluation harness" body="38 emails with known planted mistakes; the same pipeline, scored automatically; holdout reported separately." />
+          </div>
+          <p className="text-xs text-muted">
+            <span className="mr-3 inline-block size-2.5 rounded-sm border border-pass-line bg-pass-soft align-middle" /> trusted, deterministic
+            <span className="mx-3 inline-block size-2.5 rounded-sm border border-dashed border-clarify-line bg-clarify-soft align-middle" /> helpful but untrusted
+            <span className="mx-3 inline-block size-2.5 rounded-sm border border-accent/30 bg-accent-soft align-middle" /> data
+          </p>
+        </div>
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-2" aria-labelledby="ta-h">
+        <Card>
+          <CardHeader>
+            <CardTitle id="ta-h">Temporal authority</CardTitle>
+          </CardHeader>
+          <CardBody className="space-y-3 text-sm leading-6 text-ink-soft">
+            <p>A source can back a claim only if <strong className="text-ink">all</strong> of these hold:</p>
+            <ol className="list-decimal space-y-1 pl-5">
+              <li>Its status is <strong className="text-ink">approved</strong> (not draft or retired).</li>
+              <li>Its scope includes <strong className="text-ink">this brand, hotel and region</strong>.</li>
+              <li>Its <strong className="text-ink">publish window</strong> contains the send date.</li>
+              <li>Its <strong className="text-ink">booking window</strong> contains the whole campaign booking window.</li>
+              <li>Its <strong className="text-ink">stay window</strong> contains the whole campaign stay window.</li>
+            </ol>
+            <p>All windows are inclusive. Then the value must match: same price (or price + mandatory fee when stated as a total), same %, same multiplier, an amenity the hotel actually has.</p>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Worked example — “King rooms are $149 per night”</CardTitle>
+            <p className="mt-1 text-xs text-muted">Courtyard Riverton Downtown · send Nov 5 · booking Nov 5 – Dec 10 · stay Dec 1 – Dec 17, 2026</p>
+          </CardHeader>
+          <CardBody className="space-y-3">
+            <div className="relative space-y-2 rounded-lg bg-canvas p-3 ring-1 ring-line">
+              <div aria-hidden className="absolute inset-y-0 bg-pass/10" style={{ left: "calc(12px + (100% - 24px) * 0.30)", width: "calc((100% - 24px) * 0.17)" }} />
+              {[
+                { label: "Nov rate $159 · approved", bar: W(0, 30), cls: "bg-ink/80" },
+                { label: "Dec rate $149 · draft", bar: W(30, 61), cls: "bg-[repeating-linear-gradient(45deg,#f59e0b,#f59e0b_4px,#fde68a_4px,#fde68a_8px)]" },
+                { label: "Jan rate $139 · approved", bar: W(61, 92), cls: "bg-ink/80" },
+              ].map((r) => (
+                <div key={r.label} className="relative">
+                  <p className="text-[11px] text-ink-soft">{r.label}</p>
+                  <div className="relative h-3">
+                    <div className={cn("absolute h-3 rounded-sm", r.cls)} style={r.bar} />
+                  </div>
+                </div>
+              ))}
+              <p className="text-[11px] text-pass">Shaded: campaign stay window (Dec 1 – 17)</p>
+            </div>
+            <ul className="space-y-2 text-sm text-ink-soft">
+              <li>
+                <strong className="text-ink">November rate</strong> is approved, but its stay window ended before December → excluded.
+              </li>
+              <li>
+                <strong className="text-ink">December rate</strong> matches $149 and covers the dates, but is still a <em>draft</em> → <VerdictChip verdict="CLARIFY" size="sm" /> NOT_YET_VALID, routed to Revenue Management.
+              </li>
+              <li>
+                Revenue Management approves it in the Owner inbox → re-check → <VerdictChip verdict="PASS" size="sm" /> with source, version and owner on the card.
+              </li>
+            </ul>
+          </CardBody>
+        </Card>
+      </section>
+
+      <section aria-labelledby="dt-h">
+        <h2 id="dt-h" className="mb-1 text-lg font-semibold text-ink">
+          Decision table
+        </h2>
+        <p className="mb-3 text-sm text-muted">A pure function, evaluated in order — the first matching row wins. Every row is unit-tested.</p>
+        <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+          <table className="w-full min-w-[720px] text-sm">
+            <thead className="border-b border-line bg-canvas text-left text-xs text-muted">
+              <tr>
+                <th className="px-4 py-2 font-medium">#</th>
+                <th className="px-4 py-2 font-medium">Condition</th>
+                <th className="px-4 py-2 font-medium">Result</th>
+                <th className="px-4 py-2 font-medium">Reason code</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {DECISION_TABLE.map((r) => (
+                <tr key={r.rule}>
+                  <td className="px-4 py-2.5 text-muted tabular-nums">{r.rule}</td>
+                  <td className="px-4 py-2.5 text-ink-soft">{r.condition}</td>
+                  <td className="px-4 py-2.5">
+                    <VerdictChip verdict={r.result} size="sm" />
+                  </td>
+                  <td className="px-4 py-2.5 font-mono text-xs text-ink">{r.reasonCode}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-xs text-muted">Every verdict carries an owner: the matched source&apos;s owner, Legal &amp; Compliance for legal and fee-disclosure rules, or the default owner for that claim type when no source exists.</p>
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Generator ≠ verifier (defense in depth)</CardTitle>
+          </CardHeader>
+          <CardBody className="space-y-2 text-sm leading-6 text-ink-soft">
+            <p>The generator (template or LLM) may say which sources it used. The verifier ignores that entirely: it re-extracts claims from the final rendered text and verifies each one from scratch. Edits, pasted copy and LLM mistakes are all caught the same way.</p>
+            <p>LLM drafts that contain any claim the verifier can&apos;t back are discarded. An optional LLM extraction pass can add claims the rules missed, but those claims still go through the same deterministic verifier. Suggested fixes only ever substitute values from approved, in-scope, date-valid sources.</p>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Data labeling policy</CardTitle>
+          </CardHeader>
+          <CardBody className="space-y-2 text-sm leading-6 text-ink-soft">
+            <p>The team has no access to Marriott internal data or systems. Every source is labeled <strong className="text-ink">SAMPLE</strong> (created for this capstone) or <strong className="text-ink">PUBLIC</strong> (with a URL and citation, e.g. the FTC fee rule and the EU Unfair Commercial Practices Directive).</p>
+            <p>Hotels, rates, fees and offers are fictional (city “Riverton”; one EU sample property exists only to exercise EU rules). Brand voice notes are the team&apos;s interpretation of public positioning. Text wordmarks only — no logos.</p>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Limitations</CardTitle>
+          </CardHeader>
+          <CardBody>
+            <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-ink-soft">
+              <li>Rule-based extraction misses phrasings outside its patterns (e.g., spelled-out percentages, novel superlatives) — see holdout failure modes on the Evaluate page.</li>
+              <li>The same team wrote the corpus and the extractor; main-corpus numbers are optimistic. The holdout set is the better estimate.</li>
+              <li>Fee disclosure is checked by matching stated totals, not by layout prominence.</li>
+              <li>Campaign dates are authoritative; dates written in the copy are checked as separate claims.</li>
+              <li>Legal rules are simplified team policies, not legal advice.</li>
+            </ul>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>What a production version would need</CardTitle>
+          </CardHeader>
+          <CardBody>
+            <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-ink-soft">
+              <li>Connectors to the systems of record: rate and fee management, loyalty promotions, offer calendars, property fact sheets.</li>
+              <li>SSO with roles (property marketer, reviewer, each content owner) and owner-only approvals.</li>
+              <li>Integration with the existing local-marketing approval workflow and email platform (export, not send).</li>
+              <li>Monitoring: catch rate on a growing labeled set, drift alerts for new phrasings, audit-log retention.</li>
+              <li>Legal-reviewed rule library per market, and brand-standards ownership of voice rubrics.</li>
+            </ul>
+          </CardBody>
+        </Card>
+      </section>
+    </div>
   );
 }

@@ -2,7 +2,7 @@
   "name": "claimcheck",
   "version": "0.1.0",
   "private": true,
-  "description": "ClaimCheck — temporal authority checks for brand marketing emails (POC, MSIS capstone).",
+  "description": "ClaimCheck \u2014 temporal authority checks for brand marketing emails (POC, MSIS capstone).",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "eval": "tsx scripts/eval.ts"
+    "eval": "tsx scripts/eval.ts",
+    "test:e2e": "next build && playwright test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.129.0",

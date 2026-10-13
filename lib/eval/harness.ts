@@ -87,9 +87,9 @@ export function hasProvenance(v: VerdictRecord, registry: Registry): boolean {
   return v.matchedSourceIds.length > 0 && v.matchedSourceIds.every((id) => registry.sources.some((s) => s.id === id));
 }
 
-export function scoreEmail(item: CorpusItem, registry: Registry = staticRegistry): EmailResult {
+export function scoreEmail(item: CorpusItem, registry: Registry = staticRegistry, extraClaims: Claim[] = []): EmailResult {
   const { email, truth } = item;
-  const { claims, verdicts } = checkEmail(email.email, email.campaign, registry);
+  const { claims, verdicts } = checkEmail(email.email, email.campaign, registry, extraClaims);
   const byClaim = new Map(verdicts.map((v) => [v.claimId, v]));
   const covered = new Set<string>();
 
@@ -206,6 +206,26 @@ export function runEvaluation(
 ): EvalReport {
   const emails = items.map((i) => scoreEmail(i, registry));
   return { set, mode, generatedAt: new Date().toISOString(), metrics: summarize(emails), emails };
+}
+
+/**
+ * LLM-assisted evaluation: an extra LLM extraction pass per email, merged with rule-based claims; verification stays
+ * deterministic. Emails whose LLM call fails are scored rules-only (counted in `llmFailures`).
+ */
+export async function runEvaluationWithExtra(
+  items: CorpusItem[],
+  set: "main" | "holdout",
+  extract: (item: CorpusItem) => Promise<Claim[] | null>,
+  registry: Registry = staticRegistry,
+): Promise<EvalReport & { llmFailures: number }> {
+  const emails: EmailResult[] = [];
+  let llmFailures = 0;
+  for (const item of items) {
+    const extra = await extract(item);
+    if (extra === null) llmFailures += 1;
+    emails.push(scoreEmail(item, registry, extra ?? []));
+  }
+  return { set, mode: "llm", generatedAt: new Date().toISOString(), metrics: summarize(emails), emails, llmFailures };
 }
 
 export const TARGETS = {

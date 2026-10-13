@@ -1,0 +1,75 @@
+import { rmSync } from "node:fs";
+import path from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+
+test.beforeEach(async ({ page }) => {
+  rmSync(path.join(process.cwd(), ".runtime"), { recursive: true, force: true });
+  await page.goto("/review");
+  await page.evaluate(() => localStorage.clear());
+});
+
+const summary = (page: Page) => page.getByLabel("Verdict summary");
+
+test("every page renders", async ({ page }) => {
+  for (const [route, heading] of [
+    ["/", "Making AI sound like the brand is easy"],
+    ["/review", "Check a promotional email before it goes out"],
+    ["/sources", "Every approved source a claim can rely on"],
+    ["/inbox", "Clarifications and escalations"],
+    ["/evaluate", "How well does ClaimCheck catch planted mistakes?"],
+    ["/evaluate/blind?seed=7", "Can you tell W from Courtyard"],
+    ["/evaluate/rubric", "Brand voice rubric"],
+    ["/how-it-works", "An independent, deterministic verifier"],
+    ["/why", "Companies answer for what their ads"],
+  ] as const) {
+    await page.goto(route);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(heading);
+    await expect(page.getByText("Sample data for a university capstone")).toBeVisible();
+  }
+});
+
+test("December rates: clarify → owner approves → re-check passes → approve with audit", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /December rates not set/ }).click();
+  await expect(page.getByText(/In-scope approved sources/)).toBeVisible();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await expect(summary(page)).toContainText(/2\s*clarify/i);
+
+  await page.getByRole("button", { name: "Request clarification" }).first().click();
+  await page.getByRole("button", { name: "Send to owner inbox" }).click();
+  await expect(page.getByText("Clarification sent").first()).toBeVisible();
+
+  await page.goto("/inbox");
+  await page.getByRole("button", { name: "Approve draft source & resolve" }).click();
+  await page.getByRole("link", { name: /Back to the review to re-check/ }).click();
+  await page.getByRole("button", { name: "Re-check" }).click();
+  await expect(summary(page)).toContainText(/0\s*clarify/i);
+  await expect(summary(page)).toContainText(/0\s*escalate/i);
+
+  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Approve for send" }).click();
+  await expect(page.getByText(/Approved for send by/)).toBeVisible();
+  await expect(page.getByText("ClaimCheck never sends email.").first()).toBeVisible();
+});
+
+test("missing destination fee: escalate → apply suggested fix → everything passes", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /destination fee missing/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await expect(summary(page)).toContainText(/2\s*escalate/i);
+  await page.getByRole("button", { name: "Apply suggested fix" }).first().click();
+  await expect(summary(page)).toContainText(/0\s*escalate/i);
+  await expect(summary(page)).toContainText(/0\s*clarify/i);
+});
+
+test("approval is locked while claims are unresolved", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /EU price guarantee/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await expect(summary(page)).toContainText(/1\s*escalate/i);
+  await page.getByRole("button", { name: "Approval →" }).click();
+  await expect(page.getByRole("button", { name: "Approve for send" })).toBeDisabled();
+});

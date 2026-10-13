@@ -23,7 +23,9 @@ export function mergeClaims(base: Claim[], extra: Claim[]): Claim[] {
   const out = [...base];
   for (const c of extra) {
     if (out.some((b) => b.part === c.part && c.start < b.end && b.start < c.end)) continue;
-    out.push(c);
+    // Link to offer names in the same sentence, exactly as rule-based claims are linked.
+    const refs = [...new Set(base.filter((b) => b.sentenceId === c.sentenceId).flatMap((b) => b.subjectRefs))];
+    out.push(c.subjectRefs.length ? c : { ...c, subjectRefs: refs });
   }
   const order = { subject: 0, preheader: 1, body: 2 } as const;
   return out.sort((a, b) => order[a.part] - order[b.part] || a.start - b.start);

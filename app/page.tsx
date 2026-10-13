@@ -1,13 +1,98 @@
+import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
-import { PageHeader } from "@/components/page-header";
+import { FlowSteps } from "@/components/flow-steps";
+import { VerdictLegend } from "@/components/verdict-legend";
+import { loadLatestEval } from "@/lib/eval/load";
+import { TARGETS } from "@/lib/eval/harness";
+import { cn } from "@/lib/cn";
+
+export const dynamic = "force-dynamic";
+
+const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+
+function Metric({ label, value, target, ok, note }: { label: string; value: string; target: string; ok: boolean; note: string }) {
+  return (
+    <div className="rounded-xl border border-line bg-paper p-4">
+      <p className="text-xs font-medium text-muted">{label}</p>
+      <p className="mt-1 text-3xl font-semibold text-ink">{value}</p>
+      <p className="mt-1 text-xs text-muted">
+        <span aria-hidden className={cn("mr-1", ok ? "text-pass" : "text-escalate")}>{ok ? "✓" : "✗"}</span>
+        target {target} · {note}
+      </p>
+    </div>
+  );
+}
 
 export default function OverviewPage() {
+  const latest = loadLatestEval();
+  const main = latest?.file.main.metrics;
+  const hold = latest?.file.holdout?.metrics;
   return (
-    <PageHeader
-      eyebrow="ClaimCheck · POC"
-      title="Temporal authority checks for brand marketing emails"
-      description="How do we help property marketers get approved content out faster, while showing who backs each claim and whether it is still current before anything is sent?"
-      actions={<ButtonLink href="/review">Start a review</ButtonLink>}
-    />
+    <div className="space-y-12">
+      <section className="grid items-center gap-8 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <p className="mb-2 text-xs font-semibold tracking-wider text-accent uppercase">ClaimCheck · temporal authority checks for brand marketing emails</p>
+          <h1 className="text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl">
+            Making AI sound like the brand is easy. Proving every claim is current, approved and in scope is the hard part.
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-ink-soft">
+            How do we help property marketers get approved content out faster, while showing who backs each claim and whether it is still current before anything is sent?
+            ClaimCheck checks every price, fee, offer, loyalty perk and hotel fact in a promo email against an authority registry — for <strong>this hotel</strong>, <strong>this region</strong>, and the{" "}
+            <strong>send, booking and stay dates</strong>.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <ButtonLink href="/review">Start a review</ButtonLink>
+            <ButtonLink href="/how-it-works" variant="secondary">
+              How it works
+            </ButtonLink>
+          </div>
+          <p className="mt-4 text-xs text-muted">Scope: promotional emails · W Hotels and Courtyard by Marriott · one test city (fictional “Riverton”) · public and sample data only.</p>
+        </div>
+        <div className="space-y-3 rounded-2xl border border-line bg-paper p-5 shadow-sm lg:col-span-2">
+          <p className="text-sm font-semibold text-ink">Live results from the latest evaluation</p>
+          {main ? (
+            <>
+              <Metric label="Planted mistakes caught (main corpus)" value={pct(main.catchRate)} target="≥ 85%" ok={main.catchRate >= TARGETS.catchRate} note={`${main.caught}/${main.plantedTotal} in 30 emails`} />
+              {hold && (
+                <Metric label="Caught on the unseen holdout set" value={pct(hold.catchRate)} target="≥ 85%" ok={hold.catchRate >= TARGETS.catchRate} note={`${hold.caught}/${hold.plantedTotal} in 8 emails`} />
+              )}
+              <Metric label="Results showing source and owner" value={pct(main.provenanceCoverage)} target="100%" ok={main.provenanceCoverage >= 1} note={`${main.verdictsTotal} verdicts`} />
+              <Link href="/evaluate" className="block text-sm text-accent hover:underline">
+                Full evaluation, failure modes and human study →
+              </Link>
+            </>
+          ) : (
+            <p className="text-sm text-muted">No evaluation yet — run it on the Evaluate page.</p>
+          )}
+        </div>
+      </section>
+
+      <section aria-labelledby="flow-h">
+        <h2 id="flow-h" className="mb-4 text-lg font-semibold text-ink">
+          The review flow
+        </h2>
+        <FlowSteps />
+      </section>
+
+      <section aria-labelledby="verdicts-h">
+        <h2 id="verdicts-h" className="mb-4 text-lg font-semibold text-ink">
+          Every claim gets exactly one result — always with its source and owner
+        </h2>
+        <VerdictLegend />
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-3">
+        {[
+          ["Never invents", "If ClaimCheck can't confirm a price, offer, perk or fact, it asks the owner or escalates. Suggested fixes only use approved values."],
+          ["A human decides", "ClaimCheck never sends email. A reviewer approves, and the export carries an audit record of every claim, source, owner and date checked."],
+          ["One owner per content type", "Rates & fees, loyalty perks, promotions, property facts, brand rules and legal rules each route to their own owner."],
+        ].map(([t, b]) => (
+          <div key={t} className="rounded-xl border border-line bg-paper p-5">
+            <p className="text-sm font-semibold text-ink">{t}</p>
+            <p className="mt-1 text-sm leading-6 text-muted">{b}</p>
+          </div>
+        ))}
+      </section>
+    </div>
   );
 }

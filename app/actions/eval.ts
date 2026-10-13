@@ -5,7 +5,9 @@ import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { loadCorpus } from "@/lib/eval/corpus";
-import { runEvaluation } from "@/lib/eval/harness";
+import { runEvaluation, runEvaluationWithExtra } from "@/lib/eval/harness";
+import { llmConfigured } from "@/lib/llm/config";
+import { llmExtractClaims } from "@/lib/llm/client";
 import type { EvalFile } from "@/lib/eval/load";
 import { effectiveRegistry, logActivity, newId, updateState } from "@/lib/runtime/store";
 import { staticRegistry } from "@/lib/domain/registry";
@@ -14,11 +16,27 @@ import { staticRegistry } from "@/lib/domain/registry";
  * Re-run the evaluation over the committed corpus. Uses the committed registry (not demo overrides), so the
  * numbers are comparable run to run; a note is added if overrides exist.
  */
-export async function runEvalAction(): Promise<{ ok: true; generatedAt: string; overridesIgnored: boolean }> {
-  const main = runEvaluation(loadCorpus("main"), "main", staticRegistry);
+export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; generatedAt: string; overridesIgnored: boolean; note?: string }> {
+  const { llm } = z.object({ llm: z.boolean().default(false) }).parse(input ?? {});
   const hItems = loadCorpus("holdout");
-  const holdout = hItems.length ? runEvaluation(hItems, "holdout", staticRegistry) : null;
-  const file: EvalFile = { generatedAt: main.generatedAt, mode: "mock", main, holdout };
+  let file: EvalFile;
+  let note: string | undefined;
+  if (llm && llmConfigured()) {
+    const extract = async (item: (typeof hItems)[number]) => {
+      const r = await llmExtractClaims(item.email.email, item.email.campaign, staticRegistry);
+      return r.ok ? r.value : null;
+    };
+    const main = await runEvaluationWithExtra(loadCorpus("main"), "main", extract);
+    const holdout = hItems.length ? await runEvaluationWithExtra(hItems, "holdout", extract) : null;
+    const failures = main.llmFailures + (holdout?.llmFailures ?? 0);
+    if (failures) note = `LLM extraction failed for ${failures} email(s); those were scored rules-only.`;
+    file = { generatedAt: main.generatedAt, mode: "llm", main, holdout };
+  } else {
+    const main = runEvaluation(loadCorpus("main"), "main", staticRegistry);
+    const holdout = hItems.length ? runEvaluation(hItems, "holdout", staticRegistry) : null;
+    file = { generatedAt: main.generatedAt, mode: "mock", main, holdout };
+  }
+  const main = file.main;
   const dir = path.join(process.cwd(), ".runtime");
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, "eval-latest.json"), JSON.stringify(file));
@@ -26,7 +44,7 @@ export async function runEvalAction(): Promise<{ ok: true; generatedAt: string; 
   await updateState((state) => logActivity(state, "evaluation", `Evaluation run: ${main.metrics.caught}/${main.metrics.plantedTotal} caught (main)`));
   revalidatePath("/evaluate");
   revalidatePath("/");
-  return { ok: true, generatedAt: file.generatedAt, overridesIgnored };
+  return { ok: true, generatedAt: file.generatedAt, overridesIgnored, note };
 }
 
 const BlindInput = z.object({
