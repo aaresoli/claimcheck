@@ -20,3 +20,16 @@ One line per decision: what was decided and why. Newest at the bottom of each se
 - **Mandatory fee is W-only ($35/night destination fee, SAMPLE)**; Courtyard properties have explicit "no mandatory fee" sources so "no resort fees" can be verified there.
 - **Brand voice data is labeled the team's interpretation of public positioning**, not a Marriott standard.
 - **Deliberate conflict**: "Holiday Family Getaway" (Courtyard) has two approved sources at $399 vs $429.
+
+## Verifier (M2)
+- **Decision table is `decide(flags)` — a pure function over ten booleans**; the verifier computes the flags. No flag set → CLARIFY/NO_SOURCE (a claim never passes by default).
+- **"Valid" source = approved + brand/property/region in scope + publish window contains send date + booking window ⊇ campaign booking window + stay window ⊇ campaign stay window** (inclusive). Absent booking/stay window = not date-bound.
+- **Campaign dates are authoritative for temporal checks**; dates written in the email are separate `date_range` claims checked against the linked source's window (not used to narrow the campaign window).
+- **Support beats contradiction among valid sources**: if any valid source supports the claim it passes (e.g., "free parking" at Courtyard is backed by Park & Stay even though the fact sheet says parking is normally charged); rule 4 fires only when valid sources exist and none supports the claim.
+- **Conflict (rule 3) = valid sources with the same `subjectKey` carry different comparable values.** Claims with no value (an offer *name*) can't conflict; the price claim for that offer does.
+- **When no valid source exists, the most relevant candidate explains why** (rank: in scope > stay window overlaps campaign > value matches > approved). This makes "$149 in December" report NOT_YET_VALID (December draft) instead of EXPIRED (November rate).
+- **Fee disclosure (rule 2) applies to rate/package prices** at a property with a valid mandatory fee *and* a valid total-price legal rule for the region. Compliant if the price itself is labeled a total, or another price in the email is labeled a total and equals price + fee × nights. A "total" price must equal rate + fee to match.
+- **Discounted prices**: a nightly price also matches `rate × (1 − offer%)` when the discount offer is named in the email.
+- **Restricted phrases**: region rule with `requiresLegalReview` (EU) → always ESCALATE; otherwise an approved, in-scope substantiation source (matched by phrase) → PASS; else ESCALATE. No rule and no substantiation → NO_SOURCE.
+- **Owner**: Legal & Compliance for LEGAL_RULE/FEE_DISCLOSURE; otherwise the focus source's owner; otherwise the default owner for the claim type (so 100% of verdicts carry an owner).
+- **Suggested fixes**: `replace` only with values from approved, in-scope, date-valid sources (unit-tested); otherwise `remove_sentence` or `none` (conflicts). ClaimCheck never invents a replacement value.

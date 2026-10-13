@@ -1,0 +1,174 @@
+import { formatDate, formatWindow } from "@/lib/dates";
+import { formatMoney } from "@/lib/format";
+import { defaultOwnerFor, getOwner } from "@/lib/domain/registry";
+import type { Claim, ReasonCode, SuggestedFix } from "@/lib/domain/schemas";
+import type { Candidate, VerifyContext } from "./candidates";
+import type { Analysis } from "./verify";
+
+/**
+ * Suggested fixes only ever use values taken from approved, in-scope, date-valid sources.
+ * When no such value exists, the fix is to remove the claim (or ask the owner) — never to invent one.
+ */
+
+const MONEY_TOKEN =
+  /(?:US\$|\$|€|\bUSD\s?|\bEUR\s?)\s?\d[\d,]*(?:\.\d{1,2})?|\b\d[\d,]*(?:\.\d{1,2})?\s?(?:dollars|euros|USD|EUR)\b/i;
+const NUMBER_TOKEN = /\d[\d,]*(?:\.\d+)?/;
+const MULTIPLIER_WORDS: Record<number, string> = { 2: "double", 3: "triple", 4: "quadruple" };
+
+function amountOf(c: Candidate): number | undefined {
+  const s = c.source;
+  if (s.claimType === "rate") return s.value.amount;
+  if (s.claimType === "offer") return s.value.packagePrice?.amount ?? s.value.discountPercent;
+  if (s.claimType === "fee") return s.value.amount;
+  if (s.claimType === "loyalty_perk") return s.value.multiplier ?? s.value.percent ?? s.value.points;
+  return undefined;
+}
+
+/** The valid candidate whose value is closest to the claimed one. */
+function closestValid(analysis: Analysis, claimed: number): Candidate | undefined {
+  const valid = analysis.matched.filter((m) => m.assessment.valid && amountOf(m) !== undefined);
+  return valid.sort((a, b) => Math.abs(amountOf(a)! - claimed) - Math.abs(amountOf(b)! - claimed))[0];
+}
+
+function replaceMoney(text: string, replacement: string): string {
+  return MONEY_TOKEN.test(text) ? text.replace(MONEY_TOKEN, replacement) : replacement;
+}
+
+function removal(claim: Claim, why: string): SuggestedFix {
+  return { kind: "remove_sentence", description: `${why} Remove the sentence containing "${claim.text}".` };
+}
+
+export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx: VerifyContext): SuggestedFix {
+  const v = claim.value;
+  const ownerRole = getOwner(analysis.focus?.source.ownerId ?? defaultOwnerFor(claim.claimType), ctx.registry).role;
+
+  switch (reason) {
+    case "VERIFIED":
+      return { kind: "none", description: "No change needed." };
+    case "SOURCE_CONFLICT":
+      return {
+        kind: "none",
+        description: `No automatic fix: approved sources disagree. Escalate so ${ownerRole} can reconcile them, then re-check.`,
+      };
+    case "LEGAL_RULE":
+      return removal(claim, "Restricted language without clearance in this region.");
+    case "FEE_DISCLOSURE": {
+      const fee = analysis.feeSource!.value;
+      if (v.kind !== "money") return { kind: "none", description: "Show the total price including mandatory fees." };
+      const base = analysis.matched.find((m) => m.assessment.valid && m.relation === "match") ?? closestValid(analysis, v.amount);
+      if (!base) {
+        return {
+          kind: "none",
+          description: "No approved price exists for these dates, so ClaimCheck cannot suggest a total. Request clarification from Revenue Management.",
+        };
+      }
+      const s = base.source;
+      if (s.claimType === "offer" && s.value.packagePrice) {
+        const pp = s.value.packagePrice;
+        const total = pp.amount + fee.amount * pp.nights;
+        return {
+          kind: "replace",
+          replacement: `${formatMoney(total, pp.currency)} total for ${pp.nights} nights, including the ${formatMoney(fee.amount, fee.currency)} nightly ${fee.feeName}`,
+          sourceIds: [s.id, analysis.feeSource!.id],
+          description: "Show the all-in total (approved package price + mandatory fee).",
+        };
+      }
+      if (s.claimType === "rate") {
+        const total = s.value.amount + fee.amount;
+        return {
+          kind: "replace",
+          replacement: `${formatMoney(total, s.value.currency)} per night total, including the ${formatMoney(fee.amount, fee.currency)} nightly ${fee.feeName}`,
+          sourceIds: [s.id, analysis.feeSource!.id],
+          description: "Show the all-in nightly total (approved rate + mandatory fee).",
+        };
+      }
+      return { kind: "none", description: "Show the total price including mandatory fees." };
+    }
+    case "CONTRADICTS_SOURCE": {
+      switch (v.kind) {
+        case "money": {
+          const best = closestValid(analysis, v.amount);
+          if (!best) return removal(claim, "No approved value to substitute.");
+          const s = best.source;
+          if (s.claimType === "fee") {
+            if (s.value.kind === "none") return removal(claim, `${s.title}.`);
+            return {
+              kind: "replace",
+              replacement: replaceMoney(claim.text, formatMoney(s.value.amount, s.value.currency)),
+              sourceIds: [s.id],
+              description: `Use the approved ${s.value.feeName} amount.`,
+            };
+          }
+          let amount = amountOf(best)!;
+          const currency = s.claimType === "rate" ? s.value.currency : s.claimType === "offer" ? s.value.packagePrice!.currency : v.currency;
+          const fee = analysis.feeSource;
+          const ids = [s.id];
+          if (fee && v.qualifier === "total") {
+            const nights = s.claimType === "offer" && s.value.packagePrice ? s.value.packagePrice.nights : 1;
+            amount += fee.value.amount * nights;
+            ids.push(fee.id);
+          }
+          return {
+            kind: "replace",
+            replacement: replaceMoney(claim.text, formatMoney(amount, currency)),
+            sourceIds: ids,
+            description: `Use the approved value from "${s.title}".`,
+          };
+        }
+        case "percent":
+        case "points": {
+          const best = closestValid(analysis, v.value);
+          if (!best) return removal(claim, "No approved value to substitute.");
+          const n = amountOf(best)!;
+          const formatted = v.kind === "points" ? n.toLocaleString("en-US") : String(n);
+          return {
+            kind: "replace",
+            replacement: claim.text.replace(NUMBER_TOKEN, formatted),
+            sourceIds: [best.source.id],
+            description: `Use the approved value from "${best.source.title}".`,
+          };
+        }
+        case "multiplier": {
+          const best = closestValid(analysis, v.value);
+          if (!best) return removal(claim, "No approved multiplier to substitute.");
+          const n = amountOf(best)!;
+          const word = MULTIPLIER_WORDS[n];
+          const wordRe = /\b(double|triple|quadruple|twice)\b/i;
+          let replacement: string;
+          if (NUMBER_TOKEN.test(claim.text)) replacement = claim.text.replace(NUMBER_TOKEN, String(n));
+          else if (wordRe.test(claim.text) && word) replacement = claim.text.replace(wordRe, (m) => (m[0] === m[0].toUpperCase() ? word[0].toUpperCase() + word.slice(1) : word));
+          else replacement = `${n}X points`;
+          return {
+            kind: "replace",
+            replacement,
+            sourceIds: [best.source.id],
+            description: `Use the approved multiplier from "${best.source.title}".`,
+          };
+        }
+        case "date_range": {
+          const best = analysis.matched.find((m) => m.assessment.valid);
+          const w = best && (v.role === "booking" ? best.source.bookingWindow : best.source.stayWindow);
+          if (!best || !w) return removal(claim, "No approved dates to substitute.");
+          return {
+            kind: "replace",
+            replacement: v.start === null ? formatDate(w.end) : formatWindow(w),
+            sourceIds: [best.source.id],
+            description: `Use the approved ${v.role === "booking" ? "booking" : "stay"} dates from "${best.source.title}".`,
+          };
+        }
+        case "no_fee":
+          return removal(claim, "A mandatory fee applies at this property.");
+        case "brand_term":
+          return removal(claim, "This term belongs to another brand.");
+        default:
+          return removal(claim, "An approved source contradicts this claim.");
+      }
+    }
+    case "EXPIRED":
+    case "NOT_YET_VALID":
+    case "OUT_OF_SCOPE":
+    case "PARTIAL_COVERAGE":
+    case "NO_SOURCE":
+      return removal(claim, `No current approved source for these dates — or request clarification from ${ownerRole}.`);
+  }
+}

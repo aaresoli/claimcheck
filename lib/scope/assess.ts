@@ -1,0 +1,108 @@
+import { coverage, isValidCoverage, overlaps, pointCoverage, type Coverage } from "@/lib/dates";
+import type { Campaign, Source } from "@/lib/domain/schemas";
+
+/** How one registry source relates to one campaign: scope, status and each date window. */
+export interface SourceAssessment {
+  sourceId: string;
+  brandInScope: boolean;
+  propertyInScope: boolean;
+  regionInScope: boolean;
+  inScope: boolean;
+  approved: boolean;
+  publish: Coverage;
+  booking: Coverage;
+  stay: Coverage;
+  /** Approved, in scope, and every window covers the campaign dates. */
+  valid: boolean;
+  /** Retired, or any window ended before the campaign dates. */
+  expired: boolean;
+  /** Draft, or any window starts after the campaign dates. */
+  notYetValid: boolean;
+  /** Some campaign dates fall outside a window (and nothing ended / not started). */
+  partial: boolean;
+  /** The source's stay window (if any) overlaps the campaign stay window. */
+  stayOverlaps: boolean;
+}
+
+export function assessSource(source: Source, campaign: Campaign): SourceAssessment {
+  const { scope } = source;
+  const brandInScope = scope.brandIds.length === 0 || scope.brandIds.includes(campaign.brandId);
+  const propertyInScope = scope.propertyIds.length === 0 || scope.propertyIds.includes(campaign.propertyId);
+  const regionInScope = scope.regions.length === 0 || scope.regions.includes(campaign.region);
+  const inScope = brandInScope && propertyInScope && regionInScope;
+  const approved = source.status === "approved";
+
+  const publish = pointCoverage(source.publishWindow, campaign.sendDate);
+  const booking = coverage(source.bookingWindow, campaign.bookingWindow);
+  const stay = coverage(source.stayWindow, campaign.stayWindow);
+  const windows = [publish, booking, stay];
+
+  const expired = source.status === "retired" || windows.includes("ended");
+  const notYetValid = source.status === "draft" || windows.includes("not_started");
+  const partial = windows.includes("partial");
+  const valid = inScope && approved && windows.every(isValidCoverage);
+  const stayOverlaps = !source.stayWindow || overlaps(source.stayWindow, campaign.stayWindow);
+
+  return {
+    sourceId: source.id,
+    brandInScope,
+    propertyInScope,
+    regionInScope,
+    inScope,
+    approved,
+    publish,
+    booking,
+    stay,
+    valid,
+    expired,
+    notYetValid,
+    partial,
+    stayOverlaps,
+  };
+}
+
+export type ExclusionReason = "out_of_scope" | "retired" | "expired" | "draft" | "not_yet_valid" | "partial_coverage";
+
+export const EXCLUSION_LABEL: Record<ExclusionReason, string> = {
+  out_of_scope: "Out of scope",
+  retired: "Retired",
+  expired: "Expired",
+  draft: "Draft (not approved)",
+  not_yet_valid: "Not yet valid",
+  partial_coverage: "Partial date coverage",
+};
+
+export function exclusionReasons(a: SourceAssessment, source: Source): ExclusionReason[] {
+  const reasons: ExclusionReason[] = [];
+  if (!a.inScope) reasons.push("out_of_scope");
+  if (source.status === "retired") reasons.push("retired");
+  if ([a.publish, a.booking, a.stay].includes("ended")) reasons.push("expired");
+  if (source.status === "draft") reasons.push("draft");
+  if ([a.publish, a.booking, a.stay].includes("not_started")) reasons.push("not_yet_valid");
+  if ([a.publish, a.booking, a.stay].includes("partial")) reasons.push("partial_coverage");
+  return reasons;
+}
+
+export interface ScopedSources {
+  included: Array<{ source: Source; assessment: SourceAssessment }>;
+  excluded: Array<{ source: Source; assessment: SourceAssessment; reasons: ExclusionReason[] }>;
+}
+
+/**
+ * Step 2 of the review flow: pull only the approved sources that match this hotel, region and dates.
+ * Everything else is returned with the reasons it was excluded (this visualizes temporal authority).
+ */
+export function selectSources(campaign: Campaign, sources: Source[]): ScopedSources {
+  const out: ScopedSources = { included: [], excluded: [] };
+  for (const source of sources) {
+    const assessment = assessSource(source, campaign);
+    if (assessment.valid) out.included.push({ source, assessment });
+    else out.excluded.push({ source, assessment, reasons: exclusionReasons(assessment, source) });
+  }
+  return out;
+}
+
+/** Excluded sources that are at least about this brand (others are noise in the UI). */
+export function isRelevantExclusion(a: SourceAssessment): boolean {
+  return a.brandInScope;
+}
