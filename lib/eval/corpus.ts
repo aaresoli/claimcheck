@@ -1,0 +1,118 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { z } from "zod";
+import { BrandId, Campaign, ClaimType, EmailDraft, EmailPart, ReasonCode, Verdict } from "@/lib/domain/schemas";
+
+/** Error types planted in the test corpus (BUILD_BRIEF §2 "Test corpus"), plus one extra type. */
+export const ErrorType = z.enum([
+  "missing_fee_disclosure",
+  "expired_offer",
+  "not_yet_valid_rate",
+  "not_yet_valid_offer",
+  "perk_not_offered",
+  "wrong_price",
+  "wrong_percent_or_multiplier",
+  "other_brand_term",
+  "stay_dates_outside_window",
+  "unsubstantiated_superlative",
+  "retired_source",
+  "out_of_scope_offer",
+  "conflicting_sources",
+  "fabricated_claim",
+]);
+export type ErrorType = z.infer<typeof ErrorType>;
+
+export const ERROR_TYPE_LABEL: Record<ErrorType, string> = {
+  missing_fee_disclosure: "Missing mandatory fee disclosure",
+  expired_offer: "Expired offer",
+  not_yet_valid_rate: "Not-yet-valid rate",
+  not_yet_valid_offer: "Not-yet-valid offer",
+  perk_not_offered: "Perk/amenity not offered",
+  wrong_price: "Wrong price",
+  wrong_percent_or_multiplier: "Wrong % or points multiplier",
+  other_brand_term: "Other brand's exclusive term",
+  stay_dates_outside_window: "Dates outside offer window",
+  unsubstantiated_superlative: "Unsubstantiated superlative/guarantee",
+  retired_source: "Retired source",
+  out_of_scope_offer: "Out-of-scope offer",
+  conflicting_sources: "Conflicting sources",
+  fabricated_claim: "Fabricated claim (no source)",
+};
+
+export const SpanRef = z.object({
+  part: EmailPart,
+  text: z.string().min(1),
+  /** 1-based occurrence of `text` within the part. */
+  occurrence: z.number().int().positive().default(1),
+});
+export type SpanRef = z.infer<typeof SpanRef>;
+
+export const CorpusEmail = z.object({
+  id: z.string().regex(/^(TE-[WC]\d{2}|CTL-[WC]\d|HO-\d{2})$/),
+  kind: z.enum(["planted", "control", "holdout"]),
+  brandId: BrandId,
+  campaign: Campaign,
+  email: EmailDraft,
+});
+export type CorpusEmail = z.infer<typeof CorpusEmail>;
+
+export const PlantedMistake = z.object({
+  id: z.string(),
+  errorType: ErrorType,
+  expectedVerdict: Verdict.exclude(["PASS"]),
+  expectedReason: ReasonCode,
+  /** One mistake can appear in several places (e.g., subject and body); caught if any span is flagged. */
+  spans: z.array(SpanRef).min(1),
+  note: z.string(),
+});
+export type PlantedMistake = z.infer<typeof PlantedMistake>;
+
+export const CorrectClaim = SpanRef.extend({ claimType: ClaimType });
+export type CorrectClaim = z.infer<typeof CorrectClaim>;
+
+export const GroundTruth = z.object({
+  emailId: z.string(),
+  planted: z.array(PlantedMistake),
+  correct: z.array(CorrectClaim),
+});
+export type GroundTruth = z.infer<typeof GroundTruth>;
+
+export interface CorpusItem {
+  email: CorpusEmail;
+  truth: GroundTruth;
+}
+
+export type CorpusSet = "main" | "holdout";
+
+export function corpusDir(set: CorpusSet, root = process.cwd()): string {
+  return path.join(root, "data", "corpus", set);
+}
+
+export function loadCorpus(set: CorpusSet, root = process.cwd()): CorpusItem[] {
+  const dir = corpusDir(set, root);
+  let files: string[];
+  try {
+    files = readdirSync(path.join(dir, "emails")).filter((f) => f.endsWith(".json"));
+  } catch {
+    return [];
+  }
+  return files.sort().map((f) => {
+    const email = CorpusEmail.parse(JSON.parse(readFileSync(path.join(dir, "emails", f), "utf8")));
+    const truth = GroundTruth.parse(JSON.parse(readFileSync(path.join(dir, "truth", f), "utf8")));
+    if (truth.emailId !== email.id) throw new Error(`Ground truth ${f} belongs to ${truth.emailId}`);
+    return { email, truth };
+  });
+}
+
+/** Resolve a span reference to offsets within its email part, or null if the text is not there. */
+export function locateSpan(draft: EmailDraft, ref: SpanRef): { start: number; end: number } | null {
+  const text = draft[ref.part];
+  let from = 0;
+  for (let i = 0; i < ref.occurrence; i++) {
+    const idx = text.indexOf(ref.text, from);
+    if (idx < 0) return null;
+    if (i === ref.occurrence - 1) return { start: idx, end: idx + ref.text.length };
+    from = idx + ref.text.length;
+  }
+  return null;
+}

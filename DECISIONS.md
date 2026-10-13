@@ -33,3 +33,12 @@ One line per decision: what was decided and why. Newest at the bottom of each se
 - **Restricted phrases**: region rule with `requiresLegalReview` (EU) → always ESCALATE; otherwise an approved, in-scope substantiation source (matched by phrase) → PASS; else ESCALATE. No rule and no substantiation → NO_SOURCE.
 - **Owner**: Legal & Compliance for LEGAL_RULE/FEE_DISCLOSURE; otherwise the focus source's owner; otherwise the default owner for the claim type (so 100% of verdicts carry an owner).
 - **Suggested fixes**: `replace` only with values from approved, in-scope, date-valid sources (unit-tested); otherwise `remove_sentence` or `none` (conflicts). ClaimCheck never invents a replacement value.
+
+## Test corpus (M3) — written and committed before the extractor
+- **Layout**: `data/corpus/main/emails/<id>.json` (campaign + subject/preheader/body) and `data/corpus/main/truth/<id>.json` (planted mistakes + correct claims). IDs: `TE-W01..12`, `TE-C01..12`, `CTL-W1..3`, `CTL-C1..3`; holdout will be `HO-01..08` in `data/corpus/holdout/`.
+- **Spans are stored as exact text + part + occurrence**, not offsets (hand-written offsets are fragile); the harness resolves them with `locateSpan`.
+- **One planted mistake may have several spans** (e.g., the same wrong price in preheader and body, or a price and its derived "total"); it counts as caught if any span overlaps a non-PASS claim. Repeated occurrences of one error are one mistake.
+- **Expected verdicts follow the decision table's precedence**, even when it differs from the error's "name": e.g., TE-C06 uses a retired $179 rate, but the current approved $159 rate contradicts it, so rule 4 (ESCALATE/CONTRADICTS_SOURCE) applies before rule 5 (EXPIRED). "Missing fee disclosure" in TE-W12 is a "no resort fees" statement at W (CONTRADICTS_SOURCE).
+- **Claim taxonomy for ground truth**: prices, fees, percentages, points multipliers/bonus points, offer mechanics, perks/amenities, date ranges, offer/program names, brand-exclusive terms, restricted (superlative/guarantee/comparison) phrases. Minimum-night terms and times of day are not annotated as claims.
+- **Added one extra error type, `not_yet_valid_offer`** (an approved offer whose publish window hasn't opened) — the brief's 13 types are each covered ≥ 2 times; this one appears once.
+- **Totals**: 30 emails, 47 planted mistakes (1–3 per email), 190 annotated correct claims.
