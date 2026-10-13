@@ -1,0 +1,24 @@
+import type { EvalFile } from "./load";
+
+const cell = (v: unknown) => {
+  const s = String(v ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/** One row per planted mistake and per annotated correct claim, for both sets. */
+export function evalToCsv(file: EvalFile): string {
+  const header = ["set", "email_id", "email_kind", "brand", "row_type", "item_id", "error_type", "text", "expected", "actual", "caught_or_pass", "exact_verdict", "extracted"];
+  const rows: unknown[][] = [];
+  for (const report of [file.main, file.holdout]) {
+    if (!report) continue;
+    for (const e of report.emails) {
+      for (const p of e.planted) {
+        rows.push([report.set, e.id, e.kind, e.brandId, "planted", p.id, p.errorType, p.spans.map((s) => s.text).join(" | "), p.expectedVerdict, p.actual, p.caught, p.correctVerdict, p.extracted]);
+      }
+      for (const c of e.correct) {
+        rows.push([report.set, e.id, e.kind, e.brandId, "correct", "", "", c.text, "PASS", c.actual, !c.falsePositive, c.actual === "PASS", c.extracted]);
+      }
+    }
+  }
+  return [header, ...rows].map((r) => r.map(cell).join(",")).join("\n") + "\n";
+}

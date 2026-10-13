@@ -76,3 +76,11 @@ One line per decision: what was decided and why. Newest at the bottom of each se
 - **Only the ticket owner can approve a source, and only a source attached to that ticket** (server-side check in `resolveTicketAction`) — keeps "one owner per content type" true in the closed loop.
 - **Timeline axis fixed to Sep 2026 – Apr 2027** (the demo period); evergreen approved sources (valid across the whole axis) are hidden with a count, so date-bound sources are readable. The active review's campaign (from the browser) is overlaid: booking window band, stay window band, send-date line.
 - **Inbox groups tickets by owner role, open first**, with an activity log of requests, resolutions, overrides and approvals.
+
+## Evaluate page + human study (M7)
+- **Displayed results** come from a run triggered in the app (`/.runtime/eval-latest.json`) if present, else the committed `eval-results/latest.json`. UI runs always use the **committed registry**, ignoring demo overrides, so numbers stay comparable (a note says so).
+- **Main and holdout are separate tabs**; the holdout tab lists its failure modes (missed mistakes, false positives) automatically.
+- **Charts follow the dataviz skill**: one stat-hero number (catch rate) per view; single-series horizontal bars in one validated hue with value-at-tip and an 85% target hairline; confusion matrix as a single-hue sequential table with counts. Hover titles give the stricter exact-verdict counts.
+- **Blind brand test** uses corpus emails (main + holdout) with hotel names, brand names and exclusive terms masked; 8 per set; seeded and reproducible (`?seed=`); grading happens server-side; the heuristic voice scorer's guess is shown as a machine baseline. Default seed advances after each completed session (no `Math.random` in render).
+- **Usefulness survey** is collected after each approval; review times come from timed sessions. All human-study data lives in `/.runtime` and is cleared by Reset demo.
+- **Exports**: `/api/eval?format=csv|json` (one CSV row per planted mistake and per annotated correct claim).
