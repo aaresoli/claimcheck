@@ -8,7 +8,7 @@ Milestone checklist from `BUILD_BRIEF.md` §3. Each checked milestone has passed
 - [x] **M3 Test corpus + ground truth** — 24 planted-error + 6 clean emails, committed before extractor finalization
 - [x] **M4 Extractor + evaluation harness (CLI)** — `npm run eval` → metrics table + `eval-results/latest.json`
 - [x] **M5 Review workspace UI** — 5-step `/review` flow, inline highlights, claim cards, scenarios, approval gate, exports, timer
-- [ ] **M6 Sources registry + Owner inbox** — runtime overrides, closed loop (clarify → owner approves → re-check passes)
+- [x] **M6 Sources registry + Owner inbox** — runtime overrides, closed loop (clarify → owner approves → re-check passes)
 - [ ] **M7 Evaluate page + human study tools** — dashboard, blind brand test, survey, CSV/JSON export, holdout set
 - [ ] **M8 Overview, How it works, Why + optional LLM mode + Playwright smoke test**
 - [ ] **M9 Polish** — consistency, empty/error states, a11y, performance, README, DEMO_SCRIPT.md

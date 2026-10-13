@@ -70,3 +70,9 @@ One line per decision: what was decided and why. Newest at the bottom of each se
 - **Downloads**: Blob downloads in the browser plus `/api/audit/[id]?format=json|md|html|print` route.
 - **Playwright 1.63 installed now** (needed for UI verification; formal smoke test in M8).
 - **Generator copy reads brand vocabulary from brand data** (e.g., the W service term, "The Bistro") and derives perk phrasing from the feature lexicon. The anti-overfitting guard flagged literal strings that coincided with corpus text (same author); the generator's demo-error sentences were reworded rather than weakening the guard.
+
+## Sources registry + Owner inbox (M6)
+- **Demo edits are runtime overrides** (`/.runtime/state.json`, status + windows only); `/data` is never modified. "Revert to registry" clears an override; "Reset demo" deletes `/.runtime` and the browser's saved review.
+- **Only the ticket owner can approve a source, and only a source attached to that ticket** (server-side check in `resolveTicketAction`) — keeps "one owner per content type" true in the closed loop.
+- **Timeline axis fixed to Sep 2026 – Apr 2027** (the demo period); evergreen approved sources (valid across the whole axis) are hidden with a count, so date-bound sources are readable. The active review's campaign (from the browser) is overlaid: booking window band, stay window band, send-date line.
+- **Inbox groups tickets by owner role, open first**, with an activity log of requests, resolutions, overrides and approvals.

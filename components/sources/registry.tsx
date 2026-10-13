@@ -1,0 +1,359 @@
+"use client";
+
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { owners } from "@/data/owners";
+import { properties } from "@/data/properties";
+import { brands } from "@/data/brands";
+import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
+import { formatDate, formatWindow } from "@/lib/dates";
+import { Campaign as CampaignSchema, ClaimType, type Campaign, type DateWindow, type Source, type SourceStatus } from "@/lib/domain/schemas";
+import type { SourceOverride } from "@/lib/runtime/types";
+import { sourceValueSummary } from "@/lib/review/source-summary";
+import { assessSource } from "@/lib/scope/assess";
+import { clearOverrideAction, saveOverrideAction } from "@/app/actions/registry";
+import { ProvenanceBadge, StatusBadge } from "@/components/badges";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/empty-state";
+import { cn } from "@/lib/cn";
+import { Timeline } from "./timeline";
+
+const ownerRole = (id: string) => owners.find((o) => o.id === id)?.role ?? id;
+const field = "h-9 rounded-md border border-line-strong bg-paper px-2.5 text-sm";
+
+function scopeText(s: Source) {
+  const p = s.scope.propertyIds.map((id) => properties.find((x) => x.id === id)?.name ?? id);
+  const b = s.scope.brandIds.map((id) => brands.find((x) => x.id === id)?.shortName ?? id);
+  const where = p.length ? p.join(", ") : b.length ? `All ${b.join(", ")}` : "All brands";
+  return `${where} · ${s.scope.regions.length ? s.scope.regions.join("/") : "All regions"}`;
+}
+
+function readActiveCampaign(): Campaign | null {
+  try {
+    const raw = localStorage.getItem("claimcheck.review.v1");
+    if (!raw) return null;
+    const parsed = CampaignSchema.safeParse(JSON.parse(raw).campaign);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+export function Registry({ sources, overrides }: { sources: Source[]; overrides: Record<string, SourceOverride> }) {
+  const [view, setView] = useState<"table" | "timeline">("table");
+  const [q, setQ] = useState("");
+  const [type, setType] = useState("");
+  const [owner, setOwner] = useState("");
+  const [status, setStatus] = useState("");
+  const [property, setProperty] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [campaign, setCampaign] = useState<Campaign | null>(null);
+  const [useOverlay, setUseOverlay] = useState(true);
+
+  // The active campaign lives in the browser (review workspace); read it after mount.
+  useEffect(() => {
+    const c = readActiveCampaign();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reading browser-only storage once after mount
+    if (c) setCampaign(c);
+  }, []);
+
+  const filtered = useMemo(
+    () =>
+      sources.filter((s) => {
+        if (type && s.claimType !== type) return false;
+        if (owner && s.ownerId !== owner) return false;
+        if (status && s.status !== status) return false;
+        if (property && !(s.scope.propertyIds.length === 0 || s.scope.propertyIds.includes(property))) return false;
+        if (q && !`${s.id} ${s.title} ${sourceValueSummary(s)}`.toLowerCase().includes(q.toLowerCase())) return false;
+        return true;
+      }),
+    [sources, type, owner, status, property, q],
+  );
+  const sel = sources.find((s) => s.id === selected) ?? null;
+  const overlay = useOverlay ? campaign : null;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-paper p-3">
+        <label className="flex flex-col text-xs text-ink-soft">
+          Search
+          <input className={cn(field, "w-56")} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, ID or value" />
+        </label>
+        <label className="flex flex-col text-xs text-ink-soft">
+          Type
+          <select className={field} value={type} onChange={(e) => setType(e.target.value)}>
+            <option value="">All types</option>
+            {ClaimType.options.map((t) => (
+              <option key={t} value={t}>
+                {CLAIM_TYPE_LABEL[t]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col text-xs text-ink-soft">
+          Owner
+          <select className={field} value={owner} onChange={(e) => setOwner(e.target.value)}>
+            <option value="">All owners</option>
+            {owners.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.role}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col text-xs text-ink-soft">
+          Status
+          <select className={field} value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">Any status</option>
+            <option value="approved">Approved</option>
+            <option value="draft">Draft</option>
+            <option value="retired">Retired</option>
+          </select>
+        </label>
+        <label className="flex flex-col text-xs text-ink-soft">
+          Applies to
+          <select className={field} value={property} onChange={(e) => setProperty(e.target.value)}>
+            <option value="">Any hotel</option>
+            {properties.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="flex-1" />
+        <div role="tablist" aria-label="View" className="flex rounded-lg bg-canvas p-0.5 text-sm ring-1 ring-line">
+          {(["table", "timeline"] as const).map((v) => (
+            <button key={v} role="tab" type="button" aria-selected={view === v} onClick={() => setView(v)} className={cn("rounded-md px-3 py-1 font-medium capitalize", view === v ? "bg-paper shadow-sm" : "text-muted")}>
+              {v}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="text-xs text-muted">
+        Showing {filtered.length} of {sources.length} sources · {Object.keys(overrides).length} runtime override(s)
+        {view === "timeline" && campaign && (
+          <label className="ml-3 inline-flex items-center gap-1.5">
+            <input type="checkbox" checked={useOverlay} onChange={(e) => setUseOverlay(e.target.checked)} /> Overlay active review campaign
+          </label>
+        )}
+        {view === "timeline" && !campaign && <span className="ml-3">Start a review to overlay its campaign dates.</span>}
+      </p>
+
+      {filtered.length === 0 ? (
+        <EmptyState title="No sources match these filters" />
+      ) : view === "timeline" ? (
+        <Timeline sources={filtered} campaign={overlay} onSelect={setSelected} />
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+          <table className="w-full min-w-[960px] text-left text-sm">
+            <thead className="border-b border-line bg-canvas text-xs text-muted">
+              <tr>
+                <th className="px-4 py-2 font-medium">Source</th>
+                <th className="px-3 py-2 font-medium">Type · owner</th>
+                <th className="px-3 py-2 font-medium">Scope</th>
+                <th className="px-3 py-2 font-medium">Windows</th>
+                <th className="px-3 py-2 font-medium">Status</th>
+                <th className="px-3 py-2 font-medium">Provenance</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {filtered.map((s) => {
+                const a = campaign ? assessSource(s, campaign) : null;
+                return (
+                  <tr key={s.id} className="cursor-pointer align-top hover:bg-canvas/70" onClick={() => setSelected(s.id)}>
+                    <td className="px-4 py-2.5">
+                      <button type="button" className="text-left font-medium text-ink hover:underline" onClick={() => setSelected(s.id)}>
+                        {s.title}
+                      </button>
+                      <p className="text-xs text-muted">{sourceValueSummary(s)}</p>
+                      <p className="text-[11px] text-muted">
+                        {s.id} · {s.version}
+                      </p>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs">
+                      <p className="font-medium text-ink">{CLAIM_TYPE_LABEL[s.claimType]}</p>
+                      <p className="text-muted">{ownerRole(s.ownerId)}</p>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs text-ink-soft">{scopeText(s)}</td>
+                    <td className="px-3 py-2.5 text-xs whitespace-nowrap text-ink-soft">
+                      <p>Publish {formatWindow(s.publishWindow)}</p>
+                      {s.bookingWindow && <p>Book {formatWindow(s.bookingWindow)}</p>}
+                      {s.stayWindow && <p>Stay {formatWindow(s.stayWindow)}</p>}
+                    </td>
+                    <td className="space-y-1 px-3 py-2.5">
+                      <StatusBadge status={s.status} />
+                      {overrides[s.id] && <Badge tone="accent">Override</Badge>}
+                      {a && <p className={cn("text-[11px]", a.valid ? "text-pass" : "text-muted")}>{a.valid ? "Valid for active review" : ""}</p>}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <ProvenanceBadge provenance={s.provenance} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {sel && <Drawer source={sel} override={overrides[sel.id]} onClose={() => setSelected(null)} />}
+    </div>
+  );
+}
+
+function WindowEdit({ label, value, onChange }: { label: string; value: DateWindow; onChange: (w: DateWindow) => void }) {
+  return (
+    <fieldset className="text-xs text-ink-soft">
+      <legend className="mb-1 font-medium">{label}</legend>
+      <div className="flex gap-2">
+        <input type="date" aria-label={`${label} start`} className={field} value={value.start} onChange={(e) => onChange({ ...value, start: e.target.value })} />
+        <input type="date" aria-label={`${label} end`} className={field} value={value.end} onChange={(e) => onChange({ ...value, end: e.target.value })} />
+      </div>
+    </fieldset>
+  );
+}
+
+function Drawer({ source: s, override, onClose }: { source: Source; override?: SourceOverride; onClose: () => void }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [status, setStatus] = useState<SourceStatus>(s.status);
+  const [publish, setPublish] = useState(s.publishWindow);
+  const [booking, setBooking] = useState(s.bookingWindow);
+  const [stay, setStay] = useState(s.stayWindow);
+  const [note, setNote] = useState("");
+  const invalid = [publish, booking, stay].some((w) => w && w.start > w.end);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-40 flex justify-end bg-ink/30" onClick={onClose}>
+      <aside role="dialog" aria-modal="true" aria-labelledby="drawer-title" className="h-full w-full max-w-lg overflow-y-auto bg-paper shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="sticky top-0 flex items-start justify-between gap-3 border-b border-line bg-paper px-5 py-4">
+          <div>
+            <p className="text-[11px] font-semibold tracking-wider text-muted uppercase">
+              {CLAIM_TYPE_LABEL[s.claimType]} · {s.id} · {s.version}
+            </p>
+            <h2 id="drawer-title" className="text-lg font-semibold text-ink">
+              {s.title}
+            </h2>
+          </div>
+          <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close">
+            ✕
+          </Button>
+        </div>
+        <div className="space-y-5 px-5 py-4 text-sm">
+          <div className="flex flex-wrap gap-1.5">
+            <StatusBadge status={s.status} />
+            <ProvenanceBadge provenance={s.provenance} />
+            {override && <Badge tone="accent">Runtime override</Badge>}
+          </div>
+          <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 text-sm">
+            <dt className="text-muted">Says</dt>
+            <dd className="text-ink">{sourceValueSummary(s)}</dd>
+            <dt className="text-muted">Owner</dt>
+            <dd className="text-ink">{ownerRole(s.ownerId)}</dd>
+            <dt className="text-muted">Scope</dt>
+            <dd className="text-ink">{scopeText(s)}</dd>
+            <dt className="text-muted">Publish</dt>
+            <dd>{formatWindow(s.publishWindow)}</dd>
+            <dt className="text-muted">Booking</dt>
+            <dd>{s.bookingWindow ? formatWindow(s.bookingWindow) : "Not date-bound"}</dd>
+            <dt className="text-muted">Stay</dt>
+            <dd>{s.stayWindow ? formatWindow(s.stayWindow) : "Not date-bound"}</dd>
+            <dt className="text-muted">Last verified</dt>
+            <dd>{formatDate(s.lastVerified)}</dd>
+            <dt className="text-muted">Provenance</dt>
+            <dd className="text-ink-soft">
+              {s.provenance.kind === "PUBLIC" ? (
+                <>
+                  {s.provenance.citation}{" "}
+                  <a className="text-accent underline" href={s.provenance.url} target="_blank" rel="noreferrer">
+                    {s.provenance.url}
+                  </a>
+                </>
+              ) : (
+                `SAMPLE — ${s.provenance.note}`
+              )}
+            </dd>
+            <dt className="text-muted">Match terms</dt>
+            <dd>{s.matchTerms.length ? s.matchTerms.join(", ") : "—"}</dd>
+          </dl>
+          {s.claimType === "property_fact" && (
+            <ul className="divide-y divide-line rounded-lg ring-1 ring-line">
+              {s.value.amenities.map((a) => (
+                <li key={a.featureId} className="flex items-start gap-2 px-3 py-1.5 text-xs">
+                  <span className={a.available ? "text-pass" : "text-escalate"}>{a.available ? "✓" : "✗"}</span>
+                  <span>
+                    <span className="font-medium text-ink">{a.featureId.replace(/_/g, " ")}</span>
+                    {a.complimentary && <Badge tone="pass" className="ml-1">complimentary</Badge>} <span className="text-muted">{a.detail}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {override && (
+            <p className="rounded-md bg-accent-soft px-3 py-2 text-xs text-accent">
+              Override by {override.by} on {formatDate(override.updatedAt.slice(0, 10))}: {override.note}
+            </p>
+          )}
+
+          <form
+            className="space-y-3 rounded-xl border border-dashed border-line-strong p-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              start(async () => {
+                await saveOverrideAction({ sourceId: s.id, status, publishWindow: publish, bookingWindow: booking ?? null, stayWindow: stay ?? null, note, by: "Demo editor" });
+                router.refresh();
+              });
+            }}
+          >
+            <p className="text-sm font-semibold text-ink">Edit for the demo</p>
+            <p className="text-xs text-muted">Saved as a runtime override in /.runtime — the committed registry in /data is never changed.</p>
+            <label className="flex flex-col text-xs font-medium text-ink-soft">
+              Status
+              <select className={cn(field, "mt-1 w-40")} value={status} onChange={(e) => setStatus(e.target.value as SourceStatus)}>
+                <option value="approved">Approved</option>
+                <option value="draft">Draft</option>
+                <option value="retired">Retired</option>
+              </select>
+            </label>
+            <WindowEdit label="Publish window" value={publish} onChange={setPublish} />
+            {booking && <WindowEdit label="Booking window" value={booking} onChange={setBooking} />}
+            {stay && <WindowEdit label="Stay window" value={stay} onChange={setStay} />}
+            <label className="flex flex-col text-xs font-medium text-ink-soft">
+              Note
+              <input className={cn(field, "mt-1")} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why the change?" />
+            </label>
+            {invalid && <p className="text-xs text-escalate">A window starts after it ends.</p>}
+            <div className="flex gap-2">
+              <Button type="submit" size="sm" disabled={pending || invalid}>
+                {pending ? "Saving…" : "Save override"}
+              </Button>
+              {override && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={pending}
+                  onClick={() =>
+                    start(async () => {
+                      await clearOverrideAction(s.id);
+                      router.refresh();
+                      onClose();
+                    })
+                  }
+                >
+                  Revert to registry
+                </Button>
+              )}
+            </div>
+          </form>
+        </div>
+      </aside>
+    </div>
+  );
+}
