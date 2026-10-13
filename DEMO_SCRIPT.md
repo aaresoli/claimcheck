@@ -66,9 +66,10 @@ Times are cumulative. Lines in quotes are suggested talking points.
 15. Click **Evaluate** in the top nav.
     - Main corpus: 24 emails with planted mistakes + 6 clean controls. "47 of 47 planted mistakes caught, 100% of
       results show source and owner, 1 false positive in 190 correct claims."
-    - Click **Holdout (8) — reported separately**: "73% — below our 85% target. We wrote these after the extractor
-      was finished, with different phrasing, and we report them as-is." Point at **Holdout failure modes**: spelled-out
-      percentages, new superlative phrasings, one policy gap on 'complimentary for every guest'.
+    - Click **Holdout B (8) — fresh, unseen**: "67% — below our 85% target. We wrote these after our last extractor
+      change and report them as-is." Point at **Holdout B failure modes**: superlatives phrased in new ways, amenities
+      not in our vocabulary, abbreviated dates. "Our first holdout scored 73%; we fixed those failure classes generically
+      and then wrote a new holdout so we'd still have an honest number."
     - "Production would add an LLM extraction pass — it's built in and validated, the verifier stays deterministic —
       and connectors to the real rate, loyalty and offer systems."
     - Mention the human study: brand blind test (`Take the blind test`), review timer (≤ 5 min target), usefulness survey.

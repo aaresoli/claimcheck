@@ -26,7 +26,8 @@ function Metric({ label, value, target, ok, note }: { label: string; value: stri
 export default function OverviewPage() {
   const latest = loadLatestEval();
   const main = latest?.file.main.metrics;
-  const hold = latest?.file.holdout?.metrics;
+  const hold = latest?.file.holdoutB?.metrics ?? latest?.file.holdout?.metrics;
+  const holdLabel = latest?.file.holdoutB ? "Caught on fresh, unseen Holdout B" : "Caught on the unseen holdout set";
   return (
     <div className="space-y-12">
       <section className="grid items-center gap-8 lg:grid-cols-5">
@@ -54,7 +55,7 @@ export default function OverviewPage() {
             <>
               <Metric label="Planted mistakes caught (main corpus)" value={pct(main.catchRate)} target="≥ 85%" ok={main.catchRate >= TARGETS.catchRate} note={`${main.caught}/${main.plantedTotal} in 30 emails`} />
               {hold && (
-                <Metric label="Caught on the unseen holdout set" value={pct(hold.catchRate)} target="≥ 85%" ok={hold.catchRate >= TARGETS.catchRate} note={`${hold.caught}/${hold.plantedTotal} in 8 emails`} />
+                <Metric label={holdLabel} value={pct(hold.catchRate)} target="≥ 85%" ok={hold.catchRate >= TARGETS.catchRate} note={`${hold.caught}/${hold.plantedTotal} in ${hold.emails} emails`} />
               )}
               <Metric label="Results showing source and owner" value={pct(main.provenanceCoverage)} target="100%" ok={main.provenanceCoverage >= 1} note={`${main.verdictsTotal} verdicts`} />
               <Link href="/evaluate" className="block text-sm text-accent hover:underline">

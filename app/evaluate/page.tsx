@@ -9,7 +9,7 @@ import { VerdictChip } from "@/components/verdict";
 import { BrandChip } from "@/components/badges";
 import { RunEvalButton } from "@/components/evaluate/run-eval-button";
 import { ByTypeBars, ConfusionMatrix } from "@/components/evaluate/charts";
-import { loadLatestEval } from "@/lib/eval/load";
+import { loadBaselineBeforeM10, loadLatestEval } from "@/lib/eval/load";
 import { TARGETS, type EvalReport } from "@/lib/eval/harness";
 import { readState } from "@/lib/runtime/store";
 import { llmConfigured } from "@/lib/llm/config";
@@ -61,8 +61,10 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
     );
   }
   const { file, origin } = latest;
-  const showHoldout = set === "holdout" && file.holdout;
-  const report: EvalReport = showHoldout ? file.holdout! : file.main;
+  const view: "main" | "holdout" | "holdout-b" = set === "holdout" && file.holdout ? "holdout" : set === "holdout-b" && file.holdoutB ? "holdout-b" : "main";
+  const showHoldout = view !== "main";
+  const report: EvalReport = view === "holdout" ? file.holdout! : view === "holdout-b" ? file.holdoutB! : file.main;
+  const baseline = view === "holdout" ? loadBaselineBeforeM10()?.holdout?.metrics : null;
   const m = report.metrics;
   const catchOk = m.catchRate >= TARGETS.catchRate;
   const missed = report.emails.flatMap((e) => e.planted.filter((p) => !p.caught).map((p) => ({ e, p })));
@@ -75,8 +77,8 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         title="How well does ClaimCheck catch planted mistakes?"
         description={
           <>
-            {file.main.metrics.emails} test emails (24 with planted mistakes + 6 clean controls) and {file.holdout?.metrics.emails ?? 0} holdout emails written after the extractor was
-            finished. Last run {new Date(file.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · {file.mode} mode ·{" "}
+            {file.main.metrics.emails} test emails (24 with planted mistakes + 6 clean controls), {file.holdout?.metrics.emails ?? 0} holdout emails written after the extractor was
+            finished, and {file.holdoutB?.metrics.emails ?? 0} fresh “Holdout B” emails written after the last extractor change. Last run {new Date(file.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · {file.mode} mode ·{" "}
             {origin === "runtime" ? "run from this app" : "committed results (npm run eval)"}.
           </>
         }
@@ -94,16 +96,38 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         }
       />
 
-      <div role="tablist" aria-label="Test set" className="mb-6 inline-flex rounded-lg bg-paper p-1 text-sm ring-1 ring-line">
-        <Link role="tab" aria-selected={!showHoldout} href="/evaluate" className={cn("rounded-md px-4 py-1.5 font-medium", !showHoldout ? "bg-ink text-white" : "text-muted hover:text-ink")}>
-          Main corpus ({file.main.metrics.emails})
-        </Link>
-        {file.holdout && (
-          <Link role="tab" aria-selected={Boolean(showHoldout)} href="/evaluate?set=holdout" className={cn("rounded-md px-4 py-1.5 font-medium", showHoldout ? "bg-ink text-white" : "text-muted hover:text-ink")}>
-            Holdout ({file.holdout.metrics.emails}) — reported separately
-          </Link>
-        )}
+      <div role="tablist" aria-label="Test set" className="mb-6 inline-flex flex-wrap rounded-lg bg-paper p-1 text-sm ring-1 ring-line">
+        {(
+          [
+            ["main", "/evaluate", `Main corpus (${file.main.metrics.emails})`, true],
+            ["holdout-b", "/evaluate?set=holdout-b", `Holdout B (${file.holdoutB?.metrics.emails ?? 0}) — fresh, unseen`, Boolean(file.holdoutB)],
+            ["holdout", "/evaluate?set=holdout", `Holdout A (${file.holdout?.metrics.emails ?? 0}) — used for iteration`, Boolean(file.holdout)],
+          ] as const
+        )
+          .filter(([, , , ok]) => ok)
+          .map(([key, href, label]) => (
+            <Link key={key} role="tab" aria-selected={view === key} href={href} className={cn("rounded-md px-4 py-1.5 font-medium", view === key ? "bg-ink text-white" : "text-muted hover:text-ink")}>
+              {label}
+            </Link>
+          ))}
       </div>
+      {view === "holdout" && (
+        <p className="-mt-3 mb-6 max-w-3xl rounded-lg bg-clarify-soft px-4 py-2 text-sm text-clarify ring-1 ring-clarify-line">
+          Holdout A was used to guide one round of generic extractor improvements (M10a), so its current numbers are no longer an unseen-data estimate.
+          {baseline && (
+            <>
+              {" "}
+              First run, before that iteration: <strong>{baseline.caught}/{baseline.plantedTotal} caught ({pct(baseline.catchRate)})</strong>, {baseline.falsePositives}/{baseline.correctTotal} false
+              positives. See Holdout B for a fresh estimate.
+            </>
+          )}
+        </p>
+      )}
+      {view === "holdout-b" && (
+        <p className="-mt-3 mb-6 max-w-3xl rounded-lg bg-accent-soft px-4 py-2 text-sm text-accent ring-1 ring-accent/30">
+          Holdout B was written and committed after the last extractor change and has not been used to tune anything. This is the most honest estimate of performance on new copy.
+        </p>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-4">
         <Card className="lg:col-span-2">
@@ -135,7 +159,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
       {showHoldout && (missed.length > 0 || fps.length > 0) && (
         <Card className="mt-6 border-clarify-line">
           <CardHeader>
-            <CardTitle>Holdout failure modes (reported, not tuned away)</CardTitle>
+            <CardTitle>{view === "holdout-b" ? "Holdout B failure modes (reported, not tuned away)" : "Holdout failure modes"}</CardTitle>
           </CardHeader>
           <CardBody className="grid gap-4 md:grid-cols-2 text-sm">
             <div>

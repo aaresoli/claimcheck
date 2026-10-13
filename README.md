@@ -39,12 +39,13 @@ Open http://localhost:3000. Everything works offline in deterministic **mock mod
 |---|---|
 | `npm run dev` | Development server |
 | `npm run build && npm start` | Production build and server (fastest for a live demo) |
-| `npm test` | 127 unit tests (Vitest): data, decision table, verifier, extractor, scenarios, corpus, anti-overfitting |
+| `npm test` | 137 unit tests (Vitest): data, decision table, verifier, extractor, scenarios, corpus, anti-overfitting |
 | `npm run typecheck` | TypeScript strict check |
 | `npm run lint` | ESLint |
 | `npm run eval` | Evaluation harness over the test corpus → prints metrics, writes `eval-results/latest.json` |
 | `npm run eval -- --llm` | Same, plus an LLM-assisted run (needs a key) → `eval-results/latest-llm.json` |
-| `npm run test:e2e` | Builds, then runs Playwright smoke + accessibility tests (first time: `npx playwright install chromium`) |
+| `npm run test:e2e` | Builds, then runs 16 Playwright smoke + axe accessibility tests (first time: `npx playwright install chromium`) |
+| `docker build -t claimcheck . && docker run -p 3000:3000 claimcheck` | Containerized production build (optional) |
 
 ### Optional LLM mode
 
@@ -73,20 +74,26 @@ Use **Reset demo** (Owner inbox or Sources page) to clear tickets, overrides, ap
 
 ## Evaluation results (mock mode, committed in `eval-results/latest.json`)
 
-| Measure | Target | Main corpus (30 emails) | Holdout (8 emails) |
-|---|---|---|---|
-| Planted mistakes caught (primary) | ≥ 85% | **47 / 47 (100%)** | **11 / 15 (73.3%) — below target** |
-| …caught with the expected verdict | — | 47 / 47 | 11 / 15 |
-| Results showing source and owner | 100% | 275 / 275 (100%) | 54 / 54 (100%) |
-| False positives on correct claims | — | 1 / 190 (0.5%) | 2 / 51 (3.9%) |
-| Correct claims extracted | — | 190 / 190 | 38 / 51 |
+| Measure | Target | Main corpus (30 emails) | Holdout A, first run (8) | **Holdout B — fresh (8)** |
+|---|---|---|---|---|
+| Planted mistakes caught (primary) | ≥ 85% | 47 / 47 (100%) | 11 / 15 (73.3%) | **8 / 12 (66.7%) — below target** |
+| …caught with the expected verdict | — | 47 / 47 | 11 / 15 | 6 / 12 |
+| Results showing source and owner | 100% | 275 / 275 (100%) | 54 / 54 (100%) | 53 / 53 (100%) |
+| False positives on correct claims | — | 1 / 190 (0.5%) | 2 / 51 (3.9%) | 4 / 53 (7.5%) |
+| Correct claims extracted | — | 190 / 190 | 38 / 51 | 43 / 53 |
 
 **Read these honestly.** The main corpus was committed before the extractor, but the same author wrote both, so its
-numbers are optimistic. The **holdout** set was written after the extractor was finished, with deliberately different
-phrasing, and is the better estimate. Holdout failure modes (listed on `/evaluate?set=holdout` and in
-`DECISIONS.md`): spelled-out percentages ("thirty percent off"), superlative/comparison phrasings outside the lexicon,
-"self-parking is complimentary for every guest" passing because an approved Park & Stay offer includes free parking,
-a hyphenated "per-night destination charge" not recognized as a fee, and an over-eager "free X" rule.
+numbers are optimistic. **Holdout A** was written after the extractor was finished (first run 73.3%); its misses then
+guided one round of generic extractor improvements (M10a), after which it scores 15/15 — so Holdout A is no longer
+unseen data (`eval-results/baseline-before-m10.json` keeps the first run). **Holdout B** was written and committed after
+that change and never used for tuning: **66.7% is the most honest estimate of performance on new copy**, and it is below
+the 85% target.
+
+Holdout B failure modes (also on `/evaluate?set=holdout-b` and in `DECISIONS.md`): superlatives/comparisons phrased
+outside the lexicon ("lowest-priced … package in town", "our rates beat every online travel agency"); amenities missing
+from the lexicon ("hot tub", "car service"); abbreviated months ("Dec. 18") splitting sentences; "all-in at $869" not
+read as a total; generic "complimentary X" for unlisted phrasings ("high-speed internet", "drink on arrival") flagged
+NO_SOURCE. The optional LLM extraction pass is designed to close exactly this gap, but was not measured here (no API key).
 
 Human-study measures (reviewer brand blind test ≥ 80%, time per review ≤ 5 min, usefulness ≥ 4/5) are collected in
 the app (`/evaluate`, `/evaluate/blind`, the survey after each approval) and are empty until people use it.

@@ -15,3 +15,5 @@ Milestone checklist from `BUILD_BRIEF.md` §3. Each checked milestone has passed
 - [x] **M10 If time remains** — generic extractor improvements (before/after logged), more scenarios, print audit, Dockerfile
 
 ## Notes
+- M10: generic extractor iteration with before/after logged (M10a), fresh Holdout B written and reported as-is (M10b), Dockerfile. Print-friendly audit was already built in M5.
+- Final verification: clean clone → `npm install`, `npm test`, `npm run typecheck`, `npm run build`, `npm run eval` all succeed; `npm run test:e2e` 16/16.

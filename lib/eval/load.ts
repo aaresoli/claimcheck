@@ -7,6 +7,8 @@ export interface EvalFile {
   mode: "mock" | "llm";
   main: EvalReport;
   holdout: EvalReport | null;
+  /** Fresh holdout written after the M10a extractor iteration (absent in older result files). */
+  holdoutB?: EvalReport | null;
 }
 
 /** Latest evaluation: a run triggered from the UI (/.runtime) if present, else the committed eval-results/latest.json. */
@@ -23,4 +25,13 @@ export function loadLatestEval(): { file: EvalFile; origin: "runtime" | "committ
     }
   }
   return null;
+}
+
+/** First-run results recorded before the M10a extractor iteration (the uncontaminated holdout baseline). */
+export function loadBaselineBeforeM10(): EvalFile | null {
+  try {
+    return JSON.parse(readFileSync(path.join(process.cwd(), "eval-results", "baseline-before-m10.json"), "utf8")) as EvalFile;
+  } catch {
+    return null;
+  }
 }

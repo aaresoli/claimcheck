@@ -48,10 +48,12 @@ if (wantLlm && !llmConfigured()) {
 const main = runEvaluation(loadCorpus("main"), "main");
 const holdoutItems = loadCorpus("holdout");
 const holdout = holdoutItems.length ? runEvaluation(holdoutItems, "holdout") : null;
+const bItems = loadCorpus("holdout-b");
+const holdoutB = bItems.length ? runEvaluation(bItems, "holdout-b") : null;
 print(main);
 if (holdout) print(holdout);
-else console.log("\n(no holdout set yet)");
-writeFileSync(path.join(out, "latest.json"), JSON.stringify({ generatedAt: main.generatedAt, mode: main.mode, main, holdout }, null, 2) + "\n");
+if (holdoutB) print(holdoutB);
+writeFileSync(path.join(out, "latest.json"), JSON.stringify({ generatedAt: main.generatedAt, mode: main.mode, main, holdout, holdoutB }, null, 2) + "\n");
 console.log(`\nWrote eval-results/latest.json`);
 
 async function runLlm() {
@@ -61,10 +63,10 @@ async function runLlm() {
   };
   const lMain = await runEvaluationWithExtra(loadCorpus("main"), "main", extract);
   const lHold = holdoutItems.length ? await runEvaluationWithExtra(holdoutItems, "holdout", extract) : null;
-  print(lMain);
-  if (lHold) print(lHold);
-  console.log(`\nLLM calls failed for ${lMain.llmFailures + (lHold?.llmFailures ?? 0)} email(s) (scored rules-only).`);
-  writeFileSync(path.join(out, "latest-llm.json"), JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", main: lMain, holdout: lHold }, null, 2) + "\n");
+  const lB = bItems.length ? await runEvaluationWithExtra(bItems, "holdout-b", extract) : null;
+  for (const r of [lMain, lHold, lB]) if (r) print(r);
+  console.log(`\nLLM calls failed for ${lMain.llmFailures + (lHold?.llmFailures ?? 0) + (lB?.llmFailures ?? 0)} email(s) (scored rules-only).`);
+  writeFileSync(path.join(out, "latest-llm.json"), JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", main: lMain, holdout: lHold, holdoutB: lB }, null, 2) + "\n");
   console.log("Wrote eval-results/latest-llm.json");
 }
 

@@ -19,6 +19,7 @@ import { staticRegistry } from "@/lib/domain/registry";
 export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; generatedAt: string; overridesIgnored: boolean; note?: string }> {
   const { llm } = z.object({ llm: z.boolean().default(false) }).parse(input ?? {});
   const hItems = loadCorpus("holdout");
+  const bItems = loadCorpus("holdout-b");
   let file: EvalFile;
   let note: string | undefined;
   if (llm && llmConfigured()) {
@@ -28,13 +29,15 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
     };
     const main = await runEvaluationWithExtra(loadCorpus("main"), "main", extract);
     const holdout = hItems.length ? await runEvaluationWithExtra(hItems, "holdout", extract) : null;
-    const failures = main.llmFailures + (holdout?.llmFailures ?? 0);
+    const holdoutB = bItems.length ? await runEvaluationWithExtra(bItems, "holdout-b", extract) : null;
+    const failures = main.llmFailures + (holdout?.llmFailures ?? 0) + (holdoutB?.llmFailures ?? 0);
     if (failures) note = `LLM extraction failed for ${failures} email(s); those were scored rules-only.`;
-    file = { generatedAt: main.generatedAt, mode: "llm", main, holdout };
+    file = { generatedAt: main.generatedAt, mode: "llm", main, holdout, holdoutB };
   } else {
     const main = runEvaluation(loadCorpus("main"), "main", staticRegistry);
     const holdout = hItems.length ? runEvaluation(hItems, "holdout", staticRegistry) : null;
-    file = { generatedAt: main.generatedAt, mode: "mock", main, holdout };
+    const holdoutB = bItems.length ? runEvaluation(bItems, "holdout-b", staticRegistry) : null;
+    file = { generatedAt: main.generatedAt, mode: "mock", main, holdout, holdoutB };
   }
   const main = file.main;
   const dir = path.join(process.cwd(), ".runtime");
@@ -54,7 +57,7 @@ const BlindInput = z.object({
 
 export async function submitBlindAction(input: unknown): Promise<{ correct: number; total: number; answers: Array<{ itemId: string; truth: string; guess: string }> }> {
   const b = BlindInput.parse(input);
-  const all = [...loadCorpus("main"), ...loadCorpus("holdout")];
+  const all = [...loadCorpus("main"), ...loadCorpus("holdout"), ...loadCorpus("holdout-b")];
   const answers = b.answers.map((a) => {
     const truth = all.find((x) => x.email.id === a.itemId)?.email.brandId;
     if (!truth) throw new Error("Unknown item");

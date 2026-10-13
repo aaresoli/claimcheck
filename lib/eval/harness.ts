@@ -1,7 +1,7 @@
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Claim, EmailPart, Verdict, VerdictRecord } from "@/lib/domain/schemas";
 import { checkEmail } from "@/lib/pipeline";
-import { ERROR_TYPE_LABEL, locateSpan, type CorpusItem, type ErrorType, type SpanRef } from "./corpus";
+import { ERROR_TYPE_LABEL, locateSpan, type CorpusItem, type CorpusSet, type ErrorType, type SpanRef } from "./corpus";
 
 /** Scoring rules (BUILD_BRIEF §2): a planted mistake is caught if a claim overlapping any of its spans gets a non-PASS verdict. */
 
@@ -67,7 +67,7 @@ export interface Metrics {
 }
 
 export interface EvalReport {
-  set: "main" | "holdout";
+  set: CorpusSet;
   mode: "mock" | "llm";
   generatedAt: string;
   metrics: Metrics;
@@ -200,7 +200,7 @@ export function summarize(emails: EmailResult[]): Metrics {
 
 export function runEvaluation(
   items: CorpusItem[],
-  set: "main" | "holdout",
+  set: CorpusSet,
   registry: Registry = staticRegistry,
   mode: "mock" | "llm" = "mock",
 ): EvalReport {
@@ -214,7 +214,7 @@ export function runEvaluation(
  */
 export async function runEvaluationWithExtra(
   items: CorpusItem[],
-  set: "main" | "holdout",
+  set: CorpusSet,
   extract: (item: CorpusItem) => Promise<Claim[] | null>,
   registry: Registry = staticRegistry,
 ): Promise<EvalReport & { llmFailures: number }> {

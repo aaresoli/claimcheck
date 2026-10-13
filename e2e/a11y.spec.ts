@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 /** Automated accessibility pass (WCAG 2.1 A/AA rules) on every page and on the review check step. */
-const ROUTES = ["/", "/review", "/sources", "/inbox", "/evaluate", "/evaluate?set=holdout", "/evaluate/blind?seed=7", "/evaluate/rubric", "/how-it-works", "/why"];
+const ROUTES = ["/", "/review", "/sources", "/inbox", "/evaluate", "/evaluate?set=holdout", "/evaluate?set=holdout-b", "/evaluate/blind?seed=7", "/evaluate/rubric", "/how-it-works", "/why"];
 
 for (const route of ROUTES) {
   test(`no serious accessibility violations: ${route}`, async ({ page }) => {

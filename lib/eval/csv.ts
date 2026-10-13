@@ -9,7 +9,7 @@ const cell = (v: unknown) => {
 export function evalToCsv(file: EvalFile): string {
   const header = ["set", "email_id", "email_kind", "brand", "row_type", "item_id", "error_type", "text", "expected", "actual", "caught_or_pass", "exact_verdict", "extracted"];
   const rows: unknown[][] = [];
-  for (const report of [file.main, file.holdout]) {
+  for (const report of [file.main, file.holdout, file.holdoutB ?? null]) {
     if (!report) continue;
     for (const e of report.emails) {
       for (const p of e.planted) {

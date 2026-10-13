@@ -1,0 +1,9 @@
+node_modules
+.next
+.runtime
+.git
+test-results
+playwright-report
+*:Zone.Identifier
+.env*
+!.env.example
