@@ -11,7 +11,7 @@ Milestone checklist from `BUILD_BRIEF.md` §3. Each checked milestone has passed
 - [x] **M6 Sources registry + Owner inbox** — runtime overrides, closed loop (clarify → owner approves → re-check passes)
 - [x] **M7 Evaluate page + human study tools** — dashboard, blind brand test, survey, CSV/JSON export, holdout set
 - [x] **M8 Overview, How it works, Why + optional LLM mode + Playwright smoke test**
-- [ ] **M9 Polish** — consistency, empty/error states, a11y, performance, README, DEMO_SCRIPT.md
+- [x] **M9 Polish** — consistency, empty/error states, a11y, performance, README, DEMO_SCRIPT.md
 - [x] **M10 If time remains** — generic extractor improvements (before/after logged), more scenarios, print audit, Dockerfile
 
 ## Notes

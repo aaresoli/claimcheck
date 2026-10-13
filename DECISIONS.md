@@ -93,3 +93,8 @@ One line per decision: what was decided and why. Newest at the bottom of each se
 - **LLM evaluation**: `npm run eval -- --llm` writes `eval-results/latest-llm.json` separately (never overwrites the mock results); the Evaluate page shows a "Run in LLM mode" button only when a key is set. Not run in this build (no API key available) — mock mode is the reported baseline.
 - **Why page keeps claims modest**: cases summarized from the brief without amounts or dates we couldn't verify (e.g., no damages figure for Moffatt v. Air Canada, no ruling date for the ASA cases).
 - **Playwright smoke test** (`npm run test:e2e`, builds first) runs against `next start` on port 3210 and deletes `/.runtime` before each test: all pages render; December clarify → owner approves → re-check passes → approve; destination fee → apply fix → pass; approval locked while unresolved.
+
+## Polish (M9)
+- **Automated accessibility pass with axe-core** (`e2e/a11y.spec.ts`, WCAG 2.1 A/AA tags) on every page and the review check step; zero serious/critical violations. The confusion-matrix ramp was capped at a light blue with ink text after axe flagged white-on-blue contrast.
+- **Added `app/error.tsx` and `app/not-found.tsx`**; empty states exist on the inbox, evaluate, registry (no matches), and check step.
+- **Layout verified at 1440px and 1024px** (laptop widths per the brief); wide tables scroll horizontally inside their own containers.

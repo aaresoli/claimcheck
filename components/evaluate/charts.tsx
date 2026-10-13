@@ -38,7 +38,8 @@ export function ByTypeBars({ rows, target }: { rows: Metrics["byErrorType"]; tar
 }
 
 const COLS: Actual[] = ["PASS", "CLARIFY", "ESCALATE", "MISSED"];
-const SHADES = ["bg-paper", "bg-blue-50", "bg-blue-100", "bg-blue-200", "bg-blue-300", "bg-blue-400"];
+// Light single-hue ramp so ink text always clears contrast in every cell.
+const SHADES = ["bg-paper", "bg-blue-50", "bg-blue-100", "bg-blue-200", "bg-blue-300"];
 
 /** Expected vs actual verdict. Single-hue sequential shading by row share; counts printed in each cell. */
 export function ConfusionMatrix({ confusion }: { confusion: Metrics["confusion"] }) {
@@ -72,7 +73,7 @@ export function ConfusionMatrix({ confusion }: { confusion: Metrics["confusion"]
                   return (
                     <td key={c} className="p-0.5">
                       <div
-                        className={cn("rounded-md px-2 py-2 text-center tabular-nums", v ? shade : "bg-canvas", share > 0.6 ? "text-white" : "text-ink", diag && "ring-2 ring-ink/70")}
+                        className={cn("rounded-md px-2 py-2 text-center tabular-nums", v ? shade : "bg-canvas", "text-ink", diag && "font-semibold", diag && "ring-2 ring-ink/70")}
                         title={`Expected ${row}, actual ${c}: ${v} (${pct(share)} of row)`}
                       >
                         {v}
