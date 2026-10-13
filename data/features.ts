@@ -31,7 +31,7 @@ export const features: Feature[] = [
   { id: "spa_credit", label: "Spa credit", kind: "perk", synonyms: ["spa credit"] },
   { id: "cabana", label: "Cabana", kind: "perk", synonyms: ["cabana", "daybed"] },
   { id: "bottle_service", label: "Bottle service", kind: "perk", synonyms: ["bottle service"] },
-  { id: "champagne", label: "Champagne", kind: "perk", synonyms: ["champagne", "prosecco", "sparkling wine"] },
+  { id: "champagne", label: "Champagne", kind: "perk", synonyms: ["champagne", "prosecco", "sparkling wine", "bubbly"] },
   { id: "live_dj", label: "Live DJ sets", kind: "perk", synonyms: ["live dj sets", "live dj", "dj sets", "dj"] },
 ];
 

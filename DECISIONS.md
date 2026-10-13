@@ -98,3 +98,16 @@ One line per decision: what was decided and why. Newest at the bottom of each se
 - **Automated accessibility pass with axe-core** (`e2e/a11y.spec.ts`, WCAG 2.1 A/AA tags) on every page and the review check step; zero serious/critical violations. The confusion-matrix ramp was capped at a light blue with ink text after axe flagged white-on-blue contrast.
 - **Added `app/error.tsx` and `app/not-found.tsx`**; empty states exist on the inbox, evaluate, registry (no matches), and check step.
 - **Layout verified at 1440px and 1024px** (laptop widths per the brief); wide tables scroll horizontally inside their own containers.
+
+## M10a — generic extractor iteration (before/after)
+Changes (each a phrasing *class*, not a specific email): euro sign after the number ("129€"); hyphenated "per-night" fees; spelled-out percentages ("thirty percent", "twenty-five per cent"); "no [daily] <fee-type> charge(s)" (a fee type is required so "at no charge" is not a no-fee claim); "between <date> and <date>"; mechanics "two X for the price of one" and "third night costs nothing / on the house"; superlatives "won't find a better/lower rate", "better rate anywhere", "the best/lowest price"; comparisons "lower than **on/at** any …"; "on the house" as a complimentary cue; "bubbly" as a champagne synonym; adverbs ("throughout", "daily", …) end a generic "free X" phrase; **"for every guest / all guests"** marks a perk claim as universal, which an offer or members-only perk can no longer back (only a fact sheet that says complimentary can).
+
+| Set | Before (M4/M7, committed) | After M10a |
+|---|---|---|
+| Main: caught | 47/47 (100%) | 47/47 (100%) |
+| Main: false positives | 1/190 | 1/190 |
+| Holdout: caught | **11/15 (73.3%)** | 15/15 (100%) |
+| Holdout: false positives | 2/51 | 0/51 |
+| Holdout: correct claims extracted | 38/51 | 48/51 |
+
+**The post-iteration holdout number is contaminated** — these fixes were motivated by its misses — so it is no longer an unseen-data estimate. The pre-iteration snapshot is kept in `eval-results/baseline-before-m10.json`, and a **second fresh holdout set** (written after this iteration, before any further extractor changes) is reported separately.

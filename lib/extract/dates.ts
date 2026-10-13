@@ -71,6 +71,15 @@ export function findDates(text: string, reference: string): DateHit[] {
     add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e });
   }
 
+  // 1b. "between December 18 and January 3"
+  const between = new RegExp(`\\bbetween\\s+(${MONTH_RE})\\s+${DAY}${YEAR}\\s+and\\s+(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}(?![\\d:])`, "g");
+  for (const m of text.matchAll(between)) {
+    const [, m1, d1, y1, m2, d2, y2] = m;
+    const s = mk(y1 ? Number(y1) : undefined, monthNumber(m1), Number(d1), reference);
+    const e = rollEnd(s, mk(y2 ? Number(y2) : undefined, m2 ? monthNumber(m2) : monthNumber(m1), Number(d2), reference));
+    add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e });
+  }
+
   // 2. "18–20 December", "18 December – 3 January"
   const rangeDM = new RegExp(`\\b${DAY}(?:\\s+(${MONTH_RE}))?${DASH}${DAY}\\s+(${MONTH_RE})${YEAR}`, "g");
   for (const m of text.matchAll(rangeDM)) {

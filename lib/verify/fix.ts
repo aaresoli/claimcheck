@@ -11,7 +11,7 @@ import type { Analysis } from "./verify";
  */
 
 const MONEY_TOKEN =
-  /(?:US\$|\$|€|\bUSD\s?|\bEUR\s?)\s?\d[\d,]*(?:\.\d{1,2})?|\b\d[\d,]*(?:\.\d{1,2})?\s?(?:dollars|euros|USD|EUR)\b/i;
+  /(?:US\$|\$|€|\bUSD\s?|\bEUR\s?)\s?\d[\d,]*(?:\.\d{1,2})?|\b\d[\d,]*(?:\.\d{1,2})?\s?(?:(?:dollars|euros|USD|EUR)\b|€)/i;
 const NUMBER_TOKEN = /\d[\d,]*(?:\.\d+)?/;
 const MULTIPLIER_WORDS: Record<number, string> = { 2: "double", 3: "triple", 4: "quadruple" };
 

@@ -22,9 +22,12 @@ export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern:
   { category: "superlative", pattern: "unbeatable (?:price|rate|deal|value)s?" },
   { category: "superlative", pattern: "nowhere (?:cheaper|better value)" },
   { category: "superlative", pattern: "(?:#1|number one|no\\. 1) hotel" },
+  { category: "superlative", pattern: "(?:won't|will not|can't|cannot) find (?:a |any )?(?:better|lower|cheaper) (?:price|rate|deal)s?(?: anywhere(?: else)?)?" },
+  { category: "superlative", pattern: "(?:better|lower|cheaper) (?:price|rate|deal)s? anywhere(?: else)?" },
+  { category: "superlative", pattern: "(?:at |for )?the (?:best|lowest) (?:price|rate)s?" },
   { category: "superlative", pattern: "best hotel in (?:town|the city|[A-Z][a-z]+)" },
   // Comparisons
-  { category: "comparison", pattern: "(?:cheaper|lower|less) than (?:any|other|third[- ]party|online|booking|the competition|competitors?)[\\w\\s'.-]{0,30}" },
+  { category: "comparison", pattern: "(?:cheaper|lower|less) than (?:(?:on|at|via|through|with) )?(?:any|other|third[- ]party|online|booking|the competition|competitors?)[\\w\\s'.-]{0,30}" },
   { category: "comparison", pattern: "\\d{1,2}\\s?% (?:cheaper|less) than [\\w\\s'.-]{3,30}" },
   { category: "comparison", pattern: "beats? (?:any|every|other) (?:price|rate|site|booking site)s?" },
 ];

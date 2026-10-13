@@ -298,7 +298,14 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("multiplier"), value: z.number() }),
   z.object({ kind: z.literal("points"), value: z.number() }),
   z.object({ kind: z.literal("mechanic"), value: Mechanic }),
-  z.object({ kind: z.literal("feature"), featureId: z.string().nullable(), name: z.string(), complimentary: z.boolean() }),
+  z.object({
+    kind: z.literal("feature"),
+    featureId: z.string().nullable(),
+    name: z.string(),
+    complimentary: z.boolean(),
+    /** Claimed for every guest (not only through an offer). */
+    universal: z.boolean().optional(),
+  }),
   z.object({
     kind: z.literal("date_range"),
     start: ISODate.nullable(),

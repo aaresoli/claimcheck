@@ -219,6 +219,8 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
           compareKey: `${entry.available}:${entry.complimentary}`,
         });
       }
+      // A perk claimed "for every guest" can't be backed by a members-only perk or a bookable offer.
+      if (v.universal && v.complimentary) return out;
       for (const s of ofType(ctx, "loyalty_perk")) {
         if (s.value.featureId !== fid) continue;
         out.push({ source: s, relation: "match", sourceValue: `${s.value.perkName} — ${s.value.conditions}` });
