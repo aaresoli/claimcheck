@@ -53,3 +53,14 @@ describe("main test corpus", () => {
     }
   });
 });
+
+describe("holdout B corpus (written after the M10a iteration)", () => {
+  const b = loadCorpus("holdout-b");
+  it("has 8 emails whose ground-truth spans all exist", () => {
+    expect(b).toHaveLength(8);
+    for (const { email, truth } of b) {
+      for (const m of truth.planted) for (const s of m.spans) expect(locateSpan(email.email, s), `${m.id} "${s.text}"`).not.toBeNull();
+      for (const c of truth.correct) expect(locateSpan(email.email, c), `${email.id} "${c.text}"`).not.toBeNull();
+    }
+  });
+});

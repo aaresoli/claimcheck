@@ -15,7 +15,7 @@ function filesUnder(dir: string): string[] {
 }
 
 const libFiles = filesUnder(path.join(process.cwd(), "lib")).map((f) => ({ f, text: readFileSync(f, "utf8") }));
-const corpus = [...loadCorpus("main"), ...loadCorpus("holdout")];
+const corpus = [...loadCorpus("main"), ...loadCorpus("holdout"), ...loadCorpus("holdout-b")];
 
 describe("anti-overfitting", () => {
   it("found the corpus and the lib sources", () => {
