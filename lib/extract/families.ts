@@ -84,8 +84,8 @@ const PARKING_BEFORE = /\b(valet|parking)\b[^$€]*$/i;
 const CREDIT_AFTER =
   /^\s*(?:(?:daily|nightly|per night|per stay)\s+)?(?:(dining|food and beverage|f&b|bistro|restaurant|spa|resort|property|hotel|bar)\s+)?credit\b/i;
 const TOTAL_AFTER = /\btotal\b|\ball[- ]in\b|\binclusive\b|\binclud(?:ing|es)\s+(?:the\s+|all\s+)?(?:taxes|fees|mandatory|destination|resort|$)/i;
-const TOTAL_BEFORE = /\b(?:total(?:\s+price|\s+cost)?|all[- ]in(?:\s+price)?)\s*(?:is|of|:)?\s*$/i;
-const FROM_BEFORE = /\b(?:from|starting at|starts at|start at|as low as|rates from|starting from)\s*$/i;
+const TOTAL_BEFORE = /\b(?:total(?:\s+price|\s+cost)?|all[- ]in(?:\s+price)?)\s*(?:(?:is|of|at|for|:)\s*)?(?:(?:just|only)\s*)?$/i;
+const FROM_BEFORE = /\b(?:from|starting at|starts at|start at|as low as|rates from|starting from)\s*(?:(?:just|only)\s*)?$/i;
 const PACKAGE_WORDS = /\bpackage\b/i;
 
 export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {

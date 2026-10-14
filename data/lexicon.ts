@@ -15,6 +15,8 @@ export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern:
   { category: "guarantee", pattern: "price[- ]match(?:ing)?(?: guarantee)?" },
   { category: "guarantee", pattern: "we(?:'ll| will) (?:match|beat) any (?:price|rate)" },
   { category: "guarantee", pattern: "money[- ]back guarantee" },
+  { category: "guarantee", pattern: "(?:or|get|we'll give you|you'll get) your money back" },
+  { category: "guarantee", pattern: "satisfaction guaranteed|guaranteed satisfaction" },
   // Superlatives
   { category: "superlative", pattern: "(?:the )?(?:best|lowest) (?:price|rate|deal)s? (?:anywhere|in town|in the city|online|around|on the market)" },
   { category: "superlative", pattern: "(?:the )?best (?:price|rate|deal)s? (?:you(?:'ll| will) find|available)" },
@@ -26,10 +28,19 @@ export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern:
   { category: "superlative", pattern: "(?:better|lower|cheaper) (?:price|rate|deal)s? anywhere(?: else)?" },
   { category: "superlative", pattern: "(?:at |for )?the (?:best|lowest) (?:price|rate)s?" },
   { category: "superlative", pattern: "best hotel in (?:town|the city|[A-Z][a-z]+)" },
+  // Price superlative + up to ~5 words + a place/market phrase: "lowest-priced rooftop New Year's package in town",
+  // "most affordable holiday rates anywhere in Riverton".
+  { category: "superlative", pattern: "(?:lowest|cheapest|best|most affordable|least expensive|most competitive)(?:[- ]priced)?(?:\\s+[\\w'’-]+){0,5}?\\s+(?:anywhere(?:\\s+in\\s+(?:town|the city|[A-Z][a-z]+))?|in (?:all of )?(?:town|the city|the area|the region|[A-Z][a-z]+)|on the market|around)" },
+  // "<the|our|X's> <-est adjective | most + adjective> … in town/the city/<Place>": "hottest rooftop in the city".
+  { category: "superlative", pattern: "(?:the|our|[A-Z][a-z]+'s)\\s+(?:(?!guest|interest|request|harvest|forest|contest)[a-z]{2,}est|most\\s+[a-z]{4,})(?:\\s+[\\w'’-]+){1,4}?\\s+in\\s+(?:town|the city|the country|the world|[A-Z][a-z]+)" },
+  // "No other hotel in Lisbon offers a lower nightly price"
+  { category: "comparison", pattern: "no (?:other )?(?:hotel|property|site|website|booking site|agency|one)\\b[\\w\\s'’-]{0,40}?\\b(?:lower|cheaper|better|lowest|cheapest|best)(?:\\s+[\\w-]+){0,2}?\\s+(?:price|rate|deal|fare)s?" },
   // Comparisons
   { category: "comparison", pattern: "(?:cheaper|lower|less) than (?:(?:on|at|via|through|with) )?(?:any|other|third[- ]party|online|booking|the competition|competitors?)[\\w\\s'.-]{0,30}" },
   { category: "comparison", pattern: "\\d{1,2}\\s?% (?:cheaper|less) than [\\w\\s'.-]{3,30}" },
   { category: "comparison", pattern: "beats? (?:any|every|other) (?:price|rate|site|booking site)s?" },
+  // beat / undercut / cheaper than + any|every|all + competitor noun (incl. OTAs)
+  { category: "comparison", pattern: "(?:beats?|beating|undercuts?|undercutting|outprices?|(?:cheaper|lower|less)(?:\\s+[\\w]+){0,2}?\\s+than)\\s+(?:(?:on|at|via|with|booking with|those (?:on|at|of))\\s+)?(?:[A-Z][\\w.]+\\s+(?:or|and)\\s+)?(?:any|every|all|other)\\s+(?:other\\s+)?(?:[\\w-]+\\s+){0,2}?(?:OTAs?|online travel (?:agency|agencies|sites?)|travel (?:agency|agencies|sites?|websites?)|booking (?:sites?|websites?|platforms?|engines?)|third[- ]party (?:sites?|websites?)|competitors?|hotels?|websites?|sites?)" },
 ];
 
 /** Names of fees that hotels charge (used to classify money amounts and "no fee" statements). */
