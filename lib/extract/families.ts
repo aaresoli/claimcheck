@@ -357,6 +357,31 @@ const COMP_ADJACENT = /\b(?:free|complimentary)\s+(?:[\w-]+\s+)?$/i;
 const COMP_INCLUDES = /\binclud(?:es|ing|ed)\b/i;
 const COMP_AFTER = /^\s*(?:(?:is|are)\s+)?(?:included|free|complimentary|on\s+us|on\s+the\s+house|at\s+no\s+(?:extra\s+)?(?:charge|cost)|for\s+free|free\s+of\s+charge)\b/i;
 
+/** "X [up to ~30 chars of modifiers] is/are included|free|…" later in the same clause ("a private car to and from the airport is included"). */
+const COMP_LATER = /^[^.;:!?,]{0,32}?\b(?:is|are)\s+(?:always\s+|also\s+)?(?:included|free|complimentary|on\s+us|on\s+the\s+house)\b/i;
+/** "…for every guest", "for all W guests", "for everyone". */
+export const UNIVERSAL_RE = /\bfor\s+(?:every|all|each)\s+(?:[A-Za-z]+\s+)?(?:guests?|stays?|bookings?|visitors?|members?)\b|\bfor\s+everyone\b|\b(?:every|each|all)\s+(?:[A-Za-z]+\s+)?guests?\s+(?:gets?|enjoys?|receives?)\b/i;
+
+const HEAD_STOP = new Set(["service", "services", "credit", "access", "room", "rooms", "set", "sets", "deck", "for", "two", "time", "night", "nights", "stay", "stays", "upgrade"]);
+/**
+ * Head-noun matching: the last word of a phrase ("high-speed internet" → "internet", "drink on arrival" → "drink")
+ * mapped to the one feature whose synonyms end in that word. Ambiguous or generic heads ("service") map to nothing.
+ */
+export function featureByHeadNoun(phrase: string, features: Feature[]): Feature | undefined {
+  const stem = (w: string) => w.toLowerCase().replace(/[^a-z-]/g, "").replace(/(?<=[a-z]{3})(?:es|s)$/, "");
+  const words = phrase.split(/\s+/).filter(Boolean);
+  const head = stem(words.at(-1) ?? "");
+  if (!head || HEAD_STOP.has(head)) return undefined;
+  const hits = new Set<Feature>();
+  for (const f of features) {
+    for (const syn of f.synonyms) {
+      const last = stem(syn.split(/\s+/).at(-1) ?? "");
+      if (last === head) hits.add(f);
+    }
+  }
+  return hits.size === 1 ? [...hits][0] : undefined;
+}
+
 /** Amenities and perks from the feature lexicon, flagged complimentary when free/included cues are nearby. */
 export function extractFeatures(text: string, sentences: Sentence[], features: Feature[]): RawClaim[] {
   const synonyms = features
@@ -374,10 +399,10 @@ export function extractFeatures(text: string, sentences: Sentence[], features: F
       const pre = text.slice(Math.max(sStart, hit.start - 28), hit.start);
       const post = text.slice(hit.end, Math.min(sEnd, hit.end + 22));
       const adjacent = COMP_ADJACENT.exec(pre);
-      const complimentary = Boolean(adjacent) || COMP_INCLUDES.test(pre) || COMP_AFTER.test(post);
+      const complimentary = Boolean(adjacent) || COMP_INCLUDES.test(pre) || COMP_AFTER.test(post) || COMP_LATER.test(text.slice(hit.end, sEnd));
       // "…for every guest" / "for all guests" claims the perk applies to everyone, not just an offer's bookers.
       const tail = text.slice(hit.end, Math.min(sEnd, hit.end + 60));
-      const universal = /\bfor\s+(?:every|all|each)\s+(?:guests?|stays?|bookings?)\b|\bfor\s+everyone\b/i.test(tail);
+      const universal = UNIVERSAL_RE.test(tail);
       const start = adjacent && adjacent[0].length <= 16 ? hit.start - adjacent[0].length : hit.start;
       const name = text.slice(hit.start, hit.end);
       out.push({
@@ -419,13 +444,41 @@ export function extractGenericFree(text: string, features: Feature[]): RawClaim[
     if (synonyms.some(({ syn }) => new RegExp(`(?<![\\w])${escapeRegExp(syn)}(?![\\w])`, "i").test(phrase))) continue;
     const start = m.index!;
     const end = text.indexOf(words.at(-1)!, start + m[1].length) + words.at(-1)!.length;
+    const head = featureByHeadNoun(phrase, features);
+    const tail = text.slice(end, end + 60);
     out.push({
       start,
       end,
-      claimType: "offer",
-      value: { kind: "feature", featureId: null, name: phrase, complimentary: true },
-      confidence: 0.6,
-      priority: PRIORITY.genericFree,
+      claimType: head?.kind === "amenity" ? "property_fact" : "offer",
+      value: { kind: "feature", featureId: head?.id ?? null, name: phrase, complimentary: true, ...(UNIVERSAL_RE.test(tail) ? { universal: true } : {}) },
+      confidence: head ? 0.7 : 0.6,
+      priority: head ? PRIORITY.feature : PRIORITY.genericFree,
+    });
+  }
+  // "X is/are free / complimentary / included / on us" for things not in the lexicon.
+  const IS_FREE = /\b((?:[A-Za-z][A-Za-z&'-]*\s+){0,3}[A-Za-z][A-Za-z&'-]*)\s+(?:is|are)\s+(?:always\s+|also\s+|totally\s+|completely\s+)?(free|complimentary|included|on\s+us|on\s+the\s+house)\b/gi;
+  const LEAD_STOP = new Set([...STOP, "a", "an", "the", "our", "your", "their", "its", "my", "it", "everything", "this", "that", "which", "what", "there", "here", "price", "rate", "rates", "prices", "fee", "fees", "tax", "taxes", "nothing"]);
+  for (const m of text.matchAll(IS_FREE)) {
+    const words = m[1].split(/\s+/);
+    // keep the trailing noun phrase: drop everything up to the last stop word
+    let i = words.length - 1;
+    while (i > 0 && !LEAD_STOP.has(words[i - 1].toLowerCase())) i--;
+    const np = words.slice(i).filter((w) => !LEAD_STOP.has(w.toLowerCase()));
+    if (!np.length) continue;
+    const phrase = np.join(" ").toLowerCase();
+    if (synonyms.some(({ syn }) => new RegExp(`(?<![\\w])${escapeRegExp(syn)}(?![\\w])`, "i").test(phrase))) continue; // handled by extractFeatures
+    if (/\b(?:tax|taxes|fee|fees|gratuity|cancellation|booking|registration|enrollment|membership|sign-?up)\b/i.test(phrase)) continue;
+    const start = m.index! + m[1].lastIndexOf(np[0]);
+    const end = m.index! + m[0].length;
+    const head = featureByHeadNoun(phrase, features);
+    const tail = text.slice(end, end + 60);
+    out.push({
+      start,
+      end,
+      claimType: head?.kind === "amenity" ? "property_fact" : "offer",
+      value: { kind: "feature", featureId: head?.id ?? null, name: phrase, complimentary: true, ...(UNIVERSAL_RE.test(tail) ? { universal: true } : {}) },
+      confidence: head ? 0.7 : 0.6,
+      priority: head ? PRIORITY.feature : PRIORITY.genericFree,
     });
   }
   // "<park> for free": a verb/noun whose stem matches a feature synonym.
