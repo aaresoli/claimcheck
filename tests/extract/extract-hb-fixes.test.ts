@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { extractPart } from "@/lib/extract";
 import { featureByHeadNoun } from "@/lib/extract/families";
 import { verifyClaims } from "@/lib/verify/verify";
+import { splitSentences } from "@/lib/extract/text";
 import { features } from "@/data/features";
 import type { Claim, NormalizedValue } from "@/lib/domain/schemas";
 import { wHoliday } from "../helpers";
@@ -88,5 +89,17 @@ describe("Holdout-B fixes: amenity synonyms and the unreviewed-sentence safety n
   });
   it("place-based superlatives need a real place phrase ('best seat in the house' is not one)", () => {
     expect(only(ex("Grab the best seat in the house."), "restricted_phrase")).toHaveLength(0);
+  });
+});
+
+describe("Holdout-B fixes: abbreviated month names don't split sentences", () => {
+  it("'Dec. 18 through Jan. 3' is one stay range", () => {
+    const d = only(ex("Take one-fifth off your stay from Dec. 18 through Jan. 3.\n\nBook now."), "date_range");
+    expect(d).toHaveLength(1);
+    expect(d[0].value).toMatchObject({ start: "2026-12-18", end: "2027-01-03" });
+  });
+  it("a sentence that really ends after an abbreviation-like word still splits", () => {
+    expect(splitSentences("We open in Dec. See you there.").length).toBe(2);
+    expect(splitSentences("Suite No. 4 is ready. Enjoy.").length).toBe(2);
   });
 });

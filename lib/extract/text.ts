@@ -11,6 +11,8 @@ export interface Sentence {
  * Split text into sentences with offsets. Breaks on newlines and on . ! ? followed by whitespace and an
  * upper-case letter, digit, quote or currency symbol (so "incl. the fee" and "$12.50" don't split).
  */
+const ABBREV_BEFORE_NUMBER = /(?:^|[^A-Za-z])(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|No|St|Rm|Ste)$/;
+
 export function splitSentences(text: string): Sentence[] {
   const out: Sentence[] = [];
   let start = 0;
@@ -27,7 +29,9 @@ export function splitSentences(text: string): Sentence[] {
       start = i + 1;
     } else if ((ch === "." || ch === "!" || ch === "?") && /\s/.test(text[i + 1] ?? "")) {
       const rest = text.slice(i + 1).trimStart();
-      if (rest === "" || /^[A-Z0-9"“'$€(]/.test(rest)) {
+      // "Dec. 18", "Sept. 3", "No. 1": an abbreviation followed by a number is not a sentence end.
+      const abbrevBeforeNumber = ch === "." && /^\d/.test(rest) && ABBREV_BEFORE_NUMBER.test(text.slice(Math.max(0, i - 5), i));
+      if (rest === "" || (/^[A-Z0-9"“'$€(]/.test(rest) && !abbrevBeforeNumber)) {
         push(i + 1);
         start = i + 1;
       }
