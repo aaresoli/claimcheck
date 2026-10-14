@@ -6,9 +6,18 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { loadCorpus } from "@/lib/eval/corpus";
 import { runEvaluation, runEvaluationWithExtra, TARGETS, type EvalReport } from "@/lib/eval/harness";
-import { llmConfigured } from "@/lib/llm/config";
+import { llmConfigured, llmModel } from "@/lib/llm/config";
 import { llmExtractClaims } from "@/lib/llm/client";
 import { staticRegistry } from "@/lib/domain/registry";
+
+// Next.js loads .env.local for the app; the CLI loads it too so ANTHROPIC_API_KEY / CLAIMCHECK_MODEL apply here.
+for (const f of [".env.local", ".env"]) {
+  try {
+    process.loadEnvFile(path.join(process.cwd(), f));
+  } catch {
+    /* optional */
+  }
+}
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
@@ -43,6 +52,8 @@ mkdirSync(out, { recursive: true });
 
 if (wantLlm && !llmConfigured()) {
   console.log("--llm requested but ANTHROPIC_API_KEY is not set; running mock mode only.");
+} else if (wantLlm) {
+  console.log(`LLM mode: model ${llmModel()}`);
 }
 
 const main = runEvaluation(loadCorpus("main"), "main");

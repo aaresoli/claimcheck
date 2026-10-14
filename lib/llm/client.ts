@@ -19,7 +19,8 @@ import { llmConfigured, llmModel } from "./config";
  */
 export type LlmResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
-const TIMEOUT_MS = 25_000;
+/** Per-call timeout; larger models (e.g. Opus) may need more — set CLAIMCHECK_LLM_TIMEOUT_MS. */
+const TIMEOUT_MS = Number(process.env.CLAIMCHECK_LLM_TIMEOUT_MS) > 0 ? Number(process.env.CLAIMCHECK_LLM_TIMEOUT_MS) : 25_000;
 let client: Anthropic | null = null;
 function getClient(): Anthropic {
   client ??= new Anthropic({ timeout: TIMEOUT_MS, maxRetries: 1 });

@@ -50,7 +50,9 @@ Open http://localhost:3000. Everything works offline in deterministic **mock mod
 ### Optional LLM mode
 
 Copy `.env.example` to `.env.local` and set `ANTHROPIC_API_KEY` (optionally `CLAIMCHECK_MODEL`, default
-`claude-sonnet-5-5`). The LLM then helps with drafting, an extra extraction pass and rubric voice scoring. Outputs are
+`claude-sonnet-5-5`; set `CLAIMCHECK_MODEL=claude-opus-5-5` to use Claude Opus 5.5, and consider
+`CLAIMCHECK_LLM_TIMEOUT_MS=60000` since Opus is slower). The app (Next.js) and `npm run eval` both read `.env.local`;
+`npm run eval -- --llm` prints the model it uses. Never commit `.env.local`. The LLM then helps with drafting, an extra extraction pass and rubric voice scoring. Outputs are
 validated with Zod; on any error, timeout or refusal the app falls back to mock mode and says so. **The verifier is
 always deterministic**, and LLM drafts that contain any claim the verifier can't back are discarded.
 
