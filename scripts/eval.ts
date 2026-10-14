@@ -50,10 +50,13 @@ const holdoutItems = loadCorpus("holdout");
 const holdout = holdoutItems.length ? runEvaluation(holdoutItems, "holdout") : null;
 const bItems = loadCorpus("holdout-b");
 const holdoutB = bItems.length ? runEvaluation(bItems, "holdout-b") : null;
+const cItems = loadCorpus("holdout-c");
+const holdoutC = cItems.length ? runEvaluation(cItems, "holdout-c") : null;
 print(main);
 if (holdout) print(holdout);
 if (holdoutB) print(holdoutB);
-writeFileSync(path.join(out, "latest.json"), JSON.stringify({ generatedAt: main.generatedAt, mode: main.mode, main, holdout, holdoutB }, null, 2) + "\n");
+if (holdoutC) print(holdoutC);
+writeFileSync(path.join(out, "latest.json"), JSON.stringify({ generatedAt: main.generatedAt, mode: main.mode, main, holdout, holdoutB, holdoutC }, null, 2) + "\n");
 console.log(`\nWrote eval-results/latest.json`);
 
 async function runLlm() {
@@ -64,9 +67,10 @@ async function runLlm() {
   const lMain = await runEvaluationWithExtra(loadCorpus("main"), "main", extract);
   const lHold = holdoutItems.length ? await runEvaluationWithExtra(holdoutItems, "holdout", extract) : null;
   const lB = bItems.length ? await runEvaluationWithExtra(bItems, "holdout-b", extract) : null;
-  for (const r of [lMain, lHold, lB]) if (r) print(r);
-  console.log(`\nLLM calls failed for ${lMain.llmFailures + (lHold?.llmFailures ?? 0) + (lB?.llmFailures ?? 0)} email(s) (scored rules-only).`);
-  writeFileSync(path.join(out, "latest-llm.json"), JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", main: lMain, holdout: lHold, holdoutB: lB }, null, 2) + "\n");
+  const lC = cItems.length ? await runEvaluationWithExtra(cItems, "holdout-c", extract) : null;
+  for (const r of [lMain, lHold, lB, lC]) if (r) print(r);
+  console.log(`\nLLM calls failed for ${lMain.llmFailures + (lHold?.llmFailures ?? 0) + (lB?.llmFailures ?? 0) + (lC?.llmFailures ?? 0)} email(s) (scored rules-only).`);
+  writeFileSync(path.join(out, "latest-llm.json"), JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", main: lMain, holdout: lHold, holdoutB: lB, holdoutC: lC }, null, 2) + "\n");
   console.log("Wrote eval-results/latest-llm.json");
 }
 

@@ -48,7 +48,7 @@ export const SpanRef = z.object({
 export type SpanRef = z.infer<typeof SpanRef>;
 
 export const CorpusEmail = z.object({
-  id: z.string().regex(/^(TE-[WC]\d{2}|CTL-[WC]\d|HO-\d{2}|HB-\d{2})$/),
+  id: z.string().regex(/^(TE-[WC]\d{2}|CTL-[WC]\d|HO-\d{2}|HB-\d{2}|HC-\d{2})$/),
   kind: z.enum(["planted", "control", "holdout"]),
   brandId: BrandId,
   campaign: Campaign,
@@ -82,7 +82,7 @@ export interface CorpusItem {
   truth: GroundTruth;
 }
 
-export type CorpusSet = "main" | "holdout" | "holdout-b";
+export type CorpusSet = "main" | "holdout" | "holdout-b" | "holdout-c";
 
 export function corpusDir(set: CorpusSet, root = process.cwd()): string {
   return path.join(root, "data", "corpus", set);

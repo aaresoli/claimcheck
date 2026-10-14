@@ -61,9 +61,9 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
     );
   }
   const { file, origin } = latest;
-  const view: "main" | "holdout" | "holdout-b" = set === "holdout" && file.holdout ? "holdout" : set === "holdout-b" && file.holdoutB ? "holdout-b" : "main";
+  const view: "main" | "holdout" | "holdout-b" | "holdout-c" = set === "holdout-c" && file.holdoutC ? "holdout-c" : set === "holdout" && file.holdout ? "holdout" : set === "holdout-b" && file.holdoutB ? "holdout-b" : "main";
   const showHoldout = view !== "main";
-  const report: EvalReport = view === "holdout" ? file.holdout! : view === "holdout-b" ? file.holdoutB! : file.main;
+  const report: EvalReport = view === "holdout" ? file.holdout! : view === "holdout-b" ? file.holdoutB! : view === "holdout-c" ? file.holdoutC! : file.main;
   const baseline = view === "holdout" ? loadBaselineBeforeM10()?.holdout?.metrics : null;
   const m = report.metrics;
   const catchOk = m.catchRate >= TARGETS.catchRate;
@@ -100,6 +100,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         {(
           [
             ["main", "/evaluate", `Main corpus (${file.main.metrics.emails})`, true],
+            ["holdout-c", "/evaluate?set=holdout-c", `Holdout C (${file.holdoutC?.metrics.emails ?? 0}) — written before the latest fixes`, Boolean(file.holdoutC)],
             ["holdout-b", "/evaluate?set=holdout-b", `Holdout B (${file.holdoutB?.metrics.emails ?? 0}) — fresh, unseen`, Boolean(file.holdoutB)],
             ["holdout", "/evaluate?set=holdout", `Holdout A (${file.holdout?.metrics.emails ?? 0}) — used for iteration`, Boolean(file.holdout)],
           ] as const

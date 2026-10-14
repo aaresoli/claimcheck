@@ -9,6 +9,8 @@ export interface EvalFile {
   holdout: EvalReport | null;
   /** Fresh holdout written after the M10a extractor iteration (absent in older result files). */
   holdoutB?: EvalReport | null;
+  /** Holdout C, written before the holdout-B fixes (absent in older result files). */
+  holdoutC?: EvalReport | null;
 }
 
 /** Latest evaluation: a run triggered from the UI (/.runtime) if present, else the committed eval-results/latest.json. */
