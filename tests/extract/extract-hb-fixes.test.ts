@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { extractPart } from "@/lib/extract";
 import { featureByHeadNoun } from "@/lib/extract/families";
+import { verifyClaims } from "@/lib/verify/verify";
 import { features } from "@/data/features";
 import type { Claim, NormalizedValue } from "@/lib/domain/schemas";
 import { wHoliday } from "../helpers";
@@ -62,5 +63,30 @@ describe("Holdout-B fixes: superlative / comparison patterns and total-price cue
     expect(only(ex("Two nights, all-in at $869."), "money")[0].value.qualifier).toBe("total");
     expect(only(ex("The total for just $499."), "money")[0].value.qualifier).toBe("total");
     expect(only(ex("Rooms from just $159 per night."), "money")[0].value.qualifier).toBe("from");
+  });
+});
+
+describe("Holdout-B fixes: amenity synonyms and the unreviewed-sentence safety net", () => {
+  it("hot tub / jacuzzi / whirlpool / sauna / steam room are amenities", () => {
+    const ids = only(ex("Soak in the hot tub, the jacuzzi or the whirlpool, then hit the sauna and steam room."), "feature").map((x) => x.value.featureId);
+    expect(ids).toEqual(["hot_tub", "hot_tub", "hot_tub", "sauna", "steam_room"]);
+  });
+  it("a claim-like sentence with no recognized claim becomes an unreviewed-sentence claim", () => {
+    const f = only(ex("Our rooftop observatory is the talk of the town. Every stay is on us when it rains."), "feature");
+    expect(f.filter((x) => x.value.unreviewed)).toHaveLength(1);
+    expect(f.find((x) => x.value.unreviewed)!.text).toBe("Our rooftop observatory is the talk of the town.");
+  });
+  it("the safety net ignores plain sentences, sentences that already have a claim, and boilerplate", () => {
+    const claims = ex("See you soon.\n\nRates and offers subject to availability. Terms apply.\n\nEnjoy complimentary Wi-Fi.");
+    expect(only(claims, "feature").filter((x) => x.value.unreviewed)).toHaveLength(0);
+  });
+  it("unreviewed sentences are verified as CLARIFY / NO_SOURCE", () => {
+    const claims = ex("Our observatory deck is open late.");
+    const v = verifyClaims(claims, wHoliday);
+    expect(v.map((x) => [x.result, x.reasonCode])).toEqual([["CLARIFY", "NO_SOURCE"]]);
+    expect(v[0].explanation).toMatch(/^Unreviewed sentence/);
+  });
+  it("place-based superlatives need a real place phrase ('best seat in the house' is not one)", () => {
+    expect(only(ex("Grab the best seat in the house."), "restricted_phrase")).toHaveLength(0);
   });
 });

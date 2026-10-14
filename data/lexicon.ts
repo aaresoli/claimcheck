@@ -1,4 +1,9 @@
 import type { ClaimCategory } from "@/lib/domain/schemas";
+import { CITY, EU_SAMPLE_CITY } from "./config";
+
+/** Place phrases for "… in town" style superlatives (configured cities, not free capitalized words: patterns run case-insensitively). */
+const PLACE = `(?:town|the city|the area|the region|the neighbou?rhood|downtown|${CITY}|${EU_SAMPLE_CITY})`;
+const PLACE_OWNER = `(?:town's|the city's|${CITY}'s|${EU_SAMPLE_CITY}'s)`;
 
 /**
  * Phrase lexicons used by the rule-based extractor. These are generic advertising/hospitality vocabulary,
@@ -30,9 +35,9 @@ export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern:
   { category: "superlative", pattern: "best hotel in (?:town|the city|[A-Z][a-z]+)" },
   // Price superlative + up to ~5 words + a place/market phrase: "lowest-priced rooftop New Year's package in town",
   // "most affordable holiday rates anywhere in Riverton".
-  { category: "superlative", pattern: "(?:lowest|cheapest|best|most affordable|least expensive|most competitive)(?:[- ]priced)?(?:\\s+[\\w'’-]+){0,5}?\\s+(?:anywhere(?:\\s+in\\s+(?:town|the city|[A-Z][a-z]+))?|in (?:all of )?(?:town|the city|the area|the region|[A-Z][a-z]+)|on the market|around)" },
+  { category: "superlative", pattern: `(?:lowest|cheapest|best|most affordable|least expensive|most competitive)(?:[- ]priced)?(?:\\s+[\\w'’-]+){0,5}?\\s+(?:anywhere(?:\\s+in\\s+(?:town|the city|${PLACE}))?|in (?:all of )?(?:town|the city|the area|the region|${PLACE})|on the market|around)` },
   // "<the|our|X's> <-est adjective | most + adjective> … in town/the city/<Place>": "hottest rooftop in the city".
-  { category: "superlative", pattern: "(?:the|our|[A-Z][a-z]+'s)\\s+(?:(?!guest|interest|request|harvest|forest|contest)[a-z]{2,}est|most\\s+[a-z]{4,})(?:\\s+[\\w'’-]+){1,4}?\\s+in\\s+(?:town|the city|the country|the world|[A-Z][a-z]+)" },
+  { category: "superlative", pattern: `(?:the|our|${PLACE_OWNER})\\s+(?:(?!guest|interest|request|harvest|forest|contest)[a-z]{2,}est|most\\s+[a-z]{4,})(?:\\s+[\\w'’-]+){1,4}?\\s+in\\s+(?:town|the city|the country|the world|${PLACE})` },
   // "No other hotel in Lisbon offers a lower nightly price"
   { category: "comparison", pattern: "no (?:other )?(?:hotel|property|site|website|booking site|agency|one)\\b[\\w\\s'’-]{0,40}?\\b(?:lower|cheaper|better|lowest|cheapest|best)(?:\\s+[\\w-]+){0,2}?\\s+(?:price|rate|deal|fare)s?" },
   // Comparisons

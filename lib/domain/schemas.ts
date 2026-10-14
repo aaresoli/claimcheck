@@ -305,6 +305,8 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     complimentary: z.boolean(),
     /** Claimed for every guest (not only through an offer). */
     universal: z.boolean().optional(),
+    /** Safety net: a claim-like sentence that no pattern family recognized (always needs a person). */
+    unreviewed: z.boolean().optional(),
   }),
   z.object({
     kind: z.literal("date_range"),

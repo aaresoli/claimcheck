@@ -37,6 +37,34 @@ export function resolveOverlaps<T extends { start: number; end: number; priority
   return kept.sort((a, b) => a.start - b.start);
 }
 
+/* Safety net: claim-like sentences that produced no claim at all go to a person instead of passing silently. */
+const NET_FREE = /\b(?:free|complimentary|included|on us|on the house|at no (?:extra )?(?:charge|cost))\b/i;
+const NET_SUPERLATIVE = /\b(?:best|lowest|cheapest|finest|greatest|hottest|biggest|largest|most (?:affordable|popular|luxurious|exclusive)|#1|number one|unbeatable|unmatched|unrivall?ed|world[- ]class)\b/i;
+const NET_GUARANTEE = /\bguarantee[ds]?\b|\bmoney back\b/i;
+const NET_PRICE = /[$€]\s?\d|\b\d+(?:[.,]\d+)?\s?(?:USD|EUR|dollars|euros)\b|\b(?:USD|EUR)\s?\d/i;
+const NET_FACILITY = /\bour\s+(?:[\w-]+\s+){0,2}?(?:pool|spa|gym|sauna|tub|lounge|bar|rooftop|restaurant|terrace|garden|beach|marina|golf course|tennis courts?|club|cinema|library|concierge|butler|chef|deck|garage|shuttle|valet|hammam)s?\b/i;
+const NET_BOILERPLATE = /\b(?:taxes|fees|taxes and fees)\s+(?:are\s+)?(?:included|extra)\b|subject to availability|terms (?:and conditions )?apply|unsubscribe|manage preferences|you are receiving/i;
+
+export function unreviewedSentences(sentences: Sentence[], claims: Array<{ start: number; end: number }>): RawClaim[] {
+  const out: RawClaim[] = [];
+  for (const s of sentences) {
+    if (NET_BOILERPLATE.test(s.text)) continue;
+    if (claims.some((c) => c.start < s.end && s.start < c.end)) continue;
+    const free = NET_FREE.test(s.text);
+    const facility = NET_FACILITY.test(s.text);
+    if (!(free || facility || NET_SUPERLATIVE.test(s.text) || NET_GUARANTEE.test(s.text) || NET_PRICE.test(s.text))) continue;
+    out.push({
+      start: s.start,
+      end: s.end,
+      claimType: facility ? "property_fact" : "offer",
+      value: { kind: "feature", featureId: null, name: "unreviewed sentence", complimentary: free, unreviewed: true },
+      confidence: 0.4,
+      priority: 0,
+    });
+  }
+  return out;
+}
+
 function sentenceIndex(sentences: Sentence[], offset: number): number {
   const s = sentences.find((x) => offset >= x.start && offset < x.end);
   return s ? s.index : sentences.length - 1;
@@ -63,6 +91,8 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
     ...extractGenericFree(text, registry.features),
   ];
   const kept = resolveOverlaps(raw);
+  kept.push(...unreviewedSentences(sentences, kept));
+  kept.sort((a, b) => a.start - b.start);
 
   // Link claims to registry sources named in the same sentence (e.g., "Holiday Weekend Takeover … 20% off").
   const refsBySentence = new Map<number, string[]>();

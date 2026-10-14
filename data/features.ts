@@ -20,6 +20,9 @@ export const features: Feature[] = [
   { id: "airport_shuttle", label: "Airport shuttle / car service", kind: "amenity", synonyms: ["airport shuttle", "airport transfers", "airport transfer", "shuttle service", "shuttle", "car service", "private car", "town car", "chauffeur service", "chauffeur", "airport pickup", "airport pick-up", "airport ride", "airport car"] },
   { id: "ev_charging", label: "EV charging", kind: "amenity", synonyms: ["ev charging", "electric vehicle charging", "ev chargers", "ev charger"] },
   { id: "room_service", label: "Room service", kind: "amenity", synonyms: ["room service", "in-room dining"] },
+  { id: "hot_tub", label: "Hot tub", kind: "amenity", synonyms: ["hot tubs", "hot tub", "jacuzzis", "jacuzzi", "whirlpools", "whirlpool", "spa tub", "plunge pool"] },
+  { id: "sauna", label: "Sauna", kind: "amenity", synonyms: ["saunas", "sauna"] },
+  { id: "steam_room", label: "Steam room", kind: "amenity", synonyms: ["steam rooms", "steam room", "steam bath", "hammam"] },
   { id: "kids_club", label: "Kids club", kind: "amenity", synonyms: ["kids club", "kids' club", "children's club"] },
   // Perks
   { id: "breakfast", label: "Breakfast", kind: "perk", synonyms: ["breakfast for two", "daily breakfast", "breakfast buffet", "breakfast"] },
