@@ -76,26 +76,30 @@ Use **Reset demo** (Owner inbox or Sources page) to clear tickets, overrides, ap
 
 ## Evaluation results (mock mode, committed in `eval-results/latest.json`)
 
-| Measure | Target | Main corpus (30 emails) | Holdout A, first run (8) | **Holdout B — fresh (8)** |
-|---|---|---|---|---|
-| Planted mistakes caught (primary) | ≥ 85% | 47 / 47 (100%) | 11 / 15 (73.3%) | **8 / 12 (66.7%) — below target** |
-| …caught with the expected verdict | — | 47 / 47 | 11 / 15 | 6 / 12 |
-| Results showing source and owner | 100% | 275 / 275 (100%) | 54 / 54 (100%) | 53 / 53 (100%) |
-| False positives on correct claims | — | 1 / 190 (0.5%) | 2 / 51 (3.9%) | 4 / 53 (7.5%) |
-| Correct claims extracted | — | 190 / 190 | 38 / 51 | 43 / 53 |
+| Measure | Target | Main corpus (30) | Holdout A (8) | Holdout B (8) | **Holdout C (8)** |
+|---|---|---|---|---|---|
+| Planted mistakes caught (primary) | ≥ 85% | 47 / 47 (100%) | 15 / 15 (100%) | 12 / 12 (100%) — was 8 / 12 | **14 / 15 (93.3%) — was 3 / 15** |
+| …caught with the expected verdict | — | 47 / 47 | 15 / 15 | 10 / 12 — was 6 / 12 | 14 / 15 — was 3 / 15 |
+| Results showing source and owner | 100% | 276 / 276 | 68 / 68 | 57 / 57 | 65 / 65 |
+| False positives on correct claims | — | 1 / 190 (0.5%) | 0 / 51 | 0 / 53 — was 4 / 53 | 0 / 45 — was 0 / 45 |
+| Correct claims extracted | — | 190 / 190 | 49 / 51 | 43 / 53 | 45 / 45 |
 
-**Read these honestly.** The main corpus was committed before the extractor, but the same author wrote both, so its
-numbers are optimistic. **Holdout A** was written after the extractor was finished (first run 73.3%); its misses then
-guided one round of generic extractor improvements (M10a), after which it scores 15/15 — so Holdout A is no longer
-unseen data (`eval-results/baseline-before-m10.json` keeps the first run). **Holdout B** was written and committed after
-that change and never used for tuning: **66.7% is the most honest estimate of performance on new copy**, and it is below
-the 85% target.
+**Read these honestly.** The same author wrote every corpus and the extractor, so all numbers are optimistic.
+**Holdout A** first scored 73.3% (`eval-results/baseline-before-m10.json`) and was then used for tuning. **Holdout B**
+first scored 66.7%; its misses drove the latest round of generic fixes, so 12/12 is no longer an unseen-data number.
+**Holdout C** was written and committed *before* those fixes (baseline 3/15 in `eval-results/baseline-before-hc-fixes.json`),
+but its phrasings were visible while the fixes were written, so 93.3% is still optimistic. A Holdout D written blind by a
+teammate is the next honest check.
 
-Holdout B failure modes (also on `/evaluate?set=holdout-b` and in `DECISIONS.md`): superlatives/comparisons phrased
-outside the lexicon ("lowest-priced … package in town", "our rates beat every online travel agency"); amenities missing
-from the lexicon ("hot tub", "car service"); abbreviated months ("Dec. 18") splitting sentences; "all-in at $869" not
-read as a total; generic "complimentary X" for unlisted phrasings ("high-speed internet", "drink on arrival") flagged
-NO_SOURCE. The optional LLM extraction pass is designed to close exactly this gap, but was not measured here (no API key).
+Remaining known failure mode (Holdout C): fabricated service claims with no trigger words ("each room comes with a
+dedicated concierge on call 24/7") produce no claim and pass silently. The unreviewed-sentence safety net only fires on
+prices, free/included wording, superlatives, guarantees and "our <facility>". The optional LLM extraction pass is meant
+to close this gap but has not been measured (no API key).
+
+What changed (branch `improvements/holdout-b-fixes`, details in `DECISIONS.md`): generic "X is free/included/on us"
+extraction and head-noun feature matching; transfer/internet/arrival-drink synonyms; hot tub, sauna and steam room
+amenities; broader superlative, comparison and money-back patterns; "all-in at $X" totals; an unreviewed-sentence
+safety net (CLARIFY / NO_SOURCE); and abbreviated months ("Dec. 18") no longer split sentences.
 
 Human-study measures (reviewer brand blind test ≥ 80%, time per review ≤ 5 min, usefulness ≥ 4/5) are collected in
 the app (`/evaluate`, `/evaluate/blind`, the survey after each approval) and are empty until people use it.

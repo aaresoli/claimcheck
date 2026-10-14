@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-10-14T22:01:52.301Z",
+  "generatedAt": "2026-10-14T22:15:29.238Z",
   "mode": "mock",
   "main": {
     "set": "main",
     "mode": "mock",
-    "generatedAt": "2026-10-14T22:01:52.301Z",
+    "generatedAt": "2026-10-14T22:15:29.238Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -3565,7 +3565,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "mock",
-    "generatedAt": "2026-10-14T22:01:52.319Z",
+    "generatedAt": "2026-10-14T22:15:29.255Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -3574,11 +3574,11 @@
       "caughtCorrectVerdict": 15,
       "strictRate": 1,
       "correctTotal": 51,
-      "correctExtracted": 48,
+      "correctExtracted": 49,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 67,
-      "provenanceComplete": 67,
+      "verdictsTotal": 68,
+      "provenanceComplete": 68,
       "provenanceCoverage": 1,
       "unlabeledFlags": 0,
       "byErrorType": [
@@ -3655,10 +3655,10 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 48,
+          "PASS": 49,
           "CLARIFY": 0,
           "ESCALATE": 0,
-          "MISSED": 3
+          "MISSED": 2
         },
         "CLARIFY": {
           "PASS": 0,
@@ -4473,19 +4473,20 @@
             "text": "book by Dec. 15",
             "part": "body",
             "claimType": "loyalty_perk",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
-          "PASS": 5,
+          "PASS": 6,
           "CLARIFY": 0,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 8
       },
       {
         "id": "HO-08",
@@ -4615,20 +4616,20 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "mock",
-    "generatedAt": "2026-10-14T22:01:52.332Z",
+    "generatedAt": "2026-10-14T22:15:29.273Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
-      "caught": 8,
-      "catchRate": 0.6666666666666666,
-      "caughtCorrectVerdict": 6,
-      "strictRate": 0.5,
+      "caught": 12,
+      "catchRate": 1,
+      "caughtCorrectVerdict": 10,
+      "strictRate": 0.8333333333333334,
       "correctTotal": 53,
       "correctExtracted": 43,
-      "falsePositives": 4,
-      "falsePositiveRate": 0.07547169811320754,
-      "verdictsTotal": 53,
-      "provenanceComplete": 53,
+      "falsePositives": 0,
+      "falsePositiveRate": 0,
+      "verdictsTotal": 57,
+      "provenanceComplete": 57,
       "provenanceCoverage": 1,
       "unlabeledFlags": 0,
       "byErrorType": [
@@ -4636,7 +4637,7 @@
           "errorType": "fabricated_claim",
           "label": "Fabricated claim (no source)",
           "total": 1,
-          "caught": 0,
+          "caught": 1,
           "correctVerdict": 0
         },
         {
@@ -4657,15 +4658,15 @@
           "errorType": "perk_not_offered",
           "label": "Perk/amenity not offered",
           "total": 4,
-          "caught": 3,
-          "correctVerdict": 2
+          "caught": 4,
+          "correctVerdict": 4
         },
         {
           "errorType": "unsubstantiated_superlative",
           "label": "Unsubstantiated superlative/guarantee",
           "total": 2,
-          "caught": 0,
-          "correctVerdict": 0
+          "caught": 2,
+          "correctVerdict": 2
         },
         {
           "errorType": "wrong_percent_or_multiplier",
@@ -4684,22 +4685,22 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 39,
-          "CLARIFY": 2,
-          "ESCALATE": 2,
+          "PASS": 43,
+          "CLARIFY": 0,
+          "ESCALATE": 0,
           "MISSED": 10
         },
         "CLARIFY": {
           "PASS": 0,
-          "CLARIFY": 1,
-          "ESCALATE": 0,
-          "MISSED": 2
+          "CLARIFY": 2,
+          "ESCALATE": 1,
+          "MISSED": 0
         },
         "ESCALATE": {
           "PASS": 0,
-          "CLARIFY": 2,
-          "ESCALATE": 5,
-          "MISSED": 2
+          "CLARIFY": 1,
+          "ESCALATE": 8,
+          "MISSED": 0
         }
       }
     },
@@ -4744,11 +4745,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
+            "extracted": true,
+            "caught": true,
             "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           }
         ],
         "correct": [
@@ -4792,19 +4795,19 @@
             "part": "body",
             "claimType": "offer",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           }
         ],
-        "claims": 5,
+        "claims": 6,
         "verdictCounts": {
-          "PASS": 3,
-          "CLARIFY": 1,
-          "ESCALATE": 1
+          "PASS": 4,
+          "CLARIFY": 0,
+          "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 5
+        "provenanceComplete": 6
       },
       {
         "id": "HB-02",
@@ -4904,9 +4907,9 @@
             "part": "body",
             "claimType": "offer",
             "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "CONTRADICTS_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "booked by Dec 15",
@@ -4920,9 +4923,9 @@
         ],
         "claims": 7,
         "verdictCounts": {
-          "PASS": 4,
+          "PASS": 5,
           "CLARIFY": 0,
-          "ESCALATE": 3
+          "ESCALATE": 2
         },
         "unlabeledFlags": [],
         "provenanceComplete": 7
@@ -4946,11 +4949,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
           }
         ],
         "correct": [
@@ -4959,9 +4964,9 @@
             "part": "preheader",
             "claimType": "offer",
             "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "FEE_DISCLOSURE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "NYE Rooftop Package",
@@ -5015,14 +5020,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 4,
+        "claims": 5,
         "verdictCounts": {
-          "PASS": 3,
+          "PASS": 4,
           "CLARIFY": 0,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 4
+        "provenanceComplete": 5
       },
       {
         "id": "HB-04",
@@ -5134,11 +5139,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "CLARIFY",
+            "actualReasons": [
+              "NO_SOURCE"
+            ]
           }
         ],
         "correct": [
@@ -5182,9 +5189,9 @@
             "part": "body",
             "claimType": "property_fact",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "Work Week Ready",
@@ -5223,14 +5230,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 9,
         "verdictCounts": {
-          "PASS": 7,
+          "PASS": 8,
           "CLARIFY": 1,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 9
       },
       {
         "id": "HB-06",
@@ -5352,11 +5359,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
           }
         ],
         "correct": [
@@ -5442,14 +5451,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
           "PASS": 9,
           "CLARIFY": 0,
-          "ESCALATE": 0
+          "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 10
       },
       {
         "id": "HB-08",
@@ -5493,10 +5502,10 @@
             ],
             "extracted": true,
             "caught": true,
-            "correctVerdict": false,
-            "actual": "CLARIFY",
+            "correctVerdict": true,
+            "actual": "ESCALATE",
             "actualReasons": [
-              "NO_SOURCE"
+              "CONTRADICTS_SOURCE"
             ]
           }
         ],
@@ -5558,8 +5567,8 @@
         "claims": 7,
         "verdictCounts": {
           "PASS": 5,
-          "CLARIFY": 2,
-          "ESCALATE": 0
+          "CLARIFY": 1,
+          "ESCALATE": 1
         },
         "unlabeledFlags": [],
         "provenanceComplete": 7
@@ -5569,20 +5578,20 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "mock",
-    "generatedAt": "2026-10-14T22:01:52.349Z",
+    "generatedAt": "2026-10-14T22:15:29.289Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
-      "caught": 3,
-      "catchRate": 0.2,
-      "caughtCorrectVerdict": 3,
-      "strictRate": 0.2,
+      "caught": 14,
+      "catchRate": 0.9333333333333333,
+      "caughtCorrectVerdict": 14,
+      "strictRate": 0.9333333333333333,
       "correctTotal": 45,
-      "correctExtracted": 44,
+      "correctExtracted": 45,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 52,
-      "provenanceComplete": 52,
+      "verdictsTotal": 65,
+      "provenanceComplete": 65,
       "provenanceCoverage": 1,
       "unlabeledFlags": 0,
       "byErrorType": [
@@ -5597,35 +5606,35 @@
           "errorType": "perk_not_offered",
           "label": "Perk/amenity not offered",
           "total": 8,
-          "caught": 3,
-          "correctVerdict": 3
+          "caught": 8,
+          "correctVerdict": 8
         },
         {
           "errorType": "unsubstantiated_superlative",
           "label": "Unsubstantiated superlative/guarantee",
           "total": 6,
-          "caught": 0,
-          "correctVerdict": 0
+          "caught": 6,
+          "correctVerdict": 6
         }
       ],
       "confusion": {
         "PASS": {
-          "PASS": 44,
+          "PASS": 45,
           "CLARIFY": 0,
           "ESCALATE": 0,
-          "MISSED": 1
+          "MISSED": 0
         },
         "CLARIFY": {
           "PASS": 0,
-          "CLARIFY": 0,
+          "CLARIFY": 4,
           "ESCALATE": 0,
-          "MISSED": 5
+          "MISSED": 1
         },
         "ESCALATE": {
           "PASS": 0,
           "CLARIFY": 0,
-          "ESCALATE": 3,
-          "MISSED": 7
+          "ESCALATE": 10,
+          "MISSED": 0
         }
       }
     },
@@ -5649,11 +5658,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "CLARIFY",
+            "actualReasons": [
+              "NO_SOURCE"
+            ]
           },
           {
             "id": "HC-01-m2",
@@ -5668,11 +5679,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "CLARIFY",
+            "actualReasons": [
+              "NO_SOURCE"
+            ]
           },
           {
             "id": "HC-01-m3",
@@ -5752,14 +5765,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 9,
         "verdictCounts": {
           "PASS": 6,
-          "CLARIFY": 0,
+          "CLARIFY": 2,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 9
       },
       {
         "id": "HC-02",
@@ -5780,11 +5793,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
           },
           {
             "id": "HC-02-m2",
@@ -5799,11 +5814,14 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE",
+              "NO_SOURCE"
+            ]
           }
         ],
         "correct": [
@@ -5865,19 +5883,20 @@
             "text": "cocktail on arrival",
             "part": "body",
             "claimType": "offer",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 6,
-          "CLARIFY": 0,
-          "ESCALATE": 0
+          "PASS": 7,
+          "CLARIFY": 1,
+          "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 10
       },
       {
         "id": "HC-03",
@@ -5898,11 +5917,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
           },
           {
             "id": "HC-03-m2",
@@ -5917,11 +5938,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "CLARIFY",
+            "actualReasons": [
+              "NO_SOURCE"
+            ]
           }
         ],
         "correct": [
@@ -5971,14 +5994,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 5,
+        "claims": 7,
         "verdictCounts": {
           "PASS": 5,
-          "CLARIFY": 0,
-          "ESCALATE": 0
+          "CLARIFY": 1,
+          "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 5
+        "provenanceComplete": 7
       },
       {
         "id": "HC-04",
@@ -6101,11 +6124,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
           },
           {
             "id": "HC-05-m2",
@@ -6120,11 +6145,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "CLARIFY",
+            "actualReasons": [
+              "NO_SOURCE"
+            ]
           }
         ],
         "correct": [
@@ -6174,14 +6201,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 5,
+        "claims": 7,
         "verdictCounts": {
           "PASS": 5,
-          "CLARIFY": 0,
-          "ESCALATE": 0
+          "CLARIFY": 1,
+          "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 5
+        "provenanceComplete": 7
       },
       {
         "id": "HC-06",
@@ -6202,11 +6229,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
           },
           {
             "id": "HC-06-m2",
@@ -6221,11 +6250,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
           }
         ],
         "correct": [
@@ -6266,14 +6297,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 8,
         "verdictCounts": {
           "PASS": 6,
           "CLARIFY": 0,
-          "ESCALATE": 0
+          "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 8
       },
       {
         "id": "HC-07",
@@ -6397,11 +6428,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
           }
         ],
         "correct": [
@@ -6460,14 +6493,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 7,
         "verdictCounts": {
           "PASS": 6,
           "CLARIFY": 0,
-          "ESCALATE": 0
+          "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 7
       }
     ]
   }
