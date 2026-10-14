@@ -103,3 +103,10 @@ describe("Holdout-B fixes: abbreviated month names don't split sentences", () =>
     expect(splitSentences("Suite No. 4 is ready. Enjoy.").length).toBe(2);
   });
 });
+
+describe("Holdout-B fixes: transport nouns", () => {
+  it("a free shuttle is an airport shuttle only when it goes to/from an airport", () => {
+    expect(only(ex("Ride our free shuttle to Metro City Airport."), "feature")[0].value.featureId).toBe("airport_shuttle");
+    expect(only(ex("Ride our free shuttle to the stadium."), "feature")[0].value.featureId).toBeNull();
+  });
+});

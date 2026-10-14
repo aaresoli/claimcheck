@@ -357,12 +357,12 @@ const COMP_ADJACENT = /\b(?:free|complimentary)\s+(?:[\w-]+\s+)?$/i;
 const COMP_INCLUDES = /\binclud(?:es|ing|ed)\b/i;
 const COMP_AFTER = /^\s*(?:(?:is|are)\s+)?(?:included|free|complimentary|on\s+us|on\s+the\s+house|at\s+no\s+(?:extra\s+)?(?:charge|cost)|for\s+free|free\s+of\s+charge)\b/i;
 
-/** "X [up to ~30 chars of modifiers] is/are included|free|…" later in the same clause ("a private car to and from the airport is included"). */
+/** "X [up to ~30 chars of modifiers] is/are included|free|…" later in the same clause ("a town car to the station is included"). */
 const COMP_LATER = /^[^.;:!?,]{0,32}?\b(?:is|are)\s+(?:always\s+|also\s+)?(?:included|free|complimentary|on\s+us|on\s+the\s+house)\b/i;
 /** "…for every guest", "for all W guests", "for everyone". */
 export const UNIVERSAL_RE = /\bfor\s+(?:every|all|each)\s+(?:[A-Za-z]+\s+)?(?:guests?|stays?|bookings?|visitors?|members?)\b|\bfor\s+everyone\b|\b(?:every|each|all)\s+(?:[A-Za-z]+\s+)?guests?\s+(?:gets?|enjoys?|receives?)\b/i;
 
-const HEAD_STOP = new Set(["service", "services", "credit", "access", "room", "rooms", "set", "sets", "deck", "for", "two", "time", "night", "nights", "stay", "stays", "upgrade"]);
+const HEAD_STOP = new Set(["shuttle", "transfer", "car", "ride", "service", "services", "credit", "access", "room", "rooms", "set", "sets", "deck", "for", "two", "time", "night", "nights", "stay", "stays", "upgrade"]);
 /**
  * Head-noun matching: the last word of a phrase ("high-speed internet" → "internet", "drink on arrival" → "drink")
  * mapped to the one feature whose synonyms end in that word. Ambiguous or generic heads ("service") map to nothing.
@@ -380,6 +380,13 @@ export function featureByHeadNoun(phrase: string, features: Feature[]): Feature 
     }
   }
   return hits.size === 1 ? [...hits][0] : undefined;
+}
+
+/** "free shuttle to <City> Airport": a transport noun whose stated destination is an airport. */
+function transportToAirport(phrase: string, after: string, features: Feature[]): Feature | undefined {
+  if (!/(?:^|\s)(?:shuttle|transfer|car|ride|pick-?up)s?$/i.test(phrase)) return undefined;
+  if (!/^\s*(?:service\s+)?(?:to|from|to and from)\s+(?:[\w'-]+\s+){0,3}?airport\b/i.test(after)) return undefined;
+  return features.find((f) => f.id === "airport_shuttle");
 }
 
 /** Amenities and perks from the feature lexicon, flagged complimentary when free/included cues are nearby. */
@@ -444,7 +451,7 @@ export function extractGenericFree(text: string, features: Feature[]): RawClaim[
     if (synonyms.some(({ syn }) => new RegExp(`(?<![\\w])${escapeRegExp(syn)}(?![\\w])`, "i").test(phrase))) continue;
     const start = m.index!;
     const end = text.indexOf(words.at(-1)!, start + m[1].length) + words.at(-1)!.length;
-    const head = featureByHeadNoun(phrase, features);
+    const head = featureByHeadNoun(phrase, features) ?? transportToAirport(phrase, text.slice(end, end + 60), features);
     const tail = text.slice(end, end + 60);
     out.push({
       start,
