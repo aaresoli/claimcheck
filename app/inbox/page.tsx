@@ -8,6 +8,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import { effectiveRegistry, readState } from "@/lib/runtime/store";
+import { DemoClock, SimulateTimeButton } from "@/components/inbox/sla";
 
 export const metadata: Metadata = { title: "Owner inbox" };
 export const dynamic = "force-dynamic";
@@ -21,9 +22,14 @@ export default function InboxPage() {
       <PageHeader
         eyebrow="Owner inbox"
         title="Clarifications and escalations, routed to one owner per content type"
-        description="Each content type has exactly one owner. When an owner resolves a ticket — for example, approving December rates — the review re-check passes. That closes the loop."
+        description="Each content type has exactly one owner per operating model. Owners answer within a response SLA (sample: 24 business hours); unanswered tickets escalate automatically. When an owner resolves a ticket — for example, approving December rates — the review re-check passes. That closes the loop."
         actions={<ResetDemo />}
       />
+      <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-paper px-4 py-3 text-sm">
+        <DemoClock key={state.clockOffsetMs} offsetMs={state.clockOffsetMs} />
+        <span className="flex-1" />
+        <SimulateTimeButton />
+      </div>
       {state.tickets.length === 0 ? (
         <EmptyState title="No tickets yet" action={<ButtonLink href="/review">Start a review</ButtonLink>}>
           In the review workspace, use “Request clarification” or “Escalate” on any claim. Try the “Courtyard business promo — December rates not set” scenario.
@@ -33,7 +39,9 @@ export default function InboxPage() {
           <p className="text-sm text-muted">
             {open} open · {state.tickets.length - open} resolved
           </p>
-          {registry.owners.map((o) => {
+          {registry.owners
+            .filter((o) => state.tickets.some((t) => t.ownerId === o.id))
+            .map((o) => {
             const tickets = state.tickets.filter((t) => t.ownerId === o.id).sort((a, b) => Number(a.status === "resolved") - Number(b.status === "resolved"));
             return (
               <section key={o.id} aria-labelledby={`owner-${o.id}`}>
@@ -42,7 +50,7 @@ export default function InboxPage() {
                     {o.role}
                   </h2>
                   <span className="text-xs text-muted">
-                    {o.team} · owns {o.owns.map((t) => CLAIM_TYPE_LABEL[t]).join(", ")} · SLA {o.slaHours}h
+                    {o.team} · owns {o.owns.map((t) => CLAIM_TYPE_LABEL[t]).join(", ")} · SLA {o.slaHours} business hours · escalates to {o.escalatesTo}
                   </span>
                   <span className="flex-1" />
                   <Badge tone={tickets.some((t) => t.status === "open") ? "clarify" : "neutral"}>{tickets.filter((t) => t.status === "open").length} open</Badge>
@@ -52,13 +60,27 @@ export default function InboxPage() {
                 ) : (
                   <ul className="grid gap-3 lg:grid-cols-2">
                     {tickets.map((t) => (
-                      <TicketCard key={t.id} ticket={t} ownerRole={o.role} sources={t.sourceIds.map((id) => registry.sources.find((s) => s.id === id)!).filter(Boolean)} />
+                      <TicketCard
+                        key={t.id}
+                        ticket={t}
+                        ownerRole={o.role}
+                        slaHours={o.slaHours}
+                        clockOffsetMs={state.clockOffsetMs}
+                        sources={t.sourceIds.map((id) => registry.sources.find((s) => s.id === id)!).filter(Boolean)}
+                      />
                     ))}
                   </ul>
                 )}
               </section>
             );
           })}
+          <p className="text-sm text-muted">
+            Nothing waiting for:{" "}
+            {registry.owners
+              .filter((o) => !state.tickets.some((t) => t.ownerId === o.id))
+              .map((o) => o.role)
+              .join(" · ")}
+          </p>
         </div>
       )}
       {state.activity.length > 0 && (

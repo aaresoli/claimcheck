@@ -5,6 +5,7 @@ import { VerdictLegend } from "@/components/verdict-legend";
 import { loadLatestEval } from "@/lib/eval/load";
 import { TARGETS } from "@/lib/eval/harness";
 import { cn } from "@/lib/cn";
+import { SCQ } from "@/data/scq";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,35 @@ export default function OverviewPage() {
         </div>
       </section>
 
+      <section aria-labelledby="scq-h" className="rounded-2xl border border-line bg-paper p-6 shadow-sm">
+        <h2 id="scq-h" className="mb-4 text-lg font-semibold text-ink">
+          Situation → Complication → Question
+        </h2>
+        <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr_1fr]">
+          <div>
+            <p className="text-[11px] font-semibold tracking-wider text-accent uppercase">Situation</p>
+            <p className="mt-2 text-sm leading-6 text-ink-soft">{SCQ.situation}</p>
+          </div>
+          <div>
+            <p className="text-[11px] font-semibold tracking-wider text-escalate uppercase">Complication</p>
+            <ul className="mt-2 space-y-2">
+              {SCQ.complication.map((c) => (
+                <li key={c.title} className="text-sm leading-6 text-ink-soft">
+                  <strong className="text-ink">{c.title}.</strong> {c.body}
+                </li>
+              ))}
+            </ul>
+            <Link href="/why" className="mt-2 inline-block text-xs text-accent hover:underline">
+              The cases behind this →
+            </Link>
+          </div>
+          <div className="h-fit rounded-xl bg-canvas p-4 ring-1 ring-line">
+            <p className="text-[11px] font-semibold tracking-wider text-pass uppercase">Question</p>
+            <p className="mt-2 text-base leading-7 font-medium text-ink">{SCQ.question}</p>
+          </div>
+        </div>
+      </section>
+
       <section aria-labelledby="flow-h">
         <h2 id="flow-h" className="mb-4 text-lg font-semibold text-ink">
           The review flow
@@ -86,7 +116,7 @@ export default function OverviewPage() {
         {[
           ["Never invents", "If ClaimCheck can't confirm a price, offer, perk or fact, it asks the owner or escalates. Suggested fixes only use approved values."],
           ["A human decides", "ClaimCheck never sends email. A reviewer approves, and the export carries an audit record of every claim, source, owner and date checked."],
-          ["One owner per content type", "Rates & fees, loyalty perks, promotions, property facts, brand rules and legal rules each route to their own owner."],
+          ["One owner per content type", "Rates & fees, loyalty perks, promotions, property facts, brand rules, legal rules and links each route to their own owner — the owner's own staff at a franchised hotel."],
         ].map(([t, b]) => (
           <div key={t} className="rounded-xl border border-line bg-paper p-5">
             <p className="text-sm font-semibold text-ink">{t}</p>

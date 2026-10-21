@@ -10,6 +10,7 @@ import { VERDICT_STYLE } from "@/components/verdict";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/cn";
 import { ClaimCard } from "./claim-card";
+import { brandFidelity } from "@/lib/voice/fidelity";
 import { DiffPreview, EmailPreview } from "./email-preview";
 import { ReviewTimer } from "./timer";
 import type { ReviewState } from "./state";
@@ -113,6 +114,7 @@ export function CheckStep({
               </ul>
             </div>
           </details>
+          {!stale && <FidelityPill fidelity={brandFidelity(check.verdicts, check.voice.overall)} />}
           <span className="flex-1" />
           <ReviewTimer startedAt={timer.startedAt} stoppedAt={timer.stoppedAt} />
           <Badge tone={check.mode === "llm" ? "accent" : "neutral"}>{check.mode === "llm" ? `LLM + rules (${check.llmClaims} LLM-found)` : "Mock mode · rules"}</Badge>
@@ -217,5 +219,26 @@ export function CheckStep({
         </section>
       </div>
     </div>
+  );
+}
+
+/** Brand fidelity = factual gate + compliance gate + voice score (F2); the gates decide, voice can't override them. */
+function FidelityPill({ fidelity: f }: { fidelity: ReturnType<typeof brandFidelity> }) {
+  const gate = (ok: boolean, label: string) => (
+    <span className={ok ? "text-pass" : "text-escalate"}>
+      <span aria-hidden>{ok ? "✓" : "✗"}</span> {label}
+    </span>
+  );
+  return (
+    <span
+      title={f.summary}
+      className={cn("inline-flex flex-wrap items-center gap-x-2 rounded-lg px-2.5 py-1 text-xs ring-1 ring-inset", f.onBrand ? "bg-pass-soft ring-pass-line" : "bg-canvas ring-line")}
+    >
+      <span className="font-semibold text-ink">Brand fidelity</span>
+      {gate(f.factual.ok, f.factual.ok ? "facts" : `facts (${f.factual.unverified})`)}
+      {gate(f.compliance.ok, f.compliance.ok ? "compliance" : `compliance (${f.compliance.issues})`)}
+      <span className="text-ink-soft">voice {f.voice.score}/5</span>
+      <span className="sr-only">{f.summary}</span>
+    </span>
   );
 }

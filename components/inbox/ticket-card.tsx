@@ -13,8 +13,21 @@ import { VerdictChip } from "@/components/verdict";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/badges";
+import { SlaCountdown } from "./sla";
 
-export function TicketCard({ ticket: t, sources, ownerRole }: { ticket: Ticket; sources: Source[]; ownerRole: string }) {
+export function TicketCard({
+  ticket: t,
+  sources,
+  ownerRole,
+  slaHours,
+  clockOffsetMs,
+}: {
+  ticket: Ticket;
+  sources: Source[];
+  ownerRole: string;
+  slaHours: number;
+  clockOffsetMs: number;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [note, setNote] = useState("");
@@ -43,6 +56,14 @@ export function TicketCard({ ticket: t, sources, ownerRole }: { ticket: Ticket; 
           {t.id} · {new Date(t.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
         </span>
       </div>
+      <div className="mt-2">
+        <SlaCountdown key={clockOffsetMs} ticket={t} offsetMs={clockOffsetMs} slaHours={slaHours} />
+      </div>
+      {t.escalation && (
+        <p className="mt-2 rounded-md bg-escalate-soft px-3 py-2 text-xs text-escalate ring-1 ring-escalate-line">
+          <strong>Auto-escalated</strong> to {t.escalation.to} — {t.escalation.reason}
+        </p>
+      )}
       <p className="mt-2 text-sm font-medium text-ink">“{t.claimText}”</p>
       <p className="text-xs text-muted">
         {property} · stay {formatWindow(t.campaign.stayWindow)} · requested by {t.requestedBy}

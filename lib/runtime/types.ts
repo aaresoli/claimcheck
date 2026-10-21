@@ -38,6 +38,10 @@ export const Ticket = z.object({
   requestNote: z.string(),
   requestedBy: z.string(),
   resolution: TicketResolution.optional(),
+  /** Response due (owner SLA in business hours, demo clock); absent on tickets created before SLAs existed. */
+  dueAt: z.string().optional(),
+  /** Set when the SLA passed without an answer and the ticket was auto-escalated. */
+  escalation: z.object({ at: z.string(), to: z.string(), reason: z.string() }).optional(),
 });
 export type Ticket = z.infer<typeof Ticket>;
 
@@ -129,6 +133,8 @@ export const RuntimeState = z.object({
   activity: z.array(ActivityEvent),
   /** Recent checks (newest first, capped); defaulted so older state files still load. */
   checks: z.array(CheckRecord).default([]),
+  /** Demo clock offset ("simulate 24 business hours passing"); 0 = real time. */
+  clockOffsetMs: z.number().default(0),
 });
 export type RuntimeState = z.infer<typeof RuntimeState>;
 
@@ -142,4 +148,5 @@ export const emptyState = (): RuntimeState => ({
   audits: [],
   activity: [],
   checks: [],
+  clockOffsetMs: 0,
 });

@@ -7,7 +7,8 @@ import { effectiveRegistry, readState } from "@/lib/runtime/store";
 export const metadata: Metadata = { title: "Authority registry" };
 export const dynamic = "force-dynamic";
 
-export default function SourcesPage() {
+export default async function SourcesPage({ searchParams }: { searchParams: Promise<{ inventory?: string }> }) {
+  const { inventory } = await searchParams;
   const state = readState();
   const registry = effectiveRegistry(state);
   const counts = { approved: 0, draft: 0, retired: 0 };
@@ -25,7 +26,7 @@ export default function SourcesPage() {
         }
         actions={<ResetDemo />}
       />
-      <Registry sources={registry.sources} overrides={state.overrides} />
+      <Registry sources={registry.sources} overrides={state.overrides} initialInventory={inventory ?? ""} />
     </>
   );
 }

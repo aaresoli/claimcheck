@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { owners } from "@/data/owners";
 import { properties } from "@/data/properties";
 import { brands } from "@/data/brands";
-import { inventoryById } from "@/data/inventory";
+import { inventory, inventoryById } from "@/data/inventory";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import { formatDate, formatWindow } from "@/lib/dates";
 import { Campaign as CampaignSchema, ClaimType, type Campaign, type DateWindow, type Source, type SourceStatus } from "@/lib/domain/schemas";
@@ -42,13 +42,14 @@ function readActiveCampaign(): Campaign | null {
   }
 }
 
-export function Registry({ sources, overrides }: { sources: Source[]; overrides: Record<string, SourceOverride> }) {
+export function Registry({ sources, overrides, initialInventory = "" }: { sources: Source[]; overrides: Record<string, SourceOverride>; initialInventory?: string }) {
   const [view, setView] = useState<"table" | "timeline">("table");
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
   const [owner, setOwner] = useState("");
   const [status, setStatus] = useState("");
   const [property, setProperty] = useState("");
+  const [inv, setInv] = useState(initialInventory);
   const [selected, setSelected] = useState<string | null>(null);
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [useOverlay, setUseOverlay] = useState(true);
@@ -67,10 +68,11 @@ export function Registry({ sources, overrides }: { sources: Source[]; overrides:
         if (owner && s.ownerId !== owner) return false;
         if (status && s.status !== status) return false;
         if (property && !(s.scope.propertyIds.length === 0 || s.scope.propertyIds.includes(property))) return false;
+        if (inv && s.inventoryId !== inv) return false;
         if (q && !`${s.id} ${s.title} ${sourceValueSummary(s)}`.toLowerCase().includes(q.toLowerCase())) return false;
         return true;
       }),
-    [sources, type, owner, status, property, q],
+    [sources, type, owner, status, property, inv, q],
   );
   const sel = sources.find((s) => s.id === selected) ?? null;
   const overlay = useOverlay ? campaign : null;
@@ -120,6 +122,17 @@ export function Registry({ sources, overrides }: { sources: Source[]; overrides:
             {properties.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col text-xs text-ink-soft">
+          Inventory
+          <select className={field} value={inv} onChange={(e) => setInv(e.target.value)}>
+            <option value="">Any data source</option>
+            {inventory.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name}
               </option>
             ))}
           </select>

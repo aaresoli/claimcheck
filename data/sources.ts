@@ -181,7 +181,7 @@ export const sources: Source[] = [
     stayWindow: w("2026-12-01", "2026-12-31"),
     status: "draft",
     version: "v1",
-    provenance: sample(GROUNDED.rates, "Draft: December rates have not been set by Revenue Management yet."),
+    provenance: sample(GROUNDED.rates, "Draft: December rates have not been set by the owner's revenue manager yet."),
     lastVerified: VERIFIED,
     subjectKey: "rate:courtyard-riverton-downtown:king:2026-12",
     matchTerms: [],

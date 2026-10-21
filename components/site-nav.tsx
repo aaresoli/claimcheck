@@ -9,9 +9,11 @@ const links = [
   { href: "/review", label: "Review" },
   { href: "/sources", label: "Sources" },
   { href: "/inbox", label: "Owner inbox" },
+  { href: "/data-sources", label: "Data sources" },
+  { href: "/brand", label: "Brand" },
   { href: "/evaluate", label: "Evaluate" },
   { href: "/how-it-works", label: "How it works" },
-  { href: "/why", label: "Why this matters" },
+  { href: "/why", label: "Why" },
 ];
 
 export function SiteNav({ mode }: { mode: "mock" | "llm" }) {

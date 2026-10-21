@@ -14,6 +14,7 @@ import { getOwner } from "@/lib/domain/registry";
 import { llmConfigured } from "@/lib/llm/config";
 import { llmExtractClaims, llmGenerateDraft, llmScoreVoice } from "@/lib/llm/client";
 import { approvalGate, hashLock } from "@/lib/review/gate";
+import { addBusinessHours, autoEscalate, demoNow } from "@/lib/runtime/sla";
 import { campaignKey, textHash } from "@/lib/review/hash";
 import { draftAcceptance } from "@/lib/generate/accept";
 
@@ -128,11 +129,13 @@ export async function createTicketAction(input: unknown): Promise<Ticket> {
   const registry = effectiveRegistry();
   const owner = getOwner(t.ownerId, registry);
   return updateState((state) => {
+    const now = demoNow(state);
     const ticket: Ticket = {
       id: newId(t.kind === "clarification" ? "CLR" : "ESC"),
       kind: t.kind,
       status: "open",
-      createdAt: new Date().toISOString(),
+      createdAt: new Date(now).toISOString(),
+      dueAt: new Date(addBusinessHours(now, owner.slaHours)).toISOString(),
       ownerId: owner.id,
       claimText: t.claimText,
       claimType: t.claimType,
@@ -145,7 +148,8 @@ export async function createTicketAction(input: unknown): Promise<Ticket> {
       requestedBy: t.requestedBy || "Reviewer",
     };
     state.tickets.unshift(ticket);
-    logActivity(state, t.kind, `${t.kind === "clarification" ? "Clarification requested" : "Escalated"}: "${t.claimText}" → ${owner.role}`);
+    logActivity(state, t.kind, `${t.kind === "clarification" ? "Clarification requested" : "Escalated"}: "${t.claimText}" → ${owner.role} (due within ${owner.slaHours} business hours)`);
+    for (const e of autoEscalate(state, now, registry.owners)) logActivity(state, "sla", `SLA passed for ${e.id}: auto-escalated to ${e.escalation!.to}`);
     return ticket;
   });
 }

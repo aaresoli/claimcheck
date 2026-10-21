@@ -21,6 +21,8 @@ test("every page renders", async ({ page }) => {
     ["/evaluate/rubric", "Brand voice rubric"],
     ["/how-it-works", "An independent, deterministic verifier"],
     ["/why", "Companies answer for what their ads"],
+    ["/brand", "Sounding like the brand is not the same as being on brand"],
+    ["/data-sources", "What ClaimCheck needs to know"],
   ] as const) {
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(heading);
@@ -92,4 +94,20 @@ test("edit after check: results go stale, approval locks, re-check escalates the
   await page.getByRole("button", { name: "Re-check now" }).click();
   await expect(summary(page)).toContainText(/1\s*escalate/i);
   await expect(page.getByText("What to do next").first()).toBeVisible();
+});
+
+test("owner inbox: SLA countdown, then simulated time auto-escalates the unanswered ticket", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /December rates not set/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Request clarification" }).first().click();
+  await page.getByRole("button", { name: "Send to owner inbox" }).click();
+  await expect(page.getByText("Clarification sent").first()).toBeVisible();
+
+  await page.goto("/inbox");
+  await expect(page.getByText(/Due in \d+[dhm]/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Simulate 24 business hours passing" }).click();
+  await expect(page.getByText("1 ticket(s) auto-escalated.")).toBeVisible();
+  await expect(page.getByText("Auto-escalated").first()).toBeVisible();
 });
