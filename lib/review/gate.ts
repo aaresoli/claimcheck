@@ -22,3 +22,17 @@ export function approvalGate(verdicts: Pick<VerdictRecord, "result">[], justific
   }
   return { ok: true, unresolved, override: text };
 }
+
+/**
+ * The hash lock (pure, F14): approve only the exact text that was checked. `checkedHash` is the hash the reviewer's last
+ * check returned; `currentHash` is the hash of the text being approved; `issued` says whether the server recorded a
+ * check of this exact text and campaign.
+ */
+export function hashLock(input: { checkedHash: string | null; currentHash: string; issued: boolean }): { ok: true } | { ok: false; error: string } {
+  if (!input.checkedHash) return { ok: false, error: "This text has not been checked yet. Run the check before approving." };
+  if (input.checkedHash !== input.currentHash) {
+    return { ok: false, error: "The text changed after the last check (its SHA-256 hash no longer matches). Re-check before approving." };
+  }
+  if (!input.issued) return { ok: false, error: "There is no check on record for this exact text and campaign. Re-check before approving." };
+  return { ok: true };
+}

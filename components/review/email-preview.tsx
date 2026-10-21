@@ -1,6 +1,7 @@
 "use client";
 
-import type { Claim, EmailPart, VerdictRecord } from "@/lib/domain/schemas";
+import type { Claim, EmailDraft, EmailPart, VerdictRecord } from "@/lib/domain/schemas";
+import { diffSegments } from "@/lib/review/staleness";
 import { CLAIM_TYPE_LABEL, VERDICT_LABEL } from "@/lib/domain/labels";
 import { VERDICT_STYLE } from "@/components/verdict";
 import { cn } from "@/lib/cn";
@@ -78,6 +79,50 @@ export function EmailPreview({
       </div>
       <div className="px-6 py-5 text-[15px] leading-7 whitespace-pre-wrap text-ink">
         <Highlighted text={draft.body} claims={of("body")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} />
+      </div>
+    </article>
+  );
+}
+
+function Diff({ before, after }: { before: string; after: string }) {
+  return (
+    <>
+      {diffSegments(before, after).map((seg, i) =>
+        seg.op === "same" ? (
+          <span key={i}>{seg.text}</span>
+        ) : seg.op === "added" ? (
+          <mark key={i} className="rounded-sm bg-clarify-soft px-0.5 text-ink ring-1 ring-clarify-line">
+            <span className="sr-only">[added] </span>
+            {seg.text}
+          </mark>
+        ) : (
+          <del key={i} className="text-escalate decoration-escalate/60">
+            <span className="sr-only">[removed] </span>
+            {seg.text}
+          </del>
+        ),
+      )}
+    </>
+  );
+}
+
+/** The current draft with text added or changed since the last check highlighted (edit-after-check, F14). */
+export function DiffPreview({ checked, current, propertyName }: { checked: EmailDraft; current: EmailDraft; propertyName: string }) {
+  return (
+    <article aria-label="Email changed since the last check" className="overflow-hidden rounded-xl border-2 border-dashed border-clarify-line bg-paper shadow-sm">
+      <div className="space-y-1 border-b border-line bg-canvas/60 px-6 py-4">
+        <p className="text-[11px] font-semibold tracking-widest text-muted uppercase">{propertyName} · changed since the last check</p>
+        <p className="text-lg font-semibold text-ink">
+          <span className="sr-only">Subject: </span>
+          <Diff before={checked.subject} after={current.subject} />
+        </p>
+        <p className="text-sm text-muted">
+          <span className="sr-only">Preheader: </span>
+          <Diff before={checked.preheader} after={current.preheader} />
+        </p>
+      </div>
+      <div className="px-6 py-5 text-[15px] leading-7 whitespace-pre-wrap text-ink">
+        <Diff before={checked.body} after={current.body} />
       </div>
     </article>
   );

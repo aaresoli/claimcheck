@@ -11,6 +11,7 @@ import { decide, NO_FLAGS, type DecisionFlags } from "./decision-table";
 import { suggestFix } from "./fix";
 import { evaluateLegal } from "./legal";
 import { classifyDomain, registeredLinks, suggestLink, type DomainVerdict } from "./links";
+import { nextStepsFor } from "./next-steps";
 
 export type { VerifyContext } from "./candidates";
 
@@ -482,6 +483,8 @@ export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
     ...(analysis.legalSource && decision.reasonCode !== "VERIFIED" ? [analysis.legalSource.id] : []),
   ].filter((id, i, arr) => arr.indexOf(id) === i);
 
+  const fix = suggestFix(claim, analysis, decision.reasonCode, ctx) satisfies SuggestedFix;
+  const nextSteps = nextStepsFor(decision.reasonCode, ownerId, fix, reg);
   return {
     claimId: claim.id,
     result: decision.result,
@@ -492,7 +495,8 @@ export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
     routedBecause: routing.because,
     authority: { category: auth.category, label: auth.label, authorityLabel: auth.authorityLabel },
     checks: buildChecks(claim, analysis, ctx.campaign, reg),
-    fix: suggestFix(claim, analysis, decision.reasonCode, ctx) satisfies SuggestedFix,
+    fix,
+    ...(nextSteps ? { nextSteps } : {}),
   };
 }
 

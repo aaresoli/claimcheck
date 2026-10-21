@@ -13,7 +13,8 @@ import type { AuditRecord, Ticket } from "@/lib/runtime/types";
 import { getOwner } from "@/lib/domain/registry";
 import { llmConfigured } from "@/lib/llm/config";
 import { llmExtractClaims, llmGenerateDraft, llmScoreVoice } from "@/lib/llm/client";
-import { approvalGate } from "@/lib/review/gate";
+import { approvalGate, hashLock } from "@/lib/review/gate";
+import { campaignKey, textHash } from "@/lib/review/hash";
 import { draftAcceptance } from "@/lib/generate/accept";
 
 /**
@@ -86,6 +87,12 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     }
     owners[v.ownerId] = getOwner(v.ownerId, registry);
   }
+  // Record the check (hash of the exact text + campaign) so approval can insist on a check of the same text (F14).
+  const hash = textHash(draft);
+  const checkedAt = new Date().toISOString();
+  await updateState((state) => {
+    state.checks = [{ hash, campaignKey: campaignKey(campaign), at: checkedAt }, ...state.checks].slice(0, 200);
+  });
   return {
     claims,
     verdicts,
@@ -95,7 +102,10 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     mode,
     modeNote,
     llmClaims: claims.filter((c) => c.extractor === "llm").length,
-    checkedAt: new Date().toISOString(),
+    checkedAt,
+    draft,
+    campaign,
+    textHash: hash,
   };
 }
 
@@ -146,6 +156,8 @@ const ApproveInput = z.object({
   reviewer: z.string().trim().min(1).max(120),
   overrideJustification: z.string().trim().max(2000).nullable(),
   startedAt: z.number().int().positive().nullable(),
+  /** The hash the reviewer's last check returned; approval is refused unless it matches the text being approved. */
+  checkedHash: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
 });
 
 export type ApproveResult =
@@ -154,6 +166,12 @@ export type ApproveResult =
 
 export async function approveAction(input: unknown): Promise<ApproveResult> {
   const a = ApproveInput.parse(input);
+  // Hash lock (F14): approve only the exact text and campaign that were checked.
+  const currentHash = textHash(a.draft);
+  const key = campaignKey(a.campaign);
+  const issued = readState().checks.find((c) => c.hash === currentHash && c.campaignKey === key);
+  const lock = hashLock({ checkedHash: a.checkedHash, currentHash, issued: Boolean(issued) });
+  if (!lock.ok) return { ok: false, error: lock.error };
   const registry = effectiveRegistry();
   let extra: Claim[] = [];
   let mode: "mock" | "llm" = "mock";
@@ -181,6 +199,8 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
     reviewDurationMs: durationMs,
     mode,
     registry,
+    textHash: currentHash,
+    checkedAt: issued?.at,
   });
   await updateState((state) => {
     state.audits.unshift(audit);
@@ -198,7 +218,7 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
     logActivity(
       state,
       "approval",
-      `Approved for send by ${a.reviewer}: "${a.draft.subject}"${unresolved ? ` (override: ${unresolved} unresolved)` : ""}`,
+      `Approved for send by ${a.reviewer}: "${a.draft.subject}" (text SHA-256 ${currentHash.slice(0, 12)}…)${unresolved ? ` (override: ${unresolved} unresolved)` : ""}`,
     );
   });
   return { ok: true, audit, markdown: auditToMarkdown(audit), html: emailToHtml(audit) };

@@ -505,6 +505,20 @@ export const SuggestedFix = z.discriminatedUnion("kind", [
 ]);
 export type SuggestedFix = z.infer<typeof SuggestedFix>;
 
+/** What to do about a non-PASS result, and whom to ask (F7, F10). SLA and helpline are sample values. */
+export const NextSteps = z.object({
+  action: z.string(),
+  ownerRole: z.string(),
+  faqUrl: z.string(),
+  faqLabel: z.string(),
+  helpline: z.string(),
+  /** Response SLA in business hours. */
+  slaHours: z.number(),
+  /** Who an unanswered ticket goes to when the SLA passes. */
+  escalatesTo: z.string(),
+});
+export type NextSteps = z.infer<typeof NextSteps>;
+
 export const VerdictRecord = z.object({
   claimId: z.string(),
   result: Verdict,
@@ -519,5 +533,7 @@ export const VerdictRecord = z.object({
   authority: z.object({ category: z.string(), label: z.string(), authorityLabel: z.string() }),
   checks: z.array(Check),
   fix: SuggestedFix,
+  /** Present on every CLARIFY and ESCALATE. */
+  nextSteps: NextSteps.optional(),
 });
 export type VerdictRecord = z.infer<typeof VerdictRecord>;

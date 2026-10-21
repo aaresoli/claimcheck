@@ -110,7 +110,11 @@ export function ApproveStep({
               )}
             </div>
           )}
-          {stale && <p className="rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify">The draft changed since the last check — go back and re-check first.</p>}
+          {stale && (
+            <p className="rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify" role="status">
+              <strong>Stale: re-check needed.</strong> The text changed after the last check, so approval is locked. Go back to Step 4 and re-check.
+            </p>
+          )}
           {error && (
             <p className="rounded-md bg-escalate-soft px-3 py-2 text-sm text-escalate" role="alert">
               {error}
@@ -136,7 +140,7 @@ export function ApproveStep({
         <CardBody className="space-y-3 text-sm">
           <p className="font-semibold text-ink">What approval does</p>
           <ul className="list-disc space-y-1 pl-5 text-ink-soft">
-            <li>Re-checks the final text on the server.</li>
+            <li>Re-checks the final text on the server and refuses it if its SHA-256 hash differs from the text you checked.</li>
             <li>Exports the email (HTML) and an audit record (JSON + Markdown) with every claim, verdict, source, owner and the dates checked.</li>
             <li>Stores the review time for the ≤ 5 min metric.</li>
           </ul>
@@ -186,6 +190,11 @@ function Approved({
                 {audit.reviewDurationMs != null && <> · review time {formatDuration(audit.reviewDurationMs)}</>}
               </p>
               {audit.overrideJustification && <p className="mt-1 text-sm text-escalate">Override logged: “{audit.overrideJustification}”</p>}
+              {audit.textHash && (
+                <p className="mt-1 text-xs text-muted">
+                  Approved text SHA-256 <code className="break-all">{audit.textHash}</code> — any later edit no longer matches this record.
+                </p>
+              )}
             </div>
           </div>
           <p className="rounded-md bg-canvas px-3 py-2 text-sm text-ink ring-1 ring-line">

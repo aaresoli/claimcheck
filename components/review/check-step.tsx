@@ -10,7 +10,7 @@ import { VERDICT_STYLE } from "@/components/verdict";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/cn";
 import { ClaimCard } from "./claim-card";
-import { EmailPreview } from "./email-preview";
+import { DiffPreview, EmailPreview } from "./email-preview";
 import { ReviewTimer } from "./timer";
 import type { ReviewState } from "./state";
 
@@ -28,6 +28,7 @@ export function CheckStep({
   checking,
   tickets,
   timer,
+  scenarioEdit,
   onRecheck,
   onApplyFix,
   onTicket,
@@ -41,6 +42,8 @@ export function CheckStep({
   checking: boolean;
   tickets: ReviewState["tickets"];
   timer: ReviewState["timer"];
+  /** Demo only: apply the scenario's scripted marketer edit after a check. */
+  scenarioEdit: { label: string; onApply: () => void } | null;
   onRecheck: () => void;
   onApplyFix: (claimId: string) => void;
   onTicket: (claimId: string, kind: "clarification" | "escalation", note: string) => void;
@@ -121,19 +124,39 @@ export function CheckStep({
           </Button>
         </div>
         {stale && (
-          <p className="mt-2 rounded-md bg-clarify-soft px-3 py-1.5 text-xs text-clarify" role="status">
-            The draft or campaign changed since the last check. Re-check before approving.
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-3 rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify ring-1 ring-clarify-line" role="status">
+            <span>
+              <strong>Stale: re-check needed.</strong> The text or campaign changed after the last check, so these results no longer describe it. Changed text is
+              highlighted; approval stays locked until you re-check.
+            </span>
+            <Button size="sm" onClick={onRecheck} disabled={checking}>
+              {checking ? "Checking…" : "Re-check now"}
+            </Button>
+          </div>
+        )}
+        {scenarioEdit && (
+          <div className="mt-2 flex flex-wrap items-center gap-3 rounded-md bg-canvas px-3 py-2 text-xs text-ink-soft ring-1 ring-line">
+            <span>Demo: the marketer {scenarioEdit.label} after this check.</span>
+            <Button size="sm" variant="secondary" onClick={scenarioEdit.onApply}>
+              Simulate the edit
+            </Button>
+          </div>
         )}
         {check.modeNote && <p className="mt-2 text-xs text-clarify">{check.modeNote}</p>}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-3 lg:col-span-7">
-          <EmailPreview draft={draft} claims={check.claims} verdicts={verdictById} focusedId={focused} onFocus={(id) => focus(id, "mark")} propertyName={propertyName} />
+          {stale ? (
+            <DiffPreview checked={check.draft} current={draft} propertyName={propertyName} />
+          ) : (
+            <EmailPreview draft={draft} claims={check.claims} verdicts={verdictById} focusedId={focused} onFocus={(id) => focus(id, "mark")} propertyName={propertyName} />
+          )}
           <p className="text-xs leading-5 text-muted">
-            Click any highlight to see its claim card. Claims are re-extracted from this final text and verified from scratch — generator tags are never trusted. The
-            verifier is deterministic in every mode.
+            {stale
+              ? "Highlighted text was added or changed after the last check; struck-through text was removed. Re-check to verify the new text."
+              : "Click any highlight to see its claim card. Claims are re-extracted from this final text and verified from scratch — generator tags are never trusted. The verifier is deterministic in every mode."}{" "}
+            Checked text SHA-256 <code className="text-[11px]">{check.textHash.slice(0, 12)}…</code>
           </p>
           <div className="flex justify-start">
             <Button variant="secondary" size="sm" onClick={onBack}>
@@ -173,7 +196,7 @@ export function CheckStep({
               {filter === "attention" ? "Every claim has a current, approved, in-scope source." : check.claims.length === 0 ? "No prices, fees, offers, perks or hotel facts were found." : null}
             </EmptyState>
           ) : (
-            <ul className="space-y-2 lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto lg:pr-1">
+            <ul className={cn("space-y-2 lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto lg:pr-1", stale && "opacity-60")} aria-label={stale ? "Claims from the last check (stale)" : "Claims"}>
               {rows.map(({ claim, verdict }) => (
                 <ClaimCard
                   key={`${claim.id}-${check.checkedAt}`}
@@ -183,7 +206,7 @@ export function CheckStep({
                   owner={check.owners[verdict.ownerId]}
                   focused={focused === claim.id}
                   ticket={tickets[ticketKey(claim, verdict.reasonCode)]}
-                  busy={checking}
+                  busy={checking || stale}
                   onFocus={() => focus(claim.id, "card")}
                   onApplyFix={() => onApplyFix(claim.id)}
                   onTicket={(kind, note) => onTicket(claim.id, kind, note)}

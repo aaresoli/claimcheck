@@ -81,6 +81,8 @@ export const AuditClaim = z.object({
   sources: z.array(z.object({ id: z.string(), title: z.string(), version: z.string(), status: SourceStatus, provenance: z.string() })),
   owner: z.object({ id: z.string(), role: z.string() }),
   checks: z.array(z.object({ label: z.string(), status: z.string(), detail: z.string() })),
+  /** Plain-language next step for a non-PASS claim (absent in records written before it existed). */
+  nextStep: z.string().optional(),
 });
 
 export const AuditRecord = z.object({
@@ -98,6 +100,10 @@ export const AuditRecord = z.object({
   dataVersion: z.string(),
   claims: z.array(AuditClaim),
   statement: z.string(),
+  /** SHA-256 of the exact approved text (F14); optional only for records written before hash locking. */
+  textHash: z.string().optional(),
+  /** When the check of this exact text ran. */
+  checkedAt: z.string().optional(),
 });
 export type AuditRecord = z.infer<typeof AuditRecord>;
 
@@ -108,6 +114,10 @@ export const ActivityEvent = z.object({
 });
 export type ActivityEvent = z.infer<typeof ActivityEvent>;
 
+/** A check the server ran: approval later requires a check of the exact same text and campaign (F14). */
+export const CheckRecord = z.object({ hash: z.string(), campaignKey: z.string(), at: z.string() });
+export type CheckRecord = z.infer<typeof CheckRecord>;
+
 export const RuntimeState = z.object({
   version: z.literal(1),
   overrides: z.record(z.string(), SourceOverride),
@@ -117,6 +127,8 @@ export const RuntimeState = z.object({
   blindTests: z.array(BlindTestResult),
   audits: z.array(AuditRecord),
   activity: z.array(ActivityEvent),
+  /** Recent checks (newest first, capped); defaulted so older state files still load. */
+  checks: z.array(CheckRecord).default([]),
 });
 export type RuntimeState = z.infer<typeof RuntimeState>;
 
@@ -129,4 +141,5 @@ export const emptyState = (): RuntimeState => ({
   blindTests: [],
   audits: [],
   activity: [],
+  checks: [],
 });

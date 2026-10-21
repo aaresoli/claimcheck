@@ -130,6 +130,31 @@ export function ClaimCard({
             ))}
           </ul>
 
+          {verdict.nextSteps && (
+            <div className="rounded-lg bg-accent-soft p-2.5 text-xs ring-1 ring-accent/20">
+              <p className="text-[11px] font-semibold tracking-wide text-accent uppercase">What to do next</p>
+              <p className="mt-1 leading-5 text-ink">{verdict.nextSteps.action}</p>
+              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[11px] text-ink-soft">
+                <dt className="font-medium text-ink">Ask</dt>
+                <dd>{verdict.nextSteps.ownerRole}</dd>
+                <dt className="font-medium text-ink">Response</dt>
+                <dd>within {verdict.nextSteps.slaHours} business hours (sample SLA) · then {verdict.nextSteps.escalatesTo}</dd>
+                <dt className="font-medium text-ink">Helpline</dt>
+                <dd>{verdict.nextSteps.helpline}</dd>
+                {verdict.nextSteps.faqUrl && (
+                  <>
+                    <dt className="font-medium text-ink">FAQ</dt>
+                    <dd>
+                      <a className="text-accent underline" href={verdict.nextSteps.faqUrl} target="_blank" rel="noreferrer" title="Sample link on a reserved .example domain">
+                        {verdict.nextSteps.faqLabel}
+                      </a>
+                    </dd>
+                  </>
+                )}
+              </dl>
+            </div>
+          )}
+
           {verdict.result !== "PASS" && (
             <div className="rounded-lg border border-dashed border-line-strong p-2.5">
               <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Suggested fix</p>

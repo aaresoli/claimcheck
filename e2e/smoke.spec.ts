@@ -73,3 +73,23 @@ test("approval is locked while claims are unresolved", async ({ page }) => {
   await page.getByRole("button", { name: "Approval →" }).click();
   await expect(page.getByRole("button", { name: "Approve for send" })).toBeDisabled();
 });
+
+test("edit after check: results go stale, approval locks, re-check escalates the added claim", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /Edit after check/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await expect(summary(page)).toContainText(/0\s*escalate/i);
+  await expect(summary(page)).toContainText(/0\s*clarify/i);
+
+  await page.getByRole("button", { name: "Simulate the edit" }).click();
+  await expect(page.getByText("Stale: re-check needed.").first()).toBeVisible();
+  await expect(page.locator("mark").filter({ hasText: "Valet parking is free" })).toBeVisible();
+  await page.getByRole("button", { name: "Approval →" }).click();
+  await expect(page.getByRole("button", { name: "Approve for send" })).toBeDisabled();
+
+  await page.getByRole("button", { name: "← Back to check" }).click();
+  await page.getByRole("button", { name: "Re-check now" }).click();
+  await expect(summary(page)).toContainText(/1\s*escalate/i);
+  await expect(page.getByText("What to do next").first()).toBeVisible();
+});

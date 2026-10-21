@@ -1,4 +1,4 @@
-import type { Claim, Owner, Source, VerdictRecord } from "@/lib/domain/schemas";
+import type { Campaign, Claim, EmailDraft, Owner, Source, VerdictRecord } from "@/lib/domain/schemas";
 import type { SourceAssessment, ExclusionReason } from "@/lib/scope/assess";
 import type { VoiceScore } from "@/lib/voice/heuristic";
 
@@ -16,6 +16,11 @@ export interface CheckResponse {
   modeNote?: string;
   llmClaims: number;
   checkedAt: string;
+  /** Exactly what was checked; the UI compares it with the text on screen to detect edits after the check (F14). */
+  draft: EmailDraft;
+  campaign: Campaign;
+  /** SHA-256 of the checked text; approval must present it and the server re-verifies it. */
+  textHash: string;
 }
 
 export interface ScopeResponse {

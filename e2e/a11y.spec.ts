@@ -18,7 +18,7 @@ test("no serious accessibility violations: review check step", async ({ page }) 
   await page.goto("/review");
   await page.evaluate(() => localStorage.clear());
   await page.goto("/review");
-  await page.getByRole("button", { name: /W pool party/ }).click();
+  await page.getByRole("button", { name: /W pool party — perk not offered/ }).click();
   await page.getByRole("button", { name: "Draft the email →" }).click();
   await page.getByRole("button", { name: "Check every claim →" }).click();
   await expect(page.getByLabel("Verdict summary")).toBeVisible();

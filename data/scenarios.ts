@@ -1,4 +1,5 @@
 import type { Campaign, EmailDraft } from "@/lib/domain/schemas";
+import type { ScenarioEdit } from "@/lib/review/staleness";
 import { CITY } from "./config";
 
 /**
@@ -12,6 +13,8 @@ export interface Scenario {
   expect: string;
   campaign: Campaign;
   draft: EmailDraft;
+  /** A scripted marketer edit the check step can apply after the first check (edit-after-check demo, F14). */
+  edit?: ScenarioEdit;
 }
 
 const wFooter = `W ${CITY} · 100 Harbor Street, ${CITY}\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences`;
@@ -123,5 +126,69 @@ export const scenarios: Scenario[] = [
       preheader: "Winter City Break: 15% off stays of two nights or more.",
       body: `Trade grey skies for Lisbon light. Book a Winter City Break and save 15% on stays of two nights or more.\n\nKing rooms are €129 per night, and when you book direct it's the lowest price guaranteed.\n\nStart the day with breakfast at The Bistro, stay connected with free Wi-Fi, and fit in a workout at the fitness center.\n\n${lisFooter}`,
     },
+  },
+  {
+    id: "w-pool-exception",
+    title: "W pool party: perk replaced by exception",
+    summary: "Promises the Platinum breakfast benefit while the W's renovation exception replaces it with a $20 F&B credit.",
+    expect: "ESCALATE → apply approved substitute → PASS",
+    campaign: {
+      brandId: "w-hotels",
+      propertyId: "w-riverton",
+      region: "US",
+      audience: "Marriott Bonvoy Platinum Elite members, Riverton metro",
+      offerIntent: "Winter WET Deck Sessions pool party",
+      sendDate: "2026-10-20",
+      bookingWindow: { start: "2026-10-20", end: "2026-11-20" },
+      stayWindow: { start: "2026-11-07", end: "2026-11-22" },
+    },
+    draft: {
+      subject: "The pool party moves upstairs",
+      preheader: "Winter WET Deck Sessions, every Saturday this November.",
+      body: `Heated water. Cold drinks. A DJ who reads the room.\n\nWinter WET Deck Sessions take over the rooftop every Saturday, with live DJ sets on the WET Deck and a welcome cocktail for hotel guests.\n\nPlatinum Elite members also get complimentary breakfast.\n\nWonderful King rooms are $289 per night — $324 per night total, including the $35 nightly destination fee.\n\nBook it: https://w-hotels.example/riverton/offers/winter-wet-deck-sessions\n\n${wFooter}`,
+    },
+  },
+  {
+    id: "cy-double-points-optout",
+    title: "Courtyard double points: hotel didn't opt in",
+    summary: "Advertises the Winter Double Up enterprise campaign at a franchised Courtyard that declined it.",
+    expect: "CLARIFY (not participating) → remove → PASS",
+    campaign: {
+      brandId: "courtyard",
+      propertyId: "courtyard-riverton-downtown",
+      region: "US",
+      audience: "Business travelers, Marriott Bonvoy members",
+      offerIntent: "January business stays",
+      sendDate: "2026-12-03",
+      bookingWindow: { start: "2026-12-03", end: "2027-01-20" },
+      stayWindow: { start: "2027-01-11", end: "2027-01-31" },
+    },
+    draft: {
+      subject: "Start the new year with an easy work trip",
+      preheader: "King rooms at $139 per night in January.",
+      body: `Back on the road in January? We'll keep it simple.\n\nKing rooms are $139 per night, with no resort fees, and every room has free Wi-Fi.\n\nMarriott Bonvoy members earn double points with Winter Double Up.\n\nBook now: https://courtyard.example/riverton-downtown/book\n\n${cyFooter}`,
+    },
+  },
+  {
+    id: "w-edit-after-check",
+    title: "Edit after check: marketer adds 'free valet'",
+    summary: "A clean W email passes; then the marketer adds a line. The results go stale and approval locks until a re-check.",
+    expect: "PASS → edit → stale → re-check → ESCALATE",
+    campaign: {
+      brandId: "w-hotels",
+      propertyId: "w-riverton",
+      region: "US",
+      audience: "Marriott Bonvoy members, Riverton metro",
+      offerIntent: "November weekend rooms",
+      sendDate: "2026-10-20",
+      bookingWindow: { start: "2026-10-20", end: "2026-11-20" },
+      stayWindow: { start: "2026-11-07", end: "2026-11-22" },
+    },
+    draft: {
+      subject: "November weekends at W Riverton",
+      preheader: "Wonderful King rooms and a heated rooftop pool.",
+      body: `Weekends were made for this.\n\nWonderful King rooms are $289 per night — $324 per night total, including the $35 nightly destination fee. Check in, drop your bags and head up to the heated rooftop pool.\n\nMembers save 10% with the Member Rate. Book now: https://w-hotels.example/riverton/book\n\n${wFooter}`,
+    },
+    edit: { label: "adds 'free valet' to the second paragraph", after: "head up to the heated rooftop pool.", insert: " Valet parking is free all weekend." },
   },
 ];
