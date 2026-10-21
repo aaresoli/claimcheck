@@ -165,6 +165,11 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
           return removal(claim, "An approved source contradicts this claim.");
       }
     }
+    case "UNAPPROVED_LINK":
+    case "EXCEPTION_ACTIVE":
+    case "LINK_NOT_REGISTERED":
+    case "UNRESOLVED_PLACEHOLDER":
+    case "NOT_PARTICIPATING":
     case "EXPIRED":
     case "NOT_YET_VALID":
     case "OUT_OF_SCOPE":

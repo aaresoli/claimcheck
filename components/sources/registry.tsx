@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/cn";
 import { Timeline } from "./timeline";
+import { STORAGE_KEY } from "@/components/review/state";
 
 const ownerRole = (id: string) => owners.find((o) => o.id === id)?.role ?? id;
 const field = "h-9 rounded-md border border-line-strong bg-paper px-2.5 text-sm";
@@ -32,7 +33,7 @@ function scopeText(s: Source) {
 
 function readActiveCampaign(): Campaign | null {
   try {
-    const raw = localStorage.getItem("claimcheck.review.v1");
+    const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = CampaignSchema.safeParse(JSON.parse(raw).campaign);
     return parsed.success ? parsed.data : null;

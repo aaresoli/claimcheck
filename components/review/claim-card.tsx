@@ -107,9 +107,15 @@ export function ClaimCard({
               <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Owner</p>
               <p className="mt-1 text-xs font-medium text-ink">{owner?.role}</p>
               <p className="text-[11px] text-muted">{owner?.team}</p>
+              {verdict.routedBecause && <p className="mt-1 text-[11px] leading-4 text-muted">{verdict.routedBecause}</p>}
             </div>
           </div>
 
+          {verdict.authority && (
+            <p className="text-[11px] text-muted">
+              Authority: <span className="font-medium text-ink-soft">{verdict.authority.authorityLabel}</span> · {verdict.authority.label}
+            </p>
+          )}
           <ul className="space-y-1" aria-label="Checks">
             {verdict.checks.map((k) => (
               <li key={k.id} className="flex gap-2 text-xs">

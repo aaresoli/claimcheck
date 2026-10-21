@@ -126,6 +126,8 @@ describe("no invention — suggested fixes use only registry values", () => {
       explanation: "",
       matchedSourceIds: [],
       ownerId: "own-revenue",
+      routedBecause: "",
+      authority: { category: "rates_fees", label: "Rates and fees", authorityLabel: "Property" },
       checks: [],
       fix: { kind: "replace", replacement: "$149 per night, book at https://example.com/deal", sourceIds: ["SRC-RATE-CYR-KING-2611"], description: "" },
     };

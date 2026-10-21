@@ -26,12 +26,17 @@ export const VERDICT_HINT: Record<Verdict, string> = {
 export const REASON_LABEL: Record<ReasonCode, string> = {
   LEGAL_RULE: "Legal rule applies",
   FEE_DISCLOSURE: "Total price with mandatory fee not shown",
+  UNAPPROVED_LINK: "Link to an unapproved or other-brand domain",
   SOURCE_CONFLICT: "Approved sources conflict",
+  EXCEPTION_ACTIVE: "Replaced by an approved property exception",
   CONTRADICTS_SOURCE: "Contradicts an approved source",
   EXPIRED: "Source expired or retired",
   NOT_YET_VALID: "Source not yet valid",
+  NOT_PARTICIPATING: "Hotel did not opt into this campaign",
   OUT_OF_SCOPE: "Source out of scope",
   PARTIAL_COVERAGE: "Dates only partially covered",
+  LINK_NOT_REGISTERED: "Link not in the approved repository",
+  UNRESOLVED_PLACEHOLDER: "Unresolved [NEEDS SOURCE] placeholder",
   NO_SOURCE: "No source found",
   VERIFIED: "Verified",
 };

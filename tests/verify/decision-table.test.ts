@@ -7,21 +7,37 @@ describe("decision table — every row", () => {
   const expected: Array<[keyof DecisionFlags, string, string, number]> = [
     ["legalRule", "ESCALATE", "LEGAL_RULE", 1],
     ["feeDisclosure", "ESCALATE", "FEE_DISCLOSURE", 2],
-    ["sourceConflict", "ESCALATE", "SOURCE_CONFLICT", 3],
-    ["contradictsSource", "ESCALATE", "CONTRADICTS_SOURCE", 4],
-    ["expired", "CLARIFY", "EXPIRED", 5],
-    ["notYetValid", "CLARIFY", "NOT_YET_VALID", 6],
-    ["outOfScope", "CLARIFY", "OUT_OF_SCOPE", 7],
-    ["partialCoverage", "CLARIFY", "PARTIAL_COVERAGE", 8],
-    ["noSource", "CLARIFY", "NO_SOURCE", 9],
-    ["verified", "PASS", "VERIFIED", 10],
+    ["unapprovedLink", "ESCALATE", "UNAPPROVED_LINK", 3],
+    ["sourceConflict", "ESCALATE", "SOURCE_CONFLICT", 4],
+    ["exceptionActive", "ESCALATE", "EXCEPTION_ACTIVE", 5],
+    ["contradictsSource", "ESCALATE", "CONTRADICTS_SOURCE", 6],
+    ["expired", "CLARIFY", "EXPIRED", 7],
+    ["notYetValid", "CLARIFY", "NOT_YET_VALID", 8],
+    ["notParticipating", "CLARIFY", "NOT_PARTICIPATING", 9],
+    ["outOfScope", "CLARIFY", "OUT_OF_SCOPE", 10],
+    ["partialCoverage", "CLARIFY", "PARTIAL_COVERAGE", 11],
+    ["linkNotRegistered", "CLARIFY", "LINK_NOT_REGISTERED", 12],
+    ["unresolvedPlaceholder", "CLARIFY", "UNRESOLVED_PLACEHOLDER", 13],
+    ["noSource", "CLARIFY", "NO_SOURCE", 14],
+    ["verified", "PASS", "VERIFIED", 15],
   ];
   it.each(expected)("row for %s → %s / %s", (flag, result, reason, rule) => {
     expect(decide(only(flag))).toEqual({ result, reasonCode: reason, rule });
   });
 
-  it("has exactly 10 rows in the specified order", () => {
-    expect(DECISION_TABLE.map((r) => r.rule)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  it("has exactly 15 rows in the specified order, one per flag", () => {
+    expect(DECISION_TABLE.map((r) => r.rule)).toEqual(expected.map((e) => e[3]));
+    expect(DECISION_TABLE.map((r) => r.flag)).toEqual(expected.map((e) => e[0]));
+    expect(Object.keys(NO_FLAGS).sort()).toEqual(DECISION_TABLE.map((r) => r.flag).sort());
+  });
+
+  it("groups: legal rows first, then conflicts and contradictions (ESCALATE), then information gaps (CLARIFY), then PASS", () => {
+    const groups = DECISION_TABLE.map((r) => r.group);
+    expect(groups).toEqual([...groups].sort((a, b) => ["legal", "conflict", "gap", "pass"].indexOf(a) - ["legal", "conflict", "gap", "pass"].indexOf(b)));
+    for (const r of DECISION_TABLE) {
+      if (r.group === "legal" || r.group === "conflict") expect(r.result, r.reasonCode).toBe("ESCALATE");
+      if (r.group === "gap") expect(r.result, r.reasonCode).toBe("CLARIFY");
+    }
   });
 });
 
@@ -36,6 +52,12 @@ describe("decision table — first match wins", () => {
     }
   });
 
+  it("legal rules override everything else (F11): every other flag set at once still gives LEGAL_RULE", () => {
+    const all = Object.fromEntries(Object.keys(NO_FLAGS).map((k) => [k, true])) as unknown as DecisionFlags;
+    expect(decide(all).reasonCode).toBe("LEGAL_RULE");
+    expect(decide({ ...all, legalRule: false }).reasonCode).toBe("FEE_DISCLOSURE");
+  });
+
   it("legal rule escalates even when the value is verified", () => {
     expect(decide({ ...NO_FLAGS, legalRule: true, verified: true }).reasonCode).toBe("LEGAL_RULE");
   });
@@ -48,12 +70,20 @@ describe("decision table — first match wins", () => {
     expect(decide({ ...NO_FLAGS, sourceConflict: true, verified: true }).result).toBe("ESCALATE");
   });
 
+  it("an active exception escalates even though the enterprise entitlement matches", () => {
+    expect(decide({ ...NO_FLAGS, exceptionActive: true, verified: true })).toMatchObject({ result: "ESCALATE", reasonCode: "EXCEPTION_ACTIVE" });
+  });
+
+  it("not participating is a CLARIFY that outranks a generic out-of-scope", () => {
+    expect(decide({ ...NO_FLAGS, notParticipating: true, outOfScope: true }).reasonCode).toBe("NOT_PARTICIPATING");
+  });
+
   it("expired outranks out-of-scope (a source that is both)", () => {
     expect(decide({ ...NO_FLAGS, expired: true, outOfScope: true }).reasonCode).toBe("EXPIRED");
   });
 
   it("no flags at all → CLARIFY / NO_SOURCE (never PASS by default)", () => {
-    expect(decide(NO_FLAGS)).toEqual({ result: "CLARIFY", reasonCode: "NO_SOURCE", rule: 9 });
+    expect(decide(NO_FLAGS)).toEqual({ result: "CLARIFY", reasonCode: "NO_SOURCE", rule: 14 });
   });
 
   it("is a pure function (same input, same output, input untouched)", () => {

@@ -5,48 +5,67 @@ import type { ReasonCode, Verdict } from "@/lib/domain/schemas";
  * Keeping this a pure function over booleans makes every row independently testable.
  */
 export interface DecisionFlags {
-  /** 1. Claim triggers a legal rule for the campaign region (unsubstantiated superlative/guarantee, EU comparison). */
+  /** Claim triggers a legal rule for the campaign's region (unsubstantiated superlative/guarantee, EU comparison). */
   legalRule: boolean;
-  /** 2. Price shown for a property with a mandatory fee, without the total price including that fee. */
+  /** Price shown for a property with a mandatory fee, without the total price including that fee. */
   feeDisclosure: boolean;
-  /** 3. Two or more approved, in-scope, date-valid sources disagree on the value. */
+  /** A link points to another brand's domain or a domain that is not approved at all. */
+  unapprovedLink: boolean;
+  /** Two or more approved, in-scope, date-valid sources disagree on the value. */
   sourceConflict: boolean;
-  /** 4. An approved, in-scope, date-valid source contradicts the claim. */
+  /** The claim promises an entitlement that an approved, active property exception replaces. */
+  exceptionActive: boolean;
+  /** An approved, in-scope, date-valid source contradicts the claim. */
   contradictsSource: boolean;
-  /** 5. Matching source exists but is retired or its windows ended before the campaign dates. */
+  /** Matching source exists but is retired or its windows ended before the campaign dates. */
   expired: boolean;
-  /** 6. Matching source exists but is draft, or its windows start after the campaign dates. */
+  /** Matching source exists but is draft, or its windows start after the campaign dates. */
   notYetValid: boolean;
-  /** 7. Matching source exists but is out of scope (other property / region / brand). */
+  /** Matching source is an enterprise campaign this hotel did not opt into. */
+  notParticipating: boolean;
+  /** Matching source exists but is out of scope (other property / region / brand). */
   outOfScope: boolean;
-  /** 8. Campaign dates only partially covered by the source's windows. */
+  /** Campaign dates only partially covered by the source's windows. */
   partialCoverage: boolean;
-  /** 9. No source of this claim type mentions it at all. */
+  /** A link on an approved domain that is not in the link repository. */
+  linkNotRegistered: boolean;
+  /** The draft still contains a [NEEDS SOURCE: …] placeholder. */
+  unresolvedPlaceholder: boolean;
+  /** No source of this claim type mentions it at all. */
   noSource: boolean;
-  /** 10. Approved, in scope, all windows cover campaign dates, and the value matches. */
+  /** Approved, in scope, all windows cover campaign dates, and the value matches. */
   verified: boolean;
 }
+
+export type RuleGroup = "legal" | "conflict" | "gap" | "pass";
 
 export interface DecisionRow {
   rule: number;
   flag: keyof DecisionFlags;
   result: Verdict;
   reasonCode: ReasonCode;
+  /** Legal rows come first and override everything (F11); then conflicts/contradictions; then information gaps. */
+  group: RuleGroup;
   condition: string;
 }
 
 /** Evaluated in order; first match wins. */
 export const DECISION_TABLE: readonly DecisionRow[] = [
-  { rule: 1, flag: "legalRule", result: "ESCALATE", reasonCode: "LEGAL_RULE", condition: "Claim triggers a legal rule for the campaign region (e.g., unsubstantiated superlative or guarantee; EU price comparison)" },
-  { rule: 2, flag: "feeDisclosure", result: "ESCALATE", reasonCode: "FEE_DISCLOSURE", condition: "Price shown for a property with a mandatory fee, and the email does not state the total price including that fee" },
-  { rule: 3, flag: "sourceConflict", result: "ESCALATE", reasonCode: "SOURCE_CONFLICT", condition: "Two or more approved, in-scope, date-valid sources disagree on the value" },
-  { rule: 4, flag: "contradictsSource", result: "ESCALATE", reasonCode: "CONTRADICTS_SOURCE", condition: "An approved, in-scope, date-valid source contradicts the claim" },
-  { rule: 5, flag: "expired", result: "CLARIFY", reasonCode: "EXPIRED", condition: "Matching source exists but is retired or its windows ended before the send/booking/stay dates" },
-  { rule: 6, flag: "notYetValid", result: "CLARIFY", reasonCode: "NOT_YET_VALID", condition: "Matching source exists but is draft, or its windows start after the campaign dates" },
-  { rule: 7, flag: "outOfScope", result: "CLARIFY", reasonCode: "OUT_OF_SCOPE", condition: "Matching source exists but is out of scope (other property / region / brand)" },
-  { rule: 8, flag: "partialCoverage", result: "CLARIFY", reasonCode: "PARTIAL_COVERAGE", condition: "Campaign dates only partially covered by the source's windows" },
-  { rule: 9, flag: "noSource", result: "CLARIFY", reasonCode: "NO_SOURCE", condition: "No source of this claim type mentions it at all" },
-  { rule: 10, flag: "verified", result: "PASS", reasonCode: "VERIFIED", condition: "Approved, in scope, all windows cover campaign dates, value matches" },
+  { rule: 1, flag: "legalRule", result: "ESCALATE", reasonCode: "LEGAL_RULE", group: "legal", condition: "Claim triggers a legal rule in the campaign region's rule set (e.g., unsubstantiated superlative or guarantee; any guarantee or comparison in the EU)" },
+  { rule: 2, flag: "feeDisclosure", result: "ESCALATE", reasonCode: "FEE_DISCLOSURE", group: "legal", condition: "Price shown for a property with a mandatory fee, and the email does not state the total price including that fee (US FTC fee rule)" },
+  { rule: 3, flag: "unapprovedLink", result: "ESCALATE", reasonCode: "UNAPPROVED_LINK", group: "conflict", condition: "A link points to another brand's domain or to a domain that is not approved" },
+  { rule: 4, flag: "sourceConflict", result: "ESCALATE", reasonCode: "SOURCE_CONFLICT", group: "conflict", condition: "Two or more approved, in-scope, date-valid sources disagree on the value" },
+  { rule: 5, flag: "exceptionActive", result: "ESCALATE", reasonCode: "EXCEPTION_ACTIVE", group: "conflict", condition: "The claim promises a standard entitlement that an approved, in-date property exception replaces" },
+  { rule: 6, flag: "contradictsSource", result: "ESCALATE", reasonCode: "CONTRADICTS_SOURCE", group: "conflict", condition: "An approved, in-scope, date-valid source contradicts the claim" },
+  { rule: 7, flag: "expired", result: "CLARIFY", reasonCode: "EXPIRED", group: "gap", condition: "Matching source exists but is retired or its windows ended before the send/booking/stay dates" },
+  { rule: 8, flag: "notYetValid", result: "CLARIFY", reasonCode: "NOT_YET_VALID", group: "gap", condition: "Matching source exists but is draft, or its windows start after the campaign dates" },
+  { rule: 9, flag: "notParticipating", result: "CLARIFY", reasonCode: "NOT_PARTICIPATING", group: "gap", condition: "The offer belongs to an enterprise campaign this hotel did not opt into" },
+  { rule: 10, flag: "outOfScope", result: "CLARIFY", reasonCode: "OUT_OF_SCOPE", group: "gap", condition: "Matching source exists but is out of scope (other property / region / brand)" },
+  { rule: 11, flag: "partialCoverage", result: "CLARIFY", reasonCode: "PARTIAL_COVERAGE", group: "gap", condition: "Campaign dates only partially covered by the source's windows" },
+  { rule: 12, flag: "linkNotRegistered", result: "CLARIFY", reasonCode: "LINK_NOT_REGISTERED", group: "gap", condition: "A link on an approved domain that is not in the link repository" },
+  { rule: 13, flag: "unresolvedPlaceholder", result: "CLARIFY", reasonCode: "UNRESOLVED_PLACEHOLDER", group: "gap", condition: "The draft still contains a [NEEDS SOURCE: …] placeholder the drafter could not fill" },
+  { rule: 14, flag: "noSource", result: "CLARIFY", reasonCode: "NO_SOURCE", group: "gap", condition: "No source of this claim type mentions it at all" },
+  { rule: 15, flag: "verified", result: "PASS", reasonCode: "VERIFIED", group: "pass", condition: "Approved, in scope, all windows cover campaign dates, value matches" },
 ];
 
 export interface Decision {
@@ -60,18 +79,24 @@ export function decide(flags: DecisionFlags): Decision {
   for (const row of DECISION_TABLE) {
     if (flags[row.flag]) return { result: row.result, reasonCode: row.reasonCode, rule: row.rule };
   }
-  return { result: "CLARIFY", reasonCode: "NO_SOURCE", rule: 9 };
+  const fallback = DECISION_TABLE.find((r) => r.reasonCode === "NO_SOURCE")!;
+  return { result: fallback.result, reasonCode: fallback.reasonCode, rule: fallback.rule };
 }
 
 export const NO_FLAGS: DecisionFlags = {
   legalRule: false,
   feeDisclosure: false,
+  unapprovedLink: false,
   sourceConflict: false,
+  exceptionActive: false,
   contradictsSource: false,
   expired: false,
   notYetValid: false,
+  notParticipating: false,
   outOfScope: false,
   partialCoverage: false,
+  linkNotRegistered: false,
+  unresolvedPlaceholder: false,
   noSource: false,
   verified: false,
 };

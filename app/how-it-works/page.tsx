@@ -4,6 +4,7 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { VerdictChip } from "@/components/verdict";
 import { DECISION_TABLE } from "@/lib/verify/decision-table";
 import { sources } from "@/data/sources";
+import { AuthorityMapTable, OwnerRoutingTable, RegionalRuleSets } from "@/components/authority-tables";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "How it works" };
@@ -158,7 +159,43 @@ export default function HowItWorksPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-xs text-muted">Every verdict carries an owner: the matched source&apos;s owner, Legal &amp; Compliance for legal and fee-disclosure rules, or the default owner for that claim type when no source exists.</p>
+        <p className="mt-2 text-xs text-muted">
+          Rows 1–2 are the region&apos;s legal rules and always come first; then conflicts and contradictions (escalate); then information gaps (clarify). Every verdict carries an
+          owner, routed by the table below.
+        </p>
+      </section>
+
+      <section aria-labelledby="authority-h">
+        <h2 id="authority-h" className="mb-1 text-lg font-semibold text-ink">
+          Who has authority over what
+        </h2>
+        <p className="mb-3 text-sm text-muted">
+          There is no single ranking of sources. Each content category has its own authority (a pure function, <code className="text-xs">authorityFor()</code>), and every claim card
+          shows which one applied.
+        </p>
+        <AuthorityMapTable />
+      </section>
+
+      <section aria-labelledby="regions-h">
+        <h2 id="regions-h" className="mb-1 text-lg font-semibold text-ink">
+          Regional rules come first
+        </h2>
+        <p className="mb-3 text-sm text-muted">
+          The campaign&apos;s region tag selects a legal rule set. Those rules are evaluated before anything else, and a legal result overrides every other check — so the same
+          &ldquo;Best Rate Guarantee&rdquo; passes in the US (with an approved substantiation) and escalates in the EU.
+        </p>
+        <RegionalRuleSets />
+      </section>
+
+      <section aria-labelledby="routing-h">
+        <h2 id="routing-h" className="mb-1 text-lg font-semibold text-ink">
+          Owner routing: managed vs. franchised hotels
+        </h2>
+        <p className="mb-3 text-sm text-muted">
+          At a Marriott-managed hotel, Marriott teams own rates, facts and local offers; at a franchised hotel, the owner&apos;s staff do. Legal results always go to Legal; an
+          opt-in question goes to the hotel&apos;s marketing owner; another hotel&apos;s source is never routed to that other hotel. Role names only.
+        </p>
+        <OwnerRoutingTable />
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">

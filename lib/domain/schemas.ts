@@ -39,12 +39,17 @@ export type Verdict = z.infer<typeof Verdict>;
 export const ReasonCode = z.enum([
   "LEGAL_RULE",
   "FEE_DISCLOSURE",
+  "UNAPPROVED_LINK",
   "SOURCE_CONFLICT",
+  "EXCEPTION_ACTIVE",
   "CONTRADICTS_SOURCE",
   "EXPIRED",
   "NOT_YET_VALID",
+  "NOT_PARTICIPATING",
   "OUT_OF_SCOPE",
   "PARTIAL_COVERAGE",
+  "LINK_NOT_REGISTERED",
+  "UNRESOLVED_PLACEHOLDER",
   "NO_SOURCE",
   "VERIFIED",
 ]);
@@ -493,8 +498,12 @@ export const VerdictRecord = z.object({
   reasonCode: ReasonCode,
   explanation: z.string(),
   matchedSourceIds: z.array(z.string()),
-  /** Always present: the matched source's owner, else the default owner for the claim type. */
+  /** Always present: routed by content type, source and the hotel's operating model (see lib/authority/routing.ts). */
   ownerId: z.string().min(1),
+  /** Why this owner was chosen, in plain language. */
+  routedBecause: z.string(),
+  /** The content category and who has authority over it (lib/authority/map.ts). */
+  authority: z.object({ category: z.string(), label: z.string(), authorityLabel: z.string() }),
   checks: z.array(Check),
   fix: SuggestedFix,
 });

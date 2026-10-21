@@ -21,7 +21,7 @@ Work in this order. Each checked item passed tests, typecheck and build, and is 
 - [x] A0 Discover the app, record the baseline (tests, build, eval numbers)
 - [x] A1 Audit items 1–17 → `AUDIT_REPORT.md`, fix failures, commit
 - [x] B1 Data model: inventory, groundedIn, operatingModel, links, exceptions, opt-ins, ownership index with SLA, FAQ and helpline (F3, F4, F12)
-- [ ] B2 Authority map + owner routing + regional rules first (F8, F11)
+- [x] B2 Authority map + owner routing + regional rules first (F8, F11)
 - [ ] B3 Corpus v2, committed before the detector work
 - [ ] B4 Detectors and rules: links, exceptions, opt-ins, placeholders (F5, F6a, F9, F13); tests for each new rule
 - [ ] B5 Review flow: edit-after-check staleness + hash-locked approval, next steps, timer, usefulness rating, new demo scenarios (F7, F10, F14)

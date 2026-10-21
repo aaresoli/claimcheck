@@ -1,18 +1,23 @@
 import { formatDate, formatWindow, type Coverage } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
-import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
+import { CLAIM_TYPE_LABEL, REASON_LABEL } from "@/lib/domain/labels";
 import { defaultOwnerFor, findProperty, getOwner, staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Campaign, Check, Claim, Source, SourceOf, SuggestedFix, VerdictRecord } from "@/lib/domain/schemas";
 import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
-import { findCandidates, mandatoryFee, type Candidate, type VerifyContext } from "./candidates";
+import { authorityFor, categoryOf, type ContentCategory } from "@/lib/authority/map";
+import { routeVerdictOwner } from "@/lib/authority/routing";
+import { findCandidates, type Candidate, type VerifyContext } from "./candidates";
 import { decide, NO_FLAGS, type DecisionFlags } from "./decision-table";
 import { suggestFix } from "./fix";
+import { evaluateLegal } from "./legal";
 
 export type { VerifyContext } from "./candidates";
 
 /** Internal result before it is turned into a VerdictRecord. */
 export interface Analysis {
   flags: DecisionFlags;
+  /** Content category of the claim (authority map). */
+  category: ContentCategory;
   /** Sources the verdict is based on, most relevant first. */
   matched: Candidate[];
   /** The source whose checks are displayed (first matched), if any. */
@@ -23,45 +28,6 @@ export interface Analysis {
   legalReason?: "requires_review" | "no_substantiation";
 }
 
-const PRICE_ROLES = new Set(["rate", "package"]);
-
-function isPriceClaim(claim: Claim): boolean {
-  return claim.value.kind === "money" && PRICE_ROLES.has(claim.value.role);
-}
-
-function validLegalRules(ctx: VerifyContext): Array<SourceOf<"legal_rule">> {
-  return ctx.registry.sources.filter(
-    (s): s is SourceOf<"legal_rule"> => s.claimType === "legal_rule" && assessSource(s, ctx.campaign).valid,
-  );
-}
-
-/** Nights a price claim covers: explicit in the claim, else from a linked package, else one night. */
-function nightsFor(claim: Claim, ctx: VerifyContext): number {
-  if (claim.value.kind !== "money") return 1;
-  if (claim.value.nights) return claim.value.nights;
-  if (claim.value.per === "night") return 1;
-  for (const id of claim.subjectRefs) {
-    const s = ctx.registry.sources.find((x) => x.id === id);
-    if (s?.claimType === "offer" && s.value.packagePrice) return s.value.packagePrice.nights;
-  }
-  return 1;
-}
-
-/** Does the email state a total price (including the mandatory fee) for this price claim? */
-function statesTotal(claim: Claim, ctx: VerifyContext, feePerNight: number): boolean {
-  if (claim.value.kind !== "money") return true;
-  if (claim.value.qualifier === "total") return true;
-  const expected = claim.value.amount + feePerNight * nightsFor(claim, ctx);
-  return ctx.claims.some(
-    (c) =>
-      c.id !== claim.id &&
-      c.value.kind === "money" &&
-      PRICE_ROLES.has(c.value.role) &&
-      c.value.qualifier === "total" &&
-      Math.abs(c.value.amount - expected) < 0.005,
-  );
-}
-
 function rankForFallback(c: Candidate): number {
   const a = c.assessment;
   return (a.inScope ? 8 : 0) + (a.stayOverlaps ? 4 : 0) + (c.relation === "match" ? 2 : 0) + (a.approved ? 1 : 0);
@@ -69,39 +35,28 @@ function rankForFallback(c: Candidate): number {
 
 export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
   const flags: DecisionFlags = { ...NO_FLAGS };
+  const category = categoryOf(claim, ctx.registry.sources);
+  const assess = (s: Source) => assessSource(s, ctx.campaign, ctx.registry.participation);
 
-  /* Rule 1 — restricted phrases (superlatives, guarantees, comparisons) */
-  if (claim.value.kind === "restricted_phrase") {
-    const category = claim.value.category;
-    const rules = validLegalRules(ctx).filter(
-      (s) => s.value.ruleKind === "claim_restriction" && s.value.categories.includes(category),
-    );
-    const text = claim.text.toLowerCase();
-    const substantiations = ctx.registry.sources
-      .filter(
-        (s) =>
-          s.claimType === "legal_rule" &&
-          s.value.ruleKind === "substantiation" &&
-          s.value.category === category &&
-          s.matchTerms.some((t) => text.includes(t.toLowerCase())),
-      )
-      .map((s) => ({ source: s, assessment: assessSource(s, ctx.campaign), relation: "match" as const, sourceValue: s.title }));
+  /* Step 1 — the region's legal rule set, always first; a legal result overrides everything (rows 1–2, F11). */
+  const legal = evaluateLegal(claim, ctx);
+  if (legal.kind === "restricted") {
+    const { reviewRule, rules, substantiations } = legal;
     const validSubst = substantiations.filter((c) => c.assessment.valid);
-    const reviewRule = rules.find((r) => r.value.ruleKind === "claim_restriction" && r.value.requiresLegalReview);
     if (reviewRule) {
       flags.legalRule = true;
-      const c = { source: reviewRule, assessment: assessSource(reviewRule, ctx.campaign), relation: "mismatch" as const, sourceValue: reviewRule.title };
-      return { flags, matched: [c], focus: c, legalSource: reviewRule, legalReason: "requires_review" };
+      const c = { source: reviewRule, assessment: assess(reviewRule), relation: "mismatch" as const, sourceValue: reviewRule.title };
+      return { flags, category, matched: [c], focus: c, legalSource: reviewRule, legalReason: "requires_review" };
     }
     if (validSubst.length) {
       flags.verified = true;
-      const ruleCands = rules.map((r) => ({ source: r, assessment: assessSource(r, ctx.campaign), relation: "match" as const, sourceValue: r.title }));
-      return { flags, matched: [...validSubst, ...ruleCands], focus: validSubst[0] };
+      const ruleCands = rules.map((r) => ({ source: r, assessment: assess(r), relation: "match" as const, sourceValue: r.title }));
+      return { flags, category, matched: [...validSubst, ...ruleCands], focus: validSubst[0] };
     }
     if (rules.length) {
       flags.legalRule = true;
-      const c = { source: rules[0], assessment: assessSource(rules[0], ctx.campaign), relation: "mismatch" as const, sourceValue: rules[0].title };
-      return { flags, matched: [c], focus: c, legalSource: rules[0], legalReason: "no_substantiation" };
+      const c = { source: rules[0], assessment: assess(rules[0]), relation: "mismatch" as const, sourceValue: rules[0].title };
+      return { flags, category, matched: [c], focus: c, legalSource: rules[0], legalReason: "no_substantiation" };
     }
     if (substantiations.length) {
       const best = substantiations[0];
@@ -109,29 +64,24 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
       flags.notYetValid = best.assessment.notYetValid;
       flags.outOfScope = !best.assessment.inScope;
       flags.partialCoverage = best.assessment.partial;
-      return { flags, matched: [best], focus: best };
+      return { flags, category, matched: [best], focus: best };
     }
     flags.noSource = true;
-    return { flags, matched: [] };
+    return { flags, category, matched: [] };
+  }
+  let feeSource: SourceOf<"fee"> | undefined;
+  let legalSource: Source | undefined;
+  if (legal.kind === "fee") {
+    feeSource = legal.fee;
+    legalSource = legal.rule;
+    if (!legal.disclosed) flags.feeDisclosure = true;
   }
 
+  /* Step 2 — sources for this claim, judged under the content category's authority. */
   const candidates = findCandidates(claim, ctx);
   const valid = candidates.filter((c) => c.assessment.valid);
   const support = valid.filter((c) => c.relation === "match");
   const contra = valid.filter((c) => c.relation === "mismatch");
-
-  /* Rule 2 — total price with mandatory fees */
-  let feeSource: SourceOf<"fee"> | undefined;
-  let legalSource: Source | undefined;
-  if (isPriceClaim(claim)) {
-    const fee = mandatoryFee(ctx);
-    const ftc = validLegalRules(ctx).find((s) => s.value.ruleKind === "total_price_disclosure");
-    if (fee && ftc && claim.value.kind === "money" && claim.value.currency === fee.value.currency) {
-      feeSource = fee;
-      legalSource = ftc;
-      if (!statesTotal(claim, ctx, fee.value.amount)) flags.feeDisclosure = true;
-    }
-  }
 
   /* Rule 3 — approved sources disagree */
   const groups = new Map<string, Candidate[]>();
@@ -171,6 +121,7 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
 
   return {
     flags,
+    category,
     matched,
     focus: matched[0],
     feeSource,
@@ -347,6 +298,12 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
       return `"${s!.title}" applies to ${describeScope(s!, reg)}, not ${property?.name} (${campaign.region}).`;
     case "PARTIAL_COVERAGE":
       return `"${s!.title}" covers only part of the campaign dates: ${temporalProblem(c!.assessment, s!, campaign)}.`;
+    case "UNAPPROVED_LINK":
+    case "EXCEPTION_ACTIVE":
+    case "NOT_PARTICIPATING":
+    case "LINK_NOT_REGISTERED":
+    case "UNRESOLVED_PLACEHOLDER":
+      return `${REASON_LABEL[reasonCode]}${s ? ` ("${s.title}")` : ""}.`;
     case "NO_SOURCE":
       if (claim.value.kind === "feature" && claim.value.unreviewed)
         return `Unreviewed sentence: it uses claim-like language (a price, "free/included", a superlative, a guarantee or one of "our" facilities) that ClaimCheck could not map to a known claim, so nothing here was checked against the registry. ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must confirm it or it must be removed.`;
@@ -358,14 +315,17 @@ export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
   const analysis = analyzeClaim(claim, ctx);
   const decision = decide(analysis.flags);
   const reg = ctx.registry;
+  const auth = authorityFor(analysis.category);
 
-  const model = findProperty(ctx.campaign.propertyId, reg)?.operatingModel;
-  let ownerId: string;
-  if (decision.reasonCode === "LEGAL_RULE" || decision.reasonCode === "FEE_DISCLOSURE") {
-    ownerId = analysis.legalSource?.ownerId ?? defaultOwnerFor("legal_rule", model);
-  } else {
-    ownerId = analysis.focus?.source.ownerId ?? defaultOwnerFor(claim.claimType, model);
-  }
+  const focus = analysis.focus;
+  const routing = routeVerdictOwner({
+    reasonCode: decision.reasonCode,
+    claimType: claim.claimType,
+    operatingModel: findProperty(ctx.campaign.propertyId, reg)?.operatingModel,
+    focus: focus && { source: focus.source, inScopeForHotel: focus.assessment.brandInScope && focus.assessment.propertyInScope && focus.assessment.regionInScope },
+    legalOwnerId: analysis.legalSource?.ownerId,
+  });
+  const ownerId = routing.ownerId;
 
   const matchedSourceIds = [
     ...analysis.matched.map((m) => m.source.id),
@@ -380,6 +340,8 @@ export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
     explanation: explain(claim, analysis, decision.reasonCode, ctx),
     matchedSourceIds,
     ownerId,
+    routedBecause: routing.because,
+    authority: { category: auth.category, label: auth.label, authorityLabel: auth.authorityLabel },
     checks: buildChecks(claim, analysis, ctx.campaign, reg),
     fix: suggestFix(claim, analysis, decision.reasonCode, ctx) satisfies SuggestedFix,
   };
