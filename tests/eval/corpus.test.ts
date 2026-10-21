@@ -102,3 +102,15 @@ describe("corpus v2 (sponsor-feedback error types; written before the new detect
     for (const { email } of v2) expect(sources.some((s) => assessSource(s, email.campaign).valid), email.id).toBe(true);
   });
 });
+
+describe("holdout v2 (written after the sponsor-feedback detectors, phrased differently)", () => {
+  const hv = loadCorpus("holdout-v2");
+  it("has 8 emails whose ground-truth spans all exist, and edit cases carry the checked version", () => {
+    expect(hv).toHaveLength(8);
+    for (const { email, truth } of hv) {
+      for (const m of truth.planted) for (const s of m.spans) expect(locateSpan(email.email, s), `${m.id} "${s.text}"`).not.toBeNull();
+      for (const c of truth.correct) expect(locateSpan(email.email, c), `${email.id} "${c.text}"`).not.toBeNull();
+      if (truth.planted.some((m) => m.errorType === "added_after_edit")) expect(email.previousEmail, email.id).toBeDefined();
+    }
+  });
+});
