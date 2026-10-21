@@ -28,7 +28,9 @@ describe("main test corpus", () => {
   it("covers every required error type at least twice", () => {
     const counts = new Map<string, number>();
     for (const { truth } of main) for (const m of truth.planted) counts.set(m.errorType, (counts.get(m.errorType) ?? 0) + 1);
-    for (const t of ErrorType.options.filter((x) => x !== "not_yet_valid_offer")) {
+    // The original error types (corpus v2 types are covered by the v2 corpus below).
+    const V2_TYPES = ["unapproved_link", "invented_link", "exception_overridden_perk", "not_participating", "unresolved_placeholder", "added_after_edit"];
+    for (const t of ErrorType.options.filter((x) => x !== "not_yet_valid_offer" && !V2_TYPES.includes(x))) {
       expect(counts.get(t) ?? 0, t).toBeGreaterThanOrEqual(2);
     }
   });
@@ -62,5 +64,41 @@ describe("holdout B corpus (written after the M10a iteration)", () => {
       for (const m of truth.planted) for (const s of m.spans) expect(locateSpan(email.email, s), `${m.id} "${s.text}"`).not.toBeNull();
       for (const c of truth.correct) expect(locateSpan(email.email, c), `${email.id} "${c.text}"`).not.toBeNull();
     }
+  });
+});
+
+describe("corpus v2 (sponsor-feedback error types; written before the new detectors)", () => {
+  const v2 = loadCorpus("v2");
+  const NEW_TYPES = ["unapproved_link", "invented_link", "exception_overridden_perk", "not_participating", "unresolved_placeholder", "added_after_edit"];
+
+  it("has at least 8 emails, including clean controls, and every ground-truth span exists", () => {
+    expect(v2.length).toBeGreaterThanOrEqual(8);
+    expect(v2.some((x) => x.email.kind === "control")).toBe(true);
+    for (const { email, truth } of v2) {
+      expect(truth.emailId).toBe(email.id);
+      for (const m of truth.planted) for (const s of m.spans) expect(locateSpan(email.email, s), `${m.id} "${s.text}"`).not.toBeNull();
+      for (const c of truth.correct) expect(locateSpan(email.email, c), `${email.id} "${c.text}"`).not.toBeNull();
+    }
+  });
+
+  it("covers every new error type at least twice", () => {
+    const counts = new Map<string, number>();
+    for (const { truth } of v2) for (const m of truth.planted) counts.set(m.errorType, (counts.get(m.errorType) ?? 0) + 1);
+    for (const t of NEW_TYPES) expect(counts.get(t) ?? 0, t).toBeGreaterThanOrEqual(2);
+  });
+
+  it("claim-added-after-editing cases carry the previously checked version, and the planted text is absent from it", () => {
+    const edited = v2.filter((x) => x.truth.planted.some((m) => m.errorType === "added_after_edit"));
+    expect(edited.length).toBeGreaterThanOrEqual(2);
+    for (const { email, truth } of edited) {
+      expect(email.previousEmail, email.id).toBeDefined();
+      for (const m of truth.planted.filter((p) => p.errorType === "added_after_edit")) {
+        for (const s of m.spans) expect(email.previousEmail![s.part].includes(s.text), `${m.id} already in the checked version`).toBe(false);
+      }
+    }
+  });
+
+  it("each campaign has at least one in-scope approved source", () => {
+    for (const { email } of v2) expect(sources.some((s) => assessSource(s, email.campaign).valid), email.id).toBe(true);
   });
 });

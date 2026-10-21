@@ -11,6 +11,8 @@ export interface EvalFile {
   holdoutB?: EvalReport | null;
   /** Holdout C, written before the holdout-B fixes (absent in older result files). */
   holdoutC?: EvalReport | null;
+  /** Corpus v2: sponsor-feedback error types (links, exceptions, opt-ins, placeholders, edits after a check). */
+  v2?: EvalReport | null;
 }
 
 /** Latest evaluation: a run triggered from the UI (/.runtime) if present, else the committed eval-results/latest.json. */

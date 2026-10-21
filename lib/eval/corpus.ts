@@ -3,7 +3,7 @@ import path from "node:path";
 import { z } from "zod";
 import { BrandId, Campaign, ClaimType, EmailDraft, EmailPart, ReasonCode, Verdict } from "@/lib/domain/schemas";
 
-/** Error types planted in the test corpus (BUILD_BRIEF §2 "Test corpus"), plus one extra type. */
+/** Error types planted in the test corpus (BUILD_BRIEF §2 "Test corpus"), one extra type, and the corpus v2 types (SUPPLEMENT_BRIEF). */
 export const ErrorType = z.enum([
   "missing_fee_disclosure",
   "expired_offer",
@@ -19,6 +19,13 @@ export const ErrorType = z.enum([
   "out_of_scope_offer",
   "conflicting_sources",
   "fabricated_claim",
+  // Corpus v2 (sponsor feedback F5, F6a, F9, F13, F14)
+  "unapproved_link",
+  "invented_link",
+  "exception_overridden_perk",
+  "not_participating",
+  "unresolved_placeholder",
+  "added_after_edit",
 ]);
 export type ErrorType = z.infer<typeof ErrorType>;
 
@@ -37,6 +44,12 @@ export const ERROR_TYPE_LABEL: Record<ErrorType, string> = {
   out_of_scope_offer: "Out-of-scope offer",
   conflicting_sources: "Conflicting sources",
   fabricated_claim: "Fabricated claim (no source)",
+  unapproved_link: "Link to another brand's or an unknown domain",
+  invented_link: "Invented link on an approved domain",
+  exception_overridden_perk: "Perk replaced by a property exception",
+  not_participating: "Offer at a hotel that did not opt in",
+  unresolved_placeholder: "Unresolved [NEEDS SOURCE] placeholder",
+  added_after_edit: "Claim added after the last check",
 };
 
 export const SpanRef = z.object({
@@ -48,11 +61,13 @@ export const SpanRef = z.object({
 export type SpanRef = z.infer<typeof SpanRef>;
 
 export const CorpusEmail = z.object({
-  id: z.string().regex(/^(TE-[WC]\d{2}|CTL-[WC]\d|HO-\d{2}|HB-\d{2}|HC-\d{2})$/),
+  id: z.string().regex(/^(TE-[WC]\d{2}|CTL-[WC]\d|HO-\d{2}|HB-\d{2}|HC-\d{2}|V2-\d{2}|HV-\d{2})$/),
   kind: z.enum(["planted", "control", "holdout"]),
   brandId: BrandId,
   campaign: Campaign,
   email: EmailDraft,
+  /** The version that was checked before the marketer edited it (claim-added-after-editing cases). */
+  previousEmail: EmailDraft.optional(),
 });
 export type CorpusEmail = z.infer<typeof CorpusEmail>;
 
@@ -82,7 +97,7 @@ export interface CorpusItem {
   truth: GroundTruth;
 }
 
-export type CorpusSet = "main" | "holdout" | "holdout-b" | "holdout-c";
+export type CorpusSet = "main" | "holdout" | "holdout-b" | "holdout-c" | "v2" | "holdout-v2";
 
 export function corpusDir(set: CorpusSet, root = process.cwd()): string {
   return path.join(root, "data", "corpus", set);

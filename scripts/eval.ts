@@ -63,11 +63,14 @@ const bItems = loadCorpus("holdout-b");
 const holdoutB = bItems.length ? runEvaluation(bItems, "holdout-b") : null;
 const cItems = loadCorpus("holdout-c");
 const holdoutC = cItems.length ? runEvaluation(cItems, "holdout-c") : null;
+const v2Items = loadCorpus("v2");
+const v2 = v2Items.length ? runEvaluation(v2Items, "v2") : null;
 print(main);
 if (holdout) print(holdout);
 if (holdoutB) print(holdoutB);
 if (holdoutC) print(holdoutC);
-writeFileSync(path.join(out, "latest.json"), JSON.stringify({ generatedAt: main.generatedAt, mode: main.mode, main, holdout, holdoutB, holdoutC }, null, 2) + "\n");
+if (v2) print(v2);
+writeFileSync(path.join(out, "latest.json"), JSON.stringify({ generatedAt: main.generatedAt, mode: main.mode, main, holdout, holdoutB, holdoutC, v2 }, null, 2) + "\n");
 console.log(`\nWrote eval-results/latest.json`);
 
 async function runLlm() {
