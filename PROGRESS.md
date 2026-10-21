@@ -14,7 +14,26 @@ Milestone checklist from `BUILD_BRIEF.md` §3. Each checked milestone has passed
 - [x] **M9 Polish** — consistency, empty/error states, a11y, performance, README, DEMO_SCRIPT.md
 - [x] **M10 If time remains** — generic extractor improvements (before/after logged), more scenarios, print audit, Dockerfile
 
+## Supplement (SUPPLEMENT_BRIEF.md, Oct 20 2026) — audit + sponsor feedback
+
+Work in this order. Each checked item passed tests, typecheck and build, and is committed.
+
+- [x] A0 Discover the app, record the baseline (tests, build, eval numbers)
+- [ ] A1 Audit items 1–17 → `AUDIT_REPORT.md`, fix failures, commit
+- [ ] B1 Data model: inventory, groundedIn, operatingModel, links, exceptions, opt-ins, ownership index with SLA, FAQ and helpline (F3, F4, F12)
+- [ ] B2 Authority map + owner routing + regional rules first (F8, F11)
+- [ ] B3 Corpus v2, committed before the detector work
+- [ ] B4 Detectors and rules: links, exceptions, opt-ins, placeholders (F5, F6a, F9, F13); tests for each new rule
+- [ ] B5 Review flow: edit-after-check staleness + hash-locked approval, next steps, timer, usefulness rating, new demo scenarios (F7, F10, F14)
+- [ ] B6 Pages: SCQ on the overview, `/brand`, `/data-sources` + SME pack export, owner inbox SLA (F1, F2, F3, F10)
+- [ ] B7 Evaluation: v1 / v2 / holdout / combined results, fabrication stress test (F6c)
+- [ ] B8 Brand packs + `ADD_A_BRAND.md` + test-only third brand (F15)
+- [ ] B9 Re-run the full evaluation; append before/after numbers to `AUDIT_REPORT.md`
+- [ ] B10 Update the README and `DEMO_SCRIPT.md`
+- [ ] B11 Final checks: tests, typecheck, build, eval, every route renders. Commit.
+
 ## Notes
+- Supplement environment: WSL Ubuntu, Node 22.20 via nvm, no `ANTHROPIC_API_KEY` (mock mode only). Baseline in `AUDIT_REPORT.md` §0.
 - M10: generic extractor iteration with before/after logged (M10a), fresh Holdout B written and reported as-is (M10b), Dockerfile. Print-friendly audit was already built in M5.
 - Final verification: clean clone → `npm install`, `npm test`, `npm run typecheck`, `npm run build`, `npm run eval` all succeed; `npm run test:e2e` 16/16.
 - Post-M10 (branch `improvements/holdout-b-fixes`): Holdout C (8 emails) written and committed before any change; generic fixes for the Holdout B failure modes plus an unreviewed-sentence safety net. Mock-mode results: main 47/47 (1 FP), Holdout A 15/15, Holdout B 12/12 (was 8/12, FP 4→0), Holdout C 14/15 (was 3/15, 0 FP). Verified: `vitest` 154/154, `tsc`, `next build`, eval, Playwright e2e 16/16. Docker build still untested (Docker Desktop's WSL integration is not enabled). LLM mode is not measured (no API key); `CLAIMCHECK_MODEL=claude-opus-5-5` is documented.
