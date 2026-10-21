@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import { scenarios } from "@/data/scenarios";
+import { staticRegistry, type Registry } from "@/lib/domain/registry";
+import type { Campaign, Claim, EmailDraft, Source, VerdictRecord } from "@/lib/domain/schemas";
+import { generateDraft, RISKS, type RiskKind } from "@/lib/generate/template";
+import { checkEmail } from "@/lib/pipeline";
+import { assessSource } from "@/lib/scope/assess";
+import { allCorpusItems } from "../helpers";
+
+/**
+ * Audit item 6 (no invention): every value in a suggested fix must come from the approved, in-scope, date-valid
+ * sources the fix cites (or be arithmetic the fix states: rate or package + mandatory fee). This test fails if a fix
+ * contains a price, number, date or link that is absent from those registry sources.
+ */
+
+const MONEY = /(?:US\$|\$|€|\bUSD\s?|\bEUR\s?)\s?(\d[\d,]*(?:\.\d{1,2})?)|\b(\d[\d,]*(?:\.\d{1,2})?)\s?(?:dollars|euros|USD|EUR|€)/gi;
+const NUMBER = /\d[\d,]*(?:\.\d+)?/g;
+const URL = /\bhttps?:\/\/[^\s<>()"']+|\bwww\.[^\s<>()"']+/gi;
+const num = (s: string) => Number(s.replace(/,/g, ""));
+
+function windowNumbers(s: Source): number[] {
+  return [s.publishWindow, s.bookingWindow, s.stayWindow].flatMap((w) => (w ? [w.start, w.end] : [])).flatMap((d) => d.split("-").map(Number));
+}
+
+/** Values the cited sources make available to a fix. */
+export function allowedValues(sources: Source[]): { money: Set<number>; numbers: Set<number>; urls: Set<string> } {
+  const money = new Set<number>();
+  const numbers = new Set<number>();
+  const urls = new Set<string>();
+  const fees: number[] = [];
+  const prices: Array<{ amount: number; nights: number }> = [];
+  for (const s of sources) {
+    windowNumbers(s).forEach((n) => numbers.add(n));
+    const v = s.value as Record<string, unknown>;
+    if (s.claimType === "rate") prices.push({ amount: s.value.amount, nights: 1 });
+    if (s.claimType === "fee") {
+      money.add(s.value.amount);
+      if (s.value.kind === "mandatory") fees.push(s.value.amount);
+    }
+    if (s.claimType === "offer") {
+      if (s.value.packagePrice) prices.push({ amount: s.value.packagePrice.amount, nights: s.value.packagePrice.nights });
+      if (s.value.discountPercent) numbers.add(s.value.discountPercent);
+    }
+    if (s.claimType === "loyalty_perk") for (const k of ["multiplier", "percent", "points"]) if (typeof v[k] === "number") numbers.add(v[k] as number);
+    // Any other numeric or URL field a source carries (e.g., exception substitutes, link repository entries).
+    for (const [, x] of Object.entries(v)) {
+      if (typeof x === "string") for (const u of x.match(URL) ?? []) urls.add(u.replace(/[.,;:!?]+$/, ""));
+      if (x && typeof x === "object" && !Array.isArray(x)) {
+        const o = x as Record<string, unknown>;
+        if (typeof o.amount === "number") money.add(o.amount);
+      }
+    }
+    if (typeof v.url === "string") urls.add(v.url);
+  }
+  for (const p of prices) {
+    money.add(p.amount);
+    numbers.add(p.nights);
+    for (const f of fees) money.add(p.amount + f * p.nights);
+  }
+  for (const m of money) numbers.add(m);
+  return { money, numbers, urls };
+}
+
+/** Problems with one fix; empty when every value is grounded in the cited, valid sources. */
+export function fixViolations(c: Claim, v: VerdictRecord, campaign: Campaign, registry: Registry): string[] {
+  if (v.fix.kind !== "replace") return [];
+  const problems: string[] = [];
+  const cited = v.fix.sourceIds.map((id) => registry.sources.find((s) => s.id === id));
+  if (!cited.length) problems.push("replacement cites no source");
+  cited.forEach((s, i) => {
+    if (!s) problems.push(`unknown source ${v.fix.kind === "replace" ? v.fix.sourceIds[i] : ""}`);
+    else if (!assessSource(s, campaign).valid) problems.push(`${s.id} is not approved, in scope and valid for these dates`);
+  });
+  const allowed = allowedValues(cited.filter((s): s is Source => Boolean(s)));
+  let rest = v.fix.replacement;
+  for (const u of v.fix.replacement.match(URL) ?? []) {
+    const clean = u.replace(/[.,;:!?]+$/, "");
+    if (!allowed.urls.has(clean)) problems.push(`link ${clean} is not in the cited sources`);
+    rest = rest.replace(u, " ");
+  }
+  for (const m of rest.matchAll(MONEY)) {
+    const amount = num(m[1] ?? m[2]);
+    if (!allowed.money.has(amount)) problems.push(`amount ${amount} is not in the cited sources`);
+  }
+  rest = rest.replace(MONEY, " ");
+  const claimNumbers = new Set((c.text.replace(MONEY, " ").match(NUMBER) ?? []).map(num));
+  for (const n of rest.match(NUMBER) ?? []) {
+    if (!allowed.numbers.has(num(n)) && !claimNumbers.has(num(n))) problems.push(`number ${n} is not in the cited sources`);
+  }
+  return problems;
+}
+
+function cases(): Array<{ label: string; draft: EmailDraft; campaign: Campaign }> {
+  const out = allCorpusItems().map((x) => ({ label: x.email.id, draft: x.email.email, campaign: x.email.campaign }));
+  for (const s of scenarios) out.push({ label: s.id, draft: s.draft, campaign: s.campaign });
+  for (const s of scenarios) {
+    for (const risk of Object.keys(RISKS) as RiskKind[]) out.push({ label: `${s.id}+${risk}`, draft: generateDraft(s.campaign, { risk }).draft, campaign: s.campaign });
+  }
+  return out;
+}
+
+describe("no invention — suggested fixes use only registry values", () => {
+  it("every replacement across the corpus, the demo scenarios and injected errors is grounded in the sources it cites", () => {
+    let replacements = 0;
+    const problems: string[] = [];
+    for (const { label, draft, campaign } of cases()) {
+      const { claims, verdicts } = checkEmail(draft, campaign, staticRegistry);
+      verdicts.forEach((v, i) => {
+        if (v.fix.kind !== "replace") return;
+        replacements += 1;
+        for (const p of fixViolations(claims[i], v, campaign, staticRegistry)) problems.push(`${label} "${claims[i].text}" → "${v.fix.replacement}": ${p}`);
+      });
+    }
+    expect(problems).toEqual([]);
+    expect(replacements).toBeGreaterThan(10);
+  });
+
+  it("the check itself catches an invented value (negative control)", () => {
+    const campaign = scenarios.find((s) => s.id === "cy-december-rates")!.campaign;
+    const nov = { ...campaign, sendDate: "2026-10-20", bookingWindow: { start: "2026-10-20", end: "2026-11-20" }, stayWindow: { start: "2026-11-02", end: "2026-11-20" } };
+    const c = { id: "x", part: "body", start: 0, end: 14, text: "$139 per night", sentenceId: "body:0", claimType: "rate", value: { kind: "money", amount: 139, currency: "USD", per: "night", role: "rate", qualifier: "exact" }, subjectRefs: [], confidence: 1, extractor: "rules" } as Claim;
+    const invented: VerdictRecord = {
+      claimId: "x",
+      result: "ESCALATE",
+      reasonCode: "CONTRADICTS_SOURCE",
+      explanation: "",
+      matchedSourceIds: [],
+      ownerId: "own-revenue",
+      checks: [],
+      fix: { kind: "replace", replacement: "$149 per night, book at https://example.com/deal", sourceIds: ["SRC-RATE-CYR-KING-2611"], description: "" },
+    };
+    const problems = fixViolations(c, invented, nov, staticRegistry);
+    expect(problems.some((p) => p.includes("amount 149"))).toBe(true);
+    expect(problems.some((p) => p.includes("link https://example.com/deal"))).toBe(true);
+    const draftSource: VerdictRecord = { ...invented, fix: { kind: "replace", replacement: "$149 per night", sourceIds: ["SRC-RATE-CYR-KING-2612"], description: "" } };
+    expect(fixViolations(c, draftSource, nov, staticRegistry).some((p) => p.includes("not approved"))).toBe(true);
+  });
+});

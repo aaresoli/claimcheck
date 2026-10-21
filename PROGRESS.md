@@ -19,7 +19,7 @@ Milestone checklist from `BUILD_BRIEF.md` §3. Each checked milestone has passed
 Work in this order. Each checked item passed tests, typecheck and build, and is committed.
 
 - [x] A0 Discover the app, record the baseline (tests, build, eval numbers)
-- [ ] A1 Audit items 1–17 → `AUDIT_REPORT.md`, fix failures, commit
+- [x] A1 Audit items 1–17 → `AUDIT_REPORT.md`, fix failures, commit
 - [ ] B1 Data model: inventory, groundedIn, operatingModel, links, exceptions, opt-ins, ownership index with SLA, FAQ and helpline (F3, F4, F12)
 - [ ] B2 Authority map + owner routing + regional rules first (F8, F11)
 - [ ] B3 Corpus v2, committed before the detector work

@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/page-header";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { VerdictChip } from "@/components/verdict";
 import { DECISION_TABLE } from "@/lib/verify/decision-table";
+import { sources } from "@/data/sources";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "How it works" };
@@ -55,16 +56,16 @@ export default function HowItWorksPage() {
             <Box title="Email draft" body="Generated, edited, or pasted by property staff. This text is what gets checked." />
           </div>
           <div className="grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
-            <Box tone="trusted" title="Extractor" body="12 rule-based pattern families (prices, fees, %, points, dates, perks, offer names, brand terms, restricted phrases) + optional LLM pass, merged." />
+            <Box tone="trusted" title="Extractor" body="Rule-based pattern families (prices, fees, %, points, dates, perks, offer names, brand terms, restricted phrases) + optional LLM pass, merged." />
             <Arrow label="claims" />
             <Box tone="trusted" title="Verifier (always deterministic)" body="Source selection by scope & dates, value comparison, conflict detection, then the decision table." />
             <Arrow label="verdicts" />
             <Box title="Review & approval" body="Inline highlights, claim cards, owner tickets, human approval, exported email + audit record. Never sends email." />
           </div>
           <div className="grid gap-2 md:grid-cols-3">
-            <Box tone="data" title="Authority registry (/data)" body="48 versioned sources: rates, fees, offers, loyalty perks, fact sheets, brand & legal rules — each with owner, scope, windows, status, provenance." />
+            <Box tone="data" title="Authority registry (/data)" body={`${sources.length} versioned sources: rates, fees, offers, loyalty perks, fact sheets, brand & legal rules — each with owner, scope, windows, status, provenance.`} />
             <Box tone="data" title="Runtime state (/.runtime)" body="Demo overrides (e.g., owner approves December rates), tickets, approvals, timings, ratings. Never written to /data." />
-            <Box tone="data" title="Evaluation harness" body="38 emails with known planted mistakes; the same pipeline, scored automatically; holdout reported separately." />
+            <Box tone="data" title="Evaluation harness" body="Test emails with known planted mistakes; the same pipeline, scored automatically; holdout sets reported separately." />
           </div>
           <p className="text-xs text-muted">
             <span className="mr-3 inline-block size-2.5 rounded-sm border border-pass-line bg-pass-soft align-middle" /> trusted, deterministic

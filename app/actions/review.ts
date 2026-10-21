@@ -13,6 +13,7 @@ import type { AuditRecord, Ticket } from "@/lib/runtime/types";
 import { getOwner } from "@/lib/domain/registry";
 import { llmConfigured } from "@/lib/llm/config";
 import { llmExtractClaims, llmGenerateDraft, llmScoreVoice } from "@/lib/llm/client";
+import { approvalGate } from "@/lib/review/gate";
 
 /**
  * Server actions for the review workspace. Every input is validated; verdicts are always recomputed on the
@@ -159,11 +160,10 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
     }
   }
   const { claims, verdicts } = checkEmail(a.draft, a.campaign, registry, extra);
-  const unresolved = verdicts.filter((v) => v.result !== "PASS").length;
-  const justification = a.overrideJustification?.trim() || null;
-  if (unresolved > 0 && (!justification || justification.length < 20)) {
-    return { ok: false, error: `${unresolved} claim(s) still need clarification or escalation. Resolve them, or override with a written justification (at least 20 characters).` };
-  }
+  const gate = approvalGate(verdicts, a.overrideJustification);
+  if (!gate.ok) return { ok: false, error: gate.error };
+  const { unresolved } = gate;
+  const justification = gate.override;
   const durationMs = a.startedAt ? Math.max(0, Date.now() - a.startedAt) : null;
   const audit = buildAuditRecord({
     id: newId("AUD"),

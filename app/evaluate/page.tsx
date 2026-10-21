@@ -77,7 +77,8 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         title="How well does ClaimCheck catch planted mistakes?"
         description={
           <>
-            {file.main.metrics.emails} test emails (24 with planted mistakes + 6 clean controls), {file.holdout?.metrics.emails ?? 0} holdout emails written after the extractor was
+            {file.main.metrics.emails} test emails ({file.main.emails.filter((e) => e.kind !== "control").length} with planted mistakes + {file.main.emails.filter((e) => e.kind === "control").length} clean
+            controls), {file.holdout?.metrics.emails ?? 0} holdout emails written after the extractor was
             finished, and {file.holdoutB?.metrics.emails ?? 0} fresh “Holdout B” emails written after the last extractor change. Last run {new Date(file.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · {file.mode} mode ·{" "}
             {origin === "runtime" ? "run from this app" : "committed results (npm run eval)"}.
           </>

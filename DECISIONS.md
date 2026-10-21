@@ -131,3 +131,13 @@ Changes (each a phrasing *class*, not a specific email): euro sign after the num
 - **Fix 5: LLM mode.** The eval CLI loads `.env.local`/`.env` (Node `process.loadEnvFile`) and prints the model. `CLAIMCHECK_LLM_TIMEOUT_MS` overrides the 25 s timeout. The client already uses structured output without forced tool use or disabled thinking, which is compatible with `claude-opus-5-5`. Not run: no API key.
 - **Results after fixes (mock):** Main 47/47, FP 1/190 · Holdout A 15/15 (strict 15/15), FP 0/51 · Holdout B 12/12 (strict 10/12), FP 0/53 · Holdout C 14/15 (strict 14/15), FP 0/45. Holdout C remaining miss: "dedicated concierge" (no trigger words, so no claim). It was left as-is rather than adding "concierge" just for this email.
 - `scripts/explain.ts <ids…>` prints every claim and verdict for corpus emails (debug aid).
+
+## Supplement — Phase A audit (SUPPLEMENT_BRIEF.md, Oct 20 2026)
+
+- **Audit results live in `AUDIT_REPORT.md`**; this log keeps only the decisions behind the fixes.
+- **Dead FTC URL replaced, not relabeled.** The fee-rule page (`/legal-library/browse/rules/rule-unfair-or-deceptive-fees`) returned 404. The FTC's own FAQ for the same rule was verified live and backs the same claim, so the source stays PUBLIC with the new URL.
+- **EUR-Lex link kept PUBLIC.** Automated fetches get an empty page (bot protection, not a 404). The URL is the EU's official ELI identifier for Directive 2005/29/EC, so it isn't doubtful.
+- **Marriott ownership split shown as approximate** ("roughly 66% franchised, 32% managed, 2025 Form 10-K") on `/why`, as the brief states, without extra precision.
+- **Approval gate extracted to `lib/review/gate.ts`.** The same pure function now runs on the server (`approveAction`) and in the UI, so the rule could get a unit test. This refactor was needed to test audit item 9.
+- **Anti-overfitting ID guard widened** to `app/`, `components/`, `scripts/` and non-corpus `data/`. The long-string guard stays on `/lib`: registry offer names in `data/sources.ts` legitimately appear in the corpus.
+- **Timeout fallback tested with a local HTTP server that never answers** (300 ms timeout), not with mocks, so the real SDK error path is exercised.

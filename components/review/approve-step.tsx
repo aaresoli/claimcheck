@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { CheckResponse } from "@/lib/review/types";
 import type { AuditRecord } from "@/lib/runtime/types";
 import { REASON_LABEL } from "@/lib/domain/labels";
+import { MIN_JUSTIFICATION } from "@/lib/review/gate";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { VerdictChip } from "@/components/verdict";
@@ -58,7 +59,7 @@ export function ApproveStep({
   if (approval) return <Approved audit={approval.audit} markdown={approval.markdown} html={approval.html} rated={rated} score={score} setScore={setScore} comment={comment} setComment={setComment} onRate={onRate} onNew={onNew} />;
 
   const unresolved = check ? check.claims.map((c, i) => ({ c, v: check.verdicts[i] })).filter((x) => x.v.result !== "PASS") : [];
-  const canApprove = Boolean(check) && !stale && reviewer.trim().length > 0 && (unresolved.length === 0 || (override && justification.trim().length >= 20));
+  const canApprove = Boolean(check) && !stale && reviewer.trim().length > 0 && (unresolved.length === 0 || (override && justification.trim().length >= MIN_JUSTIFICATION));
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -101,10 +102,10 @@ export function ApproveStep({
                     rows={3}
                     value={justification}
                     onChange={(e) => setJustification(e.target.value)}
-                    placeholder="Why is it acceptable to send with these claims unresolved? (min. 20 characters)"
+                    placeholder={`Why is it acceptable to send with these claims unresolved? (min. ${MIN_JUSTIFICATION} characters)`}
                     className="w-full rounded-md border border-line-strong bg-paper p-2 text-sm"
                   />
-                  <p className={cn("text-xs", justification.trim().length >= 20 ? "text-pass" : "text-muted")}>{justification.trim().length}/20 characters minimum</p>
+                  <p className={cn("text-xs", justification.trim().length >= MIN_JUSTIFICATION ? "text-pass" : "text-muted")}>{justification.trim().length}/{MIN_JUSTIFICATION} characters minimum</p>
                 </div>
               )}
             </div>

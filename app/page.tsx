@@ -53,7 +53,7 @@ export default function OverviewPage() {
           <p className="text-sm font-semibold text-ink">Live results from the latest evaluation</p>
           {main ? (
             <>
-              <Metric label="Planted mistakes caught (main corpus)" value={pct(main.catchRate)} target="≥ 85%" ok={main.catchRate >= TARGETS.catchRate} note={`${main.caught}/${main.plantedTotal} in 30 emails`} />
+              <Metric label="Planted mistakes caught (main corpus)" value={pct(main.catchRate)} target="≥ 85%" ok={main.catchRate >= TARGETS.catchRate} note={`${main.caught}/${main.plantedTotal} in ${main.emails} emails`} />
               {hold && (
                 <Metric label={holdLabel} value={pct(hold.catchRate)} target="≥ 85%" ok={hold.catchRate >= TARGETS.catchRate} note={`${hold.caught}/${hold.plantedTotal} in ${hold.emails} emails`} />
               )}

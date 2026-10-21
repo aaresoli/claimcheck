@@ -816,8 +816,8 @@ export const sources: Source[] = [
     version: "v1",
     provenance: {
       kind: "PUBLIC",
-      url: "https://www.ftc.gov/legal-library/browse/rules/rule-unfair-or-deceptive-fees",
-      citation: "FTC Trade Regulation Rule on Unfair or Deceptive Fees, 16 CFR Part 464 (effective May 12, 2025).",
+      url: "https://www.ftc.gov/business-guidance/resources/rule-unfair-or-deceptive-fees-frequently-asked-questions",
+      citation: "FTC Trade Regulation Rule on Unfair or Deceptive Fees, 16 CFR Part 464 (effective May 12, 2025); FTC business guidance FAQ.",
     },
     lastVerified: VERIFIED,
     subjectKey: "legal:us:total-price",
