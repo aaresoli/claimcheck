@@ -58,3 +58,53 @@ piece of content) was missing · **Fail** = not met. Every Partial was fixed in 
 
 **Phase A result:** 0 Fail, 5 Partial (6, 7, 10, 11, 15) fixed, 12 Pass (several with strengthened tests). Tests went
 from 155 to 180. Evaluation numbers are unchanged by Phase A (no extractor or verifier logic changed).
+
+## 2. Phase B — sponsor feedback implemented
+
+Each item is mapped to files, pages and tests in `FEEDBACK_TRACE.md`. The audit items that Phase B touched still hold:
+the decision table grew from 10 to 15 rows (every row unit-tested; legal rows still first); the no-invention test now
+also covers sentence-level fixes and repository links; provenance stays 100% on every set (placeholders count as an
+explicit "no source found"); and approval is hash-locked to the exact checked text.
+
+## 3. Before / after (B9, mock mode)
+
+Produced by `npm run eval` and printed with `npx tsx scripts/metrics-table.ts` (committed `eval-results/latest.json`).
+"Before" is the A0 baseline (§0) or, for corpus v2, the run recorded before its detectors existed
+(`eval-results/baseline-v2-before-detectors.json`). Holdout v2 is new: it has one run, reported as-is.
+
+| Set | Emails | Planted caught — before | Planted caught — after (target ≥ 85%) | Exact verdict — after | False positives — before → after | Provenance — after (target 100%) | Correct claims extracted — after |
+|---|---|---|---|---|---|---|---|
+| Original corpus | 30 | 47 / 47 (100%) | 47 / 47 (100%) | 47 / 47 | 1 / 190 → 1 / 190 (0.5%) | 276 / 276 | 190 / 190 |
+| Corpus v2 | 11 | 6 / 13 (46.2%) | **13 / 13 (100%)** | 13 / 13 | 1 / 69 → 0 / 69 | 88 / 88 | 69 / 69 |
+| Original + v2 combined | 41 | — | 60 / 60 (100%) | 60 / 60 | — → 1 / 259 (0.4%) | 364 / 364 | 259 / 259 |
+| Holdout A | 8 | 15 / 15 | 15 / 15 (100%) | 15 / 15 | 0 / 51 → 0 / 51 | 68 / 68 | 49 / 51 |
+| Holdout B | 8 | 12 / 12 | 12 / 12 (100%) | 10 / 12 | 0 / 53 → 0 / 53 | 57 / 57 | 43 / 53 |
+| Holdout C | 8 | 14 / 15 | 14 / 15 (93.3%) | 14 / 15 | 0 / 45 → 0 / 45 | 65 / 65 | 45 / 45 |
+| **Holdout v2 (fresh, first run)** | 8 | — | **15 / 15 (100%)** | 15 / 15 | — → **4 / 54 (7.4%)** | 75 / 75 | 54 / 54 |
+
+How to read these honestly:
+
+- **The original and older holdout sets did not move.** The supplement's verifier changes added no regressions and no
+  improvements on them. The one main-set false positive (a "book by December 15" date inheriting a promotion's partial
+  coverage) and the Holdout C miss ("dedicated concierge", no trigger words) remain, as documented before.
+- **Corpus v2 went from 6/13 to 13/13** with every catch on the exact expected reason code. It was written before the
+  detectors and then used to verify them, so 100% is an optimistic number, not a generalization estimate.
+- **Holdout v2 is the freshest estimate**: written after the detectors, phrased differently, committed before its first
+  run, never tuned. It caught 15/15 with exact reasons. Its 4 false positives (plus 1 unlabeled flag) all come from one
+  email whose campaign stays begin one day before the promoted offer's stay window. On inspection the verifier's
+  CLARIFY / PARTIAL_COVERAGE is correct under the temporal-authority rules and the annotation is wrong; the committed
+  holdout was not edited and the number stands as reported.
+- **All sets are optimistic in one shared way**: the same team wrote every corpus and the extractor. A holdout written
+  blind by a teammate is still the next honest check.
+
+| Target (committed test plan) | Result |
+|---|---|
+| Planted mistakes caught ≥ 85% | Met on every set (lowest: Holdout C 93.3%) |
+| Results showing source and owner 100% | Met on every set |
+| Reviewers tell W from Courtyard ≥ 80% | **Not run yet** — the blind test is built (`/evaluate/blind`); no human sessions recorded |
+| Review time ≤ 5 min | **Not run yet** — timer and storage built; no timed human reviews recorded |
+| Usefulness ≥ 4 / 5 | **Not run yet** — survey after each approval is built; no ratings recorded |
+| Fabrication stress test (F6c) | **Not run yet: requires an API key** — harness, CLI (`npm run eval:fabrication`) and page are built; no numbers exist |
+
+Test suite: 155 unit tests at baseline → 259; Playwright 16 → 22 (new: edit-after-check, owner SLA auto-escalation,
+`/brand`, `/data-sources`, the new evaluation tabs). Typecheck, lint and build pass.
