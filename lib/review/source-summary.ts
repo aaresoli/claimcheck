@@ -23,6 +23,7 @@ export function sourceValueSummary(s: Source): string {
     }
     case "loyalty_perk": {
       const v = s.value;
+      if (v.exception) return `Exception: ${v.tier ? `${v.tier} ` : ""}${featureById.get(v.exception.replacesFeatureId)?.label.toLowerCase() ?? v.exception.replacesFeatureId} → ${v.exception.substitute.description} — ${v.exception.reason}`;
       if (v.multiplier) return `${v.multiplier}X points — ${v.conditions}`;
       if (v.percent) return `Members save ${v.percent}% — ${v.conditions}`;
       if (v.points) return `${v.points.toLocaleString("en-US")} bonus points — ${v.conditions}`;
@@ -37,5 +38,7 @@ export function sourceValueSummary(s: Source): string {
       return s.value.ruleKind === "exclusive_terms" ? `Exclusive terms: ${s.value.terms.join(", ")}` : s.value.rules[0];
     case "legal_rule":
       return s.value.summary;
+    case "link":
+      return `${s.value.url} · ${s.value.label}`;
   }
 }

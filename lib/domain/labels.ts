@@ -8,6 +8,7 @@ export const CLAIM_TYPE_LABEL: Record<ClaimType, string> = {
   property_fact: "Property fact",
   brand_rule: "Brand rule",
   legal_rule: "Legal",
+  link: "Link",
 };
 
 export const VERDICT_LABEL: Record<Verdict, string> = {

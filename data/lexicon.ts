@@ -68,3 +68,15 @@ export const totalCues = ["total", "including", "includes", "incl.", "incl", "al
 
 /** Words that mark something as free / included. */
 export const complimentaryCues = ["complimentary", "free", "included", "includes", "including", "on us", "at no extra charge", "at no charge", "no extra cost"];
+
+/** Marriott Bonvoy member tiers, lowest to highest (public program structure). */
+export const MEMBER_TIERS = ["Member", "Silver", "Gold", "Platinum", "Titanium", "Ambassador"] as const;
+
+/** Does copy addressed to `stated` members (e.g., "Titanium Elite") cover a benefit limited to `required` and above? */
+export function tierCovers(stated: string | undefined, required: string): boolean {
+  if (!stated) return false;
+  const rank = (t: string) => MEMBER_TIERS.findIndex((x) => x.toLowerCase() === t.toLowerCase());
+  const s = rank(stated);
+  const r = rank(required);
+  return s >= 0 && r >= 0 && s >= r;
+}

@@ -1,6 +1,10 @@
 import type { AmenityFact, Property } from "@/lib/domain/schemas";
 import { CITY, EU_SAMPLE_CITY } from "./config";
 
+/** What the sample properties are modeled on (F4). */
+const GROUNDED =
+  "Fictional hotel; amenity mix, mandatory-fee model and operating model follow the brand's public positioning (W: managed lifestyle hotel with pool, bar, spa, valet and a destination fee; Courtyard: franchised select-service hotel).";
+
 const a = (featureId: string, available: boolean, complimentary: boolean, detail: string): AmenityFact => ({
   featureId,
   available,
@@ -71,7 +75,10 @@ export const properties: Property[] = [
     amenities: wAmenities,
     mandatoryFee: { name: "destination fee", amount: 35, currency: "USD", per: "night" },
     status: "open",
+    operatingModel: "managed",
     sampleNote: "Fictional property in a fictional city. All facts are sample data.",
+    inventoryId: "INV-FACTS",
+    groundedIn: GROUNDED,
   },
   {
     id: "courtyard-riverton-downtown",
@@ -84,7 +91,10 @@ export const properties: Property[] = [
     amenities: courtyardAmenities,
     mandatoryFee: null,
     status: "open",
+    operatingModel: "franchised",
     sampleNote: "Fictional property in a fictional city. All facts are sample data.",
+    inventoryId: "INV-FACTS",
+    groundedIn: GROUNDED,
   },
   {
     id: "courtyard-lisbon-sample",
@@ -97,6 +107,9 @@ export const properties: Property[] = [
     amenities: lisbonAmenities,
     mandatoryFee: null,
     status: "open",
+    operatingModel: "franchised",
     sampleNote: "Fictional EU variant that exists only to exercise region-specific (EU) legal rules.",
+    inventoryId: "INV-FACTS",
+    groundedIn: GROUNDED,
   },
 ];

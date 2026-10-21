@@ -27,7 +27,7 @@ export type Region = z.infer<typeof Region>;
 export const Currency = z.enum(["USD", "EUR"]);
 export type Currency = z.infer<typeof Currency>;
 
-export const ClaimType = z.enum(["rate", "fee", "offer", "loyalty_perk", "property_fact", "brand_rule", "legal_rule"]);
+export const ClaimType = z.enum(["rate", "fee", "offer", "loyalty_perk", "property_fact", "brand_rule", "legal_rule", "link"]);
 export type ClaimType = z.infer<typeof ClaimType>;
 
 export const SourceStatus = z.enum(["approved", "draft", "retired"]);
@@ -50,17 +50,39 @@ export const ReasonCode = z.enum([
 ]);
 export type ReasonCode = z.infer<typeof ReasonCode>;
 
+/** How a hotel is run: by Marriott (managed) or by an outside owner under the brand (franchised). Drives owner routing. */
+export const OperatingModel = z.enum(["managed", "franchised"]);
+export type OperatingModel = z.infer<typeof OperatingModel>;
+
+/** Data source inventory entry IDs (see data/inventory.ts); every data record links to one. */
+export const InventoryId = z.string().regex(/^INV-[A-Z-]+$/);
+
+/** "What this sample record is modeled on" — required on every SAMPLE record (F4). */
+export const GroundedIn = z.string().min(20);
+
 /* ------------------------------------------------------------------ */
 /* Owners, brands, features, properties                                */
 /* ------------------------------------------------------------------ */
 
 export const Owner = z.object({
   id: z.string().min(1),
+  /** Role name only — never a real person. */
   role: z.string().min(1),
   team: z.string().min(1),
   owns: z.array(ClaimType).min(1),
+  /** Operating models this owner serves; empty = every hotel (enterprise-level owners). */
+  operatingModels: z.array(OperatingModel),
   description: z.string().min(1),
+  /** Response SLA in business hours (sample). */
   slaHours: z.number().int().positive(),
+  /** Approved FAQ link (a link source in the repository). */
+  faqLinkId: z.string().regex(/^SRC-LNK-[A-Z0-9-]+$/),
+  /** Sample helpline (fictional 555-01xx numbers). */
+  helpline: z.string().min(1),
+  /** Who an unanswered ticket goes to when the SLA is breached. */
+  escalatesTo: z.string().min(1),
+  inventoryId: InventoryId,
+  groundedIn: GroundedIn,
 });
 export type Owner = z.infer<typeof Owner>;
 
@@ -75,6 +97,10 @@ export type RequiredElement = z.infer<typeof RequiredElement>;
 export const Brand = z.object({
   id: BrandId,
   name: z.string().min(1),
+  /** Web domains approved for this brand's links (the link repository's domain policy). */
+  domains: z.array(z.string().regex(/^[a-z0-9.-]+$/)).min(1),
+  inventoryId: InventoryId,
+  groundedIn: GroundedIn,
   shortName: z.string().min(1),
   positioning: z.string().min(1),
   voiceDescriptors: z.array(z.string()).min(1),
@@ -133,7 +159,11 @@ export const Property = z.object({
   amenities: z.array(AmenityFact).min(1),
   mandatoryFee: MandatoryFee.nullable(),
   status: z.enum(["open", "pre-opening", "closed"]),
+  /** Managed by Marriott or franchised; decides who owns rates, facts and local offers (F12). */
+  operatingModel: OperatingModel,
   sampleNote: z.string().min(1),
+  inventoryId: InventoryId,
+  groundedIn: GroundedIn,
 });
 export type Property = z.infer<typeof Property>;
 
@@ -143,7 +173,7 @@ export type Property = z.infer<typeof Property>;
 
 export const Provenance = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("PUBLIC"), url: z.url(), citation: z.string().min(1) }),
-  z.object({ kind: z.literal("SAMPLE"), note: z.string().min(1) }),
+  z.object({ kind: z.literal("SAMPLE"), note: z.string().min(1), groundedIn: GroundedIn }),
 ]);
 export type Provenance = z.infer<typeof Provenance>;
 
@@ -182,13 +212,34 @@ export const OfferValue = z.object({
   minNights: z.number().int().positive().optional(),
   terms: z.string().min(1),
 });
+/** An approved, dated deviation from a standard entitlement at one property (the exception register, F9). */
+export const PropertyException = z.object({
+  /** The enterprise entitlement this exception modifies. */
+  replacesSourceId: z.string().regex(/^SRC-[A-Z0-9-]+$/),
+  replacesFeatureId: z.string().min(1),
+  /** What guests get instead, while the exception is active. */
+  substitute: z.object({
+    featureId: z.string().min(1),
+    amount: z.number().positive(),
+    currency: Currency,
+    /** Copy-ready wording, used verbatim by suggested fixes. */
+    description: z.string().min(1),
+  }),
+  approverRole: z.string().min(1),
+  reason: z.string().min(1),
+});
+export type PropertyException = z.infer<typeof PropertyException>;
+
 export const LoyaltyValue = z.object({
   perkName: z.string().min(1),
-  kind: z.enum(["points_multiplier", "member_discount", "bonus_points", "benefit"]),
+  kind: z.enum(["points_multiplier", "member_discount", "bonus_points", "benefit", "property_exception"]),
   multiplier: z.number().positive().optional(),
   percent: z.number().positive().max(100).optional(),
   points: z.number().int().positive().optional(),
   featureId: z.string().optional(),
+  /** Member tier the benefit is limited to (e.g., "Platinum"); a claim must name the tier to be backed by it. */
+  tier: z.string().optional(),
+  exception: PropertyException.optional(),
   conditions: z.string().min(1),
 });
 export const PropertyFactValue = z.object({ amenities: z.array(AmenityFact).min(1) });
@@ -215,10 +266,23 @@ export const LegalRuleValue = z.discriminatedUnion("ruleKind", [
   z.object({ ruleKind: z.literal("substantiation"), category: ClaimCategory, summary: z.string().min(1) }),
 ]);
 
+export const LinkPurpose = z.enum(["property", "booking", "offer", "loyalty", "terms", "preferences", "faq"]);
+export type LinkPurpose = z.infer<typeof LinkPurpose>;
+/** An entry in the approved link repository (F5). */
+export const LinkValue = z.object({
+  url: z.url().regex(/^https:\/\//),
+  label: z.string().min(1),
+  purpose: LinkPurpose,
+});
+
 const sourceBase = {
   id: z.string().regex(/^SRC-[A-Z0-9-]+$/),
   title: z.string().min(1),
   ownerId: z.string().min(1),
+  /** Data source inventory entry this record belongs to (F3). */
+  inventoryId: InventoryId,
+  /** Part of an enterprise campaign: valid at a property only if that property opted in (F13). */
+  enterpriseCampaignId: z.string().regex(/^CMP-[A-Z0-9-]+$/).optional(),
   scope: Scope,
   /** When the content may appear in sent marketing; checked against the send date. */
   publishWindow: DateWindow,
@@ -245,9 +309,64 @@ export const Source = z.discriminatedUnion("claimType", [
   z.object({ ...sourceBase, claimType: z.literal("property_fact"), value: PropertyFactValue }),
   z.object({ ...sourceBase, claimType: z.literal("brand_rule"), value: BrandRuleValue }),
   z.object({ ...sourceBase, claimType: z.literal("legal_rule"), value: LegalRuleValue }),
+  z.object({ ...sourceBase, claimType: z.literal("link"), value: LinkValue }),
 ]);
 export type Source = z.infer<typeof Source>;
 export type SourceOf<T extends ClaimType> = Extract<Source, { claimType: T }>;
+
+/* ------------------------------------------------------------------ */
+/* Data source inventory, campaign participation, past emails          */
+/* ------------------------------------------------------------------ */
+
+export const InventoryLevel = z.enum(["enterprise", "property", "governance"]);
+export type InventoryLevel = z.infer<typeof InventoryLevel>;
+
+/** One kind of data the tool needs, why, who owns it and what it would be in production (F3). */
+export const InventoryEntry = z.object({
+  id: InventoryId,
+  name: z.string().min(1),
+  level: InventoryLevel,
+  /** Owner role(s); routed per operating model where it applies. */
+  ownerRole: z.string().min(1),
+  scope: z.string().min(1),
+  refreshCadence: z.string().min(1),
+  /** Claim types / content it backs. */
+  backs: z.array(z.string().min(1)).min(1),
+  /** What goes wrong without it — usually "the model fills the gap by inventing X". */
+  whyNeeded: z.string().min(1),
+  productionAnalog: z.string().min(1),
+  /** Public basis for the sample data. */
+  publicBasis: z.string().min(1),
+});
+export type InventoryEntry = z.infer<typeof InventoryEntry>;
+
+/** Whether a property opted into an enterprise campaign (F13). */
+export const CampaignParticipation = z.object({
+  id: z.string().regex(/^OPT-[A-Z0-9-]+$/),
+  campaignId: z.string().regex(/^CMP-[A-Z0-9-]+$/),
+  propertyId: z.string().min(1),
+  status: z.enum(["opted_in", "declined"]),
+  decidedByRole: z.string().min(1),
+  decidedOn: ISODate,
+  note: z.string().min(1),
+  inventoryId: InventoryId,
+  groundedIn: GroundedIn,
+});
+export type CampaignParticipation = z.infer<typeof CampaignParticipation>;
+
+/** An approved past email kept as a voice example (not a fact source). */
+export const PastEmail = z.object({
+  id: z.string().regex(/^PE-[A-Z0-9-]+$/),
+  brandId: BrandId,
+  approvedOn: ISODate,
+  subject: z.string().min(1),
+  preheader: z.string().min(1),
+  body: z.string().min(1),
+  voiceNotes: z.string().min(1),
+  inventoryId: InventoryId,
+  groundedIn: GroundedIn,
+});
+export type PastEmail = z.infer<typeof PastEmail>;
 
 /* ------------------------------------------------------------------ */
 /* Campaigns, drafts, claims, verdicts                                 */
@@ -307,6 +426,8 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     universal: z.boolean().optional(),
     /** Safety net: a claim-like sentence that no pattern family recognized (always needs a person). */
     unreviewed: z.boolean().optional(),
+    /** Member tier the copy ties the perk to ("Platinum Elite members get…"); tier-limited benefits need it. */
+    tier: z.string().optional(),
   }),
   z.object({
     kind: z.literal("date_range"),

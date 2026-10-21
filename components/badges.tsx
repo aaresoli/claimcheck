@@ -20,7 +20,7 @@ export function ProvenanceBadge({ provenance }: { provenance: Provenance }) {
       </a>
     );
   return (
-    <span title={provenance.note}>
+    <span title={`${provenance.note} Grounded in: ${provenance.groundedIn}`}>
       <Badge tone="neutral">SAMPLE</Badge>
     </span>
   );

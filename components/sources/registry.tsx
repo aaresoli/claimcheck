@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { owners } from "@/data/owners";
 import { properties } from "@/data/properties";
 import { brands } from "@/data/brands";
+import { inventoryById } from "@/data/inventory";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import { formatDate, formatWindow } from "@/lib/dates";
 import { Campaign as CampaignSchema, ClaimType, type Campaign, type DateWindow, type Source, type SourceStatus } from "@/lib/domain/schemas";
@@ -279,6 +280,17 @@ function Drawer({ source: s, override, onClose }: { source: Source; override?: S
               ) : (
                 `SAMPLE — ${s.provenance.note}`
               )}
+            </dd>
+            {s.provenance.kind === "SAMPLE" && (
+              <>
+                <dt className="text-muted">Grounded in</dt>
+                <dd className="text-ink-soft">{s.provenance.groundedIn}</dd>
+              </>
+            )}
+            <dt className="text-muted">Inventory</dt>
+            <dd className="text-ink-soft">
+              {inventoryById.get(s.inventoryId)?.name ?? s.inventoryId}{" "}
+              <span className="text-muted">({inventoryById.get(s.inventoryId)?.level ?? "—"} level)</span>
             </dd>
             <dt className="text-muted">Match terms</dt>
             <dd>{s.matchTerms.length ? s.matchTerms.join(", ") : "—"}</dd>

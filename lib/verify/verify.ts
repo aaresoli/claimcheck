@@ -349,8 +349,8 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
       return `"${s!.title}" covers only part of the campaign dates: ${temporalProblem(c!.assessment, s!, campaign)}.`;
     case "NO_SOURCE":
       if (claim.value.kind === "feature" && claim.value.unreviewed)
-        return `Unreviewed sentence: it uses claim-like language (a price, "free/included", a superlative, a guarantee or one of "our" facilities) that ClaimCheck could not map to a known claim, so nothing here was checked against the registry. ${getOwner(defaultOwnerFor(claim.claimType), reg).role} must confirm it or it must be removed.`;
-      return `No source in the authority registry backs this ${label} claim. ClaimCheck never invents facts — ${getOwner(defaultOwnerFor(claim.claimType), reg).role} must confirm it or it must be removed.`;
+        return `Unreviewed sentence: it uses claim-like language (a price, "free/included", a superlative, a guarantee or one of "our" facilities) that ClaimCheck could not map to a known claim, so nothing here was checked against the registry. ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must confirm it or it must be removed.`;
+      return `No source in the authority registry backs this ${label} claim. ClaimCheck never invents facts — ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must confirm it or it must be removed.`;
   }
 }
 
@@ -359,11 +359,12 @@ export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
   const decision = decide(analysis.flags);
   const reg = ctx.registry;
 
+  const model = findProperty(ctx.campaign.propertyId, reg)?.operatingModel;
   let ownerId: string;
   if (decision.reasonCode === "LEGAL_RULE" || decision.reasonCode === "FEE_DISCLOSURE") {
-    ownerId = analysis.legalSource?.ownerId ?? defaultOwnerFor("legal_rule");
+    ownerId = analysis.legalSource?.ownerId ?? defaultOwnerFor("legal_rule", model);
   } else {
-    ownerId = analysis.focus?.source.ownerId ?? defaultOwnerFor(claim.claimType);
+    ownerId = analysis.focus?.source.ownerId ?? defaultOwnerFor(claim.claimType, model);
   }
 
   const matchedSourceIds = [

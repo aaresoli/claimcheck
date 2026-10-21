@@ -1,6 +1,6 @@
 import { formatDate, formatWindow } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
-import { defaultOwnerFor, getOwner } from "@/lib/domain/registry";
+import { defaultOwnerFor, findProperty, getOwner } from "@/lib/domain/registry";
 import type { Claim, ReasonCode, SuggestedFix } from "@/lib/domain/schemas";
 import type { Candidate, VerifyContext } from "./candidates";
 import type { Analysis } from "./verify";
@@ -40,7 +40,8 @@ function removal(claim: Claim, why: string): SuggestedFix {
 
 export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx: VerifyContext): SuggestedFix {
   const v = claim.value;
-  const ownerRole = getOwner(analysis.focus?.source.ownerId ?? defaultOwnerFor(claim.claimType), ctx.registry).role;
+  const model = findProperty(ctx.campaign.propertyId, ctx.registry)?.operatingModel;
+  const ownerRole = getOwner(analysis.focus?.source.ownerId ?? defaultOwnerFor(claim.claimType, model), ctx.registry).role;
 
   switch (reason) {
     case "VERIFIED":

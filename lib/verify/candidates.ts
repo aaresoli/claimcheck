@@ -1,6 +1,7 @@
 import { windowContains } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { featureById } from "@/data/features";
+import { tierCovers } from "@/data/lexicon";
 import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
 import type { Campaign, Claim, DateWindow, Source, SourceOf } from "@/lib/domain/schemas";
 import type { Registry } from "@/lib/domain/registry";
@@ -67,7 +68,7 @@ const eq = (a: number, b: number) => Math.abs(a - b) < 0.005;
 
 export function findCandidates(claim: Claim, ctx: VerifyContext): Candidate[] {
   const drafts = draftCandidates(claim, ctx);
-  return drafts.map((d) => ({ ...d, assessment: assessSource(d.source, ctx.campaign) }));
+  return drafts.map((d) => ({ ...d, assessment: assessSource(d.source, ctx.campaign, ctx.registry.participation) }));
 }
 
 function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
@@ -222,7 +223,9 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       // A perk claimed "for every guest" can't be backed by a members-only perk or a bookable offer.
       if (v.universal && v.complimentary) return out;
       for (const s of ofType(ctx, "loyalty_perk")) {
-        if (s.value.featureId !== fid) continue;
+        if (s.value.featureId !== fid || s.value.kind === "property_exception") continue;
+        // A tier-limited benefit ("Platinum Elite breakfast") backs only copy that names that tier or a higher one.
+        if (s.value.tier && !tierCovers(v.tier, s.value.tier)) continue;
         out.push({ source: s, relation: "match", sourceValue: `${s.value.perkName} — ${s.value.conditions}` });
       }
       for (const s of ofType(ctx, "offer")) {
@@ -269,7 +272,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
           return {
             source: s,
             relation: exclusiveTo === ctx.campaign.brandId ? "match" : "mismatch",
-            sourceValue: `"${v.term}" is exclusive to ${exclusiveTo === "w-hotels" ? "W Hotels" : "Courtyard"}`,
+            sourceValue: `"${v.term}" is exclusive to ${ctx.registry.brands.find((b) => b.id === exclusiveTo)?.name ?? exclusiveTo}`,
           };
         });
     case "restricted_phrase":

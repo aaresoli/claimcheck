@@ -24,6 +24,9 @@ export const brands: Brand[] = [
   {
     id: "w-hotels",
     name: "W Hotels",
+    domains: ["w-hotels.example"],
+    inventoryId: "INV-VOICE",
+    groundedIn: "Team's interpretation of public W Hotels positioning (brand website, press and social copy); not a Marriott brand standard.",
     shortName: "W",
     positioning:
       "Lifestyle luxury: bold design, music and nightlife energy, and a confident, provocative attitude.",
@@ -53,6 +56,9 @@ export const brands: Brand[] = [
   {
     id: "courtyard",
     name: "Courtyard by Marriott",
+    domains: ["courtyard.example"],
+    inventoryId: "INV-VOICE",
+    groundedIn: "Team's interpretation of public Courtyard by Marriott positioning (brand website, press and social copy); not a Marriott brand standard.",
     shortName: "Courtyard",
     positioning:
       "Practical, upbeat hotels for business and leisure travelers balancing productivity and comfort.",

@@ -129,7 +129,7 @@ export function CampaignStep({
             >
               {brandProps.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} ({p.region})
+                  {p.name} ({p.region} · {p.operatingModel})
                 </option>
               ))}
             </select>

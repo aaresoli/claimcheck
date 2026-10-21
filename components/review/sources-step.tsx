@@ -13,9 +13,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProvenanceBadge, StatusBadge } from "@/components/badges";
 
-const ORDER: ClaimType[] = ["rate", "fee", "offer", "loyalty_perk", "property_fact", "brand_rule", "legal_rule"];
+const ORDER: ClaimType[] = ["rate", "fee", "offer", "loyalty_perk", "property_fact", "brand_rule", "legal_rule", "link"];
 const REASON_TONE: Record<ExclusionReason, "neutral" | "clarify" | "escalate"> = {
   out_of_scope: "neutral",
+  not_participating: "clarify",
   retired: "neutral",
   expired: "clarify",
   draft: "clarify",

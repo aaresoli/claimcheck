@@ -1,5 +1,6 @@
 import { coverage, isValidCoverage, overlaps, pointCoverage, type Coverage } from "@/lib/dates";
-import type { Campaign, Source } from "@/lib/domain/schemas";
+import { participation as staticParticipation } from "@/data/participation";
+import type { Campaign, CampaignParticipation, Source } from "@/lib/domain/schemas";
 
 /** How one registry source relates to one campaign: scope, status and each date window. */
 export interface SourceAssessment {
@@ -7,6 +8,9 @@ export interface SourceAssessment {
   brandInScope: boolean;
   propertyInScope: boolean;
   regionInScope: boolean;
+  /** False only for an enterprise-campaign source at a property that did not opt in (F13). */
+  participating: boolean;
+  /** Brand, property and region in scope, and participating when the source belongs to an enterprise campaign. */
   inScope: boolean;
   approved: boolean;
   publish: Coverage;
@@ -24,12 +28,19 @@ export interface SourceAssessment {
   stayOverlaps: boolean;
 }
 
-export function assessSource(source: Source, campaign: Campaign): SourceAssessment {
+/** Did this property opt into the enterprise campaign? Sources outside any campaign always "participate". */
+export function isParticipating(source: Source, propertyId: string, participation: CampaignParticipation[] = staticParticipation): boolean {
+  if (!source.enterpriseCampaignId) return true;
+  return participation.some((p) => p.campaignId === source.enterpriseCampaignId && p.propertyId === propertyId && p.status === "opted_in");
+}
+
+export function assessSource(source: Source, campaign: Campaign, participation: CampaignParticipation[] = staticParticipation): SourceAssessment {
   const { scope } = source;
   const brandInScope = scope.brandIds.length === 0 || scope.brandIds.includes(campaign.brandId);
   const propertyInScope = scope.propertyIds.length === 0 || scope.propertyIds.includes(campaign.propertyId);
   const regionInScope = scope.regions.length === 0 || scope.regions.includes(campaign.region);
-  const inScope = brandInScope && propertyInScope && regionInScope;
+  const participating = isParticipating(source, campaign.propertyId, participation);
+  const inScope = brandInScope && propertyInScope && regionInScope && participating;
   const approved = source.status === "approved";
 
   const publish = pointCoverage(source.publishWindow, campaign.sendDate);
@@ -48,6 +59,7 @@ export function assessSource(source: Source, campaign: Campaign): SourceAssessme
     brandInScope,
     propertyInScope,
     regionInScope,
+    participating,
     inScope,
     approved,
     publish,
@@ -61,10 +73,11 @@ export function assessSource(source: Source, campaign: Campaign): SourceAssessme
   };
 }
 
-export type ExclusionReason = "out_of_scope" | "retired" | "expired" | "draft" | "not_yet_valid" | "partial_coverage";
+export type ExclusionReason = "out_of_scope" | "not_participating" | "retired" | "expired" | "draft" | "not_yet_valid" | "partial_coverage";
 
 export const EXCLUSION_LABEL: Record<ExclusionReason, string> = {
   out_of_scope: "Out of scope",
+  not_participating: "Hotel did not opt in",
   retired: "Retired",
   expired: "Expired",
   draft: "Draft (not approved)",
@@ -74,7 +87,8 @@ export const EXCLUSION_LABEL: Record<ExclusionReason, string> = {
 
 export function exclusionReasons(a: SourceAssessment, source: Source): ExclusionReason[] {
   const reasons: ExclusionReason[] = [];
-  if (!a.inScope) reasons.push("out_of_scope");
+  if (!(a.brandInScope && a.propertyInScope && a.regionInScope)) reasons.push("out_of_scope");
+  else if (!a.participating) reasons.push("not_participating");
   if (source.status === "retired") reasons.push("retired");
   if ([a.publish, a.booking, a.stay].includes("ended")) reasons.push("expired");
   if (source.status === "draft") reasons.push("draft");
@@ -92,10 +106,10 @@ export interface ScopedSources {
  * Step 2 of the review flow: pull only the approved sources that match this hotel, region and dates.
  * Everything else is returned with the reasons it was excluded (this visualizes temporal authority).
  */
-export function selectSources(campaign: Campaign, sources: Source[]): ScopedSources {
+export function selectSources(campaign: Campaign, sources: Source[], participation: CampaignParticipation[] = staticParticipation): ScopedSources {
   const out: ScopedSources = { included: [], excluded: [] };
   for (const source of sources) {
-    const assessment = assessSource(source, campaign);
+    const assessment = assessSource(source, campaign, participation);
     if (assessment.valid) out.included.push({ source, assessment });
     else out.excluded.push({ source, assessment, reasons: exclusionReasons(assessment, source) });
   }
