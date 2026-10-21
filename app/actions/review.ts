@@ -14,6 +14,7 @@ import { getOwner } from "@/lib/domain/registry";
 import { llmConfigured } from "@/lib/llm/config";
 import { llmExtractClaims, llmGenerateDraft, llmScoreVoice } from "@/lib/llm/client";
 import { approvalGate } from "@/lib/review/gate";
+import { draftAcceptance } from "@/lib/generate/accept";
 
 /**
  * Server actions for the review workspace. Every input is validated; verdicts are always recomputed on the
@@ -40,13 +41,17 @@ export async function generateAction(input: unknown): Promise<GeneratedDraft & {
   if (useLlm && llmConfigured() && !risk) {
     const res = await llmGenerateDraft(campaign, registry);
     if (res.ok) {
-      // Defense in depth: the LLM draft must pass the deterministic verifier, or it is not offered.
+      // Defense in depth: the LLM draft must pass the deterministic verifier (placeholders aside), or it is not offered.
       const { verdicts } = checkEmail(res.value.draft, campaign, registry);
-      const flagged = verdicts.filter((v) => v.result !== "PASS").length;
-      if (flagged === 0) return res.value;
+      const accept = draftAcceptance(verdicts);
+      if (accept.ok) {
+        return accept.placeholders
+          ? { ...res.value, modeNote: `The LLM left ${accept.placeholders} [NEEDS SOURCE] placeholder(s) instead of guessing; each needs an owner's answer before approval.` }
+          : res.value;
+      }
       return {
         ...generateDraft(campaign, { risk, registry }),
-        modeNote: `The LLM draft had ${flagged} claim(s) without a valid approved source, so it was discarded; used the template generator.`,
+        modeNote: `The LLM draft had ${accept.unsupported} claim(s) without a valid approved source, so it was discarded; used the template generator.`,
       };
     }
     return { ...generateDraft(campaign, { risk, registry }), modeNote: `LLM drafting unavailable (${res.error}); used the template generator.` };

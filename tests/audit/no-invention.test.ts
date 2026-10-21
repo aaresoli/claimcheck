@@ -42,14 +42,17 @@ export function allowedValues(sources: Source[]): { money: Set<number>; numbers:
       if (s.value.discountPercent) numbers.add(s.value.discountPercent);
     }
     if (s.claimType === "loyalty_perk") for (const k of ["multiplier", "percent", "points"]) if (typeof v[k] === "number") numbers.add(v[k] as number);
-    // Any other numeric or URL field a source carries (e.g., exception substitutes, link repository entries).
-    for (const [, x] of Object.entries(v)) {
+    // Any other amount or URL a source carries, at any depth (e.g., exception substitutes, link repository entries).
+    const walk = (x: unknown): void => {
       if (typeof x === "string") for (const u of x.match(URL) ?? []) urls.add(u.replace(/[.,;:!?]+$/, ""));
-      if (x && typeof x === "object" && !Array.isArray(x)) {
-        const o = x as Record<string, unknown>;
-        if (typeof o.amount === "number") money.add(o.amount);
+      else if (x && typeof x === "object") {
+        for (const [k, y] of Object.entries(x)) {
+          if (k === "amount" && typeof y === "number") money.add(y);
+          walk(y);
+        }
       }
-    }
+    };
+    walk(v);
     if (typeof v.url === "string") urls.add(v.url);
   }
   for (const p of prices) {
@@ -63,12 +66,12 @@ export function allowedValues(sources: Source[]): { money: Set<number>; numbers:
 
 /** Problems with one fix; empty when every value is grounded in the cited, valid sources. */
 export function fixViolations(c: Claim, v: VerdictRecord, campaign: Campaign, registry: Registry): string[] {
-  if (v.fix.kind !== "replace") return [];
+  if (v.fix.kind !== "replace" && v.fix.kind !== "replace_sentence") return [];
   const problems: string[] = [];
   const cited = v.fix.sourceIds.map((id) => registry.sources.find((s) => s.id === id));
   if (!cited.length) problems.push("replacement cites no source");
   cited.forEach((s, i) => {
-    if (!s) problems.push(`unknown source ${v.fix.kind === "replace" ? v.fix.sourceIds[i] : ""}`);
+    if (!s) problems.push(`unknown source ${v.fix.kind === "replace" || v.fix.kind === "replace_sentence" ? v.fix.sourceIds[i] : ""}`);
     else if (!assessSource(s, campaign).valid) problems.push(`${s.id} is not approved, in scope and valid for these dates`);
   });
   const allowed = allowedValues(cited.filter((s): s is Source => Boolean(s)));
@@ -102,17 +105,20 @@ function cases(): Array<{ label: string; draft: EmailDraft; campaign: Campaign }
 describe("no invention — suggested fixes use only registry values", () => {
   it("every replacement across the corpus, the demo scenarios and injected errors is grounded in the sources it cites", () => {
     let replacements = 0;
+    let sentenceFixes = 0;
     const problems: string[] = [];
     for (const { label, draft, campaign } of cases()) {
       const { claims, verdicts } = checkEmail(draft, campaign, staticRegistry);
       verdicts.forEach((v, i) => {
-        if (v.fix.kind !== "replace") return;
+        if (v.fix.kind !== "replace" && v.fix.kind !== "replace_sentence") return;
         replacements += 1;
+        if (v.fix.kind === "replace_sentence") sentenceFixes += 1;
         for (const p of fixViolations(claims[i], v, campaign, staticRegistry)) problems.push(`${label} "${claims[i].text}" → "${v.fix.replacement}": ${p}`);
       });
     }
     expect(problems).toEqual([]);
     expect(replacements).toBeGreaterThan(10);
+    expect(sentenceFixes).toBeGreaterThan(0);
   });
 
   it("the check itself catches an invented value (negative control)", () => {

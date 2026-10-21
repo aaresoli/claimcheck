@@ -19,10 +19,10 @@ describe("provenance coverage", () => {
     expect(verdicts.length).toBeGreaterThan(400);
   });
 
-  it("a verdict without sources is always the explicit 'no source found' case, and still names an owner", () => {
+  it("a verdict without sources is always an explicit 'no source found' case (no source, or a [NEEDS SOURCE] placeholder), and still names an owner", () => {
     for (const r of runs) {
       for (const v of r.verdicts) {
-        if (v.matchedSourceIds.length === 0) expect(v.reasonCode, `${r.label} ${v.claimId}`).toBe("NO_SOURCE");
+        if (v.matchedSourceIds.length === 0) expect(["NO_SOURCE", "UNRESOLVED_PLACEHOLDER"], `${r.label} ${v.claimId}`).toContain(v.reasonCode);
         expect(staticRegistry.owners.some((o) => o.id === v.ownerId), `${r.label} ${v.claimId}`).toBe(true);
       }
     }

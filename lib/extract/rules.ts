@@ -1,3 +1,4 @@
+import { TIER_MENTION } from "@/data/lexicon";
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Campaign, Claim, EmailDraft, EmailPart } from "@/lib/domain/schemas";
 import {
@@ -5,12 +6,14 @@ import {
   extractDates,
   extractFeatures,
   extractGenericFree,
+  extractLinks,
   extractMechanics,
   extractMoney,
   extractMultipliers,
   extractNoFee,
   extractOfferRefs,
   extractPercent,
+  extractPlaceholders,
   extractPoints,
   extractRestricted,
   type RawClaim,
@@ -77,6 +80,8 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
   const sentences = splitSentences(text);
 
   const raw: RawClaim[] = [
+    ...extractPlaceholders(text),
+    ...extractLinks(text),
     ...extractRestricted(text, sentences),
     ...extractOfferRefs(text, registry.sources),
     ...extractMoney(text, sentences),
@@ -119,6 +124,11 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
         value = { ...value, role: "package" };
         claimType = "offer";
       }
+    }
+    // "Platinum Elite members get …": tier-limited benefits and exception substitutes need the tier the copy names.
+    if ((value.kind === "feature" || (value.kind === "money" && value.role === "credit")) && !value.tier) {
+      const tier = TIER_MENTION.exec(sentences.find((s) => s.index === si)?.text ?? "")?.[1];
+      if (tier) value = { ...value, tier };
     }
     if (value.kind === "percent" && value.member) {
       // A named offer in the sentence wins over a generic "member" mention.

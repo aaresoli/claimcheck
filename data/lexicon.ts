@@ -80,3 +80,19 @@ export function tierCovers(stated: string | undefined, required: string): boolea
   const r = rank(required);
   return s >= 0 && r >= 0 && s >= r;
 }
+
+/** A member tier named in copy ("Platinum Elite members…"); the base "Member" tier is never a benefit gate. */
+export const TIER_MENTION = /\b(Silver|Gold|Platinum|Titanium|Ambassador)\b/;
+
+/**
+ * What kind of content a [NEEDS SOURCE: …] placeholder asks for, from the words inside it (first match wins), so the
+ * question is routed to the right owner. Generic vocabulary; anything else is treated as an offer detail.
+ */
+export const PLACEHOLDER_TYPE_HINTS: Array<{ claimType: "link" | "fee" | "loyalty_perk" | "rate" | "property_fact" | "offer"; pattern: RegExp }> = [
+  { claimType: "link", pattern: /\b(?:link|url|web ?page|landing page|website)\b/i },
+  { claimType: "fee", pattern: /\b(?:fee|fees|surcharge|charge)\b/i },
+  { claimType: "loyalty_perk", pattern: /\b(?:points?|bonvoy|members?|elite|silver|gold|platinum|titanium|ambassador|loyalty)\b/i },
+  { claimType: "rate", pattern: /\b(?:rate|rates|price|prices|pricing|nightly|per night)\b/i },
+  { claimType: "property_fact", pattern: /\b(?:amenit\w*|pool|spa|gym|fitness|parking|valet|wi-?fi|restaurant|bar|lounge|shuttle|opening hours)\b/i },
+  { claimType: "offer", pattern: /[\s\S]*/ },
+];

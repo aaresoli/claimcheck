@@ -1,4 +1,4 @@
-import { restrictedPhrasePatterns } from "@/data/lexicon";
+import { PLACEHOLDER_TYPE_HINTS, restrictedPhrasePatterns } from "@/data/lexicon";
 import type { Brand, Currency, Feature, NormalizedValue, Source } from "@/lib/domain/schemas";
 import { dateRole, findDates } from "./dates";
 import { escapeRegExp, findPhrase, parseCount, type Sentence } from "./text";
@@ -22,6 +22,8 @@ export interface RawClaim {
 }
 
 export const PRIORITY = {
+  placeholder: 120,
+  link: 110,
   restricted: 100,
   offerRef: 90,
   money: 80,
@@ -35,6 +37,64 @@ export const PRIORITY = {
   feature: 30,
   genericFree: 20,
 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Placeholders and links                                              */
+/* ------------------------------------------------------------------ */
+
+/** "[NEEDS SOURCE: what is missing]" — the drafter's marker for a fact it could not source (F6a). */
+const PLACEHOLDER_RE = /\[\s*needs[\s_-]+source\b\s*:?\s*([^\]]*)\]/gi;
+
+export function extractPlaceholders(text: string): RawClaim[] {
+  const out: RawClaim[] = [];
+  for (const m of text.matchAll(PLACEHOLDER_RE)) {
+    const need = m[1].trim() || "unspecified fact";
+    out.push({
+      start: m.index!,
+      end: m.index! + m[0].length,
+      claimType: PLACEHOLDER_TYPE_HINTS.find((h) => h.pattern.test(need))!.claimType,
+      value: { kind: "placeholder", need },
+      confidence: 1,
+      priority: PRIORITY.placeholder,
+    });
+  }
+  return out;
+}
+
+/** http(s) URLs, "www." addresses, and bare domains followed by a path (F5). */
+const URL_RE =
+  /\b(?:https?:\/\/|www\.)[^\s<>()"'\]]+|\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|co|example|travel|hotel|hotels|eu|pt|uk|info|biz)\/[^\s<>()"'\]]*/gi;
+const URL_TRAILING = /[.,;:!?'"\u2019\u201d]+$/;
+
+/** Canonical form for matching against the link repository: https, lower-case host without "www.", no query, fragment or trailing slash. */
+export function normalizeUrl(raw: string): { url: string; host: string; key: string } | null {
+  const trimmed = raw.replace(URL_TRAILING, "");
+  try {
+    const u = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    const path = u.pathname.replace(/\/+$/, "");
+    return { url: trimmed, host, key: `${host}${path}`.toLowerCase() };
+  } catch {
+    return null;
+  }
+}
+
+export function extractLinks(text: string): RawClaim[] {
+  const out: RawClaim[] = [];
+  for (const m of text.matchAll(URL_RE)) {
+    const n = normalizeUrl(m[0]);
+    if (!n || !n.host.includes(".")) continue;
+    out.push({
+      start: m.index!,
+      end: m.index! + n.url.length,
+      claimType: "link",
+      value: { kind: "link", url: n.url, host: n.host },
+      confidence: 0.99,
+      priority: PRIORITY.link,
+    });
+  }
+  return out;
+}
 
 /* ------------------------------------------------------------------ */
 /* Restricted phrases (superlatives, guarantees, comparisons)          */

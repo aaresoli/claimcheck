@@ -69,11 +69,13 @@ describe("demo scenarios", () => {
 describe("template generator", () => {
   const campaigns = [...scenarios.map((s) => s.campaign), ...loadCorpus("main").map((x) => x.email.campaign)];
 
-  it("never produces a non-PASS claim when no error is injected (it only uses approved, in-scope values)", () => {
+  it("never produces a non-PASS claim other than a [NEEDS SOURCE] placeholder when no error is injected (approved, in-scope values only)", () => {
     for (const c of campaigns) {
       const g = generateDraft(c);
       const r = checkEmail(g.draft, c);
-      const bad = r.verdicts.map((v, i) => `${r.claims[i].text} → ${v.reasonCode}`).filter((_, i) => r.verdicts[i].result !== "PASS");
+      const bad = r.verdicts
+        .map((v, i) => `${r.claims[i].text} → ${v.reasonCode}`)
+        .filter((_, i) => r.verdicts[i].result !== "PASS" && r.verdicts[i].reasonCode !== "UNRESOLVED_PLACEHOLDER");
       expect(bad, `${c.propertyId} ${c.sendDate}`).toEqual([]);
     }
   });

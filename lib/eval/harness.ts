@@ -83,7 +83,8 @@ function overlapping(claims: Claim[], part: EmailPart, start: number, end: numbe
 /** A verdict shows provenance when it names an owner and either cites sources that exist or says "no source found". */
 export function hasProvenance(v: VerdictRecord, registry: Registry): boolean {
   if (!v.ownerId || !registry.owners.some((o) => o.id === v.ownerId)) return false;
-  if (v.reasonCode === "NO_SOURCE") return true;
+  // "No source found" is explicit for these: no source exists, and saying so is the provenance.
+  if (v.reasonCode === "NO_SOURCE" || v.reasonCode === "UNRESOLVED_PLACEHOLDER") return true;
   return v.matchedSourceIds.length > 0 && v.matchedSourceIds.every((id) => registry.sources.some((s) => s.id === id));
 }
 

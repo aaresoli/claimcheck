@@ -227,8 +227,10 @@ export const PropertyException = z.object({
     featureId: z.string().min(1),
     amount: z.number().positive(),
     currency: Currency,
-    /** Copy-ready wording, used verbatim by suggested fixes. */
+    /** Short wording of the substitute ("a $20 food and beverage credit per night"). */
     description: z.string().min(1),
+    /** Guest-facing sentence approved with the exception; suggested fixes use it verbatim. */
+    approvedCopy: z.string().min(1),
   }),
   approverRole: z.string().min(1),
   reason: z.string().min(1),
@@ -416,6 +418,8 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     nights: z.number().int().positive().optional(),
     feeName: z.string().optional(),
     featureId: z.string().optional(),
+    /** Member tier the copy ties a credit or perk to ("Platinum Elite members get a $20 credit"). */
+    tier: z.string().optional(),
   }),
   z.object({ kind: z.literal("no_fee"), feeName: z.string() }),
   z.object({ kind: z.literal("percent"), value: z.number(), member: z.boolean() }),
@@ -443,6 +447,10 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("offer_ref"), name: z.string() }),
   z.object({ kind: z.literal("brand_term"), term: z.string() }),
   z.object({ kind: z.literal("restricted_phrase"), category: ClaimCategory, phrase: z.string() }),
+  /** A URL in the email (checked against the approved link repository). */
+  z.object({ kind: z.literal("link"), url: z.string(), host: z.string() }),
+  /** A [NEEDS SOURCE: …] placeholder the drafter left instead of guessing. */
+  z.object({ kind: z.literal("placeholder"), need: z.string() }),
 ]);
 export type NormalizedValue = z.infer<typeof NormalizedValue>;
 
@@ -474,6 +482,9 @@ export const CheckId = z.enum([
   "value_match",
   "legal",
   "fee_disclosure",
+  "link_domain",
+  "participation",
+  "exception",
 ]);
 export type CheckId = z.infer<typeof CheckId>;
 
@@ -487,6 +498,8 @@ export type Check = z.infer<typeof Check>;
 
 export const SuggestedFix = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("replace"), replacement: z.string(), sourceIds: z.array(z.string()), description: z.string() }),
+  /** Replace the whole sentence containing the claim with approved copy (e.g., an exception's guest-facing text). */
+  z.object({ kind: z.literal("replace_sentence"), replacement: z.string(), sourceIds: z.array(z.string()), description: z.string() }),
   z.object({ kind: z.literal("remove_sentence"), description: z.string() }),
   z.object({ kind: z.literal("none"), description: z.string() }),
 ]);

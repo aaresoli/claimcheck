@@ -808,7 +808,13 @@ export const sources: Source[] = [
       exception: {
         replacesSourceId: "SRC-LOY-PLAT-BREAKFAST",
         replacesFeatureId: "breakfast",
-        substitute: { featureId: "dining_credit", amount: 20, currency: "USD", description: "a $20 food and beverage credit per night" },
+        substitute: {
+          featureId: "dining_credit",
+          amount: 20,
+          currency: "USD",
+          description: "a $20 food and beverage credit per night",
+          approvedCopy: "While our restaurant is renovated, Platinum Elite members receive a $20 food and beverage credit per night.",
+        },
         approverRole: `Marriott Bonvoy Loyalty, with the W ${CITY} General Manager`,
         reason: "Restaurant renovation: breakfast seating is closed, so the Platinum breakfast benefit can't be delivered.",
       },

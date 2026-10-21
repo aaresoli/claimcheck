@@ -134,9 +134,10 @@ export function ClaimCard({
             <div className="rounded-lg border border-dashed border-line-strong p-2.5">
               <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Suggested fix</p>
               <p className="mt-1 text-xs text-ink-soft">{verdict.fix.description}</p>
-              {verdict.fix.kind === "replace" && (
+              {(verdict.fix.kind === "replace" || verdict.fix.kind === "replace_sentence") && (
                 <p className="mt-1 text-xs">
-                  <span className="text-muted line-through">{claim.text}</span> → <span className="font-medium text-pass">{verdict.fix.replacement}</span>
+                  <span className="text-muted line-through">{verdict.fix.kind === "replace" ? claim.text : "the sentence"}</span> →{" "}
+                  <span className="font-medium text-pass">{verdict.fix.replacement}</span>
                 </p>
               )}
             </div>
@@ -146,7 +147,7 @@ export function ClaimCard({
             <div className="flex flex-wrap gap-2">
               {verdict.fix.kind !== "none" && (
                 <Button size="sm" onClick={onApplyFix} disabled={busy}>
-                  {verdict.fix.kind === "replace" ? "Apply suggested fix" : "Remove sentence"}
+                  {verdict.fix.kind === "remove_sentence" ? "Remove sentence" : "Apply suggested fix"}
                 </Button>
               )}
               <Button size="sm" variant="secondary" onClick={() => startTicket("clarification")} disabled={busy || Boolean(ticket)}>

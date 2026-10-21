@@ -66,6 +66,17 @@ function discountedAmounts(ctx: VerifyContext, refs: string[], base: number): nu
 
 const eq = (a: number, b: number) => Math.abs(a - b) < 0.005;
 
+/**
+ * Property exceptions whose substitute is this feature, for copy that names the tier the exception is limited to
+ * (a "$20 food and beverage credit" backed only for the members the exception covers).
+ */
+function exceptionSubstitutes(ctx: VerifyContext, featureId: string | undefined, tier: string | undefined): Array<SourceOf<"loyalty_perk">> {
+  if (!featureId) return [];
+  return ofType(ctx, "loyalty_perk").filter(
+    (s) => s.value.kind === "property_exception" && s.value.exception?.substitute.featureId === featureId && (!s.value.tier || tierCovers(tier, s.value.tier)),
+  );
+}
+
 export function findCandidates(claim: Claim, ctx: VerifyContext): Candidate[] {
   const drafts = draftCandidates(claim, ctx);
   return drafts.map((d) => ({ ...d, assessment: assessSource(d.source, ctx.campaign, ctx.registry.participation) }));
@@ -98,9 +109,19 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
         }));
       }
       if (v.role === "credit") {
-        return ofType(ctx, "offer")
+        const offers: Draft[] = ofType(ctx, "offer")
           .filter((s) => v.featureId && s.value.includes.includes(v.featureId))
           .map((s) => ({ source: s, relation: "match" as const, sourceValue: `${s.value.offerName} includes ${featureById.get(v.featureId!)?.label}` }));
+        const substitutes: Draft[] = exceptionSubstitutes(ctx, v.featureId, v.tier).map((s) => {
+          const sub = s.value.exception!.substitute;
+          return {
+            source: s,
+            relation: sub.currency === v.currency && eq(sub.amount, v.amount) ? "match" : "mismatch",
+            sourceValue: `${s.value.tier ? `${s.value.tier} Elite members: ` : ""}${sub.description} (approved exception)`,
+            compareKey: `${sub.amount}`,
+          };
+        });
+        return [...offers, ...substitutes];
       }
       const fee = mandatoryFee(ctx);
       const feeAmt = fee && fee.value.currency === v.currency ? fee.value.amount : 0;
@@ -232,6 +253,9 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
         if (!s.value.includes.includes(fid)) continue;
         out.push({ source: s, relation: "match", sourceValue: `${s.value.offerName} includes ${label.toLowerCase()}` });
       }
+      for (const s of exceptionSubstitutes(ctx, fid, v.tier)) {
+        out.push({ source: s, relation: "match", sourceValue: `${s.value.exception!.substitute.description} (approved exception)` });
+      }
       return out;
     }
     case "date_range": {
@@ -276,6 +300,9 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
           };
         });
     case "restricted_phrase":
+    case "link":
+    case "placeholder":
+      // Judged before candidate matching: legal rules, the link repository, or "the drafter found no source".
       return [];
   }
 }

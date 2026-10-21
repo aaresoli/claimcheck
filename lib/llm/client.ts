@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { featureById, features } from "@/data/features";
+import { pastEmails } from "@/data/past-emails";
 import { getBrand, getProperty, type Registry } from "@/lib/domain/registry";
 import { NormalizedValue, type BrandId, type Campaign, type Claim, type EmailDraft, type EmailPart } from "@/lib/domain/schemas";
 import { selectSources } from "@/lib/scope/assess";
@@ -71,12 +72,18 @@ const DraftOut = z.object({
 export async function llmGenerateDraft(campaign: Campaign, registry: Registry): Promise<LlmResult<GeneratedDraft>> {
   const brand = getBrand(campaign.brandId, registry);
   const property = getProperty(campaign.propertyId, registry);
+  const examples = pastEmails.filter((e) => e.brandId === brand.id).slice(0, 2);
   const system = [
     `You write promotional emails for ${property.name} (${brand.name}).`,
     `Voice: ${brand.voiceDescriptors.join(", ")}. Do: ${brand.voiceDo.join("; ")}. Don't: ${brand.voiceDont.join("; ")}. Never use: ${brand.bannedPhrases.join(", ")}.`,
-    "Every price, fee, discount, points offer, perk, date and hotel fact you mention must come verbatim from the approved sources provided. If something is not in the sources, leave it out.",
+    "Every price, fee, discount, points offer, perk, date and hotel fact you mention must come verbatim from the approved sources provided.",
+    "If the campaign calls for a fact that is not in the sources, do not guess and do not leave a gap: write [NEEDS SOURCE: what is missing] in its place. A person will fill it in.",
+    "Use only URLs listed in the sources (type link). Never invent or shorten a URL, and never link to another brand's website.",
     "If the property charges a mandatory fee, any price you show must also state the total including that fee.",
     "No superlatives, guarantees or price comparisons. End the body with a footer: property name and address, 'Terms and conditions apply.', and 'Unsubscribe'.",
+    ...(examples.length
+      ? ["Approved past emails, for voice and rhythm only — never reuse a fact from them:", ...examples.map((e) => `---\nSubject: ${e.subject}\n${e.body}`)]
+      : []),
   ].join("\n");
   const user = `Campaign: audience "${campaign.audience}", intent "${campaign.offerIntent}", send ${campaign.sendDate}, booking ${formatWindow(campaign.bookingWindow)}, stay ${formatWindow(campaign.stayWindow)}. Address: ${property.addressLine.replace(" (fictional)", "")}.\n\nApproved, in-scope sources (the only facts you may use):\n${sourceBrief(campaign, registry)}\n\nWrite the email. Separate body paragraphs with blank lines. List the source IDs you used.`;
   const r = await structured(DraftOut, system, user);
