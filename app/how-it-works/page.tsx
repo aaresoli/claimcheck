@@ -52,12 +52,12 @@ export default function HowItWorksPage() {
           <div className="grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
             <Box title="1 · Campaign" body="Brand, hotel, region, send date, booking & stay windows." />
             <Arrow />
-            <Box tone="untrusted" title="Generator (optional)" body="Template (mock) or LLM limited to in-scope approved sources. Its source tags are informational only." />
+            <Box tone="untrusted" title="Generator (optional)" body="Template (mock) or LLM limited to in-scope approved sources and registered links; writes [NEEDS SOURCE: …] instead of guessing. Its source tags are informational only." />
             <Arrow label="final text" />
             <Box title="Email draft" body="Generated, edited, or pasted by property staff. This text is what gets checked." />
           </div>
           <div className="grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
-            <Box tone="trusted" title="Extractor" body="Rule-based pattern families (prices, fees, %, points, dates, perks, offer names, brand terms, restricted phrases) + optional LLM pass, merged." />
+            <Box tone="trusted" title="Extractor" body="Rule-based pattern families (prices, fees, %, points, dates, perks, offer names, brand terms, restricted phrases, links, placeholders) + optional LLM pass, merged." />
             <Arrow label="claims" />
             <Box tone="trusted" title="Verifier (always deterministic)" body="Source selection by scope & dates, value comparison, conflict detection, then the decision table." />
             <Arrow label="verdicts" />
@@ -205,7 +205,7 @@ export default function HowItWorksPage() {
           </CardHeader>
           <CardBody className="space-y-2 text-sm leading-6 text-ink-soft">
             <p>The generator (template or LLM) may say which sources it used. The verifier ignores that entirely: it re-extracts claims from the final rendered text and verifies each one from scratch. Edits, pasted copy and LLM mistakes are all caught the same way.</p>
-            <p>LLM drafts that contain any claim the verifier can&apos;t back are discarded. An optional LLM extraction pass can add claims the rules missed, but those claims still go through the same deterministic verifier. Suggested fixes only ever substitute values from approved, in-scope, date-valid sources.</p>
+            <p>Drafting and checking are separate: the drafter never decides a result. LLM drafts that contain any claim the verifier can&apos;t back (other than a [NEEDS SOURCE: …] placeholder the drafter wrote instead of guessing) are discarded. An optional LLM extraction pass can add claims the rules missed, but those claims still go through the same deterministic verifier. Suggested fixes only ever substitute values from approved, in-scope, date-valid sources.</p>
           </CardBody>
         </Card>
         <Card>
@@ -214,7 +214,7 @@ export default function HowItWorksPage() {
           </CardHeader>
           <CardBody className="space-y-2 text-sm leading-6 text-ink-soft">
             <p>The team has no access to Marriott internal data or systems. Every source is labeled <strong className="text-ink">SAMPLE</strong> (created for this capstone) or <strong className="text-ink">PUBLIC</strong> (with a URL and citation, e.g. the FTC fee rule and the EU Unfair Commercial Practices Directive).</p>
-            <p>Hotels, rates, fees and offers are fictional (city “Riverton”; one EU sample property exists only to exercise EU rules). Brand voice notes are the team&apos;s interpretation of public positioning. Text wordmarks only — no logos.</p>
+            <p>Hotels, rates, fees and offers are fictional (city “Riverton”; one EU sample property exists only to exercise EU rules). Every SAMPLE record says what it is grounded in; links use reserved .example domains. Brand voice notes are the team&apos;s interpretation of public positioning. Text wordmarks only — no logos.</p>
           </CardBody>
         </Card>
         <Card>
@@ -223,8 +223,9 @@ export default function HowItWorksPage() {
           </CardHeader>
           <CardBody>
             <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-ink-soft">
-              <li>Rule-based extraction misses phrasings outside its patterns (e.g., spelled-out percentages, novel superlatives) — see holdout failure modes on the Evaluate page.</li>
-              <li>The same team wrote the corpus and the extractor; main-corpus numbers are optimistic. The holdout set is the better estimate.</li>
+              <li>Rule-based extraction misses phrasings outside its patterns (e.g., a fabricated service with no trigger words) — see the failure modes on the Evaluate page.</li>
+              <li>The same team wrote every corpus and the extractor; numbers are optimistic. The freshest holdout is the better estimate, and a blind holdout by someone else is the next check.</li>
+              <li>Link checks match registered pages; they don&apos;t fetch them. SLAs, helplines and FAQ pages are sample values.</li>
               <li>Fee disclosure is checked by matching stated totals, not by layout prominence.</li>
               <li>Campaign dates are authoritative; dates written in the copy are checked as separate claims.</li>
               <li>Legal rules are simplified team policies, not legal advice.</li>

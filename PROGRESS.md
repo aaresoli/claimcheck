@@ -30,10 +30,11 @@ Work in this order. Each checked item passed tests, typecheck and build, and is 
 - [x] B8 Brand packs + `ADD_A_BRAND.md` + test-only third brand (F15)
 - [x] B9 Re-run the full evaluation; append before/after numbers to `AUDIT_REPORT.md`
 - [x] B10 Update the README and `DEMO_SCRIPT.md`
-- [ ] B11 Final checks: tests, typecheck, build, eval, every route renders. Commit.
+- [x] B11 Final checks: tests, typecheck, build, eval, every route renders. Commit.
 
 ## Notes
 - Supplement environment: WSL Ubuntu, Node 22.20 via nvm, no `ANTHROPIC_API_KEY` (mock mode only). Baseline in `AUDIT_REPORT.md` §0.
 - M10: generic extractor iteration with before/after logged (M10a), fresh Holdout B written and reported as-is (M10b), Dockerfile. Print-friendly audit was already built in M5.
 - Final verification: clean clone → `npm install`, `npm test`, `npm run typecheck`, `npm run build`, `npm run eval` all succeed; `npm run test:e2e` 16/16.
 - Post-M10 (branch `improvements/holdout-b-fixes`): Holdout C (8 emails) written and committed before any change; generic fixes for the Holdout B failure modes plus an unreviewed-sentence safety net. Mock-mode results: main 47/47 (1 FP), Holdout A 15/15, Holdout B 12/12 (was 8/12, FP 4→0), Holdout C 14/15 (was 3/15, 0 FP). Verified: `vitest` 154/154, `tsc`, `next build`, eval, Playwright e2e 16/16. Docker build still untested (Docker Desktop's WSL integration is not enabled). LLM mode is not measured (no API key); `CLAIMCHECK_MODEL=claude-opus-5-5` is documented.
+- Supplement (Oct 20–21, 2026): Phase A audit (17 items: 12 Pass, 5 Partial fixed) and Phase B (F1–F15) done on branch `improvements/holdout-b-fixes`. Final verification: `tsc`, `eslint`, `vitest` 259/259 (28 files), `next build`, `npm run eval` (original + v2 60/60, holdout v2 15/15 with 4/54 FP), Playwright 22/22, every route 200 on the dev server, clean-clone install/test/build/eval. LLM mode and the fabrication stress test are not run (no API key); human-study metrics have no sessions yet.
