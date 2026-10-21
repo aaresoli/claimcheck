@@ -7,20 +7,24 @@ Team: Aahan Bajaj, Toluwalase Iyelolu, Sphoorthi Malladad, Aashish Solipuram (te
 
 > **Sample data for a university capstone — not Marriott data or systems.** ClaimCheck never sends email.
 
+**The question:** *How do we help property marketers get approved content out faster, while showing who backs each
+claim and whether it is still current before anything is sent?*
+
 Making AI *sound* like a brand is the easy part. The hard part is making sure **every factual claim** in a marketing
-email (price, fee, offer, loyalty perk, hotel fact) is backed by an approved source that applies to **this hotel and
-region** and is **valid on the send, booking and stay dates** — what the team calls *temporal authority*.
+email — price, fee, offer, loyalty perk, hotel fact or link — is backed by an approved source that applies to **this
+hotel and region** and is **valid on the send, booking and stay dates**. The team calls this *temporal authority*.
 
 ClaimCheck extracts every claim from a promo email and checks it against an **authority registry**. Each claim gets
-exactly one result, always with its source and owner:
+exactly one result, always with its source and owner, and every non-PASS result says what to do next:
 
 | Result | Meaning | Example |
 |---|---|---|
 | **PASS** | Current, approved, in-scope source and the value matches | A confirmed Courtyard November rate |
-| **CLARIFY** | Missing, expired or not-yet-valid information → routed to that claim type's owner | December rates not set yet |
-| **ESCALATE** | Conflicting sources, a contradiction, or a legal rule → a person decides | "Lowest price guaranteed" in the EU |
+| **CLARIFY** | Missing, expired, draft, out-of-scope or unconfirmed information → routed to that content's owner | December rates not set yet; a hotel that didn't opt into a campaign; a `[NEEDS SOURCE]` placeholder |
+| **ESCALATE** | A legal rule, conflicting sources, a contradiction → a person decides | "Lowest price guaranteed" in the EU; a link to another brand's site |
 
-A human always makes the final send decision; the app only exports an approved draft plus an audit record.
+A human always makes the final send decision; the app only exports an approved draft plus an audit record, and it
+refuses to approve text that changed after its last check.
 
 ---
 
@@ -39,125 +43,158 @@ Open http://localhost:3000. Everything works offline in deterministic **mock mod
 |---|---|
 | `npm run dev` | Development server |
 | `npm run build && npm start` | Production build and server (fastest for a live demo) |
-| `npm test` | 137 unit tests (Vitest): data, decision table, verifier, extractor, scenarios, corpus, anti-overfitting |
-| `npm run typecheck` | TypeScript strict check |
-| `npm run lint` | ESLint |
-| `npm run eval` | Evaluation harness over the test corpus → prints metrics, writes `eval-results/latest.json` |
-| `npm run eval -- --llm` | Same, plus an LLM-assisted run (needs a key) → `eval-results/latest-llm.json` |
-| `npm run test:e2e` | Builds, then runs 16 Playwright smoke + axe accessibility tests (first time: `npx playwright install chromium`) |
-| `docker build -t claimcheck . && docker run -p 3000:3000 claimcheck` | Containerized production build (optional) |
+| `npm test` | 259 unit tests (Vitest): data, decision table, verifier, new rules, authority map, extractor, scenarios, corpus, audit checks, brand packs |
+| `npm run typecheck` / `npm run lint` | TypeScript strict check / ESLint |
+| `npm run eval` | Evaluation over every test set → prints metrics, writes `eval-results/latest.json` |
+| `npm run eval -- --llm` | Same, plus an LLM-assisted extraction run (needs a key) → `eval-results/latest-llm.json` |
+| `npm run eval:fabrication` | Fabrication stress test (needs a key) → `eval-results/fabrication.json` |
+| `npm run test:e2e` | Builds, then runs 22 Playwright smoke + axe accessibility tests (first time: `npx playwright install chromium`) |
+| `docker build -t claimcheck . && docker run -p 3000:3000 claimcheck` | Containerized production build (optional, untested here) |
 
 ### Optional LLM mode
 
 Copy `.env.example` to `.env.local` and set `ANTHROPIC_API_KEY` (optionally `CLAIMCHECK_MODEL`, default
-`claude-sonnet-5-5`; set `CLAIMCHECK_MODEL=claude-opus-5-5` to use Claude Opus 5.5, and consider
-`CLAIMCHECK_LLM_TIMEOUT_MS=60000` since Opus is slower). The app (Next.js) and `npm run eval` both read `.env.local`;
-`npm run eval -- --llm` prints the model it uses. Never commit `.env.local`. The LLM then helps with drafting, an extra extraction pass and rubric voice scoring. Outputs are
-validated with Zod; on any error, timeout or refusal the app falls back to mock mode and says so. **The verifier is
-always deterministic**, and LLM drafts that contain any claim the verifier can't back are discarded.
+`claude-sonnet-5-5`, or `claude-opus-5-5`; consider `CLAIMCHECK_LLM_TIMEOUT_MS=60000` for Opus). The LLM then helps
+with drafting (it must write `[NEEDS SOURCE: …]` for missing facts and use only registered links), an extra extraction
+pass and rubric voice scoring. Outputs are validated with Zod; on any error, timeout or refusal the app falls back to
+mock mode and says so. **The verifier is always deterministic**, and an LLM draft with any claim the verifier can't
+back (placeholders aside) is discarded. The fabrication stress test varies temperature, which current Opus and Sonnet
+models reject, so it uses `CLAIMCHECK_FABRICATION_MODEL` (default `claude-sonnet-4-6`).
+
+---
+
+## Pages
+
+| Page | What it shows |
+|---|---|
+| `/` Overview | Situation → Complication → Question, the review flow, live headline metrics |
+| `/review` | The 5-step review: campaign → in-scope sources → draft (generate or paste) → check every claim → human approval |
+| `/sources` | The authority registry (filter by type, owner, status, hotel, data source), timeline, demo overrides |
+| `/inbox` | Owner tickets grouped by owner, SLA countdowns, "simulate 24 business hours" auto-escalation, closed loop |
+| `/data-sources` | Data source inventory (why each source is needed), authority map, ownership index, **SME briefing pack** export |
+| `/brand` | Definitions (claim, brand voice, brand fidelity), W and Courtyard voice profiles, how voice shaped the design |
+| `/evaluate` | Original / v2 / combined / holdout results, failure modes, fabrication stress test, human study (+ `/blind`, `/rubric`) |
+| `/how-it-works` | Architecture, decision table, authority map, regional rule sets, owner routing, limitations |
+| `/why` | The public cases behind the risk, kept modest |
 
 ---
 
 ## Demo
 
-See **[DEMO_SCRIPT.md](DEMO_SCRIPT.md)** for a 5-minute, click-by-click script. In short, on **Review**, use the
-one-click scenarios:
+See **[DEMO_SCRIPT.md](DEMO_SCRIPT.md)** (about 9 minutes). One-click scenarios on **Review**:
 
 1. **W holiday weekend — clean** → every claim passes.
-2. **Courtyard business promo — December rates not set** → CLARIFY → request clarification → Owner inbox approves the
-   draft rate → re-check → PASS → approve and export.
+2. **Courtyard business promo — December rates not set** → CLARIFY, routed to the franchisee's revenue manager →
+   Owner inbox approves → re-check → PASS.
 3. **W November rooms — destination fee missing** → ESCALATE (FTC total-price rule) → *Apply suggested fix* → PASS.
-4. **EU price guarantee** → ESCALATE (legal rule), approval locked.
-5. **Evaluate** → catch rate, provenance coverage, holdout results and failure modes.
+4. **W pool party — perk not offered** → CLARIFY + ESCALATE.
+5. **EU price guarantee** → ESCALATE (EU legal rule set), approval locked.
+6. **W pool party: perk replaced by exception** → ESCALATE (exception register) → approved substitute → PASS.
+7. **Courtyard double points: hotel didn't opt in** → CLARIFY (not participating) → remove → PASS.
+8. **Edit after check: marketer adds 'free valet'** → PASS → edit → *Stale: re-check needed*, approval locked →
+   re-check → ESCALATE.
 
-Use **Reset demo** (Owner inbox or Sources page) to clear tickets, overrides, approvals and ratings between runs.
+Use **Reset demo** (Owner inbox or Sources) between runs.
 
 ---
 
 ## Evaluation results (mock mode, committed in `eval-results/latest.json`)
 
-| Measure | Target | Main corpus (30) | Holdout A (8) | Holdout B (8) | **Holdout C (8)** |
+| Set | Emails | Planted caught (target ≥ 85%) | Exact verdict | False positives | Source + owner (target 100%) |
 |---|---|---|---|---|---|
-| Planted mistakes caught (primary) | ≥ 85% | 47 / 47 (100%) | 15 / 15 (100%) | 12 / 12 (100%) — was 8 / 12 | **14 / 15 (93.3%) — was 3 / 15** |
-| …caught with the expected verdict | — | 47 / 47 | 15 / 15 | 10 / 12 — was 6 / 12 | 14 / 15 — was 3 / 15 |
-| Results showing source and owner | 100% | 276 / 276 | 68 / 68 | 57 / 57 | 65 / 65 |
-| False positives on correct claims | — | 1 / 190 (0.5%) | 0 / 51 | 0 / 53 — was 4 / 53 | 0 / 45 — was 0 / 45 |
-| Correct claims extracted | — | 190 / 190 | 49 / 51 | 43 / 53 | 45 / 45 |
+| Original corpus (24 planted + 6 controls) | 30 | 47 / 47 (100%) | 47 / 47 | 1 / 190 (0.5%) | 276 / 276 |
+| Corpus v2 (sponsor-feedback error types) | 11 | 13 / 13 (100%) — was 6 / 13 before its detectors | 13 / 13 | 0 / 69 | 88 / 88 |
+| **Original + v2 combined** | 41 | **60 / 60 (100%)** | 60 / 60 | 1 / 259 (0.4%) | 364 / 364 |
+| Holdout A | 8 | 15 / 15 (100%) | 15 / 15 | 0 / 51 | 68 / 68 |
+| Holdout B | 8 | 12 / 12 (100%) | 10 / 12 | 0 / 53 | 57 / 57 |
+| Holdout C | 8 | 14 / 15 (93.3%) | 14 / 15 | 0 / 45 | 65 / 65 |
+| **Holdout v2 (fresh, first run)** | 8 | **15 / 15 (100%)** | 15 / 15 | **4 / 54 (7.4%)** | 75 / 75 |
 
-**Read these honestly.** The same author wrote every corpus and the extractor, so all numbers are optimistic.
-**Holdout A** first scored 73.3% (`eval-results/baseline-before-m10.json`) and was then used for tuning. **Holdout B**
-first scored 66.7%; its misses drove the latest round of generic fixes, so 12/12 is no longer an unseen-data number.
-**Holdout C** was written and committed *before* those fixes (baseline 3/15 in `eval-results/baseline-before-hc-fixes.json`),
-but its phrasings were visible while the fixes were written, so 93.3% is still optimistic. A Holdout D written blind by a
-teammate is the next honest check.
+**Read these honestly.** The same team wrote every corpus and the extractor, so all numbers are optimistic. Holdout A
+(first run 73.3%) and Holdout B (first run 66.7%) were later used for tuning; Holdout C was written before the latest
+fixes but its phrasings were visible. Corpus v2 was written before the new detectors (6/13) and then used to verify
+them. **Holdout v2** was written after the new detectors and committed before its first run, so it is the freshest
+number: 15/15, with 4 false positives that all come from one email whose campaign starts a day before the promoted
+offer's stay window (the verifier's CLARIFY is correct; the annotation is wrong; the corpus was not edited). Full
+before/after: `AUDIT_REPORT.md` §3.
 
-Remaining known failure mode (Holdout C): fabricated service claims with no trigger words ("each room comes with a
-dedicated concierge on call 24/7") produce no claim and pass silently. The unreviewed-sentence safety net only fires on
-prices, free/included wording, superlatives, guarantees and "our <facility>". The optional LLM extraction pass is meant
-to close this gap but has not been measured (no API key).
-
-What changed (branch `improvements/holdout-b-fixes`, details in `DECISIONS.md`): generic "X is free/included/on us"
-extraction and head-noun feature matching; transfer/internet/arrival-drink synonyms; hot tub, sauna and steam room
-amenities; broader superlative, comparison and money-back patterns; "all-in at $X" totals; an unreviewed-sentence
-safety net (CLARIFY / NO_SOURCE); and abbreviated months ("Dec. 18") no longer split sentences.
-
-Human-study measures (reviewer brand blind test ≥ 80%, time per review ≤ 5 min, usefulness ≥ 4/5) are collected in
-the app (`/evaluate`, `/evaluate/blind`, the survey after each approval) and are empty until people use it.
+Not run yet: the **fabrication stress test** (needs an API key), and the **human-study** measures — reviewers telling
+W from Courtyard (≥ 80%), time per review (≤ 5 min) and usefulness (≥ 4/5). They are built and fill in as people use
+the app.
 
 ---
 
 ## Architecture
 
 ```
-/data          brands, properties, 48-source authority registry, owners, lexicons, demo scenarios, test corpus
+/data          brand packs, properties, 72-source authority registry (incl. link repository, exception register,
+               enterprise campaign), campaign participation, data source inventory, ownership index, past emails,
+               lexicons, demo scenarios, test corpora
 /lib/domain    Zod schemas + types, registry access, labels
-/lib/scope     source selection: which sources apply to (brand, property, region, send/booking/stay dates)
-/lib/extract   rule-based claim extraction (12 pattern families); optional LLM pass merged in /lib/pipeline.ts
-/lib/verify    candidate matching, decision table (pure function), checks, explanations, approved-only fixes
-/lib/voice     heuristic brand-voice rubric (secondary)
-/lib/generate  template draft generator (mock); optional LLM drafting lives in /lib/llm
-/lib/eval      corpus loader, harness + metrics, CSV export, blind test
-/lib/runtime   JSON runtime state in /.runtime (overrides, tickets, approvals, sessions, ratings)
-/app           pages: /, /review, /sources, /inbox, /evaluate (+ /blind, /rubric), /how-it-works, /why
+/lib/authority content authority map + owner routing (pure functions)
+/lib/scope     source selection: brand/hotel/region scope, opt-ins, send/booking/stay dates
+/lib/extract   rule-based claim extraction (pattern families incl. links and [NEEDS SOURCE] placeholders)
+/lib/verify    legal rules first (region rule sets), candidates, links, exceptions, decision table, checks, next steps, fixes
+/lib/review    approval gate, SHA-256 hash lock, edit-after-check diff, audit record, apply fix
+/lib/voice     heuristic brand-voice rubric; brand fidelity (factual gate + voice score + compliance gate)
+/lib/generate  template drafter (copy from brand packs; placeholders for missing facts); LLM drafting in /lib/llm
+/lib/eval      corpus loader, harness + metrics, CSV, blind test, fabrication stress test
+/lib/sme       SME briefing pack (Markdown + CSV)
+/lib/runtime   JSON runtime state in /.runtime (overrides, tickets + SLAs, checks, approvals, sessions, ratings)
+/app           pages listed above
 ```
 
-**Defense in depth:** the generator (template or LLM) may tag which sources it used, but the verifier ignores those tags.
-It re-extracts claims from the final rendered text and verifies each one from scratch. Server actions recompute verdicts
-on the server at check and approval time; the client never supplies a verdict.
+**Defense in depth:** the drafter (template or LLM) may tag which sources it used, but the verifier ignores those tags.
+It re-extracts claims from the final text and verifies each one from scratch; server actions recompute verdicts at
+check and approval time, and approval requires the SHA-256 of the exact checked text.
 
-**Decision table** (first match wins): 1 legal rule → ESCALATE · 2 missing total price with mandatory fee → ESCALATE ·
-3 approved sources conflict → ESCALATE · 4 contradicts an approved source → ESCALATE · 5 expired/retired → CLARIFY ·
-6 draft/not yet valid → CLARIFY · 7 out of scope → CLARIFY · 8 partial date coverage → CLARIFY · 9 no source → CLARIFY ·
-10 verified → PASS. See `/how-it-works` and `lib/verify/decision-table.ts`.
+**Decision table** (first match wins, a pure function, every row unit-tested): 1 legal rule → ESCALATE · 2 missing
+total price with mandatory fee → ESCALATE · 3 link to another brand's or an unknown domain → ESCALATE · 4 approved
+sources conflict → ESCALATE · 5 replaced by an active property exception → ESCALATE · 6 contradicts an approved source
+→ ESCALATE · 7 expired/retired → CLARIFY · 8 draft/not yet valid → CLARIFY · 9 hotel did not opt in → CLARIFY · 10 out
+of scope → CLARIFY · 11 partial date coverage → CLARIFY · 12 link not in the repository → CLARIFY · 13 unresolved
+`[NEEDS SOURCE]` → CLARIFY · 14 no source → CLARIFY · 15 verified → PASS.
 
-**Data policy:** every source is labeled **SAMPLE** or **PUBLIC** (with URL and citation). Properties are fictional
-(city "Riverton"; one EU sample property exists only to exercise EU rules). Brand voice notes are the team's
-interpretation of public positioning. Text wordmarks only — no logos.
+**Authority, not a single ranking:** legal → the campaign's region (evaluated first, overrides everything); brand
+voice, naming and IP → the brand; loyalty entitlements → Bonvoy terms, changed only through the property exception
+register; enterprise campaign offers → the campaign plus the hotel's opt-in; rates, fees, offers and facts → the
+property; links → the approved link repository. Owners are routed by content type and the hotel's operating model
+(Marriott-managed vs. franchised).
 
-**State:** static data is versioned in `/data`. Demo edits (e.g., an owner approving December rates) are runtime
-overrides in `/.runtime/state.json` (gitignored); `/data` is never modified by the app.
+**Brands are config:** each brand is a pack in `data/brand-packs/`; adding one needs no code change
+(`docs/ADD_A_BRAND.md`, proven by a test-only third brand).
+
+**Data policy:** every source is **SAMPLE** (with a `groundedIn` note saying what it is modeled on) or **PUBLIC** (URL
++ citation, verified). Hotels are fictional ("Riverton"; one EU sample property exists only for EU rules). Links use
+reserved `.example` domains. Brand voice is the team's interpretation of public positioning. Text wordmarks only.
 
 ---
 
 ## Limitations
 
-- Rule-based extraction misses phrasings outside its patterns; see the holdout failure modes above.
+- Rule-based extraction misses phrasings outside its patterns (e.g., the Holdout C "dedicated concierge" claim).
+- Every corpus was written by the team that wrote the extractor; a holdout written blind by someone else is the next
+  honest check.
 - Fee disclosure checks that a correct all-in total is stated, not how prominently it is displayed.
-- Campaign dates are authoritative; dates written in the copy are checked as separate claims.
 - Legal rules are simplified team policies for the POC, not legal advice.
-- Single-user local demo: runtime state is a JSON file, no authentication or roles.
-- `npm audit` reports advisories for Next.js 16.3.6 (self-hosted ISR/image-optimizer issues) that are fixed in a release
-  newer than this project's two-week version-age policy; acceptable for a localhost demo, upgrade before hosting.
+- Link checks match registered pages; they don't fetch pages or check that a live page still exists.
+- SLAs, helplines and FAQ pages are sample values; business hours ignore holidays and time zones (UTC weekdays).
+- LLM mode, the LLM evaluation and the fabrication stress test have not been run (no API key in this build).
+- Single-user local demo: runtime state is a JSON file, no authentication or roles. The Dockerfile is untested.
+- `npm audit` reports advisories for Next.js 16.3.6 (self-hosted ISR/image-optimizer issues); upgrade before hosting.
 
 ## What production would need
 
-Connectors to the systems of record (rates/fees, loyalty promotions, offer calendars, property fact sheets); SSO with
-roles and owner-only approvals; integration with the local-marketing approval workflow and email platform (export, not
-send); monitoring of catch rate on a growing labeled set; a legal-reviewed rule library per market.
+Connectors to the systems of record named in the data source inventory (revenue management, loyalty promotions, the
+campaign calendar and opt-ins, property information, the web CMS / link manager, the exception tracker); SSO with roles
+and owner-only approvals; the ownership index in the ticketing system with real SLAs; integration with the
+local-marketing approval workflow and email platform (export, not send); monitoring of catch rate on a growing labeled
+set; a legal-reviewed rule library per market. The SME briefing pack lists the open questions.
 
 ## Project documents
 
-- `BUILD_BRIEF.md` — the full specification
-- `PROGRESS.md` — milestone checklist
-- `DECISIONS.md` — every design decision and edge case, with rationale (including honest evaluation notes)
-- `DEMO_SCRIPT.md` — 5-minute presentation script
+- `BUILD_BRIEF.md` — original specification · `SUPPLEMENT_BRIEF.md` — audit + sponsor-feedback brief
+- `AUDIT_REPORT.md` — audit of items 1–17 with evidence and fixes, before/after metrics
+- `FEEDBACK_TRACE.md` — each sponsor-feedback item mapped to files, pages and tests
+- `PROGRESS.md` — checklists · `DECISIONS.md` — every design decision with its rationale
+- `DEMO_SCRIPT.md` — presentation script · `docs/ADD_A_BRAND.md` — adding a brand pack
