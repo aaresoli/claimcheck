@@ -65,6 +65,11 @@ function intentScore(offer: SourceOf<"offer">, intent: string): number {
   return [...words(offer.value.offerName)].filter((w) => iw.has(w)).length;
 }
 
+/** Fill a brand-pack copy template: "{offer} is on for stays {stay}" → values. Unknown keys stay as they are. */
+export function fill(template: string, vars: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+}
+
 function hasConflict(source: Source, valid: Source[]): boolean {
   return valid.some((o) => o.id !== source.id && o.subjectKey === source.subjectKey);
 }
@@ -76,10 +81,11 @@ export function generateDraft(campaign: Campaign, opts: { risk?: RiskKind | null
   const valid = selectSources(campaign, registry.sources).included.map((x) => x.source);
   const used = new Set<string>();
   const notes: string[] = [];
-  const isW = brand.id === "w-hotels";
-  // Brand vocabulary comes from brand data, never hard-coded copy.
+  // Brand voice, vocabulary and copy come from the brand pack (data/brand-packs), never from code (F15).
+  const copy = brand.copy;
   const signatureTerm = brand.exclusiveTerms[0];
-  const otherBrandTerm = registry.brands.find((b) => b.id !== brand.id)!.exclusiveTerms[isW ? 0 : 1] ?? registry.brands.find((b) => b.id !== brand.id)!.exclusiveTerms[0];
+  const otherBrand = registry.brands.find((b) => b.id !== brand.id);
+  const otherBrandTerm = otherBrand ? (otherBrand.exclusiveTerms[1] ?? otherBrand.exclusiveTerms[0]) : signatureTerm;
 
   const offers = valid
     .filter((s): s is SourceOf<"offer"> => s.claimType === "offer")
@@ -99,9 +105,7 @@ export function generateDraft(campaign: Campaign, opts: { risk?: RiskKind | null
   const bonus = valid.find((s): s is SourceOf<"loyalty_perk"> => s.claimType === "loyalty_perk" && s.value.kind === "bonus_points");
   const memberRate = valid.find((s): s is SourceOf<"loyalty_perk"> => s.claimType === "loyalty_perk" && s.value.kind === "member_discount");
   const sheet = valid.find((s): s is SourceOf<"property_fact"> => s.claimType === "property_fact");
-  const amenityOrder = isW
-    ? ["rooftop_pool", "bar_lounge", "spa", "fitness_center"]
-    : ["wifi", "fitness_center", "meeting_space", "restaurant", "ev_charging"];
+  const amenityOrder = copy.amenityOrder;
   const amenities = (sheet?.value.amenities ?? []).filter((a) => a.available && amenityOrder.includes(a.featureId));
   amenities.sort((a, b) => amenityOrder.indexOf(a.featureId) - amenityOrder.indexOf(b.featureId));
   if (sheet && amenities.length) used.add(sheet.id);
@@ -109,8 +113,6 @@ export function generateDraft(campaign: Campaign, opts: { risk?: RiskKind | null
   const stay = `${longDate(campaign.stayWindow.start)} – ${longDate(campaign.stayWindow.end)}`;
   const bookBy = longDate(campaign.bookingWindow.end);
   const lines: string[] = [];
-  let subject: string;
-  let preheader: string;
 
   // Offer paragraph
   let offerLine = "";
@@ -134,10 +136,8 @@ export function generateDraft(campaign: Campaign, opts: { risk?: RiskKind | null
     if (v.mechanic === "two_for_one") parts.push("two-for-one cocktails");
     // Included features are free with the offer; unknown phrasing falls back to the lexicon label.
     const inc = v.includes.map((f) => PHRASE[f] ?? `free ${featureById.get(f)?.label.toLowerCase() ?? f}`);
-    const incText = inc.length ? ` It comes with ${list(inc)}.` : "";
-    offerLine = isW
-      ? `${v.offerName} is on for stays ${stay}${parts.length ? `: ${list(parts)}` : ""}.${incText}`
-      : `With ${v.offerName}, you get ${parts.length ? list(parts) : "more for your stay"} on stays ${stay}.${incText}`;
+    const incText = inc.length ? fill(copy.includesLine, { includes: list(inc) }) : "";
+    offerLine = fill(parts.length ? copy.offerLineWithParts : copy.offerLineNoParts, { offer: v.offerName, stay, parts: list(parts) }) + incText;
   } else {
     notes.push("No approved, in-scope offer covers these dates; the draft sticks to rates and hotel facts.");
   }
@@ -191,29 +191,19 @@ export function generateDraft(campaign: Campaign, opts: { risk?: RiskKind | null
   // Amenities
   const amenityNames = amenities.slice(0, 3).map((a) => {
     if (a.featureId === "wifi" && a.complimentary) return "free Wi-Fi";
-    if (a.featureId === "restaurant" && !isW) return `dinner at ${signatureTerm}`;
+    if (a.featureId === "restaurant" && copy.restaurantPhrase) return fill(copy.restaurantPhrase, { signature: signatureTerm });
     return PHRASE[a.featureId] ?? featureById.get(a.featureId)?.label.toLowerCase() ?? a.featureId;
   });
 
-  if (isW) {
-    subject = offer ? `${offer.value.offerName}: you're on the list` : `${property.city} after dark`;
-    preheader = offer?.value.discountPercent ? `${offer.value.discountPercent}% off at ${property.name}. Book by ${bookBy}.` : `Your next night out starts at ${property.name}.`;
-    lines.push("Show up. Turn it up.");
-    if (offerLine) lines.push(offerLine);
-    if (rateLine) lines.push(rateLine);
-    if (amenityNames.length) lines.push(`Your playground: ${list(amenityNames)}. Need anything? Our ${signatureTerm} service is on it.`);
-    lines.push(loyaltyLine);
-    if (cta) lines.push(`Book it: ${cta.value.url}`);
-  } else {
-    subject = offer ? `${offer.value.offerName} at ${property.name}` : `Plan your stay at ${property.name}`;
-    preheader = offer?.value.discountPercent ? `Save ${offer.value.discountPercent}% on your next stay. Book by ${bookBy}.` : `Simple, comfortable stays in ${property.city}.`;
-    lines.push(`Traveling to ${property.city}? We've made your stay simple.`);
-    if (offerLine) lines.push(offerLine);
-    if (rateLine) lines.push(rateLine);
-    if (amenityNames.length) lines.push(`The essentials are covered: ${list(amenityNames)}.`);
-    lines.push(loyaltyLine);
-    if (cta) lines.push(`Book now: ${cta.value.url}`);
-  }
+  const vars = { city: property.city, property: property.name, bookBy, signature: signatureTerm };
+  const subject = offer ? fill(copy.subjectWithOffer, { ...vars, offer: offer.value.offerName }) : fill(copy.subjectNoOffer, vars);
+  const preheader = offer?.value.discountPercent ? fill(copy.preheaderWithDiscount, { ...vars, percent: offer.value.discountPercent }) : fill(copy.preheaderNoDiscount, vars);
+  lines.push(fill(copy.opener, vars));
+  if (offerLine) lines.push(offerLine);
+  if (rateLine) lines.push(rateLine);
+  if (amenityNames.length) lines.push(fill(copy.amenitiesLine, { ...vars, amenities: list(amenityNames) }));
+  lines.push(loyaltyLine);
+  if (cta) lines.push(`${copy.ctaLabel}: ${cta.value.url}`);
 
   // Optional planted error (demo mode)
   const risk = opts.risk ?? null;
@@ -235,7 +225,7 @@ export function generateDraft(campaign: Campaign, opts: { risk?: RiskKind | null
         lines.splice(1, 0, "Reserve with us today and enjoy guaranteed lowest rates.");
         break;
       case "other_brand_term":
-        lines.splice(2, 0, isW ? `Start your morning with breakfast at ${otherBrandTerm}.` : `Your ${otherBrandTerm} will make it happen.`);
+        lines.splice(2, 0, fill(copy.otherBrandRiskLine, { otherTerm: otherBrandTerm }));
         break;
     }
     notes.push(`Demo mode: injected a planted error — ${RISKS[risk]}.`);

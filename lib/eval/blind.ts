@@ -5,7 +5,7 @@ import type { EmailDraft } from "@/lib/domain/schemas";
 import { scoreVoice } from "@/lib/voice/heuristic";
 import type { CorpusItem } from "./corpus";
 
-/** Brand blind test: emails with every brand identifier masked; reviewers guess W vs Courtyard by voice alone. */
+/** Brand blind test: emails with every brand identifier masked; reviewers guess the brand by voice alone. */
 
 export interface BlindItem {
   itemId: string;
@@ -15,9 +15,8 @@ export interface BlindItem {
 const MASKS: Array<[RegExp, string]> = [
   ...properties.map((p) => [new RegExp(escapeRegExp(p.name), "g"), "[Hotel]"] as [RegExp, string]),
   ...brands.flatMap((b) => b.exclusiveTerms.map((t) => [new RegExp(escapeRegExp(t), "gi"), "[brand term]"] as [RegExp, string])),
-  [/\bW Hotels\b/g, "[Brand]"],
-  [/\bCourtyard( by Marriott)?\b/g, "[Brand]"],
-  [/\bthe W\b/g, "the [Brand]"],
+  // Brand names, from each brand pack's masks (e.g., "W Hotels", "Courtyard by Marriott").
+  ...brands.flatMap((b) => b.nameMasks.map((m) => [new RegExp(m, "g"), "[Brand]"] as [RegExp, string])),
 ];
 
 export function mask(text: string): string {
@@ -49,9 +48,7 @@ export function buildBlindSet(items: CorpusItem[], seed: number, n = 10): BlindI
   }));
 }
 
-/** Machine baseline: which brand's heuristic voice rubric fits the masked copy better? */
-export function machineGuess(draft: EmailDraft): "w-hotels" | "courtyard" {
-  const w = scoreVoice(draft, "w-hotels").overall;
-  const c = scoreVoice(draft, "courtyard").overall;
-  return w > c ? "w-hotels" : "courtyard";
+/** Machine baseline: which brand's heuristic voice rubric fits the masked copy best? (ties: first registered brand) */
+export function machineGuess(draft: EmailDraft): string {
+  return brands.map((b) => ({ id: b.id, score: scoreVoice(draft, b.id).overall })).reduce((best, x) => (x.score > best.score ? x : best)).id;
 }

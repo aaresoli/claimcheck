@@ -1,0 +1,74 @@
+# Adding a brand to ClaimCheck
+
+Brands are **brand packs**: configuration under `data/`, not code. Adding one needs no change under `lib/`, `app/` or
+`components/`. The test `tests/brand-packs/third-brand.test.ts` proves it with a fictional, test-only brand
+("Example Stays", `tests/fixtures/example-brand.ts`), and it fails if any logic file hard-codes a registered brand id.
+
+Everything below is SAMPLE data for the POC. Use role names only, text wordmarks only (never a logo), and add a
+`groundedIn` note to every sample record that says what it is modeled on.
+
+## 1. Write the brand pack — `data/brand-packs/<brand-id>.ts`
+
+Copy `data/brand-packs/courtyard.ts` and change every field. The pack is one `Brand` object (schema in
+`lib/domain/schemas.ts`):
+
+| Field | What it drives |
+|---|---|
+| `id`, `name`, `shortName` | Brand id (lower-case, dashes), the full name and the short chip label |
+| `domains` | Web domains this brand's emails may link to (link domain policy). A link to another brand's domain escalates |
+| `theme.accent`, `theme.accentSoft` | Chip colors (text wordmark). Keep text/background contrast ≥ 4.5:1 |
+| `positioning`, `voiceDescriptors`, `voiceDo`, `voiceDont`, `bannedPhrases`, `style` | The voice profile on `/brand`, the heuristic voice rubric and the LLM drafting/voice prompts |
+| `exclusiveTerms` | Signature vocabulary. It is flagged if it appears in another brand's email, and another brand's terms are flagged in this one's |
+| `requiredElements` | Email elements the voice rubric checks (reuse `unsubscribe`, `terms`, `footer` from `shared.ts`) |
+| `ipRules`, `voiceNote` | Shown on `/brand`; the voice note says whose interpretation the profile is |
+| `registerWords` | Words that signal the brand's register (voice rubric and blind-test machine baseline) |
+| `nameMasks` | Regular expressions that reveal the brand by name, masked in the blind test |
+| `copy` | The template drafter's copy (subject, preheader, opener, offer/amenity lines, CTA label, amenity order). `{placeholders}` are filled only from approved sources: `{offer}`, `{stay}`, `{parts}`, `{includes}`, `{amenities}`, `{signature}`, `{city}`, `{property}`, `{percent}`, `{bookBy}`, `{otherTerm}` |
+| `inventoryId`, `groundedIn` | Link to the data source inventory (`INV-VOICE`) and what the profile is modeled on |
+
+## 2. Register it — `data/brand-packs/index.ts`
+
+Add the pack to `brandPacks`. Every page, the review workspace's brand picker, the blind test and the voice rubric
+pick it up from there.
+
+## 3. Add its hotels — `data/properties.ts`
+
+One `Property` per hotel: `brandId`, `region` (`US` or `EU`, which selects the legal rule set), currency, amenities
+(what exists, what is complimentary, what is **not** offered), any mandatory fee, and `operatingModel`. The
+operating model decides who answers questions: `managed` routes to Marriott teams, `franchised` to the owner's staff
+(`data/owners.ts`, `OWNER_ROUTING`). No owner changes are needed.
+
+## 4. Add its sources — `data/sources.ts` and `data/links.ts`
+
+Each with an `inventoryId`, an owner routed for the hotel's operating model (a data test checks this), scope, publish /
+booking / stay windows, status, and SAMPLE provenance with `groundedIn`:
+
+- **Rates and fees** (`INV-RATES`), including an explicit "no mandatory fee" source if there is none, so "no resort
+  fees" can be verified.
+- **Property offers** (`INV-PROMOS`) with their `matchTerms` (offer names as written in copy).
+- **Brand rules** (`INV-BRAND-ASSETS`): one `exclusive_terms` rule whose `terms` equal the pack's `exclusiveTerms` (a
+  data test checks this), and optionally a `voice_and_assets` rule (`INV-VOICE`).
+- **Links** (`INV-LINKS`): the hotel's home and booking pages and any offer pages, on the pack's `domains`. URLs not
+  registered here can't pass.
+- A **fact sheet** is generated per property by `factSheet()` in `data/sources.ts` — add the property's id there.
+
+Enterprise content (Marriott Bonvoy terms, legal rules, enterprise campaigns) already applies to every brand through
+empty scopes. To join an enterprise campaign, add an `opted_in` record to `data/participation.ts`.
+
+## 5. Optional: voice examples, scenarios, corpus
+
+- Approved past emails (`data/past-emails.ts`, voice examples only, no prices or dated offers).
+- One-click demo scenarios (`data/scenarios.ts`).
+- Test emails with ground truth in a new `data/corpus/<set>/` folder (written before any extractor change, per the
+  anti-overfitting rules in `BUILD_BRIEF.md`).
+
+## 6. Check it
+
+```bash
+npm test          # data tests validate every record, ownership routing, inventory links, groundedIn, link domains
+npm run typecheck
+npm run build
+```
+
+Then open `/review`, pick the new brand and hotel, and generate a draft: every claim in it should pass, and it should
+link only to registered pages.

@@ -1,9 +1,19 @@
+import type { CSSProperties } from "react";
 import type { BrandId, ClaimType, Provenance, SourceStatus } from "@/lib/domain/schemas";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import { Badge } from "@/components/ui/badge";
+import { brands } from "@/data/brands";
 
+/** Brand text wordmark chip, colored from the brand pack's theme (never a logo). */
 export function BrandChip({ brandId, short = false }: { brandId: BrandId; short?: boolean }) {
-  return brandId === "w-hotels" ? <Badge tone="w">{short ? "W" : "W Hotels"}</Badge> : <Badge tone="cy">{short ? "Courtyard" : "Courtyard by Marriott"}</Badge>;
+  const b = brands.find((x) => x.id === brandId);
+  if (!b) return <Badge tone="neutral">{brandId}</Badge>;
+  const style = { color: b.theme.accent, backgroundColor: b.theme.accentSoft, "--tw-ring-color": `${b.theme.accent}4d` } as CSSProperties;
+  return (
+    <Badge tone="neutral" style={style}>
+      {short ? b.shortName : b.name}
+    </Badge>
+  );
 }
 
 export function StatusBadge({ status }: { status: SourceStatus }) {

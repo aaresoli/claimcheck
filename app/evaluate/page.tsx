@@ -226,7 +226,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
                 <details className="group">
                   <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-5 py-3 hover:bg-canvas/70">
                     <span className="w-16 font-mono text-xs text-ink">{e.id}</span>
-                    <BrandChip brandId={e.brandId as "w-hotels" | "courtyard"} short />
+                    <BrandChip brandId={e.brandId} short />
                     <span className="min-w-0 flex-1 truncate text-sm text-ink">{e.subject}</span>
                     <span className="text-xs text-muted tabular-nums">
                       {e.kind === "control" ? "clean control" : `${caught}/${e.planted.length} caught`} · {fp} FP · {e.claims} claims

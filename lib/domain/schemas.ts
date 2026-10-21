@@ -18,7 +18,8 @@ export const DateWindow = z
   .refine((w) => w.start <= w.end, { message: "Window start must be on or before end" });
 export type DateWindow = z.infer<typeof DateWindow>;
 
-export const BrandId = z.enum(["w-hotels", "courtyard"]);
+/** Brand ids come from the registered brand packs (data/brand-packs); adding a brand needs no code change (F15). */
+export const BrandId = z.string().regex(/^[a-z0-9-]+$/);
 export type BrandId = z.infer<typeof BrandId>;
 
 export const Region = z.enum(["US", "EU"]);
@@ -99,11 +100,41 @@ export const RequiredElement = z.object({
 });
 export type RequiredElement = z.infer<typeof RequiredElement>;
 
+const Hex = z.string().regex(/^#[0-9a-f]{6}$/i);
+
+/** Draft copy for the template drafter; {placeholders} are filled only with values from approved sources. */
+export const BrandCopy = z.object({
+  subjectWithOffer: z.string().min(1),
+  subjectNoOffer: z.string().min(1),
+  preheaderWithDiscount: z.string().min(1),
+  preheaderNoDiscount: z.string().min(1),
+  opener: z.string().min(1),
+  offerLineWithParts: z.string().min(1),
+  offerLineNoParts: z.string().min(1),
+  includesLine: z.string().min(1),
+  amenitiesLine: z.string().min(1),
+  ctaLabel: z.string().min(1),
+  /** Demo only: a line that plants another brand's term (to show detection). */
+  otherBrandRiskLine: z.string().min(1),
+  /** Amenities to feature, in order (feature ids). */
+  amenityOrder: z.array(z.string().min(1)).min(1),
+  /** How the restaurant is named in copy, if the brand names it ("dinner at {signature}"). */
+  restaurantPhrase: z.string().optional(),
+});
+export type BrandCopy = z.infer<typeof BrandCopy>;
+
 export const Brand = z.object({
   id: BrandId,
   name: z.string().min(1),
   /** Web domains approved for this brand's links (the link repository's domain policy). */
   domains: z.array(z.string().regex(/^[a-z0-9.-]+$/)).min(1),
+  /** Chip colors (text wordmark only — never a logo). */
+  theme: z.object({ accent: Hex, accentSoft: Hex }),
+  copy: BrandCopy,
+  /** Words that signal the brand's register, for the heuristic voice scorer. */
+  registerWords: z.array(z.string().min(1)).min(3),
+  /** Case-sensitive regular expressions that reveal the brand by name (masked in the blind test). */
+  nameMasks: z.array(z.string().min(1)).min(1),
   inventoryId: InventoryId,
   groundedIn: GroundedIn,
   shortName: z.string().min(1),

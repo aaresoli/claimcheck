@@ -27,7 +27,7 @@ Work in this order. Each checked item passed tests, typecheck and build, and is 
 - [x] B5 Review flow: edit-after-check staleness + hash-locked approval, next steps, timer, usefulness rating, new demo scenarios (F7, F10, F14)
 - [x] B6 Pages: SCQ on the overview, `/brand`, `/data-sources` + SME pack export, owner inbox SLA (F1, F2, F3, F10)
 - [x] B7 Evaluation: v1 / v2 / holdout / combined results, fabrication stress test (F6c)
-- [ ] B8 Brand packs + `ADD_A_BRAND.md` + test-only third brand (F15)
+- [x] B8 Brand packs + `ADD_A_BRAND.md` + test-only third brand (F15)
 - [ ] B9 Re-run the full evaluation; append before/after numbers to `AUDIT_REPORT.md`
 - [ ] B10 Update the README and `DEMO_SCRIPT.md`
 - [ ] B11 Final checks: tests, typecheck, build, eval, every route renders. Commit.

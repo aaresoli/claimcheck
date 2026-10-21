@@ -12,6 +12,7 @@ import { runFabricationTest } from "@/lib/llm/fabrication";
 import type { EvalFile } from "@/lib/eval/load";
 import { effectiveRegistry, logActivity, newId, updateState } from "@/lib/runtime/store";
 import { staticRegistry } from "@/lib/domain/registry";
+import { brands } from "@/data/brands";
 
 /**
  * Re-run the evaluation over the committed corpus. Uses the committed registry (not demo overrides), so the
@@ -64,7 +65,7 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
 
 const BlindInput = z.object({
   reviewer: z.string().trim().max(120),
-  answers: z.array(z.object({ itemId: z.string(), guess: z.enum(["w-hotels", "courtyard"]) })).min(1).max(30),
+  answers: z.array(z.object({ itemId: z.string(), guess: z.string().refine((g) => brands.some((b) => b.id === g), "Unknown brand") })).min(1).max(30),
 });
 
 export async function submitBlindAction(input: unknown): Promise<{ correct: number; total: number; answers: Array<{ itemId: string; truth: string; guess: string }> }> {
