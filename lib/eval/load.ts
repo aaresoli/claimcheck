@@ -13,6 +13,10 @@ export interface EvalFile {
   holdoutC?: EvalReport | null;
   /** Corpus v2: sponsor-feedback error types (links, exceptions, opt-ins, placeholders, edits after a check). */
   v2?: EvalReport | null;
+  /** The original corpus and corpus v2 scored together. */
+  combined?: EvalReport | null;
+  /** Holdout v2, written after the sponsor-feedback detectors (the freshest unseen set). */
+  holdoutV2?: EvalReport | null;
 }
 
 /** Latest evaluation: a run triggered from the UI (/.runtime) if present, else the committed eval-results/latest.json. */
@@ -33,8 +37,13 @@ export function loadLatestEval(): { file: EvalFile; origin: "runtime" | "committ
 
 /** First-run results recorded before the M10a extractor iteration (the uncontaminated holdout baseline). */
 export function loadBaselineBeforeM10(): EvalFile | null {
+  return loadBaseline("baseline-before-m10.json");
+}
+
+/** A committed baseline snapshot from eval-results/ (e.g., corpus v2 before the new detectors). */
+export function loadBaseline(file: string): EvalFile | null {
   try {
-    return JSON.parse(readFileSync(path.join(process.cwd(), "eval-results", "baseline-before-m10.json"), "utf8")) as EvalFile;
+    return JSON.parse(readFileSync(path.join(process.cwd(), "eval-results", file), "utf8")) as EvalFile;
   } catch {
     return null;
   }

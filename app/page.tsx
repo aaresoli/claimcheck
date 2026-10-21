@@ -27,8 +27,9 @@ function Metric({ label, value, target, ok, note }: { label: string; value: stri
 export default function OverviewPage() {
   const latest = loadLatestEval();
   const main = latest?.file.main.metrics;
-  const hold = latest?.file.holdoutB?.metrics ?? latest?.file.holdout?.metrics;
-  const holdLabel = latest?.file.holdoutB ? "Caught on fresh, unseen Holdout B" : "Caught on the unseen holdout set";
+  const hold = latest?.file.holdoutV2?.metrics ?? latest?.file.holdoutC?.metrics;
+  const holdLabel = latest?.file.holdoutV2 ? "Caught on Holdout v2 (fresh: written after the latest detectors)" : "Caught on Holdout C";
+  const combined = latest?.file.combined?.metrics;
   return (
     <div className="space-y-12">
       <section className="grid items-center gap-8 lg:grid-cols-5">
@@ -54,11 +55,23 @@ export default function OverviewPage() {
           <p className="text-sm font-semibold text-ink">Live results from the latest evaluation</p>
           {main ? (
             <>
-              <Metric label="Planted mistakes caught (main corpus)" value={pct(main.catchRate)} target="≥ 85%" ok={main.catchRate >= TARGETS.catchRate} note={`${main.caught}/${main.plantedTotal} in ${main.emails} emails`} />
+              <Metric
+                label={combined ? "Planted mistakes caught (original + v2 corpus)" : "Planted mistakes caught (main corpus)"}
+                value={pct((combined ?? main).catchRate)}
+                target="≥ 85%"
+                ok={(combined ?? main).catchRate >= TARGETS.catchRate}
+                note={`${(combined ?? main).caught}/${(combined ?? main).plantedTotal} in ${(combined ?? main).emails} emails`}
+              />
               {hold && (
                 <Metric label={holdLabel} value={pct(hold.catchRate)} target="≥ 85%" ok={hold.catchRate >= TARGETS.catchRate} note={`${hold.caught}/${hold.plantedTotal} in ${hold.emails} emails`} />
               )}
-              <Metric label="Results showing source and owner" value={pct(main.provenanceCoverage)} target="100%" ok={main.provenanceCoverage >= 1} note={`${main.verdictsTotal} verdicts`} />
+              <Metric
+                label="Results showing source and owner"
+                value={pct((combined ?? main).provenanceCoverage)}
+                target="100%"
+                ok={(combined ?? main).provenanceCoverage >= 1}
+                note={`${(combined ?? main).verdictsTotal} verdicts`}
+              />
               <Link href="/evaluate" className="block text-sm text-accent hover:underline">
                 Full evaluation, failure modes and human study →
               </Link>

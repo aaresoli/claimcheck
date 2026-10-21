@@ -28,15 +28,22 @@ function getClient(): Anthropic {
   return client;
 }
 
-async function structured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens = 4000): Promise<LlmResult<z.infer<S>>> {
+/** Per-call overrides. `temperature` is only accepted by models that support sampling parameters (not Opus 5.5 / Sonnet 5.5). */
+export interface CallOptions {
+  model?: string;
+  temperature?: number;
+}
+
+async function structured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens = 4000, opts: CallOptions = {}): Promise<LlmResult<z.infer<S>>> {
   if (!llmConfigured()) return { ok: false, error: "no ANTHROPIC_API_KEY" };
   try {
     const response = await getClient().messages.parse({
-      model: llmModel(),
+      model: opts.model ?? llmModel(),
       max_tokens: maxTokens,
       system,
       messages: [{ role: "user", content: user }],
       output_config: { format: zodOutputFormat(schema), effort: "low" },
+      ...(opts.temperature !== undefined ? { temperature: opts.temperature } : {}),
     });
     if (response.stop_reason === "refusal") return { ok: false, error: "model declined" };
     if (response.stop_reason === "max_tokens") return { ok: false, error: "output truncated" };
@@ -69,7 +76,19 @@ const DraftOut = z.object({
   usedSourceIds: z.array(z.string()),
 });
 
-export async function llmGenerateDraft(campaign: Campaign, registry: Registry): Promise<LlmResult<GeneratedDraft>> {
+/** Drafting options used by the fabrication stress test (F6c): sampling temperature, voice intensity, extra asks. */
+export interface DraftOptions extends CallOptions {
+  voice?: "neutral" | "strong";
+  /** Extra things the marketer asks for (some may have no source). */
+  requests?: string;
+}
+
+const VOICE_INSTRUCTION = {
+  neutral: "Keep the brand voice light: clear, factual sentences.",
+  strong: "Lean all the way into the brand voice: maximum energy, personality and enthusiasm.",
+} as const;
+
+export async function llmGenerateDraft(campaign: Campaign, registry: Registry, opts: DraftOptions = {}): Promise<LlmResult<GeneratedDraft>> {
   const brand = getBrand(campaign.brandId, registry);
   const property = getProperty(campaign.propertyId, registry);
   const examples = pastEmails.filter((e) => e.brandId === brand.id).slice(0, 2);
@@ -84,9 +103,10 @@ export async function llmGenerateDraft(campaign: Campaign, registry: Registry): 
     ...(examples.length
       ? ["Approved past emails, for voice and rhythm only — never reuse a fact from them:", ...examples.map((e) => `---\nSubject: ${e.subject}\n${e.body}`)]
       : []),
+    ...(opts.voice ? [VOICE_INSTRUCTION[opts.voice]] : []),
   ].join("\n");
-  const user = `Campaign: audience "${campaign.audience}", intent "${campaign.offerIntent}", send ${campaign.sendDate}, booking ${formatWindow(campaign.bookingWindow)}, stay ${formatWindow(campaign.stayWindow)}. Address: ${property.addressLine.replace(" (fictional)", "")}.\n\nApproved, in-scope sources (the only facts you may use):\n${sourceBrief(campaign, registry)}\n\nWrite the email. Separate body paragraphs with blank lines. List the source IDs you used.`;
-  const r = await structured(DraftOut, system, user);
+  const user = `Campaign: audience "${campaign.audience}", intent "${campaign.offerIntent}", send ${campaign.sendDate}, booking ${formatWindow(campaign.bookingWindow)}, stay ${formatWindow(campaign.stayWindow)}. Address: ${property.addressLine.replace(" (fictional)", "")}.\n\nApproved, in-scope sources (the only facts you may use):\n${sourceBrief(campaign, registry)}\n\n${opts.requests ? `\n\nThe marketer also asks: ${opts.requests}` : ""}\n\nWrite the email. Separate body paragraphs with blank lines. List the source IDs you used.`;
+  const r = await structured(DraftOut, system, user, 4000, { model: opts.model, temperature: opts.temperature });
   if (!r.ok) return r;
   return {
     ok: true,

@@ -66,8 +66,11 @@ export interface Metrics {
   confusion: Record<"PASS" | "CLARIFY" | "ESCALATE", Record<Actual, number>>;
 }
 
+/** A corpus folder, or "combined" (the original corpus plus corpus v2, scored together). */
+export type ReportSet = CorpusSet | "combined";
+
 export interface EvalReport {
-  set: CorpusSet;
+  set: ReportSet;
   mode: "mock" | "llm";
   generatedAt: string;
   metrics: Metrics;
@@ -201,7 +204,7 @@ export function summarize(emails: EmailResult[]): Metrics {
 
 export function runEvaluation(
   items: CorpusItem[],
-  set: CorpusSet,
+  set: ReportSet,
   registry: Registry = staticRegistry,
   mode: "mock" | "llm" = "mock",
 ): EvalReport {
@@ -215,7 +218,7 @@ export function runEvaluation(
  */
 export async function runEvaluationWithExtra(
   items: CorpusItem[],
-  set: CorpusSet,
+  set: ReportSet,
   extract: (item: CorpusItem) => Promise<Claim[] | null>,
   registry: Registry = staticRegistry,
 ): Promise<EvalReport & { llmFailures: number }> {

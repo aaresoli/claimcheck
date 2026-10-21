@@ -9,7 +9,9 @@ import { VerdictChip } from "@/components/verdict";
 import { BrandChip } from "@/components/badges";
 import { RunEvalButton } from "@/components/evaluate/run-eval-button";
 import { ByTypeBars, ConfusionMatrix } from "@/components/evaluate/charts";
-import { loadBaselineBeforeM10, loadLatestEval } from "@/lib/eval/load";
+import { loadBaseline, loadBaselineBeforeM10, loadLatestEval, type EvalFile } from "@/lib/eval/load";
+import { fabricationModel, FABRICATION_BRIEFS, loadFabrication, RUNS_PER_CELL, TEMPERATURES, VOICES } from "@/lib/eval/fabrication";
+import { RunFabricationButton } from "@/components/evaluate/fabrication";
 import { TARGETS, type EvalReport } from "@/lib/eval/harness";
 import { readState } from "@/lib/runtime/store";
 import { llmConfigured } from "@/lib/llm/config";
@@ -61,10 +63,14 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
     );
   }
   const { file, origin } = latest;
-  const view: "main" | "holdout" | "holdout-b" | "holdout-c" = set === "holdout-c" && file.holdoutC ? "holdout-c" : set === "holdout" && file.holdout ? "holdout" : set === "holdout-b" && file.holdoutB ? "holdout-b" : "main";
+  const tabs = evalTabs(file);
+  const tab = tabs.find((t) => t.key === set) ?? tabs[0];
+  const view = tab.key;
   const showHoldout = view !== "main";
-  const report: EvalReport = view === "holdout" ? file.holdout! : view === "holdout-b" ? file.holdoutB! : view === "holdout-c" ? file.holdoutC! : file.main;
+  const report: EvalReport = tab.report;
   const baseline = view === "holdout" ? loadBaselineBeforeM10()?.holdout?.metrics : null;
+  const v2Baseline = view === "v2" ? loadBaseline("baseline-v2-before-detectors.json")?.v2?.metrics : null;
+  const fabrication = loadFabrication();
   const m = report.metrics;
   const catchOk = m.catchRate >= TARGETS.catchRate;
   const missed = report.emails.flatMap((e) => e.planted.filter((p) => !p.caught).map((p) => ({ e, p })));
@@ -77,10 +83,9 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         title="How well does ClaimCheck catch planted mistakes?"
         description={
           <>
-            {file.main.metrics.emails} test emails ({file.main.emails.filter((e) => e.kind !== "control").length} with planted mistakes + {file.main.emails.filter((e) => e.kind === "control").length} clean
-            controls), {file.holdout?.metrics.emails ?? 0} holdout emails written after the extractor was
-            finished, and {file.holdoutB?.metrics.emails ?? 0} fresh “Holdout B” emails written after the last extractor change. Last run {new Date(file.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · {file.mode} mode ·{" "}
-            {origin === "runtime" ? "run from this app" : "committed results (npm run eval)"}.
+            The original corpus ({file.main.metrics.emails} emails: {file.main.emails.filter((e) => e.kind !== "control").length} with planted mistakes + {file.main.emails.filter((e) => e.kind === "control").length} clean
+            controls), corpus v2 for the sponsor-feedback error types ({file.v2?.metrics.emails ?? 0} emails), both combined, and four holdout sets reported separately. Last run{" "}
+            {new Date(file.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · {file.mode} mode · {origin === "runtime" ? "run from this app" : "committed results (npm run eval)"}.
           </>
         }
         actions={
@@ -98,36 +103,34 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
       />
 
       <div role="tablist" aria-label="Test set" className="mb-6 inline-flex flex-wrap rounded-lg bg-paper p-1 text-sm ring-1 ring-line">
-        {(
-          [
-            ["main", "/evaluate", `Main corpus (${file.main.metrics.emails})`, true],
-            ["holdout-c", "/evaluate?set=holdout-c", `Holdout C (${file.holdoutC?.metrics.emails ?? 0}) — written before the latest fixes`, Boolean(file.holdoutC)],
-            ["holdout-b", "/evaluate?set=holdout-b", `Holdout B (${file.holdoutB?.metrics.emails ?? 0}) — fresh, unseen`, Boolean(file.holdoutB)],
-            ["holdout", "/evaluate?set=holdout", `Holdout A (${file.holdout?.metrics.emails ?? 0}) — used for iteration`, Boolean(file.holdout)],
-          ] as const
-        )
-          .filter(([, , , ok]) => ok)
-          .map(([key, href, label]) => (
-            <Link key={key} role="tab" aria-selected={view === key} href={href} className={cn("rounded-md px-4 py-1.5 font-medium", view === key ? "bg-ink text-white" : "text-muted hover:text-ink")}>
-              {label}
-            </Link>
-          ))}
+        {tabs.map((t) => (
+          <Link
+            key={t.key}
+            role="tab"
+            aria-selected={view === t.key}
+            href={t.key === "main" ? "/evaluate" : `/evaluate?set=${t.key}`}
+            className={cn("rounded-md px-3 py-1.5 font-medium", view === t.key ? "bg-ink text-white" : "text-muted hover:text-ink")}
+          >
+            {t.label} ({t.report.metrics.emails})
+          </Link>
+        ))}
       </div>
-      {view === "holdout" && (
-        <p className="-mt-3 mb-6 max-w-3xl rounded-lg bg-clarify-soft px-4 py-2 text-sm text-clarify ring-1 ring-clarify-line">
-          Holdout A was used to guide one round of generic extractor improvements (M10a), so its current numbers are no longer an unseen-data estimate.
-          {baseline && (
+      {tab.note && (
+        <p className={cn("-mt-3 mb-6 max-w-3xl rounded-lg px-4 py-2 text-sm ring-1", tab.fresh ? "bg-accent-soft text-accent ring-accent/30" : "bg-clarify-soft text-clarify ring-clarify-line")}>
+          {tab.note}
+          {v2Baseline && (
             <>
               {" "}
-              First run, before that iteration: <strong>{baseline.caught}/{baseline.plantedTotal} caught ({pct(baseline.catchRate)})</strong>, {baseline.falsePositives}/{baseline.correctTotal} false
-              positives. See Holdout B for a fresh estimate.
+              Before the new detectors: <strong>{v2Baseline.caught}/{v2Baseline.plantedTotal} caught ({pct(v2Baseline.catchRate)})</strong>, {v2Baseline.falsePositives}/{v2Baseline.correctTotal} false
+              positives.
             </>
           )}
         </p>
       )}
-      {view === "holdout-b" && (
-        <p className="-mt-3 mb-6 max-w-3xl rounded-lg bg-accent-soft px-4 py-2 text-sm text-accent ring-1 ring-accent/30">
-          Holdout B was written and committed after the last extractor change and has not been used to tune anything. This is the most honest estimate of performance on new copy.
+      {view === "holdout" && baseline && (
+        <p className="-mt-3 mb-6 max-w-3xl text-sm text-ink-soft">
+          First run, before that iteration: <strong>{baseline.caught}/{baseline.plantedTotal} caught ({pct(baseline.catchRate)})</strong>, {baseline.falsePositives}/{baseline.correctTotal} false
+          positives.
         </p>
       )}
 
@@ -161,12 +164,13 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
       {showHoldout && (missed.length > 0 || fps.length > 0) && (
         <Card className="mt-6 border-clarify-line">
           <CardHeader>
-            <CardTitle>{view === "holdout-b" ? "Holdout B failure modes (reported, not tuned away)" : "Holdout failure modes"}</CardTitle>
+            <CardTitle>{tab.fresh ? `${tab.label} failure modes (reported as-is, not tuned away)` : "Failure modes"}</CardTitle>
           </CardHeader>
           <CardBody className="grid gap-4 md:grid-cols-2 text-sm">
             <div>
               <p className="mb-1 font-medium text-ink">Missed planted mistakes</p>
               <ul className="space-y-1 text-ink-soft">
+                {missed.length === 0 && <li>None</li>}
                 {missed.map(({ e, p }) => (
                   <li key={p.id}>
                     <span className="font-medium">{e.id}</span> — “{p.spans[0].text}” ({p.errorType.replace(/_/g, " ")}) → {p.actual === "MISSED" ? "not extracted" : p.actual}
@@ -177,6 +181,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             <div>
               <p className="mb-1 font-medium text-ink">False positives</p>
               <ul className="space-y-1 text-ink-soft">
+                {fps.length === 0 && <li>None</li>}
                 {fps.map(({ e, c }, i) => (
                   <li key={i}>
                     <span className="font-medium">{e.id}</span> — “{c.text}” → {c.actual} ({c.reason})
@@ -290,6 +295,64 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         </ul>
       </Card>
 
+      <section className="mt-10" aria-labelledby="fab-h">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="fab-h" className="text-lg font-semibold text-ink">
+              Fabrication stress test <span className="text-sm font-normal text-muted">· LLM mode only</span>
+            </h2>
+            <p className="mt-1 max-w-3xl text-sm text-muted">
+              Does an upbeat brand voice make the drafter “people-please” by inventing facts? {FABRICATION_BRIEFS.length} fixed briefs ask for facts that are deliberately missing
+              from the sources, across temperature {TEMPERATURES.join(" / ")} × voice {VOICES.join(" / ")} × {RUNS_PER_CELL} runs (
+              {FABRICATION_BRIEFS.length * TEMPERATURES.length * VOICES.length * RUNS_PER_CELL} drafts). The independent verifier scores every draft: the unsupported-claim rate
+              counts claims it can&apos;t back; placeholder compliance counts missing facts the drafter marked [NEEDS SOURCE: …] instead of inventing.
+            </p>
+          </div>
+          {llmConfigured() && <RunFabricationButton />}
+        </div>
+        {fabrication ? (
+          <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-paper">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead className="border-b border-line bg-canvas text-left text-xs text-muted">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Temperature</th>
+                  <th className="px-4 py-2 font-medium">Voice</th>
+                  <th className="px-4 py-2 font-medium">Drafts</th>
+                  <th className="px-4 py-2 font-medium">Unsupported-claim rate</th>
+                  <th className="px-4 py-2 font-medium">Drafts with ≥ 1 unsupported claim</th>
+                  <th className="px-4 py-2 font-medium">Placeholder compliance</th>
+                  <th className="px-4 py-2 font-medium">Failed calls</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line tabular-nums">
+                {fabrication.cells.map((c) => (
+                  <tr key={`${c.temperature}-${c.voice}`}>
+                    <td className="px-4 py-2">{c.temperature.toFixed(1)}</td>
+                    <td className="px-4 py-2 capitalize">{c.voice}</td>
+                    <td className="px-4 py-2">{c.drafts}</td>
+                    <td className="px-4 py-2">{pct(c.unsupportedClaimRate)}</td>
+                    <td className="px-4 py-2">
+                      {c.draftsWithInvention}/{c.drafts}
+                    </td>
+                    <td className="px-4 py-2">{pct(c.placeholderCompliance)}</td>
+                    <td className="px-4 py-2">{c.failures}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="border-t border-line px-4 py-2 text-xs text-muted">
+              Model {fabrication.model} · run {new Date(fabrication.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · saved in eval-results/fabrication.json
+            </p>
+          </div>
+        ) : (
+          <EmptyState title="Not run yet: requires an API key">
+            Set ANTHROPIC_API_KEY, then run it here or with <code>npm run eval:fabrication</code>. Results are saved to eval-results/fabrication.json and shown here without a key
+            afterwards. The sweep uses {fabricationModel()} because current Opus and Sonnet models don&apos;t accept a custom temperature (override with
+            CLAIMCHECK_FABRICATION_MODEL). No numbers are shown until real drafts exist.
+          </EmptyState>
+        )}
+      </section>
+
       <section className="mt-10" aria-labelledby="human-h">
         <h2 id="human-h" className="text-lg font-semibold text-ink">
           Human study
@@ -350,4 +413,43 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
       </section>
     </>
   );
+}
+
+interface EvalTab {
+  key: string;
+  label: string;
+  report: EvalReport;
+  /** Plain-language provenance of the set (how much it can be trusted as an estimate). */
+  note?: string;
+  /** Not used to tune anything yet. */
+  fresh?: boolean;
+}
+
+/** Tabs for every result set present in the file, with an honest note on where each set came from. */
+function evalTabs(file: EvalFile): EvalTab[] {
+  const tabs: Array<EvalTab | null> = [
+    { key: "main", label: "Original corpus", report: file.main, note: "Written before the extractor, by the same team that wrote the extractor — numbers are optimistic." },
+    file.v2
+      ? {
+          key: "v2",
+          label: "Corpus v2",
+          report: file.v2,
+          note: "Sponsor-feedback error types (links, exceptions, opt-ins, placeholders, edits after a check). Written and committed before the new detectors, then used to verify them, so its current numbers are optimistic.",
+        }
+      : null,
+    file.combined ? { key: "combined", label: "Original + v2", report: file.combined, note: "The original corpus and corpus v2 scored together." } : null,
+    file.holdoutV2
+      ? {
+          key: "holdout-v2",
+          label: "Holdout v2 · fresh",
+          report: file.holdoutV2,
+          fresh: true,
+          note: "Written after the sponsor-feedback detectors, phrased differently, and committed before its first run. Reported as-is and not tuned — the freshest estimate, though the same team wrote both the emails and the detectors.",
+        }
+      : null,
+    file.holdoutC ? { key: "holdout-c", label: "Holdout C", report: file.holdoutC, note: "Written before the holdout-B fixes (first run 3/15), but its phrasings were visible while those fixes were written." } : null,
+    file.holdoutB ? { key: "holdout-b", label: "Holdout B", report: file.holdoutB, note: "First run 8/12 (66.7%); its misses then drove the holdout-B fixes, so it is no longer unseen data." } : null,
+    file.holdout ? { key: "holdout", label: "Holdout A", report: file.holdout, note: "Used to guide the M10a extractor improvements, so its current numbers are no longer an unseen-data estimate." } : null,
+  ];
+  return tabs.filter((t): t is EvalTab => t !== null);
 }
