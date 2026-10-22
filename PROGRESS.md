@@ -32,6 +32,21 @@ Work in this order. Each checked item passed tests, typecheck and build, and is 
 - [x] B10 Update the README and `DEMO_SCRIPT.md`
 - [x] B11 Final checks: tests, typecheck, build, eval, every route renders. Commit.
 
+## Next run (NEXT_RUN_PLAN.md, written Oct 21, 2026) — project completion
+
+Details, acceptance criteria and decisions for each item are in `NEXT_RUN_PLAN.md`.
+
+- [ ] C0 Prerequisites: API key in `.env.local`, book reviewers, brief the Holdout D author
+- [ ] C1 LLM-mode hardening: refusal fallbacks, effort check, smoke-test every LLM path, show mock-vs-LLM results on `/evaluate`, commit `latest-llm.json`
+- [ ] C2 Run the fabrication stress test; commit `eval-results/fabrication.json`; report honestly
+- [ ] C3 Persist human-study results (export to `eval-results/human-study.json`, survives Reset demo)
+- [ ] C4 Run the human study (blind test, timed reviews, usefulness) and report against targets
+- [ ] C5 Holdout D written blind by a teammate; commit before running; report the first run as-is
+- [ ] C6 (Optional) generic fixes for known failure modes, logged before/after
+- [ ] C7 UI polish from the screenshot review (summary bar wrap, stale cards, demo clock in the activity log)
+- [ ] C8 Ship: Next.js upgrade/storage if hosting, Docker test, PR `improvements/holdout-b-fixes` → `main`
+- [ ] C9 Presentation readiness: refresh numbers, deck evidence, rehearse twice, record a backup
+
 ## Notes
 - Supplement environment: WSL Ubuntu, Node 22.20 via nvm, no `ANTHROPIC_API_KEY` (mock mode only). Baseline in `AUDIT_REPORT.md` §0.
 - M10: generic extractor iteration with before/after logged (M10a), fresh Holdout B written and reported as-is (M10b), Dockerfile. Print-friendly audit was already built in M5.
