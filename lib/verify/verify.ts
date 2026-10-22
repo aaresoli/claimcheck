@@ -1,4 +1,4 @@
-import { formatDate, formatWindow, type Coverage } from "@/lib/dates";
+import { formatDate, formatWindow, isValidCoverage, type Coverage } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import { defaultOwnerFor, findProperty, getOwner, staticRegistry, type Registry } from "@/lib/domain/registry";
@@ -40,6 +40,15 @@ const scopeOk = (a: SourceAssessment) => a.brandInScope && a.propertyInScope && 
 function rankForFallback(c: Candidate): number {
   const a = c.assessment;
   return (scopeOk(a) ? 8 : 0) + (a.stayOverlaps ? 4 : 0) + (c.relation === "match" ? 2 : 0) + (a.approved ? 1 : 0);
+}
+
+/**
+ * A date claim ("book by December 15") states its own dates, and the candidate's relation already checks them against
+ * the source's window. The source only has to be approved, in scope and publishable on the send date: whether the
+ * campaign's booking and stay dates fit the offer is the offer claim's question, not the date's.
+ */
+function usableForDateClaim(a: SourceAssessment): boolean {
+  return a.approved && a.inScope && isValidCoverage(a.publish);
 }
 
 /** Flags for the most relevant source that is not valid for this campaign (decision-table rows 7–11). */
@@ -142,7 +151,7 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
 
   /* Step 2 — sources for this claim, judged under the content category's authority. */
   const candidates = findCandidates(claim, ctx);
-  const valid = candidates.filter((c) => c.assessment.valid);
+  const valid = candidates.filter((c) => (claim.value.kind === "date_range" ? usableForDateClaim(c.assessment) : c.assessment.valid));
   const support = valid.filter((c) => c.relation === "match");
   const contra = valid.filter((c) => c.relation === "mismatch");
 
@@ -233,6 +242,26 @@ function windowCheck(
   return { id, label, status, detail };
 }
 
+/** Date claims are checked against their own dates (see usableForDateClaim), so the window checks say so. */
+function dateClaimChecks(v: Extract<NormalizedValue, { kind: "date_range" }>, c: Candidate): Check[] {
+  const isBooking = v.role === "booking";
+  const w = isBooking ? c.source.bookingWindow : c.source.stayWindow;
+  const claimed = v.start ? formatWindow({ start: v.start, end: v.end }) : `by ${formatDate(v.end)}`;
+  const own: Check = {
+    id: isBooking ? "booking_window" : "stay_window",
+    label: isBooking ? "Booking window contains the stated dates" : "Stay window contains the stated dates",
+    status: c.relation === "match" ? "pass" : "fail",
+    detail: w ? `Source ${formatWindow(w)} ${c.relation === "match" ? "contains" : "does not contain"} the stated dates (${claimed}).` : "Source is not date-bound.",
+  };
+  const other: Check = {
+    id: isBooking ? "stay_window" : "booking_window",
+    label: isBooking ? "Stay window" : "Booking window",
+    status: "na",
+    detail: "A date claim is checked against its own dates; whether the campaign dates fit the offer is checked on the offer's own claim.",
+  };
+  return isBooking ? [own, other] : [other, own];
+}
+
 function linkDomainCheck(link: NonNullable<Analysis["link"]>, campaign: Campaign, reg: Registry): Check {
   const brand = reg.brands.find((b) => b.id === campaign.brandId);
   const ok = link.cls === "brand" || link.cls === "enterprise";
@@ -311,8 +340,11 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
         : `Valid only in ${s.scope.regions.join(", ")}, not ${campaign.region}.`,
     });
     checks.push(windowCheck("publish_window", "Publish window covers send date", "publish", a.publish, s.publishWindow, `send ${formatDate(campaign.sendDate)}`));
-    checks.push(windowCheck("booking_window", "Booking window covers campaign", "booking", a.booking, s.bookingWindow, `booking ${formatWindow(campaign.bookingWindow)}`));
-    checks.push(windowCheck("stay_window", "Stay window covers campaign", "stay", a.stay, s.stayWindow, `stay ${formatWindow(campaign.stayWindow)}`));
+    if (claim.value.kind === "date_range") checks.push(...dateClaimChecks(claim.value, c));
+    else {
+      checks.push(windowCheck("booking_window", "Booking window covers campaign", "booking", a.booking, s.bookingWindow, `booking ${formatWindow(campaign.bookingWindow)}`));
+      checks.push(windowCheck("stay_window", "Stay window covers campaign", "stay", a.stay, s.stayWindow, `stay ${formatWindow(campaign.stayWindow)}`));
+    }
     const isLegal = claim.value.kind === "restricted_phrase";
     checks.push({
       id: "value_match",
@@ -400,6 +432,8 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
   const label = CLAIM_TYPE_LABEL[claim.claimType].toLowerCase();
   switch (reasonCode) {
     case "VERIFIED":
+      if (claim.value.kind === "date_range")
+        return `The stated dates fall inside "${s!.title}" (${s!.version}): ${bare(c!.sourceValue)}. The source is approved, applies to ${property?.name} and may be published on the send date.`;
       return `Matches "${s!.title}" (${s!.version}): ${bare(c!.sourceValue)}. Approved, applies to ${property?.name}, and valid for the send, booking and stay dates.`;
     case "LEGAL_RULE": {
       const rule = analysis.legalSource;

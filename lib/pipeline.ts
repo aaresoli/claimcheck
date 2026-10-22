@@ -2,20 +2,24 @@ import { extractClaims } from "@/lib/extract";
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Campaign, Claim, EmailDraft, VerdictRecord } from "@/lib/domain/schemas";
 import { verifyClaims } from "@/lib/verify/verify";
+import { emailChecks, type EmailCheck } from "@/lib/verify/email-checks";
 
 export interface CheckResult {
   claims: Claim[];
   verdicts: VerdictRecord[];
+  /** Requirements on the message as a whole (opt-out, sender address, terms reference). */
+  emailChecks: EmailCheck[];
 }
 
 /**
- * The deterministic check: re-extract every claim from the final text and verify each one from scratch.
- * It never looks at any tags a generator may have attached to the draft (defense in depth).
+ * The deterministic check: re-extract every claim from the final text and verify each one from scratch, then check
+ * the email-level requirements of the region's legal rule set and the brand standard. It never looks at any tags a
+ * generator may have attached to the draft (defense in depth).
  */
 export function checkEmail(draft: EmailDraft, campaign: Campaign, registry: Registry = staticRegistry, extraClaims: Claim[] = []): CheckResult {
   const claims = mergeClaims(extractClaims(draft, { registry, campaign }), extraClaims);
   const verdicts = verifyClaims(claims, campaign, registry);
-  return { claims, verdicts };
+  return { claims, verdicts, emailChecks: emailChecks(draft, campaign, registry) };
 }
 
 /** Add claims from another extractor (e.g., the optional LLM pass) that don't overlap rule-based ones. */

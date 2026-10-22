@@ -24,6 +24,16 @@ export const features: Feature[] = [
   { id: "sauna", label: "Sauna", kind: "amenity", synonyms: ["saunas", "sauna"] },
   { id: "steam_room", label: "Steam room", kind: "amenity", synonyms: ["steam rooms", "steam room", "steam bath", "hammam"] },
   { id: "kids_club", label: "Kids club", kind: "amenity", synonyms: ["kids club", "kids' club", "children's club"] },
+  // Fact-sheet items added with the Marriott-scale registry (generic hotel fact-sheet vocabulary).
+  { id: "concierge", label: "Concierge", kind: "amenity", synonyms: ["concierge service", "concierge desk", "concierge team", "concierge"] },
+  { id: "business_center", label: "Business center", kind: "amenity", synonyms: ["business center", "business centre", "print station", "printing station"] },
+  { id: "laundry", label: "Laundry", kind: "amenity", synonyms: ["guest laundry", "laundry service", "laundry facilities", "dry cleaning", "laundry"] },
+  { id: "accessible_rooms", label: "Accessible rooms", kind: "amenity", synonyms: ["accessible rooms", "accessible room", "roll-in showers", "roll-in shower", "mobility-accessible rooms"] },
+  { id: "market", label: "24/7 market", kind: "amenity", synonyms: ["24/7 market", "grab-and-go market", "grab-and-go snacks", "convenience market"] },
+  { id: "club_lounge", label: "Club / executive lounge", kind: "amenity", synonyms: ["club lounge", "executive lounge", "club level", "lounge access"] },
+  { id: "kitchenette", label: "Kitchenette", kind: "amenity", synonyms: ["kitchenettes", "kitchenette", "full kitchen", "in-room kitchen"] },
+  { id: "bike_rental", label: "Bikes", kind: "amenity", synonyms: ["bike rentals", "bike rental", "bicycle rentals", "city bikes", "loaner bikes"] },
+  { id: "mobile_key", label: "Mobile check-in and Mobile Key", kind: "amenity", synonyms: ["mobile key", "digital key", "mobile check-in", "mobile checkin", "contactless check-in"] },
   // Perks
   { id: "breakfast", label: "Breakfast", kind: "perk", synonyms: ["breakfast for two", "daily breakfast", "breakfast buffet", "breakfast"] },
   { id: "late_checkout", label: "Late checkout", kind: "perk", synonyms: ["late checkout", "late check-out", "later checkout"] },
@@ -36,6 +46,7 @@ export const features: Feature[] = [
   { id: "bottle_service", label: "Bottle service", kind: "perk", synonyms: ["bottle service"] },
   { id: "champagne", label: "Champagne", kind: "perk", synonyms: ["champagne", "prosecco", "sparkling wine", "bubbly"] },
   { id: "live_dj", label: "Live DJ sets", kind: "perk", synonyms: ["live dj sets", "live dj", "dj sets", "dj"] },
+  { id: "welcome_gift", label: "Elite welcome gift", kind: "perk", synonyms: ["welcome gift", "welcome amenity", "welcome points"] },
 ];
 
 export const featureById = new Map(features.map((f) => [f.id, f]));

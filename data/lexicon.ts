@@ -10,7 +10,7 @@ const PLACE_OWNER = `(?:town's|the city's|${CITY}'s|${EU_SAMPLE_CITY}'s)`;
  * written before the test corpus (anti-overfitting). Patterns are case-insensitive regular expression sources.
  */
 
-/** Restricted marketing language: guarantees, superlatives, price comparisons. */
+/** Restricted marketing language: guarantees, superlatives, price comparisons and environmental claims. */
 export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern: string }> = [
   // Guarantees
   { category: "guarantee", pattern: "best rate guarantee(?:d)?" },
@@ -44,6 +44,17 @@ export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern:
   { category: "comparison", pattern: "(?:cheaper|lower|less) than (?:(?:on|at|via|through|with) )?(?:any|other|third[- ]party|online|booking|the competition|competitors?)[\\w\\s'.-]{0,30}" },
   { category: "comparison", pattern: "\\d{1,2}\\s?% (?:cheaper|less) than [\\w\\s'.-]{3,30}" },
   { category: "comparison", pattern: "beats? (?:any|every|other) (?:price|rate|site|booking site)s?" },
+  // Environmental ("green") claims: generic benefit claims, carbon/climate claims, energy claims and certifications.
+  { category: "environmental", pattern: "(?:eco|planet|earth|environmentally)[- ]?(?:friendly|conscious|responsible)" },
+  { category: "environmental", pattern: "(?:carbon|climate)[- ](?:neutral|positive|negative|free)" },
+  { category: "environmental", pattern: "net[- ]zero(?: (?:hotel|stay|emissions|building|carbon))?" },
+  { category: "environmental", pattern: "zero[- ](?:waste|emissions|carbon)" },
+  { category: "environmental", pattern: "carbon[- ]offset(?:s|ting)?" },
+  { category: "environmental", pattern: "(?:100\\s?%|fully|entirely) (?:renewable|green|clean|solar)(?: energy| electricity| power)?" },
+  { category: "environmental", pattern: "renewable (?:energy|electricity|power)" },
+  { category: "environmental", pattern: "plastic[- ]free" },
+  { category: "environmental", pattern: "(?:green|sustainable|guilt[- ]free) (?:hotel|stay|getaway|choice|escape|travel|vacation)s?" },
+  { category: "environmental", pattern: "LEED(?:[- ](?:Silver|Gold|Platinum))?(?:[- ]certified| certification)?" },
   // beat / undercut / cheaper than + any|every|all + competitor noun (incl. OTAs)
   { category: "comparison", pattern: "(?:beats?|beating|undercuts?|undercutting|outprices?|(?:cheaper|lower|less)(?:\\s+[\\w]+){0,2}?\\s+than)\\s+(?:(?:on|at|via|with|booking with|those (?:on|at|of))\\s+)?(?:[A-Z][\\w.]+\\s+(?:or|and)\\s+)?(?:any|every|all|other)\\s+(?:other\\s+)?(?:[\\w-]+\\s+){0,2}?(?:OTAs?|online travel (?:agency|agencies|sites?)|travel (?:agency|agencies|sites?|websites?)|booking (?:sites?|websites?|platforms?|engines?)|third[- ]party (?:sites?|websites?)|competitors?|hotels?|websites?|sites?)" },
 ];

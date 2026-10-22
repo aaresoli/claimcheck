@@ -1,4 +1,5 @@
 import type { VerdictRecord } from "@/lib/domain/schemas";
+import type { EmailCheck } from "@/lib/verify/email-checks";
 
 /** Minimum length of a written override justification. */
 export const MIN_JUSTIFICATION = 20;
@@ -6,18 +7,26 @@ export const MIN_JUSTIFICATION = 20;
 export type GateResult = { ok: true; unresolved: number; override: string | null } | { ok: false; unresolved: number; error: string };
 
 /**
- * The approval gate (pure): approval is blocked while any claim is CLARIFY or ESCALATE, unless the reviewer writes an
- * override justification of at least MIN_JUSTIFICATION characters (which is then logged in the audit record).
+ * The approval gate (pure): approval is blocked while any claim is CLARIFY or ESCALATE, or any email-level check fails
+ * (e.g., no opt-out link), unless the reviewer writes an override justification of at least MIN_JUSTIFICATION
+ * characters (which is then logged in the audit record).
  */
-export function approvalGate(verdicts: Pick<VerdictRecord, "result">[], justification: string | null | undefined): GateResult {
-  const unresolved = verdicts.filter((v) => v.result !== "PASS").length;
+export function approvalGate(
+  verdicts: Pick<VerdictRecord, "result">[],
+  justification: string | null | undefined,
+  emailChecks: Array<Pick<EmailCheck, "status">> = [],
+): GateResult {
+  const claims = verdicts.filter((v) => v.result !== "PASS").length;
+  const missing = emailChecks.filter((c) => c.status === "fail").length;
+  const unresolved = claims + missing;
   const text = justification?.trim() || null;
   if (unresolved === 0) return { ok: true, unresolved, override: null };
   if (!text || text.length < MIN_JUSTIFICATION) {
+    const what = [claims && `${claims} claim(s) still need clarification or escalation`, missing && `${missing} required email element(s) are missing`].filter(Boolean).join(" and ");
     return {
       ok: false,
       unresolved,
-      error: `${unresolved} claim(s) still need clarification or escalation. Resolve them, or override with a written justification (at least ${MIN_JUSTIFICATION} characters).`,
+      error: `${what[0].toUpperCase()}${what.slice(1)}. Resolve them, or override with a written justification (at least ${MIN_JUSTIFICATION} characters).`,
     };
   }
   return { ok: true, unresolved, override: text };

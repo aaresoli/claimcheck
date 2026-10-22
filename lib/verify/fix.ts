@@ -171,6 +171,15 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
           return removal(claim, "A mandatory fee applies at this property.");
         case "brand_term":
           return removal(claim, "This term belongs to another brand.");
+        case "retired_term": {
+          const rule = analysis.matched[0]?.source;
+          return {
+            kind: "replace",
+            replacement: v.replacement,
+            sourceIds: rule ? [rule.id] : [],
+            description: `"${v.term}" is a retired name; use the approved name from "${rule?.title ?? "the brand naming rules"}".`,
+          };
+        }
         default:
           return removal(claim, "An approved source contradicts this claim.");
       }

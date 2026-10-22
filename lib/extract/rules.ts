@@ -16,9 +16,10 @@ import {
   extractPlaceholders,
   extractPoints,
   extractRestricted,
+  extractRetiredTerms,
   type RawClaim,
 } from "./families";
-import { splitSentences, type Sentence } from "./text";
+import { escapeRegExp, splitSentences, type Sentence } from "./text";
 
 export interface ExtractOptions {
   registry?: Registry;
@@ -68,6 +69,29 @@ export function unreviewedSentences(sentences: Sentence[], claims: Array<{ start
   return out;
 }
 
+/** Room type names compare without qualifiers: "King (weekday)" is a King. */
+export function roomTypeKey(roomType: string): string {
+  return roomType.replace(/\s*\(.*?\)\s*/g, " ").trim().toLowerCase();
+}
+
+/**
+ * The registry room type named closest before `offset` in the sentence (else the first one after it); the longest name
+ * wins where names overlap ("Wonderful King" over "King"). Plural forms count ("Spectacular Suites").
+ */
+function nearestRoomType(text: string, sentence: Sentence | undefined, offset: number, roomTypes: string[]): string | undefined {
+  if (!sentence) return undefined;
+  const hits: Array<{ start: number; end: number; name: string }> = [];
+  for (const name of roomTypes) {
+    const re = new RegExp(`(?<![\\w])${escapeRegExp(name)}s?(?![\\w])`, "gi");
+    for (const m of text.slice(sentence.start, sentence.end).matchAll(re)) hits.push({ start: sentence.start + m.index!, end: sentence.start + m.index! + m[0].length, name });
+  }
+  const kept = hits
+    .sort((a, b) => b.end - b.start - (a.end - a.start))
+    .filter((h, i, all) => !all.slice(0, i).some((k) => h.start < k.end && k.start < h.end));
+  const before = kept.filter((h) => h.end <= offset).sort((a, b) => b.end - a.end)[0];
+  return (before ?? kept.filter((h) => h.start >= offset).sort((a, b) => a.start - b.start)[0])?.name;
+}
+
 function sentenceIndex(sentences: Sentence[], offset: number): number {
   const s = sentences.find((x) => offset >= x.start && offset < x.end);
   return s ? s.index : sentences.length - 1;
@@ -92,6 +116,7 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
     ...extractNoFee(text),
     ...extractDates(text, sentences, reference),
     ...extractBrandTerms(text, registry.brands),
+    ...extractRetiredTerms(text, registry.sources),
     ...extractFeatures(text, sentences, registry.features),
     ...extractGenericFree(text, registry.features),
   ];
@@ -107,6 +132,7 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
     refsBySentence.set(i, [...new Set([...(refsBySentence.get(i) ?? []), ...c.refs])]);
   }
   const sourceById = new Map(registry.sources.map((s) => [s.id, s]));
+  const roomTypes = [...new Set(registry.sources.flatMap((s) => (s.claimType === "rate" ? [roomTypeKey(s.value.roomType)] : [])))];
 
   return kept.map((c) => {
     const si = sentenceIndex(sentences, c.start);
@@ -125,8 +151,13 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
         claimType = "offer";
       }
     }
+    // "Wonderful King rooms are $289": a nightly price is checked against the room type the sentence names.
+    if (value.kind === "money" && value.role === "rate") {
+      const roomType = nearestRoomType(text, sentences.find((s) => s.index === si), c.start, roomTypes);
+      if (roomType) value = { ...value, roomType };
+    }
     // "Platinum Elite members get …": tier-limited benefits and exception substitutes need the tier the copy names.
-    if ((value.kind === "feature" || (value.kind === "money" && value.role === "credit")) && !value.tier) {
+    if ((value.kind === "feature" || (value.kind === "money" && value.role === "credit") || (value.kind === "percent" && value.bonusPoints)) && !value.tier) {
       const tier = TIER_MENTION.exec(sentences.find((s) => s.index === si)?.text ?? "")?.[1];
       if (tier) value = { ...value, tier };
     }

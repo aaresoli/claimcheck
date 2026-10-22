@@ -1,12 +1,15 @@
 import type { Campaign, Claim, EmailDraft, Owner, Source, VerdictRecord } from "@/lib/domain/schemas";
 import type { SourceAssessment, ExclusionReason } from "@/lib/scope/assess";
 import type { VoiceScore } from "@/lib/voice/heuristic";
+import type { EmailCheck } from "@/lib/verify/email-checks";
 
 /** Shapes passed from server actions to the review UI (plain, serializable objects). */
 
 export interface CheckResponse {
   claims: Claim[];
   verdicts: VerdictRecord[];
+  /** Email-level requirements (opt-out, sender address, terms); a failing one blocks approval. */
+  emailChecks: EmailCheck[];
   /** Every source referenced by a verdict, with runtime overrides applied. */
   sources: Record<string, Source>;
   owners: Record<string, Owner>;

@@ -28,7 +28,7 @@ export const wHotels: Brand = {
     "Courtyard vocabulary (e.g., 'The Bistro')",
   ],
   bannedPhrases: ["cheap", "bargain", "budget-friendly", "no frills", "dear valued guest", "productive", "productivity", "business traveler"],
-  exclusiveTerms: ["Whatever/Whenever", "W Insider", "WET Deck", "W Lounge"],
+  exclusiveTerms: ["Whatever/Whenever", "W Insider", "WET Deck", "W Lounge", "WOW Suite", "Extreme WOW Suite"],
   requiredElements: [unsubscribe, terms, footer],
   ipRules: ["Text wordmark only — never generate or recreate the W logo.", "Partner and designer names require a rights check before use."],
   style: { maxAvgSentenceWords: 14, maxExclamationsPer100Words: 4, secondPersonExpected: true },

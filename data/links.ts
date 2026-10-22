@@ -14,6 +14,7 @@ const ALWAYS: DateWindow = { start: "2026-01-01", end: "2027-12-31" };
 const GROUNDED = "Link structure of public brand websites (property page, booking, offers, loyalty terms); the domain is a reserved .example name, so no real URL is invented.";
 const W_SCOPE: Scope = { brandIds: ["w-hotels"], propertyIds: ["w-riverton"], regions: ["US"] };
 const CY_SCOPE: Scope = { brandIds: ["courtyard"], propertyIds: ["courtyard-riverton-downtown"], regions: ["US"] };
+const CYA_SCOPE: Scope = { brandIds: ["courtyard"], propertyIds: ["courtyard-riverton-airport"], regions: ["US"] };
 const LIS_SCOPE: Scope = { brandIds: ["courtyard"], propertyIds: ["courtyard-lisbon-sample"], regions: ["EU"] };
 const ALL: Scope = { brandIds: [], propertyIds: [], regions: [] };
 
@@ -49,14 +50,33 @@ export const linkSources: Source[] = [
   link("SRC-LNK-CYR-BOOK", "https://courtyard.example/riverton-downtown/book", "Courtyard Riverton Downtown booking page", "booking", CY_SCOPE),
   link("SRC-LNK-CYR-WORKWEEK", "https://courtyard.example/riverton-downtown/offers/work-week-ready", "Work Week Ready offer page", "offer", CY_SCOPE, { start: "2026-10-15", end: "2026-12-15" }),
   link("SRC-LNK-CYR-PARKSTAY", "https://courtyard.example/riverton-downtown/offers/park-and-stay", "Park & Stay offer page", "offer", CY_SCOPE, { start: "2026-10-15", end: "2027-01-31" }),
+  link("SRC-LNK-CYR-MEETINGS", "https://courtyard.example/riverton-downtown/meetings", "Courtyard Riverton Downtown meetings and events", "property", CY_SCOPE),
+  link("SRC-LNK-CYR-WEEKEND", "https://courtyard.example/riverton-downtown/offers/weekend-recharge", "Weekend Recharge offer page", "offer", CY_SCOPE, { start: "2026-12-01", end: "2027-03-15" }),
+  // W Riverton — more pages
+  link("SRC-LNK-WRV-DINING", "https://w-hotels.example/riverton/dining", "W Riverton dining", "property", W_SCOPE),
+  link("SRC-LNK-WRV-WELLNESS", "https://w-hotels.example/riverton/wellness", "W Riverton spa and fitness", "property", W_SCOPE),
+  link("SRC-LNK-WRV-PETS", "https://w-hotels.example/riverton/pets", "W Riverton pet policy", "property", W_SCOPE),
+  link("SRC-LNK-WRV-BLACKFRI", "https://w-hotels.example/riverton/offers/black-friday", "Black Friday Flash Sale offer page", "offer", W_SCOPE, { start: "2026-11-27", end: "2026-12-01" }),
+  // Courtyard Riverton Airport
+  link("SRC-LNK-CYA-HOME", "https://courtyard.example/riverton-airport", "Courtyard Riverton Airport home page", "property", CYA_SCOPE),
+  link("SRC-LNK-CYA-BOOK", "https://courtyard.example/riverton-airport/book", "Courtyard Riverton Airport booking page", "booking", CYA_SCOPE),
+  link("SRC-LNK-CYA-SHUTTLE", "https://courtyard.example/riverton-airport/shuttle", "Airport shuttle schedule", "property", CYA_SCOPE),
+  link("SRC-LNK-CYA-PSF", "https://courtyard.example/riverton-airport/offers/park-sleep-fly", "Park, Sleep & Fly offer page", "offer", CYA_SCOPE, { start: "2026-10-01", end: "2027-03-31" }),
+  link("SRC-LNK-CYA-ADVANCE", "https://courtyard.example/riverton-airport/offers/advance-purchase", "Advance Purchase Saver offer page", "offer", CYA_SCOPE, { start: "2026-10-15", end: "2027-02-28" }),
   // Courtyard Lisbon Sample (EU)
   link("SRC-LNK-CYL-HOME", "https://courtyard.example/lisbon-sample", "Courtyard Lisbon Sample home page", "property", LIS_SCOPE),
   link("SRC-LNK-CYL-WINTER", "https://courtyard.example/lisbon-sample/offers/winter-city-break", "Winter City Break offer page", "offer", LIS_SCOPE, { start: "2026-10-15", end: "2027-02-15" }),
+  link("SRC-LNK-CYL-BOOK", "https://courtyard.example/lisbon-sample/reserve", "Courtyard Lisbon Sample booking page", "booking", LIS_SCOPE),
+  link("SRC-LNK-CYL-NYE", "https://courtyard.example/lisbon-sample/offers/new-year", "New Year in Lisbon offer page", "offer", LIS_SCOPE, { start: "2026-11-15", end: "2026-12-31" }),
   // Enterprise pages (every brand)
   link("SRC-LNK-BONVOY-TERMS", "https://bonvoy.example/terms", "Marriott Bonvoy terms and conditions", "terms", ALL),
   link("SRC-LNK-BONVOY-JOIN", "https://bonvoy.example/join", "Join Marriott Bonvoy", "loyalty", ALL),
   link("SRC-LNK-BONVOY-PREFS", "https://bonvoy.example/email-preferences", "Email preferences / unsubscribe", "preferences", ALL),
   link("SRC-LNK-BONVOY-DOUBLEUP", "https://bonvoy.example/promotions/winter-double-up", "Winter Double Up registration page", "offer", { brandIds: [], propertyIds: [], regions: ["US"] }, { start: "2026-12-01", end: "2027-02-20" }, "CMP-WINTER-DOUBLE-UP"),
+  link("SRC-LNK-BONVOY-SPRING", "https://bonvoy.example/promotions/spring-getaway-bonus", "Spring Getaway Bonus registration page", "offer", { brandIds: [], propertyIds: [], regions: ["US"] }, { start: "2027-02-15", end: "2027-04-30" }, "CMP-SPRING-BONUS"),
+  link("SRC-LNK-BONVOY-ELITE", "https://bonvoy.example/elite-benefits", "Marriott Bonvoy elite benefits", "loyalty", ALL),
+  link("SRC-LNK-BONVOY-MEMBER-RATES", "https://bonvoy.example/member-rates", "Marriott Bonvoy Member Rates", "loyalty", ALL),
+  link("SRC-LNK-BONVOY-PRIVACY", "https://bonvoy.example/privacy", "Privacy statement", "terms", ALL),
   // FAQ pages for next steps (internal brand hub)
   link("SRC-LNK-FAQ-REVENUE", "https://brandhub.example/help/rates-and-fees", "FAQ — rates and fees", "faq", ALL),
   link("SRC-LNK-FAQ-LOYALTY", "https://brandhub.example/help/loyalty-benefits", "FAQ — loyalty benefits and campaigns", "faq", ALL),

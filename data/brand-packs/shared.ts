@@ -14,5 +14,8 @@ export const terms: RequiredElement = {
 export const footer: RequiredElement = {
   id: "footer",
   label: "Sender footer (property name / address)",
-  patterns: ["\\d+ [A-Z][a-z]+ (Street|St\\.?|Avenue|Ave\\.?|Boulevard|Blvd\\.?|Road|Rd\\.?|Rua|Way)", "you are receiving this"],
+  patterns: [
+    "\\d+ [A-Z][a-z]+ (Street|St\\.?|Avenue|Ave\\.?|Boulevard|Blvd\\.?|Road|Rd\\.?|Drive|Dr\\.?|Lane|Ln\\.?|Place|Plaza|Square|Parkway|Rua|Avenida|Way)\\b",
+    "you are receiving this",
+  ],
 };

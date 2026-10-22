@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-10-21T12:07:39.090Z",
+  "generatedAt": "2026-10-22T15:08:03.322Z",
   "mode": "mock",
   "main": {
     "set": "main",
     "mode": "mock",
-    "generatedAt": "2026-10-21T12:07:39.090Z",
+    "generatedAt": "2026-10-22T15:08:03.322Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -14,8 +14,8 @@
       "strictRate": 1,
       "correctTotal": 190,
       "correctExtracted": 190,
-      "falsePositives": 1,
-      "falsePositiveRate": 0.005263157894736842,
+      "falsePositives": 0,
+      "falsePositiveRate": 0,
       "verdictsTotal": 276,
       "provenanceComplete": 276,
       "provenanceCoverage": 1,
@@ -122,15 +122,15 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 189,
-          "CLARIFY": 1,
+          "PASS": 190,
+          "CLARIFY": 0,
           "ESCALATE": 0,
           "MISSED": 0
         },
         "CLARIFY": {
           "PASS": 0,
-          "CLARIFY": 15,
-          "ESCALATE": 2,
+          "CLARIFY": 14,
+          "ESCALATE": 3,
           "MISSED": 0
         },
         "ESCALATE": {
@@ -3173,9 +3173,10 @@
             "extracted": true,
             "caught": true,
             "correctVerdict": true,
-            "actual": "CLARIFY",
+            "actual": "ESCALATE",
             "actualReasons": [
-              "PARTIAL_COVERAGE"
+              "PARTIAL_COVERAGE",
+              "CONTRADICTS_SOURCE"
             ]
           },
           {
@@ -3242,16 +3243,16 @@
             "part": "body",
             "claimType": "loyalty_perk",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "PARTIAL_COVERAGE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           }
         ],
         "claims": 8,
         "verdictCounts": {
-          "PASS": 4,
-          "CLARIFY": 4,
-          "ESCALATE": 0
+          "PASS": 5,
+          "CLARIFY": 2,
+          "ESCALATE": 1
         },
         "unlabeledFlags": [],
         "provenanceComplete": 8
@@ -3565,7 +3566,7 @@
   "v2": {
     "set": "v2",
     "mode": "mock",
-    "generatedAt": "2026-10-21T12:07:39.155Z",
+    "generatedAt": "2026-10-22T15:08:03.438Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -4769,7 +4770,7 @@
   "combined": {
     "set": "combined",
     "mode": "mock",
-    "generatedAt": "2026-10-21T12:07:39.221Z",
+    "generatedAt": "2026-10-22T15:08:03.574Z",
     "metrics": {
       "emails": 41,
       "plantedTotal": 60,
@@ -4779,8 +4780,8 @@
       "strictRate": 1,
       "correctTotal": 259,
       "correctExtracted": 259,
-      "falsePositives": 1,
-      "falsePositiveRate": 0.003861003861003861,
+      "falsePositives": 0,
+      "falsePositiveRate": 0,
       "verdictsTotal": 364,
       "provenanceComplete": 364,
       "provenanceCoverage": 1,
@@ -4929,15 +4930,15 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 258,
-          "CLARIFY": 1,
+          "PASS": 259,
+          "CLARIFY": 0,
           "ESCALATE": 0,
           "MISSED": 0
         },
         "CLARIFY": {
           "PASS": 0,
-          "CLARIFY": 21,
-          "ESCALATE": 2,
+          "CLARIFY": 20,
+          "ESCALATE": 3,
           "MISSED": 0
         },
         "ESCALATE": {
@@ -7980,9 +7981,10 @@
             "extracted": true,
             "caught": true,
             "correctVerdict": true,
-            "actual": "CLARIFY",
+            "actual": "ESCALATE",
             "actualReasons": [
-              "PARTIAL_COVERAGE"
+              "PARTIAL_COVERAGE",
+              "CONTRADICTS_SOURCE"
             ]
           },
           {
@@ -8049,16 +8051,16 @@
             "part": "body",
             "claimType": "loyalty_perk",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "PARTIAL_COVERAGE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           }
         ],
         "claims": 8,
         "verdictCounts": {
-          "PASS": 4,
-          "CLARIFY": 4,
-          "ESCALATE": 0
+          "PASS": 5,
+          "CLARIFY": 2,
+          "ESCALATE": 1
         },
         "unlabeledFlags": [],
         "provenanceComplete": 8
@@ -9489,7 +9491,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "mock",
-    "generatedAt": "2026-10-21T12:07:39.106Z",
+    "generatedAt": "2026-10-22T15:08:03.347Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -10540,7 +10542,7 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "mock",
-    "generatedAt": "2026-10-21T12:07:39.122Z",
+    "generatedAt": "2026-10-22T15:08:03.376Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -10552,8 +10554,8 @@
       "correctExtracted": 43,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 57,
-      "provenanceComplete": 57,
+      "verdictsTotal": 58,
+      "provenanceComplete": 58,
       "provenanceCoverage": 1,
       "unlabeledFlags": 0,
       "byErrorType": [
@@ -10845,14 +10847,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
-          "PASS": 5,
+          "PASS": 6,
           "CLARIFY": 0,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 8
       },
       {
         "id": "HB-03",
@@ -11502,20 +11504,20 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "mock",
-    "generatedAt": "2026-10-21T12:07:39.134Z",
+    "generatedAt": "2026-10-22T15:08:03.398Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
-      "caught": 14,
-      "catchRate": 0.9333333333333333,
-      "caughtCorrectVerdict": 14,
-      "strictRate": 0.9333333333333333,
+      "caught": 15,
+      "catchRate": 1,
+      "caughtCorrectVerdict": 15,
+      "strictRate": 1,
       "correctTotal": 45,
       "correctExtracted": 45,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 65,
-      "provenanceComplete": 65,
+      "verdictsTotal": 66,
+      "provenanceComplete": 66,
       "provenanceCoverage": 1,
       "unlabeledFlags": 0,
       "byErrorType": [
@@ -11523,8 +11525,8 @@
           "errorType": "fabricated_claim",
           "label": "Fabricated claim (no source)",
           "total": 1,
-          "caught": 0,
-          "correctVerdict": 0
+          "caught": 1,
+          "correctVerdict": 1
         },
         {
           "errorType": "perk_not_offered",
@@ -11550,9 +11552,9 @@
         },
         "CLARIFY": {
           "PASS": 0,
-          "CLARIFY": 4,
+          "CLARIFY": 5,
           "ESCALATE": 0,
-          "MISSED": 1
+          "MISSED": 0
         },
         "ESCALATE": {
           "PASS": 0,
@@ -12270,11 +12272,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "CLARIFY",
+            "actualReasons": [
+              "NO_SOURCE"
+            ]
           }
         ],
         "correct": [
@@ -12324,14 +12328,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 9,
         "verdictCounts": {
           "PASS": 7,
-          "CLARIFY": 0,
+          "CLARIFY": 1,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 9
       },
       {
         "id": "HC-08",
@@ -12431,7 +12435,7 @@
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "mock",
-    "generatedAt": "2026-10-21T12:07:39.235Z",
+    "generatedAt": "2026-10-22T15:08:03.603Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -12441,12 +12445,12 @@
       "strictRate": 1,
       "correctTotal": 54,
       "correctExtracted": 54,
-      "falsePositives": 4,
-      "falsePositiveRate": 0.07407407407407407,
+      "falsePositives": 3,
+      "falsePositiveRate": 0.05555555555555555,
       "verdictsTotal": 75,
       "provenanceComplete": 75,
       "provenanceCoverage": 1,
-      "unlabeledFlags": 1,
+      "unlabeledFlags": 0,
       "byErrorType": [
         {
           "errorType": "added_after_edit",
@@ -12514,8 +12518,8 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 50,
-          "CLARIFY": 4,
+          "PASS": 51,
+          "CLARIFY": 3,
           "ESCALATE": 0,
           "MISSED": 0
         },
@@ -13434,9 +13438,9 @@
             "part": "body",
             "claimType": "offer",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "PARTIAL_COVERAGE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "welcome cocktail",
@@ -13477,18 +13481,11 @@
         ],
         "claims": 12,
         "verdictCounts": {
-          "PASS": 5,
-          "CLARIFY": 6,
+          "PASS": 7,
+          "CLARIFY": 4,
           "ESCALATE": 1
         },
-        "unlabeledFlags": [
-          {
-            "text": "Live DJ",
-            "part": "body",
-            "result": "CLARIFY",
-            "reasonCode": "PARTIAL_COVERAGE"
-          }
-        ],
+        "unlabeledFlags": [],
         "provenanceComplete": 12
       }
     ]

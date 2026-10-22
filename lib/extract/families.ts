@@ -25,6 +25,7 @@ export const PRIORITY = {
   placeholder: 120,
   link: 110,
   restricted: 100,
+  retiredTerm: 95,
   offerRef: 90,
   money: 80,
   mechanic: 70,
@@ -244,6 +245,8 @@ export function wordsToNumber(w: string): number | undefined {
 const PERCENT_RE =
   /\b(\d{1,2}(?:\.\d+)?|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[\s-](?:one|two|three|four|five|six|seven|eight|nine))?|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|five)\s?(?:%|percent\b|per cent\b)(\s+off\b)?/gi;
 
+const BONUS_POINTS_AFTER = /^\s*(?:more|extra|bonus|additional)\s+(?:bonus\s+)?(?:marriott\s+bonvoy\s+|bonvoy\s+)?points\b/i;
+
 export function extractPercent(text: string, sentences: Sentence[]): RawClaim[] {
   const out: RawClaim[] = [];
   for (const s of sentences) {
@@ -253,12 +256,14 @@ export function extractPercent(text: string, sentences: Sentence[]): RawClaim[] 
       if (/^\s*(?:cheaper|less|lower)\s+than\b/i.test(after)) continue; // comparison; handled as restricted phrase
       const before = s.text.slice(Math.max(0, m.index! - 40), m.index!);
       const member = /\bmembers?\b/i.test(before) || /^\s*(?:\w+\s+){0,3}member rates?\b/i.test(after);
+      // "50% bonus points" / "25% more points": a bonus on earned points (elite benefit), not a price discount.
+      const bonusPoints = !m[2] && BONUS_POINTS_AFTER.test(after);
       const start = s.start + m.index!;
       out.push({
         start,
-        end: start + m[0].length,
-        claimType: member ? "loyalty_perk" : "offer",
-        value: { kind: "percent", value: wordsToNumber(m[1]) ?? Number(m[1]), member },
+        end: start + m[0].length + (bonusPoints ? BONUS_POINTS_AFTER.exec(after)![0].length : 0),
+        claimType: member || bonusPoints ? "loyalty_perk" : "offer",
+        value: { kind: "percent", value: wordsToNumber(m[1]) ?? Number(m[1]), member, ...(bonusPoints ? { bonusPoints } : {}) },
         confidence: 0.9,
         priority: PRIORITY.percent,
       });
@@ -393,6 +398,26 @@ export function extractOfferRefs(text: string, sources: Source[]): RawClaim[] {
     }
   }
   return [...bySpan.values()];
+}
+
+/** Names that are no longer in use (retired program names), from brand_rule sources in the registry. */
+export function extractRetiredTerms(text: string, sources: Source[]): RawClaim[] {
+  const out: RawClaim[] = [];
+  for (const src of sources) {
+    if (src.claimType !== "brand_rule" || src.value.ruleKind !== "retired_terms") continue;
+    for (const { term, replacement } of src.value.terms) {
+      for (const hit of findPhrase(text, term)) {
+        out.push({
+          ...hit,
+          claimType: "brand_rule",
+          value: { kind: "retired_term", term: text.slice(hit.start, hit.end), replacement },
+          confidence: 0.95,
+          priority: PRIORITY.retiredTerm,
+        });
+      }
+    }
+  }
+  return out;
 }
 
 export function extractBrandTerms(text: string, brands: Brand[]): RawClaim[] {

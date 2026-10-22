@@ -20,9 +20,14 @@ function isCompliance(v: Pick<VerdictRecord, "reasonCode" | "authority">): boole
   return v.reasonCode === "LEGAL_RULE" || v.reasonCode === "FEE_DISCLOSURE" || v.reasonCode === "UNAPPROVED_LINK" || v.authority?.category === "brand";
 }
 
-export function brandFidelity(verdicts: Array<Pick<VerdictRecord, "result" | "reasonCode" | "authority">>, voiceScore: number): BrandFidelity {
+export function brandFidelity(
+  verdicts: Array<Pick<VerdictRecord, "result" | "reasonCode" | "authority">>,
+  voiceScore: number,
+  /** Failing email-level checks (missing opt-out, sender address or terms) count as compliance issues. */
+  missingElements = 0,
+): BrandFidelity {
   const open = verdicts.filter((v) => v.result !== "PASS");
-  const issues = open.filter(isCompliance).length;
+  const issues = open.filter(isCompliance).length + missingElements;
   const unverified = open.length - issues;
   const factual = { ok: unverified === 0, unverified };
   const compliance = { ok: issues === 0, issues };

@@ -3,7 +3,7 @@ import { CITY, EU_SAMPLE_CITY } from "./config";
 
 /** What the sample properties are modeled on (F4). */
 const GROUNDED =
-  "Fictional hotel; amenity mix, mandatory-fee model and operating model follow the brand's public positioning (W: managed lifestyle hotel with pool, bar, spa, valet and a destination fee; Courtyard: franchised select-service hotel).";
+  "Fictional hotel; amenity mix, mandatory-fee model and operating model follow the brand's public positioning (W: managed lifestyle hotel with pool, bar, spa, valet and a destination fee; Courtyard: select-service hotel, franchised downtown and managed at the airport, like the mixed portfolio Marriott reports publicly).";
 
 const a = (featureId: string, available: boolean, complimentary: boolean, detail: string): AmenityFact => ({
   featureId,
@@ -28,6 +28,14 @@ const wAmenities: AmenityFact[] = [
   a("airport_shuttle", false, false, "No airport shuttle."),
   a("ev_charging", false, false, "No EV charging on site."),
   a("kids_club", false, false, "No kids club."),
+  a("concierge", true, true, "Whatever/Whenever desk handles requests 24/7 (W's concierge-style service); anything it books is charged at cost."),
+  a("live_dj", true, true, "DJ sets in the W Lounge Thursday–Saturday from 9 pm; no cover charge for hotel guests."),
+  a("laundry", true, false, "Same-day laundry and dry cleaning; charged."),
+  a("accessible_rooms", true, true, "Mobility-accessible rooms with roll-in showers; request at booking, no surcharge."),
+  a("mobile_key", true, true, "Mobile check-in and Mobile Key through the Marriott Bonvoy app."),
+  a("bike_rental", true, true, "City bikes for hotel guests, 8 am–8 pm, first come first served."),
+  a("business_center", false, false, "No business center; printing on request through Whatever/Whenever."),
+  a("club_lounge", false, false, "No club or executive lounge."),
 ];
 
 const courtyardAmenities: AmenityFact[] = [
@@ -46,6 +54,40 @@ const courtyardAmenities: AmenityFact[] = [
   a("pet_friendly", false, false, "Pets are not permitted (service animals welcome)."),
   a("airport_shuttle", false, false, "No airport shuttle."),
   a("kids_club", false, false, "No kids club."),
+  a("business_center", true, true, "24-hour business center with printing."),
+  a("laundry", true, false, "Guest laundry room (coin-operated)."),
+  a("market", true, false, "The Market: 24/7 grab-and-go snacks and drinks; charged."),
+  a("accessible_rooms", true, true, "Mobility-accessible rooms with roll-in showers; request at booking, no surcharge."),
+  a("mobile_key", true, true, "Mobile check-in and Mobile Key through the Marriott Bonvoy app."),
+  a("club_lounge", false, false, "No club or executive lounge."),
+  a("kitchenette", false, false, "No in-room kitchens; microwaves on request."),
+];
+
+/** Airport hotel: the same brand as Downtown, but managed by Marriott, with a pool and a free airport shuttle. */
+const airportAmenities: AmenityFact[] = [
+  a("rooftop_pool", true, true, "Indoor heated pool, 6 am–10 pm."),
+  a("hot_tub", true, true, "Indoor whirlpool next to the pool."),
+  a("airport_shuttle", true, true, "Complimentary shuttle to and from Riverton International Airport every 30 minutes, 4:30 am–midnight."),
+  a("fitness_center", true, true, "24-hour fitness center."),
+  a("restaurant", true, false, "The Bistro serves breakfast and evening dining; charged."),
+  a("breakfast", true, false, "Breakfast is available for purchase at The Bistro; it is not included in standard rates."),
+  a("bar_lounge", true, false, "The Bistro bar serves beer, wine and cocktails from 5 pm; charged."),
+  a("meeting_space", true, false, "Four meeting rooms for up to 120 guests."),
+  a("wifi", true, true, "Complimentary Wi-Fi throughout the hotel."),
+  a("self_parking", true, false, "Outdoor self-parking, $12 per night; park-and-fly packages available."),
+  a("ev_charging", true, false, "Six EV charging stations; charged by usage."),
+  a("business_center", true, true, "24-hour business center with boarding-pass printing."),
+  a("laundry", true, false, "Guest laundry room (coin-operated)."),
+  a("market", true, false, "The Market: 24/7 grab-and-go snacks and drinks; charged."),
+  a("accessible_rooms", true, true, "Mobility-accessible rooms with roll-in showers; request at booking, no surcharge."),
+  a("mobile_key", true, true, "Mobile check-in and Mobile Key through the Marriott Bonvoy app."),
+  a("pet_friendly", true, false, "Pets welcome; $75 cleaning fee per stay."),
+  a("spa", false, false, "No spa on property."),
+  a("valet", false, false, "No valet service."),
+  a("room_service", false, false, "No room service."),
+  a("kids_club", false, false, "No kids club."),
+  a("club_lounge", false, false, "No club or executive lounge."),
+  a("concierge", false, false, "No concierge; the front desk helps with local recommendations."),
 ];
 
 const lisbonAmenities: AmenityFact[] = [
@@ -61,6 +103,9 @@ const lisbonAmenities: AmenityFact[] = [
   a("bar_lounge", false, false, "No separate bar or lounge."),
   a("airport_shuttle", false, false, "No airport shuttle."),
   a("kids_club", false, false, "No kids club."),
+  a("laundry", true, false, "Laundry and pressing service; charged."),
+  a("accessible_rooms", true, true, "Mobility-accessible rooms; request at booking, no surcharge."),
+  a("mobile_key", true, true, "Mobile check-in and Mobile Key through the Marriott Bonvoy app."),
 ];
 
 export const properties: Property[] = [
@@ -93,6 +138,22 @@ export const properties: Property[] = [
     status: "open",
     operatingModel: "franchised",
     sampleNote: "Fictional property in a fictional city. All facts are sample data.",
+    inventoryId: "INV-FACTS",
+    groundedIn: GROUNDED,
+  },
+  {
+    id: "courtyard-riverton-airport",
+    brandId: "courtyard",
+    name: `Courtyard ${CITY} Airport`,
+    city: CITY,
+    region: "US",
+    currency: "USD",
+    addressLine: `8 Runway Drive, ${CITY} (fictional)`,
+    amenities: airportAmenities,
+    mandatoryFee: null,
+    status: "open",
+    operatingModel: "managed",
+    sampleNote: "Fictional property in a fictional city. A Marriott-managed Courtyard, so the same brand routes rate and offer questions to Marriott teams instead of the franchisee.",
     inventoryId: "INV-FACTS",
     groundedIn: GROUNDED,
   },

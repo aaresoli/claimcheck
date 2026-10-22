@@ -33,9 +33,11 @@ describe("referential integrity", () => {
   const propertyIds = new Set(properties.map((p) => p.id));
   const featureIds = new Set(features.map((f) => f.id));
 
-  it("has 35–100 sources with unique ids", () => {
+  // BUILD_BRIEF asked for ~35–50; the registry was later expanded to a Marriott-scale sample (rate grid, elite benefits,
+  // more legal rule sets, a second Courtyard). The upper bound only guards against runaway generated data.
+  it("has 35–250 sources with unique ids", () => {
     expect(sources.length).toBeGreaterThanOrEqual(35);
-    expect(sources.length).toBeLessThanOrEqual(100);
+    expect(sources.length).toBeLessThanOrEqual(250);
     expect(new Set(sources.map((s) => s.id)).size).toBe(sources.length);
   });
 

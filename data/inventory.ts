@@ -53,10 +53,18 @@ export const inventory: InventoryEntry[] = [
     ownerRole: "Legal & Compliance",
     scope: "Per region tag (US, EU); evaluated before every other rule",
     refreshCadence: "On regulatory change; quarterly review",
-    backs: ["Total-price / mandatory-fee disclosure", "Guarantees, superlatives, comparisons", "'From' price availability (legal_rule)"],
-    whyNeeded: "Without it the model writes 'lowest price guaranteed' or leaves the resort fee out of the price — the exact patterns regulators have acted on.",
+    backs: [
+      "Total-price / mandatory-fee disclosure",
+      "Guarantees, superlatives, comparisons",
+      "Environmental ('green') claims",
+      "Commercial-email requirements: opt-out and sender address",
+      "'From' price availability (legal_rule)",
+    ],
+    whyNeeded:
+      "Without it the model writes 'lowest price guaranteed', calls the hotel 'eco-friendly', leaves the resort fee out of the price, or drops the unsubscribe line — the exact patterns regulators have acted on.",
     productionAnalog: "Legal rule library / compliance policy management system",
-    publicBasis: "US FTC fee rule and substantiation policy, EU Unfair Commercial Practices Directive, UK ASA 'from' price rulings (PUBLIC sources).",
+    publicBasis:
+      "US FTC fee rule, substantiation policy, Green Guides and CAN-SPAM guidance; EU Unfair Commercial Practices Directive, Directive 2024/825 and ePrivacy Directive; UK ASA 'from' price rulings (PUBLIC sources).",
   },
   {
     id: "INV-BRAND-ASSETS",
@@ -158,6 +166,19 @@ export const inventory: InventoryEntry[] = [
   },
 
   /* ----------------------------- Governance ----------------------------- */
+  {
+    id: "INV-SUBST",
+    name: "Claim substantiation file",
+    level: "governance",
+    ownerRole: "Legal & Compliance (evidence supplied by the property or program owner)",
+    scope: "Per claim wording × property or program; dated",
+    refreshCadence: "When evidence is filed; reviewed at expiry (certificates and contracts lapse)",
+    backs: ["Guarantees ('Best Rate Guarantee')", "Environmental claims ('LEED Silver', 'renewable electricity')", "Any restricted phrase that needs proof"],
+    whyNeeded:
+      "Without it the model writes 'eco-friendly' or 'best rate guaranteed' with nothing behind it — the claims regulators ask companies to prove — or keeps citing a certificate that has lapsed.",
+    productionAnalog: "Claims substantiation library in the legal matter / contract management system; sustainability reporting platform",
+    publicBasis: "FTC substantiation policy and Green Guides; EU Directive 2024/825 on environmental claims; certificate and contract records are invented.",
+  },
   {
     id: "INV-OWNERS",
     name: "Ownership index",

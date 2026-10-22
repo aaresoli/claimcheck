@@ -78,10 +78,10 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     } else modeNote = `LLM extraction unavailable (${ex.error}); rule-based extraction only.`;
     if (vs.ok) voice = vs.value;
   }
-  const { claims, verdicts } = checkEmail(draft, campaign, registry, extra);
+  const { claims, verdicts, emailChecks } = checkEmail(draft, campaign, registry, extra);
   const sources: CheckResponse["sources"] = {};
   const owners: CheckResponse["owners"] = {};
-  for (const v of verdicts) {
+  for (const v of [...verdicts, ...emailChecks.map((c) => ({ matchedSourceIds: c.sourceIds, ownerId: c.ownerId }))]) {
     for (const id of v.matchedSourceIds) {
       const s = registry.sources.find((x) => x.id === id);
       if (s) sources[id] = s;
@@ -97,6 +97,7 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
   return {
     claims,
     verdicts,
+    emailChecks,
     sources,
     owners,
     voice,
@@ -186,8 +187,8 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
       mode = "llm";
     }
   }
-  const { claims, verdicts } = checkEmail(a.draft, a.campaign, registry, extra);
-  const gate = approvalGate(verdicts, a.overrideJustification);
+  const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, extra);
+  const gate = approvalGate(verdicts, a.overrideJustification, emailChecks);
   if (!gate.ok) return { ok: false, error: gate.error };
   const { unresolved } = gate;
   const justification = gate.override;
@@ -199,6 +200,7 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
     draft: a.draft,
     claims,
     verdicts,
+    emailChecks,
     overrideJustification: unresolved > 0 ? justification : null,
     reviewDurationMs: durationMs,
     mode,

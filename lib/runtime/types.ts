@@ -108,6 +108,10 @@ export const AuditRecord = z.object({
   textHash: z.string().optional(),
   /** When the check of this exact text ran. */
   checkedAt: z.string().optional(),
+  /** Email-level checks (opt-out, sender address, terms) at approval; absent in records written before they existed. */
+  emailChecks: z
+    .array(z.object({ id: z.string(), label: z.string(), status: z.enum(["pass", "fail"]), detail: z.string(), basis: z.enum(["legal", "brand"]), sourceIds: z.array(z.string()) }))
+    .optional(),
 });
 export type AuditRecord = z.infer<typeof AuditRecord>;
 

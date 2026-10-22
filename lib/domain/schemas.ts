@@ -270,7 +270,8 @@ export type PropertyException = z.infer<typeof PropertyException>;
 
 export const LoyaltyValue = z.object({
   perkName: z.string().min(1),
-  kind: z.enum(["points_multiplier", "member_discount", "bonus_points", "benefit", "property_exception"]),
+  /** `elite_bonus`: a tier's bonus on base points (e.g., Platinum Elite earns 50% bonus points), in `percent`. */
+  kind: z.enum(["points_multiplier", "member_discount", "bonus_points", "elite_bonus", "benefit", "property_exception"]),
   multiplier: z.number().positive().optional(),
   percent: z.number().positive().max(100).optional(),
   points: z.number().int().positive().optional(),
@@ -284,8 +285,14 @@ export const PropertyFactValue = z.object({ amenities: z.array(AmenityFact).min(
 export const BrandRuleValue = z.discriminatedUnion("ruleKind", [
   z.object({ ruleKind: z.literal("exclusive_terms"), exclusiveTo: BrandId, terms: z.array(z.string().min(1)).min(1) }),
   z.object({ ruleKind: z.literal("voice_and_assets"), rules: z.array(z.string().min(1)).min(1) }),
+  /** Names that are no longer in use (e.g., a retired loyalty program) and the approved name that replaces each. */
+  z.object({
+    ruleKind: z.literal("retired_terms"),
+    terms: z.array(z.object({ term: z.string().min(1), replacement: z.string().min(1) })).min(1),
+  }),
 ]);
-export const ClaimCategory = z.enum(["guarantee", "superlative", "comparison"]);
+/** Restricted marketing language: guarantees, superlatives, price comparisons and environmental ("green") claims. */
+export const ClaimCategory = z.enum(["guarantee", "superlative", "comparison", "environmental"]);
 export type ClaimCategory = z.infer<typeof ClaimCategory>;
 export const LegalRuleValue = z.discriminatedUnion("ruleKind", [
   /** Prices must be shown as the total including mandatory fees. */
@@ -302,6 +309,11 @@ export const LegalRuleValue = z.discriminatedUnion("ruleKind", [
   }),
   /** An approved substantiation for a specific restricted phrase (e.g., a rate-guarantee program). */
   z.object({ ruleKind: z.literal("substantiation"), category: ClaimCategory, summary: z.string().min(1) }),
+  /**
+   * Elements every commercial email must contain in this region (e.g., an opt-out and a postal address under US
+   * CAN-SPAM). Element ids refer to the shared required-element definitions; checked once per email, not per claim.
+   */
+  z.object({ ruleKind: z.literal("email_requirements"), requires: z.array(z.string().min(1)).min(1), summary: z.string().min(1) }),
 ]);
 
 export const LinkPurpose = z.enum(["property", "booking", "offer", "loyalty", "terms", "preferences", "faq"]);
@@ -451,9 +463,19 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     featureId: z.string().optional(),
     /** Member tier the copy ties a credit or perk to ("Platinum Elite members get a $20 credit"). */
     tier: z.string().optional(),
+    /** Room type the sentence names ("Wonderful King rooms are $289"); a nightly rate is then checked against that room type. */
+    roomType: z.string().optional(),
   }),
   z.object({ kind: z.literal("no_fee"), feeName: z.string() }),
-  z.object({ kind: z.literal("percent"), value: z.number(), member: z.boolean() }),
+  z.object({
+    kind: z.literal("percent"),
+    value: z.number(),
+    member: z.boolean(),
+    /** "50% bonus points": a bonus on earned points (an elite benefit), not a price discount. */
+    bonusPoints: z.boolean().optional(),
+    /** Member tier the copy ties the percentage to ("Platinum Elite members earn 50% bonus points"). */
+    tier: z.string().optional(),
+  }),
   z.object({ kind: z.literal("multiplier"), value: z.number() }),
   z.object({ kind: z.literal("points"), value: z.number() }),
   z.object({ kind: z.literal("mechanic"), value: Mechanic }),
@@ -477,6 +499,8 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("offer_ref"), name: z.string() }),
   z.object({ kind: z.literal("brand_term"), term: z.string() }),
+  /** A name that is no longer in use (e.g., a retired loyalty program name). */
+  z.object({ kind: z.literal("retired_term"), term: z.string(), replacement: z.string() }),
   z.object({ kind: z.literal("restricted_phrase"), category: ClaimCategory, phrase: z.string() }),
   /** A URL in the email (checked against the approved link repository). */
   z.object({ kind: z.literal("link"), url: z.string(), host: z.string() }),

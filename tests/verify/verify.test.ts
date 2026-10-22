@@ -42,10 +42,19 @@ describe("verifier — PASS", () => {
     expect(r["no resort fees"].result).toBe("PASS");
   });
 
-  it("free parking at Courtyard passes via Park & Stay", () => {
-    const r = run(cyNov, [claim("free parking", "property_fact", { kind: "feature", featureId: "self_parking", name: "parking", complimentary: true })]);
+  it("free parking at Courtyard passes via Park & Stay when the email names the offer", () => {
+    const r = run(cyNov, [
+      claim("Park & Stay", "offer", { kind: "offer_ref", name: "Park & Stay" }, ["SRC-OFF-CYR-PARKSTAY"]),
+      claim("free parking", "property_fact", { kind: "feature", featureId: "self_parking", name: "parking", complimentary: true }),
+    ]);
     expect(r["free parking"].result).toBe("PASS");
     expect(r["free parking"].matchedSourceIds).toContain("SRC-OFF-CYR-PARKSTAY");
+  });
+
+  it("an offer's perk does not back the claim when the email never names the offer", () => {
+    const r = run(cyNov, [claim("free parking", "property_fact", { kind: "feature", featureId: "self_parking", name: "parking", complimentary: true })]);
+    expect(r["free parking"]).toMatchObject({ result: "ESCALATE", reasonCode: "CONTRADICTS_SOURCE" });
+    expect(r["free parking"].matchedSourceIds).not.toContain("SRC-OFF-CYR-PARKSTAY");
   });
 });
 
@@ -117,6 +126,19 @@ describe("verifier — each reason code in context", () => {
     expect(r["Holiday Weekend Takeover"].result).toBe("PASS");
     expect(r["Dec 18 – Jan 10"]).toMatchObject({ result: "ESCALATE", reasonCode: "CONTRADICTS_SOURCE" });
     expect(r["Dec 18 – Jan 10"].fix).toMatchObject({ kind: "replace", replacement: "Dec 18, 2026 – Jan 3, 2027" });
+  });
+
+  it("a correct date claim passes on its own window even when the offer only partly covers the campaign", () => {
+    // Holiday Double Points: book Oct 15 – Dec 15, stay Nov 15 – Jan 10. The campaign's stays run to Jan 31.
+    const jan: Campaign = { ...wNov, sendDate: "2026-11-20", bookingWindow: { start: "2026-11-20", end: "2026-12-15" }, stayWindow: { start: "2027-01-04", end: "2027-01-31" } };
+    const sentence = (c: Claim) => ({ ...c, sentenceId: "body:dp" });
+    const r = run(jan, [
+      sentence(claim("double points", "loyalty_perk", { kind: "multiplier", value: 2 })),
+      sentence(claim("by December 15", "offer", { kind: "date_range", start: null, end: "2026-12-15", role: "booking" })),
+    ]);
+    expect(r["double points"]).toMatchObject({ result: "CLARIFY", reasonCode: "PARTIAL_COVERAGE" });
+    expect(r["by December 15"]).toMatchObject({ result: "PASS", reasonCode: "VERIFIED" });
+    expect(r["by December 15"].checks.find((k) => k.id === "booking_window")?.status).toBe("pass");
   });
 
   it("EXPIRED: retired offer", () => {

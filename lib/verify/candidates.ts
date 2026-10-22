@@ -6,6 +6,7 @@ import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
 import type { Campaign, Claim, DateWindow, Source, SourceOf } from "@/lib/domain/schemas";
 import type { Registry } from "@/lib/domain/registry";
 import { formatWindow } from "@/lib/dates";
+import { roomTypeKey } from "@/lib/extract/rules";
 
 export interface VerifyContext {
   campaign: Campaign;
@@ -30,6 +31,8 @@ export interface Candidate {
 type Draft = Omit<Candidate, "assessment">;
 
 const MANDATORY_FEE_WORDS = /(destination|resort|amenity|facility|urban|service|hidden|booking)/i;
+/** Words that never identify which optional fee a claim is about ("pet fee" is about pets, not "fee"). */
+const FEE_FILLER = new Set(["fee", "fees", "the", "and", "per", "one", "time"]);
 
 /** The valid, in-scope mandatory fee for this campaign's property, if any. */
 export function mandatoryFee(ctx: VerifyContext): SourceOf<"fee"> | undefined {
@@ -52,6 +55,14 @@ function preferRefs<T extends Source>(list: T[], refs: string[]): T[] {
 /** Offers / loyalty perks referenced anywhere in the email (by name). */
 function emailRefs(ctx: VerifyContext): string[] {
   return [...new Set(ctx.claims.flatMap((c) => c.subjectRefs))];
+}
+
+/**
+ * An offer's inclusions are promised only to guests who book that offer, so they back a perk claim only when the
+ * email names the offer (in the claim's sentence or anywhere else in the email).
+ */
+function namesOffer(ctx: VerifyContext, refs: string[], offerId: string): boolean {
+  return refs.includes(offerId) || emailRefs(ctx).includes(offerId);
 }
 
 function discountedAmounts(ctx: VerifyContext, refs: string[], base: number): number[] {
@@ -96,7 +107,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
               s.value.feeName
                 .toLowerCase()
                 .split(/[\s-]+/)
-                .some((word) => word.length >= 4 && feeName.toLowerCase().includes(word)),
+                .some((word) => word.length >= 3 && !FEE_FILLER.has(word) && feeName.toLowerCase().includes(word)),
         );
         return fees.map((s) => ({
           source: s,
@@ -110,7 +121,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       }
       if (v.role === "credit") {
         const offers: Draft[] = ofType(ctx, "offer")
-          .filter((s) => v.featureId && s.value.includes.includes(v.featureId))
+          .filter((s) => v.featureId && s.value.includes.includes(v.featureId) && namesOffer(ctx, refs, s.id))
           .map((s) => ({ source: s, relation: "match" as const, sourceValue: `${s.value.offerName} includes ${featureById.get(v.featureId!)?.label}` }));
         const substitutes: Draft[] = exceptionSubstitutes(ctx, v.featureId, v.tier).map((s) => {
           const sub = s.value.exception!.substitute;
@@ -146,9 +157,12 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
           });
         }
       }
-      // Nightly rate (also the fallback for a package price with no package source).
+      // Nightly rate (also the fallback for a package price with no package source). When the sentence names a room
+      // type, only that room type's rates count: the King price never backs a "Two Queens" claim.
       const linked = [...refs, ...emailRefs(ctx)];
-      return ofType(ctx, "rate").map((s) => {
+      const allRates = ofType(ctx, "rate");
+      const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
+      return (sameRoom.length ? sameRoom : allRates).map((s) => {
         const base = s.value.amount;
         const sameCur = s.value.currency === v.currency;
         let ok: boolean;
@@ -176,6 +190,17 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
           compareKey: s.value.kind,
         }));
     case "percent": {
+      if (v.bonusPoints) {
+        // An elite earning bonus: checked against the tier the copy names, else against every tier.
+        const elite = ofType(ctx, "loyalty_perk").filter((s) => s.value.kind === "elite_bonus" && s.value.percent);
+        const sameTier = v.tier ? elite.filter((s) => s.value.tier?.toLowerCase() === v.tier!.toLowerCase()) : [];
+        return (sameTier.length ? sameTier : elite).map((s) => ({
+          source: s,
+          relation: eq(s.value.percent!, v.value) ? "match" : "mismatch",
+          sourceValue: `${s.value.tier} Elite members earn ${s.value.percent}% bonus points`,
+          compareKey: `${s.value.percent}`,
+        }));
+      }
       const loyalty = ofType(ctx, "loyalty_perk").filter((s) => s.value.kind === "member_discount" && s.value.percent);
       const offers = ofType(ctx, "offer").filter((s) => s.value.discountPercent);
       let pool: Source[];
@@ -230,7 +255,9 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       const fid = v.featureId;
       const label = featureById.get(fid)?.label ?? v.name;
       const out: Draft[] = [];
+      // A fact sheet describes only its own hotel: another property's sheet says nothing about this one.
       for (const s of ofType(ctx, "property_fact")) {
+        if (s.scope.propertyIds.length && !s.scope.propertyIds.includes(ctx.campaign.propertyId)) continue;
         const entry = s.value.amenities.find((a) => a.featureId === fid);
         if (!entry) continue;
         const ok = entry.available && (!v.complimentary || entry.complimentary);
@@ -250,7 +277,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
         out.push({ source: s, relation: "match", sourceValue: `${s.value.perkName} — ${s.value.conditions}` });
       }
       for (const s of ofType(ctx, "offer")) {
-        if (!s.value.includes.includes(fid)) continue;
+        if (!s.value.includes.includes(fid) || !namesOffer(ctx, refs, s.id)) continue;
         out.push({ source: s, relation: "match", sourceValue: `${s.value.offerName} includes ${label.toLowerCase()}` });
       }
       for (const s of exceptionSubstitutes(ctx, fid, v.tier)) {
@@ -299,6 +326,12 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
             sourceValue: `"${v.term}" is exclusive to ${ctx.registry.brands.find((b) => b.id === exclusiveTo)?.name ?? exclusiveTo}`,
           };
         });
+    case "retired_term": {
+      const term = v.term.toLowerCase();
+      return ofType(ctx, "brand_rule")
+        .filter((s) => s.value.ruleKind === "retired_terms" && s.value.terms.some((t) => t.term.toLowerCase() === term))
+        .map((s) => ({ source: s, relation: "mismatch" as const, sourceValue: `"${v.term}" is no longer in use; the approved name is "${v.replacement}"` }));
+    }
     case "restricted_phrase":
     case "link":
     case "placeholder":
