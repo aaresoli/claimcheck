@@ -86,7 +86,7 @@ export default function InboxPage() {
       {state.activity.length > 0 && (
         <section className="mt-10" aria-labelledby="activity-h">
           <h2 id="activity-h" className="mb-2 text-sm font-semibold text-ink">
-            Activity log
+            Activity log <span className="font-normal text-muted">· times on the demo clock</span>
           </h2>
           <ol className="divide-y divide-line rounded-xl border border-line bg-paper text-sm">
             {state.activity.slice(0, 25).map((a, i) => (

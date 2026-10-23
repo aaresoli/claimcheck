@@ -79,7 +79,7 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
         const total = pp.amount + fee.amount * pp.nights;
         return {
           kind: "replace",
-          replacement: `${formatMoney(total, pp.currency)} total for ${pp.nights} nights, including the ${formatMoney(fee.amount, fee.currency)} nightly ${fee.feeName}`,
+          replacement: `${formatMoney(total, pp.currency)} total for ${pp.nights === 1 ? "one night" : `${pp.nights} nights`}, including the ${formatMoney(fee.amount, fee.currency)} nightly ${fee.feeName}`,
           sourceIds: [s.id, analysis.feeSource!.id],
           description: "Show the all-in total (approved package price + mandatory fee).",
         };

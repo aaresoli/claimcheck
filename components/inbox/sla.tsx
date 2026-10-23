@@ -24,7 +24,7 @@ export function SlaCountdown({ ticket, offsetMs, slaHours }: { ticket: Ticket; o
   }
   return (
     <span suppressHydrationWarning className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset", s.breached ? "bg-escalate-soft text-escalate ring-escalate-line" : "bg-canvas text-ink-soft ring-line")}>
-      {s.breached ? `SLA passed ${formatSpan(s.remainingMs)} ago` : `Due in ${formatSpan(s.remainingMs)}`}
+      {s.breached ? (Math.abs(s.remainingMs) < 60_000 ? "SLA just passed" : `SLA passed ${formatSpan(s.remainingMs)} ago`) : `Due in ${formatSpan(s.remainingMs)}`}
       <span className="font-normal text-ink-soft">· {slaHours} business-hour SLA</span>
     </span>
   );

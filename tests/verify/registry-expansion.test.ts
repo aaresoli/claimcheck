@@ -141,7 +141,7 @@ describe("email-level checks (CAN-SPAM, ePrivacy, brand standard)", () => {
     expect(gate).toMatchObject({ ok: false, unresolved: 1 });
     expect(!gate.ok && gate.error).toMatch(/required email element/);
     expect(approvalGate(verdicts, "Footer is added by the email platform on send.", emailChecks)).toMatchObject({ ok: true });
-    expect(brandFidelity(verdicts, 4, 1).compliance).toEqual({ ok: false, issues: 1 });
+    expect(brandFidelity(verdicts, 4, 1)).toMatchObject({ factual: { ok: true, unverified: 0 }, compliance: { ok: false, issues: 1 }, onBrand: false });
   });
 
   it("the EU rule set cites the ePrivacy Directive", () => {

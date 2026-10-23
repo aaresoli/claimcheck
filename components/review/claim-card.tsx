@@ -19,6 +19,7 @@ export function ClaimCard({
   owner,
   focused,
   ticket,
+  stale = false,
   busy,
   onFocus,
   onApplyFix,
@@ -30,6 +31,8 @@ export function ClaimCard({
   owner: Owner | undefined;
   focused: boolean;
   ticket?: { id: string; kind: "clarification" | "escalation" };
+  /** The text changed after this check: the card describes old text and must not be acted on. */
+  stale?: boolean;
   busy: boolean;
   onFocus: () => void;
   onApplyFix: () => void;
@@ -56,7 +59,8 @@ export function ClaimCard({
       id={`card-${claim.id}`}
       className={cn(
         "rounded-xl border bg-paper shadow-sm transition-shadow",
-        focused ? cn("ring-2", style.ring, "border-transparent") : "border-line",
+        focused && !stale ? cn("ring-2", style.ring, "border-transparent") : "border-line",
+        stale && "border-dashed border-clarify-line bg-canvas opacity-70 grayscale-[60%]",
       )}
     >
       <button type="button" onClick={() => { setOpen(!expanded); onFocus(); }} aria-expanded={expanded} className="flex w-full items-start gap-3 px-4 py-3 text-left">
@@ -66,6 +70,7 @@ export function ClaimCard({
             <VerdictChip verdict={verdict.result} size="sm" />
             <span className="text-[11px] font-medium text-muted uppercase">{CLAIM_TYPE_LABEL[claim.claimType]}</span>
             <span className="text-[11px] text-muted">· {REASON_LABEL[verdict.reasonCode]}</span>
+            {stale && <Badge tone="clarify">Stale · re-check</Badge>}
             {claim.extractor === "llm" && <Badge tone="accent">LLM-found</Badge>}
             {ticket && <Badge tone="accent">{ticket.kind === "clarification" ? "Clarification sent" : "Escalated"}</Badge>}
           </span>

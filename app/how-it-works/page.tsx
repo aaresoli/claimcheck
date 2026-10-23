@@ -182,7 +182,9 @@ export default function HowItWorksPage() {
         </h2>
         <p className="mb-3 text-sm text-muted">
           The campaign&apos;s region tag selects a legal rule set. Those rules are evaluated before anything else, and a legal result overrides every other check — so the same
-          &ldquo;Best Rate Guarantee&rdquo; passes in the US (with an approved substantiation) and escalates in the EU.
+          &ldquo;Best Rate Guarantee&rdquo; passes in the US (with an approved substantiation) and escalates in the EU, and &ldquo;LEED Silver certified&rdquo; passes only at the
+          hotel whose certificate is on file. Some rules apply to the message as a whole rather than to a claim: every commercial email needs an opt-out and the sender&apos;s
+          address (US CAN-SPAM, EU ePrivacy). These <strong className="text-ink">email-level checks</strong> run on every check and block approval like an unresolved claim.
         </p>
         <RegionalRuleSets />
       </section>
@@ -214,7 +216,7 @@ export default function HowItWorksPage() {
           </CardHeader>
           <CardBody className="space-y-2 text-sm leading-6 text-ink-soft">
             <p>The team has no access to Marriott internal data or systems. Every source is labeled <strong className="text-ink">SAMPLE</strong> (created for this capstone) or <strong className="text-ink">PUBLIC</strong> (with a URL and citation, e.g. the FTC fee rule and the EU Unfair Commercial Practices Directive).</p>
-            <p>Hotels, rates, fees and offers are fictional (city “Riverton”; one EU sample property exists only to exercise EU rules). Every SAMPLE record says what it is grounded in; links use reserved .example domains. Brand voice notes are the team&apos;s interpretation of public positioning. Text wordmarks only — no logos.</p>
+            <p>Hotels, rates, fees and offers are fictional (city “Riverton”: a managed W, a franchised and a managed Courtyard; one EU sample property exists only to exercise EU rules). Every SAMPLE record says what it is grounded in; links use reserved .example domains. Brand voice notes are the team&apos;s interpretation of public positioning. Text wordmarks only — no logos.</p>
           </CardBody>
         </Card>
         <Card>
@@ -227,6 +229,7 @@ export default function HowItWorksPage() {
               <li>The same team wrote every corpus and the extractor; numbers are optimistic. The freshest holdout is the better estimate, and a blind holdout by someone else is the next check.</li>
               <li>Link checks match registered pages; they don&apos;t fetch them. SLAs, helplines and FAQ pages are sample values.</li>
               <li>Fee disclosure is checked by matching stated totals, not by layout prominence.</li>
+              <li>Email-level checks look for an opt-out and a postal address in the text; consent records and sender headers live in the CRM and email platform, outside this POC.</li>
               <li>Campaign dates are authoritative; dates written in the copy are checked as separate claims.</li>
               <li>Legal rules are simplified team policies, not legal advice.</li>
             </ul>

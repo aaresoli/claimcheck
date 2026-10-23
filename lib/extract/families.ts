@@ -453,7 +453,13 @@ const HEAD_STOP = new Set(["shuttle", "transfer", "car", "ride", "service", "ser
  * mapped to the one feature whose synonyms end in that word. Ambiguous or generic heads ("service") map to nothing.
  */
 export function featureByHeadNoun(phrase: string, features: Feature[]): Feature | undefined {
-  const stem = (w: string) => w.toLowerCase().replace(/[^a-z-]/g, "").replace(/(?<=[a-z]{3})(?:es|s)$/, "");
+  // Plural → singular: "-es" only after s/x/z/ch/sh ("passes", "boxes"), else a bare "-s" ("bikes", "lounges").
+  const stem = (w: string) =>
+    w
+      .toLowerCase()
+      .replace(/[^a-z-]/g, "")
+      .replace(/(?<=[a-z]{2}(?:s|x|z|ch|sh))es$/, "")
+      .replace(/(?<=[a-z]{3}[^s])s$/, "");
   const words = phrase.split(/\s+/).filter(Boolean);
   const head = stem(words.at(-1) ?? "");
   if (!head || HEAD_STOP.has(head)) return undefined;

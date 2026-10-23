@@ -49,7 +49,16 @@ const PHRASE: Record<string, string> = {
   fitness_center: "a 24-hour fitness center",
   meeting_space: "meeting space",
   ev_charging: "EV charging",
+  self_parking: "self-parking at no extra charge",
+  airport_shuttle: "the airport shuttle",
+  hot_tub: "the whirlpool",
+  business_center: "a 24-hour business center",
+  concierge: "the concierge desk",
+  mobile_key: "Mobile Key check-in",
 };
+
+/** "one night" / "2 nights". */
+export const nightsText = (n: number) => (n === 1 ? "one night" : `${n} nights`);
 
 function list(items: string[]): string {
   if (items.length <= 1) return items.join("");
@@ -127,8 +136,8 @@ export function generateDraft(campaign: Campaign, opts: { risk?: RiskKind | null
     if (v.packagePrice && !conflict) {
       const pp = v.packagePrice;
       const priceText = fee
-        ? `${formatMoney(pp.amount + fee.value.amount * pp.nights, pp.currency)} total for ${pp.nights} nights, including the ${formatMoney(fee.value.amount, fee.value.currency)} nightly ${fee.value.feeName}`
-        : `${formatMoney(pp.amount, pp.currency)} for ${pp.nights} nights`;
+        ? `${formatMoney(pp.amount + fee.value.amount * pp.nights, pp.currency)} total for ${nightsText(pp.nights)}, including the ${formatMoney(fee.value.amount, fee.value.currency)} nightly ${fee.value.feeName}`
+        : `${formatMoney(pp.amount, pp.currency)} for ${nightsText(pp.nights)}`;
       parts.push(priceText);
       if (fee) used.add(fee.id);
     }

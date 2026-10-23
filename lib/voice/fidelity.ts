@@ -27,8 +27,9 @@ export function brandFidelity(
   missingElements = 0,
 ): BrandFidelity {
   const open = verdicts.filter((v) => v.result !== "PASS");
-  const issues = open.filter(isCompliance).length + missingElements;
-  const unverified = open.length - issues;
+  const claimIssues = open.filter(isCompliance).length;
+  const issues = claimIssues + missingElements;
+  const unverified = open.length - claimIssues;
   const factual = { ok: unverified === 0, unverified };
   const compliance = { ok: issues === 0, issues };
   const voice = { score: Math.round(voiceScore * 10) / 10, ok: voiceScore >= VOICE_FLOOR };

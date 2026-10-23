@@ -58,7 +58,10 @@ export function ApproveStep({
 
   if (approval) return <Approved audit={approval.audit} markdown={approval.markdown} html={approval.html} rated={rated} score={score} setScore={setScore} comment={comment} setComment={setComment} onRate={onRate} onNew={onNew} />;
 
-  const unresolved = check ? check.claims.map((c, i) => ({ c, v: check.verdicts[i] })).filter((x) => x.v.result !== "PASS") : [];
+  const unresolvedClaims = check ? check.claims.map((c, i) => ({ c, v: check.verdicts[i] })).filter((x) => x.v.result !== "PASS") : [];
+  const missing = (check?.emailChecks ?? []).filter((c) => c.status === "fail");
+  // Each unresolved claim and each missing required element blocks approval (the server applies the same gate).
+  const unresolved = [...unresolvedClaims, ...missing];
   const canApprove = Boolean(check) && !stale && reviewer.trim().length > 0 && (unresolved.length === 0 || (override && justification.trim().length >= MIN_JUSTIFICATION));
 
   return (
@@ -73,17 +76,28 @@ export function ApproveStep({
             <p className="text-sm text-muted">Run the check first.</p>
           ) : unresolved.length === 0 ? (
             <div className="rounded-lg bg-pass-soft px-4 py-3 text-sm text-pass ring-1 ring-pass-line">
-              <strong>All {check.claims.length} claims pass.</strong> Every claim has a current, approved, in-scope source with an owner.
+              <strong>All {check.claims.length} claims pass.</strong> Every claim has a current, approved, in-scope source with an owner
+              {check.emailChecks?.length ? ", and every required email element is present" : ""}.
             </div>
           ) : (
             <div className="space-y-2">
-              <p className="text-sm font-medium text-ink">{unresolved.length} claim(s) are unresolved, so approval is locked:</p>
+              <p className="text-sm font-medium text-ink">
+                {[unresolvedClaims.length && `${unresolvedClaims.length} claim(s) unresolved`, missing.length && `${missing.length} required element(s) missing`].filter(Boolean).join(" and ")}, so approval
+                is locked:
+              </p>
               <ul className="divide-y divide-line rounded-lg ring-1 ring-line">
-                {unresolved.map(({ c, v }) => (
+                {unresolvedClaims.map(({ c, v }) => (
                   <li key={c.id} className="flex items-center gap-2 px-3 py-2 text-sm">
                     <VerdictChip verdict={v.result} size="sm" />
                     <span className="font-medium text-ink">“{c.text}”</span>
                     <span className="text-xs text-muted">{REASON_LABEL[v.reasonCode]}</span>
+                  </li>
+                ))}
+                {missing.map((m) => (
+                  <li key={m.id} className="flex items-center gap-2 px-3 py-2 text-sm">
+                    <span className="inline-flex items-center rounded-full bg-escalate-soft px-2 py-0.5 text-[11px] font-semibold text-escalate ring-1 ring-escalate-line">MISSING</span>
+                    <span className="font-medium text-ink">{m.label}</span>
+                    <span className="text-xs text-muted">{m.basis === "legal" ? "Required by a legal rule for this region" : "Required by the brand standard"}</span>
                   </li>
                 ))}
               </ul>

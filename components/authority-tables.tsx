@@ -1,6 +1,7 @@
 import { owners, OWNER_ROUTING } from "@/data/owners";
 import { sources } from "@/data/sources";
 import { inventoryById } from "@/data/inventory";
+import { properties } from "@/data/properties";
 import { AUTHORITY_MAP } from "@/lib/authority/map";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import { ClaimType, Region, type SourceOf } from "@/lib/domain/schemas";
@@ -64,7 +65,11 @@ export function RegionalRuleSets() {
                   <ProvenanceBadge provenance={s.provenance} />
                 </span>
                 <span className="text-muted">
-                  {s.value.ruleKind === "substantiation" ? "Substantiation record: " : ""}
+                  {s.value.ruleKind === "substantiation"
+                    ? `Substantiation on file${s.scope.propertyIds.length ? ` (${s.scope.propertyIds.map((id) => properties.find((p) => p.id === id)?.name ?? id).join(", ")} only)` : ""}: `
+                    : s.value.ruleKind === "email_requirements"
+                      ? "Checked once per email: "
+                      : ""}
                   {s.value.summary}
                 </span>
               </li>
@@ -84,7 +89,7 @@ export function OwnerRoutingTable() {
         <thead className="border-b border-line bg-canvas text-left text-xs text-muted">
           <tr>
             <th className={th}>Content type</th>
-            <th className={th}>Marriott-managed hotel (e.g., W Riverton)</th>
+            <th className={th}>Marriott-managed hotel (e.g., W Riverton, Courtyard Riverton Airport)</th>
             <th className={th}>Franchised hotel (e.g., Courtyard Riverton Downtown)</th>
           </tr>
         </thead>

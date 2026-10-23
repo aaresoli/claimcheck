@@ -34,7 +34,7 @@ export const AUTHORITY_MAP: readonly AuthorityRule[] = [
     authority: "region",
     authorityLabel: "Region",
     direction: "Overrides everything",
-    backedBy: ["INV-LEGAL"],
+    backedBy: ["INV-LEGAL", "INV-SUBST"],
     modifiedBy: [],
     precedence: 0,
     rule: "The campaign's region tag (US, EU) selects the legal rule set. Legal rules are evaluated first; if one applies, it decides the result whatever any other source says.",

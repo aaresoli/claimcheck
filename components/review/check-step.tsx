@@ -70,6 +70,9 @@ export function CheckStep({
   }
 
   const verdictById = new Map(check.verdicts.map((v) => [v.claimId, v]));
+  // Checks returned before email-level checks existed (restored from browser storage) have none.
+  const emailChecks = check.emailChecks ?? [];
+  const missingElements = emailChecks.filter((c) => c.status === "fail");
   const order: Record<Verdict, number> = { ESCALATE: 0, CLARIFY: 1, PASS: 2 };
   const rows = check.claims
     .map((c) => ({ claim: c, verdict: verdictById.get(c.id)! }))
@@ -98,26 +101,16 @@ export function CheckStep({
               </span>
             ))}
           </div>
-          <details className="relative text-xs text-muted">
-            <summary className="cursor-pointer list-none rounded-md px-2 py-1 hover:bg-canvas" title="Secondary: heuristic brand-voice rubric">
-              Brand voice <span className="font-semibold text-ink-soft">{check.voice.overall.toFixed(1)}/5</span> · secondary ▾
-            </summary>
-            <div className="absolute left-0 z-30 mt-2 w-80 rounded-lg border border-line bg-paper p-3 shadow-lg">
-              <p className="mb-2 text-xs text-muted">{check.voice.scorer === "llm" ? "LLM rubric" : "Heuristic rubric"} — informational; it never blocks approval.</p>
-              <ul className="space-y-1.5">
-                {check.voice.dimensions.map((d) => (
-                  <li key={d.id}>
-                    <span className="font-medium text-ink">{d.label}</span> <span className="tabular-nums">{d.score}/5</span>
-                    <span className="block text-[11px] text-muted">{d.explanation}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </details>
-          {!stale && <FidelityPill fidelity={brandFidelity(check.verdicts, check.voice.overall)} />}
+          <FidelityControl
+            fidelity={brandFidelity(check.verdicts, check.voice.overall, missingElements.length)}
+            voice={check.voice}
+            stale={stale}
+          />
           <span className="flex-1" />
-          <ReviewTimer startedAt={timer.startedAt} stoppedAt={timer.stoppedAt} />
-          <Badge tone={check.mode === "llm" ? "accent" : "neutral"}>{check.mode === "llm" ? `LLM + rules (${check.llmClaims} LLM-found)` : "Mock mode · rules"}</Badge>
+          <span className="flex items-center gap-2" title={check.mode === "llm" ? `LLM + rules (${check.llmClaims} LLM-found claims); the verifier is deterministic` : "Mock mode: rule-based extraction; the verifier is deterministic in every mode"}>
+            <ReviewTimer startedAt={timer.startedAt} stoppedAt={timer.stoppedAt} />
+            <span className="hidden text-[11px] text-muted xl:inline">{check.mode === "llm" ? "LLM + rules" : "Rules"}</span>
+          </span>
           <Button size="sm" variant="secondary" onClick={onRecheck} disabled={checking}>
             {checking ? "Checking…" : "Re-check"}
           </Button>
@@ -160,6 +153,7 @@ export function CheckStep({
               : "Click any highlight to see its claim card. Claims are re-extracted from this final text and verified from scratch — generator tags are never trusted. The verifier is deterministic in every mode."}{" "}
             Checked text SHA-256 <code className="text-[11px]">{check.textHash.slice(0, 12)}…</code>
           </p>
+          {emailChecks.length > 0 && <EmailChecksPanel checks={emailChecks} owners={check.owners} stale={stale} />}
           <div className="flex justify-start">
             <Button variant="secondary" size="sm" onClick={onBack}>
               ← Edit draft
@@ -198,7 +192,7 @@ export function CheckStep({
               {filter === "attention" ? "Every claim has a current, approved, in-scope source." : check.claims.length === 0 ? "No prices, fees, offers, perks or hotel facts were found." : null}
             </EmptyState>
           ) : (
-            <ul className={cn("space-y-2 lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto lg:pr-1", stale && "opacity-60")} aria-label={stale ? "Claims from the last check (stale)" : "Claims"}>
+            <ul className="space-y-2 lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto lg:pr-1" aria-label={stale ? "Claims from the last check (stale)" : "Claims"}>
               {rows.map(({ claim, verdict }) => (
                 <ClaimCard
                   key={`${claim.id}-${check.checkedAt}`}
@@ -208,6 +202,7 @@ export function CheckStep({
                   owner={check.owners[verdict.ownerId]}
                   focused={focused === claim.id}
                   ticket={tickets[ticketKey(claim, verdict.reasonCode)]}
+                  stale={stale}
                   busy={checking || stale}
                   onFocus={() => focus(claim.id, "card")}
                   onApplyFix={() => onApplyFix(claim.id)}
@@ -222,23 +217,84 @@ export function CheckStep({
   );
 }
 
-/** Brand fidelity = factual gate + compliance gate + voice score (F2); the gates decide, voice can't override them. */
-function FidelityPill({ fidelity: f }: { fidelity: ReturnType<typeof brandFidelity> }) {
+/**
+ * Brand fidelity = factual gate + compliance gate + voice score (F2); the gates decide, voice can't override them.
+ * One control: the pill shows the gates and the voice score; opening it shows the (secondary) voice rubric.
+ */
+function FidelityControl({ fidelity: f, voice, stale }: { fidelity: ReturnType<typeof brandFidelity>; voice: CheckResponse["voice"]; stale: boolean }) {
   const gate = (ok: boolean, label: string) => (
     <span className={ok ? "text-pass" : "text-escalate"}>
       <span aria-hidden>{ok ? "✓" : "✗"}</span> {label}
     </span>
   );
   return (
-    <span
-      title={f.summary}
-      className={cn("inline-flex flex-wrap items-center gap-x-2 rounded-lg px-2.5 py-1 text-xs ring-1 ring-inset", f.onBrand ? "bg-pass-soft ring-pass-line" : "bg-canvas ring-line")}
-    >
-      <span className="font-semibold text-ink">Brand fidelity</span>
-      {gate(f.factual.ok, f.factual.ok ? "facts" : `facts (${f.factual.unverified})`)}
-      {gate(f.compliance.ok, f.compliance.ok ? "compliance" : `compliance (${f.compliance.issues})`)}
-      <span className="text-ink-soft">voice {f.voice.score}/5</span>
-      <span className="sr-only">{f.summary}</span>
-    </span>
+    <details className="relative text-xs">
+      <summary
+        title={stale ? "Results are stale: re-check to update brand fidelity" : f.summary}
+        className={cn(
+          "inline-flex cursor-pointer list-none flex-wrap items-center gap-x-2 rounded-lg px-2.5 py-1 ring-1 ring-inset",
+          stale ? "bg-canvas opacity-60 ring-line" : f.onBrand ? "bg-pass-soft ring-pass-line" : "bg-canvas ring-line",
+        )}
+      >
+        <span className="font-semibold text-ink">Brand fidelity</span>
+        {gate(f.factual.ok, f.factual.ok ? "facts" : `facts (${f.factual.unverified})`)}
+        {gate(f.compliance.ok, f.compliance.ok ? "compliance" : `compliance (${f.compliance.issues})`)}
+        <span className="text-ink-soft">
+          voice <span className="font-semibold tabular-nums">{voice.overall.toFixed(1)}</span>/5
+        </span>
+        <span aria-hidden className="text-muted">▾</span>
+        <span className="sr-only">{f.summary}</span>
+      </summary>
+      <div className="absolute left-0 z-30 mt-2 w-96 rounded-lg border border-line bg-paper p-3 shadow-lg">
+        <p className="text-xs leading-5 text-ink">{f.summary}</p>
+        <p className="mt-2 text-[11px] text-muted">
+          Facts and compliance are gates; the voice score is secondary ({voice.scorer === "llm" ? "LLM rubric" : "heuristic rubric"}) and never blocks approval.
+        </p>
+        <ul className="mt-2 space-y-1.5 border-t border-line pt-2">
+          {voice.dimensions.map((d) => (
+            <li key={d.id}>
+              <span className="font-medium text-ink">{d.label}</span> <span className="tabular-nums text-ink-soft">{d.score}/5</span>
+              <span className="block text-[11px] text-muted">{d.explanation}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </details>
+  );
+}
+
+/** Requirements on the email as a whole: the region's legal rule set (opt-out, sender address) and the brand standard. */
+function EmailChecksPanel({ checks, owners, stale }: { checks: NonNullable<CheckResponse["emailChecks"]>; owners: CheckResponse["owners"]; stale: boolean }) {
+  const failing = checks.filter((c) => c.status === "fail").length;
+  return (
+    <section aria-labelledby="email-checks-h" className={cn("rounded-xl border bg-paper p-4", failing && !stale ? "border-escalate-line" : "border-line", stale && "opacity-60")}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id="email-checks-h" className="text-sm font-semibold text-ink">
+          Email-level checks
+        </h3>
+        <span className={cn("text-xs font-medium", failing ? "text-escalate" : "text-pass")}>
+          {stale ? "Stale — re-check" : failing ? `${failing} missing · blocks approval` : "All present"}
+        </span>
+      </div>
+      <p className="mt-0.5 text-xs text-muted">Required in every message by the region&apos;s legal rule set and the brand standard — checked once per email, not per claim.</p>
+      <ul className="mt-2 space-y-1.5">
+        {checks.map((c) => (
+          <li key={c.id} className="flex gap-2 text-xs">
+            <span aria-hidden className={cn("w-3 font-bold", c.status === "pass" ? "text-pass" : "text-escalate")}>
+              {c.status === "pass" ? "✓" : "✗"}
+            </span>
+            <span className="sr-only">{c.status}: </span>
+            <span>
+              <span className="font-medium text-ink">{c.label}</span>{" "}
+              <Badge tone={c.basis === "legal" ? "accent" : "neutral"}>{c.basis === "legal" ? "Legal rule" : "Brand standard"}</Badge>{" "}
+              <span className="text-muted">
+                {c.detail}
+                {c.status === "fail" && owners[c.ownerId] ? ` Owner: ${owners[c.ownerId].role}.` : ""}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

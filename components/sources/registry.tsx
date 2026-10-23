@@ -76,6 +76,18 @@ export function Registry({ sources, overrides, initialInventory = "" }: { source
   );
   const sel = sources.find((s) => s.id === selected) ?? null;
   const overlay = useOverlay ? campaign : null;
+  // Table rows grouped by content type; groups start collapsed (the registry is large) unless a filter narrows it.
+  const groups = ClaimType.options.map((t) => ({ type: t, rows: filtered.filter((s) => s.claimType === t) })).filter((g) => g.rows.length);
+  const narrowed = Boolean(q || type || owner || status || property || inv);
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set(initialInventory ? ClaimType.options : []));
+  const isOpen = (t: string) => narrowed || openGroups.has(t);
+  const toggle = (t: string) =>
+    setOpenGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(t)) next.delete(t);
+      else next.add(t);
+      return next;
+    });
 
   return (
     <div className="space-y-4">
@@ -146,8 +158,18 @@ export function Registry({ sources, overrides, initialInventory = "" }: { source
           ))}
         </div>
       </div>
-      <p className="text-xs text-muted">
+      <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted">
         Showing {filtered.length} of {sources.length} sources · {Object.keys(overrides).length} runtime override(s)
+        {view === "table" && !narrowed && (
+          <span className="ml-2 inline-flex gap-1">
+            <button type="button" className="rounded px-1.5 py-0.5 text-accent hover:bg-accent-soft" onClick={() => setOpenGroups(new Set(ClaimType.options))}>
+              Expand all
+            </button>
+            <button type="button" className="rounded px-1.5 py-0.5 text-accent hover:bg-accent-soft" onClick={() => setOpenGroups(new Set())}>
+              Collapse all
+            </button>
+          </span>
+        )}
         {view === "timeline" && campaign && (
           <label className="ml-3 inline-flex items-center gap-1.5">
             <input type="checkbox" checked={useOverlay} onChange={(e) => setUseOverlay(e.target.checked)} /> Overlay active review campaign
@@ -173,8 +195,35 @@ export function Registry({ sources, overrides, initialInventory = "" }: { source
                 <th className="px-3 py-2 font-medium">Provenance</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
-              {filtered.map((s) => {
+            {groups.map((g) => {
+              const open = isOpen(g.type);
+              const by = (st: SourceStatus) => g.rows.filter((s) => s.status === st).length;
+              const groupOwners = [...new Set(g.rows.map((s) => ownerRole(s.ownerId)))];
+              return (
+                <tbody key={g.type} className="divide-y divide-line border-b border-line last:border-b-0">
+                  <tr className="bg-canvas/60">
+                    <td colSpan={6} className="px-4 py-2">
+                      <button
+                        type="button"
+                        onClick={() => toggle(g.type)}
+                        disabled={narrowed}
+                        aria-expanded={open}
+                        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-left disabled:cursor-default"
+                      >
+                        <span aria-hidden className="w-3 text-muted">
+                          {open ? "▾" : "▸"}
+                        </span>
+                        <span className="text-sm font-semibold text-ink">{CLAIM_TYPE_LABEL[g.type]}</span>
+                        <span className="text-xs text-muted tabular-nums">{g.rows.length} sources</span>
+                        <span className="text-xs text-pass tabular-nums">{by("approved")} approved</span>
+                        {by("draft") > 0 && <span className="text-xs text-clarify tabular-nums">{by("draft")} draft</span>}
+                        {by("retired") > 0 && <span className="text-xs text-muted tabular-nums">{by("retired")} retired</span>}
+                        <span className="min-w-0 flex-1 truncate text-right text-[11px] text-muted">{groupOwners.join(" · ")}</span>
+                      </button>
+                    </td>
+                  </tr>
+                  {open &&
+                    g.rows.map((s) => {
                 const a = campaign ? assessSource(s, campaign) : null;
                 return (
                   <tr key={s.id} className="cursor-pointer align-top hover:bg-canvas/70" onClick={() => setSelected(s.id)}>
@@ -207,8 +256,10 @@ export function Registry({ sources, overrides, initialInventory = "" }: { source
                     </td>
                   </tr>
                 );
-              })}
-            </tbody>
+                    })}
+                </tbody>
+              );
+            })}
           </table>
         </div>
       )}

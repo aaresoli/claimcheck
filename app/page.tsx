@@ -6,6 +6,8 @@ import { loadLatestEval } from "@/lib/eval/load";
 import { TARGETS } from "@/lib/eval/harness";
 import { cn } from "@/lib/cn";
 import { SCQ } from "@/data/scq";
+import { inventory } from "@/data/inventory";
+import { staticRegistry } from "@/lib/domain/registry";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,10 @@ export default function OverviewPage() {
   const hold = latest?.file.holdoutV2?.metrics ?? latest?.file.holdoutC?.metrics;
   const holdLabel = latest?.file.holdoutV2 ? "Caught on Holdout v2 (fresh: written after the latest detectors)" : "Caught on Holdout C";
   const combined = latest?.file.combined?.metrics;
+  const managed = staticRegistry.properties.filter((p) => p.operatingModel === "managed").length;
+  const approvedCount = staticRegistry.sources.filter((s) => s.status === "approved").length;
+  const legal = staticRegistry.sources.filter((s) => s.claimType === "legal_rule");
+  const publicCount = staticRegistry.sources.filter((s) => s.provenance.kind === "PUBLIC").length;
   return (
     <div className="space-y-12">
       <section className="grid items-center gap-8 lg:grid-cols-5">
@@ -49,7 +55,10 @@ export default function OverviewPage() {
               How it works
             </ButtonLink>
           </div>
-          <p className="mt-4 text-xs text-muted">Scope: promotional emails · W Hotels and Courtyard by Marriott · one test city (fictional “Riverton”) · public and sample data only.</p>
+          <p className="mt-4 text-xs text-muted">
+            Scope: promotional emails · W Hotels and Courtyard by Marriott · one test city (fictional “Riverton”: a managed W, a franchised and a managed Courtyard) plus one EU
+            sample hotel for EU rules · public and sample data only.
+          </p>
         </div>
         <div className="space-y-3 rounded-2xl border border-line bg-paper p-5 shadow-sm lg:col-span-2">
           <p className="text-sm font-semibold text-ink">Live results from the latest evaluation</p>
@@ -79,6 +88,31 @@ export default function OverviewPage() {
           ) : (
             <p className="text-sm text-muted">No evaluation yet — run it on the Evaluate page.</p>
           )}
+        </div>
+      </section>
+
+      <section aria-labelledby="glance-h">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="glance-h" className="text-lg font-semibold text-ink">
+            The authority registry behind every verdict
+          </h2>
+          <p className="text-xs text-muted">Sample data modeled on public structures — not Marriott data or systems.</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            [String(staticRegistry.properties.length), "hotels", `${managed} managed · ${staticRegistry.properties.length - managed} franchised`, "/review"],
+            [String(staticRegistry.brands.length), "brand packs", staticRegistry.brands.map((b) => b.shortName).join(" · "), "/brand"],
+            [String(staticRegistry.sources.length), "approved, draft & retired sources", `${approvedCount} approved today`, "/sources"],
+            [String(legal.length), "legal rules", `${[...new Set(legal.flatMap((s) => s.scope.regions))].join(" + ")} rule sets · ${publicCount} public citations`, "/sources?inventory=INV-LEGAL"],
+            [String(staticRegistry.owners.length), "owner roles", "one per content type × operating model", "/data-sources"],
+            [String(inventory.length), "data sources inventoried", "enterprise · property · governance", "/data-sources"],
+          ].map(([n, label, note, href]) => (
+            <Link key={label} href={href} className="group rounded-xl border border-line bg-paper p-4 transition hover:border-ink-soft hover:shadow-sm">
+              <p className="text-2xl font-semibold text-ink tabular-nums">{n}</p>
+              <p className="text-sm font-medium text-ink-soft group-hover:text-ink">{label}</p>
+              <p className="mt-1 text-[11px] leading-4 text-muted">{note}</p>
+            </Link>
+          ))}
         </div>
       </section>
 
