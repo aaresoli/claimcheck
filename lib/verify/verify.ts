@@ -43,7 +43,7 @@ function rankForFallback(c: Candidate): number {
 }
 
 /**
- * A date claim ("book by December 15") states its own dates, and the candidate's relation already checks them against
+ * A date claim ("book by November 30") states its own dates, and the candidate's relation already checks them against
  * the source's window. The source only has to be approved, in scope and publishable on the send date: whether the
  * campaign's booking and stay dates fit the offer is the offer claim's question, not the date's.
  */

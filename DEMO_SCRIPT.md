@@ -86,11 +86,12 @@ other tabs. Everything runs offline in mock mode; no API key is needed.
 ## 7:15 — Evaluation and fabrication results (1 min 15 s)
 
 16. Open **Evaluate**.
-    - **Original + v2** tab: "60 of 60 planted mistakes caught, 100% source and owner, 1 false positive in 259 correct
+    - **Original + v2** tab: "60 of 60 planted mistakes caught, 100% source and owner, no false positives in 259 correct
       claims — but we wrote these and the extractor, so they're optimistic."
     - **Holdout v2 · fresh** tab: "Written after the new detectors and committed before the first run: 15 of 15 caught.
-      It also has 4 false positives, all in one email whose campaign starts a day before the offer — the verifier is
-      right and our annotation is wrong, and we report it unchanged." Point at the provenance notes on each tab.
+      Its first run had 4 false positives, all in one email whose campaign starts a day before the offer — the verifier
+      is right and our annotation is wrong, and we report it unchanged (3 today, after the W fact sheet gained its DJ
+      programming)." Point at the provenance notes on each tab.
     - Scroll to **Fabrication stress test**: "Five briefs ask for facts that don't exist, across temperature and voice
       intensity. It measures how often the drafter invents versus writes a [NEEDS SOURCE] placeholder. It needs a live
       model, so without a key it says *Not run yet* — we never show numbers we didn't measure."
@@ -109,6 +110,19 @@ other tabs. Everything runs offline in mock mode; no API key is needed.
 - **W pool party: perk replaced by exception** → **ESCALATE — Replaced by an approved property exception**: "During
   the restaurant renovation, W Riverton's Platinum breakfast is replaced by a $20 food-and-beverage credit." **Apply
   suggested fix** swaps in the guest-facing wording approved with the exception → all **PASS**.
+
+### Extra scenarios (Review → "More checks"), 30 s each if there is time or a question
+
+- **Courtyard Airport: Park, Sleep & Fly — clean** → all **PASS**: "Same brand, different hotel. This Courtyard is
+  managed by Marriott, really has a pool and a free airport shuttle, and its December rates are already approved — so
+  the claim that escalates downtown passes here, and its rate questions route to Marriott, not the franchisee."
+- **Old template: 'Marriott Rewards'** → **ESCALATE (brand rule)** → *Apply suggested fix* swaps in "Marriott Bonvoy"
+  from the naming rule → **PASS**.
+- **W: green claims** → "100% renewable electricity" **PASS** (a dated contract is on file — send it in January and it
+  escalates) and "eco-friendly" **ESCALATE** (FTC Green Guides; in the EU every green claim goes to Legal).
+- **Franchise template without an opt-out** → every claim passes, but the **Email-level checks** panel shows the
+  missing unsubscribe line (US CAN-SPAM), so **Approval** stays locked. *Simulate the edit* adds the line → *Re-check
+  now* → approve.
 
 ### If something goes wrong
 

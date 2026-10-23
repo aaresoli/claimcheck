@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-10-22T15:08:03.322Z",
+  "generatedAt": "2026-10-23T01:18:10.065Z",
   "mode": "mock",
   "main": {
     "set": "main",
     "mode": "mock",
-    "generatedAt": "2026-10-22T15:08:03.322Z",
+    "generatedAt": "2026-10-23T01:18:10.065Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -3566,7 +3566,7 @@
   "v2": {
     "set": "v2",
     "mode": "mock",
-    "generatedAt": "2026-10-22T15:08:03.438Z",
+    "generatedAt": "2026-10-23T01:18:10.208Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -4770,7 +4770,7 @@
   "combined": {
     "set": "combined",
     "mode": "mock",
-    "generatedAt": "2026-10-22T15:08:03.574Z",
+    "generatedAt": "2026-10-23T01:18:10.361Z",
     "metrics": {
       "emails": 41,
       "plantedTotal": 60,
@@ -9491,7 +9491,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "mock",
-    "generatedAt": "2026-10-22T15:08:03.347Z",
+    "generatedAt": "2026-10-23T01:18:10.100Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -10542,7 +10542,7 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "mock",
-    "generatedAt": "2026-10-22T15:08:03.376Z",
+    "generatedAt": "2026-10-23T01:18:10.130Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -11504,7 +11504,7 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "mock",
-    "generatedAt": "2026-10-22T15:08:03.398Z",
+    "generatedAt": "2026-10-23T01:18:10.158Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -12435,7 +12435,7 @@
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "mock",
-    "generatedAt": "2026-10-22T15:08:03.603Z",
+    "generatedAt": "2026-10-23T01:18:10.392Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,

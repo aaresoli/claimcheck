@@ -53,3 +53,10 @@ Details, acceptance criteria and decisions for each item are in `NEXT_RUN_PLAN.m
 - Final verification: clean clone → `npm install`, `npm test`, `npm run typecheck`, `npm run build`, `npm run eval` all succeed; `npm run test:e2e` 16/16.
 - Post-M10 (branch `improvements/holdout-b-fixes`): Holdout C (8 emails) written and committed before any change; generic fixes for the Holdout B failure modes plus an unreviewed-sentence safety net. Mock-mode results: main 47/47 (1 FP), Holdout A 15/15, Holdout B 12/12 (was 8/12, FP 4→0), Holdout C 14/15 (was 3/15, 0 FP). Verified: `vitest` 154/154, `tsc`, `next build`, eval, Playwright e2e 16/16. Docker build still untested (Docker Desktop's WSL integration is not enabled). LLM mode is not measured (no API key); `CLAIMCHECK_MODEL=claude-opus-5-5` is documented.
 - Supplement (Oct 20–21, 2026): Phase A audit (17 items: 12 Pass, 5 Partial fixed) and Phase B (F1–F15) done on branch `improvements/holdout-b-fixes`. Final verification: `tsc`, `eslint`, `vitest` 259/259 (28 files), `next build`, `npm run eval` (original + v2 60/60, holdout v2 15/15 with 4/54 FP), Playwright 22/22, every route 200 on the dev server, clean-clone install/test/build/eval. LLM mode and the fabrication stress test are not run (no API key); human-study metrics have no sessions yet.
+
+## Final refinement (Oct 22, 2026) — "one final pass" request
+
+- [x] R1 Marriott-scale registry (4 hotels, 131 sources, elite benefits, rate grid, 11 legal rules, substantiation file) + generic logic fixes (offer naming, date claims, room types, elite bonus, retired names, green claims, email-level checks)
+- [x] R2 UI pass: one-row summary bar, email-level checks, stale cards, hotel profile, grouped scenarios and registry, overview glance band, inbox demo clock
+- [x] R3 Docs (README, DECISIONS, AUDIT_REPORT §4, DEMO_SCRIPT), e2e for the new flows; final checks: 283 unit, 24 e2e, typecheck, lint, build, eval
+- Still open from NEXT_RUN_PLAN: C1–C2 (needs an API key), C3–C5 (human study, blind holdout by a teammate), C8 (PR/merge), C9 (rehearsal)

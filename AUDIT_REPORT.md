@@ -108,3 +108,30 @@ How to read these honestly:
 
 Test suite: 155 unit tests at baseline → 259; Playwright 16 → 22 (new: edit-after-check, owner SLA auto-escalation,
 `/brand`, `/data-sources`, the new evaluation tabs). Typecheck, lint and build pass.
+
+## 4. Final refinement (Oct 22, 2026, mock mode)
+
+Scope: a Marriott-scale authority registry (72 → 131 sources, 3 → 4 hotels, 7 → 11 legal rules, a claim
+substantiation file), seven generic logic changes, email-level compliance checks and a UI pass. Details and
+rationale in `DECISIONS.md` ("Final refinement"). Every change was diffed claim by claim against all corpus sets with
+`scripts/verdict-snapshot.ts`; no corpus file was edited.
+
+| Set | Caught (before → after) | Exact verdict | False positives (before → after) | Source + owner |
+|---|---|---|---|---|
+| Original corpus | 47/47 → 47/47 | 47/47 | 1/190 → **0/190** | 276/276 |
+| Corpus v2 | 13/13 → 13/13 | 13/13 | 0/69 → 0/69 | 88/88 |
+| Original + v2 | 60/60 → 60/60 | 60/60 | 1/259 → **0/259** | 364/364 |
+| Holdout A | 15/15 → 15/15 | 15/15 | 0/51 → 0/51 | 68/68 |
+| Holdout B | 12/12 → 12/12 | 10/12 | 0/53 → 0/53 | 58/58 |
+| Holdout C | 14/15 → **15/15** | 14/15 → 15/15 | 0/45 → 0/45 | 66/66 |
+| Holdout v2 | 15/15 → 15/15 | 15/15 | 4/54 → **3/54** | 75/75 |
+
+The six claim-level differences, all explained in `DECISIONS.md`: TE-W09 "by December 15" PASS (date claims judged on
+their own window) and "January stays" ESCALATE instead of CLARIFY (still the caught planted mistake); HC-07 "concierge"
+CLARIFY / NO_SOURCE (the previously missed fabricated service, now in the fact-sheet vocabulary — so Holdout C is not
+unseen for that item); HB-02 "concierge" PASS (unlabeled; the W has a concierge-style desk); HV-08 two "live DJ" claims
+PASS (the W fact sheet now lists its DJ programming).
+
+Test suite: 259 → 283 unit tests; Playwright 22 → 24 (new: missing opt-out locks approval until fixed; grouped
+registry). Typecheck, lint, build, `npm run eval` and every route pass. The human-study targets and the fabrication
+stress test are still **not run** (they need people and an API key).

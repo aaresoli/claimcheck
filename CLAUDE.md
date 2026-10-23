@@ -13,5 +13,6 @@ send, booking and stay dates. Each claim gets PASS / CLARIFY / ESCALATE with its
 - Anti-overfitting: nothing under `/lib` may reference test corpus IDs or exact test strings (enforced by a unit test).
 - Brands are config (`data/brand-packs/`); never hard-code a brand id in `/lib`, `/app` or `/components` (enforced by `tests/brand-packs/third-brand.test.ts`).
 - After each milestone: `npm run typecheck && npm test && npm run build`, update `PROGRESS.md`, commit.
+- Before/after any data or logic change, diff every corpus verdict: `npx tsx scripts/verdict-snapshot.ts /tmp/a.json`, change, then `npx tsx scripts/verdict-snapshot.ts /tmp/b.json /tmp/a.json`. New registry values must not coincide with amounts the corpus uses.
 
 @AGENTS.md

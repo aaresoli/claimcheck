@@ -111,3 +111,32 @@ test("owner inbox: SLA countdown, then simulated time auto-escalates the unanswe
   await expect(page.getByText("1 ticket(s) auto-escalated.")).toBeVisible();
   await expect(page.getByText("Auto-escalated").first()).toBeVisible();
 });
+
+test("missing opt-out: every claim passes but CAN-SPAM locks approval until the footer line is added", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /without an opt-out/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await expect(summary(page)).toContainText(/0\s*escalate/i);
+  await expect(page.getByText("1 missing · blocks approval")).toBeVisible();
+  await page.getByRole("button", { name: "Approval →" }).click();
+  await expect(page.getByText(/required element\(s\) missing/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve for send" })).toBeDisabled();
+
+  await page.getByRole("button", { name: "← Back to check" }).click();
+  await page.getByRole("button", { name: "Simulate the edit" }).click();
+  await page.getByRole("button", { name: "Re-check now" }).click();
+  await expect(page.getByText("All present")).toBeVisible();
+  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Approve for send" }).click();
+  await expect(page.getByText(/Approved for send by/)).toBeVisible();
+});
+
+test("authority registry: groups expand, and a filter shows matching rows", async ({ page }) => {
+  await page.goto("/sources");
+  await expect(page.getByRole("button", { name: /Legal\s+\d+ sources/ })).toBeVisible();
+  await page.getByRole("button", { name: /Legal\s+\d+ sources/ }).click();
+  await expect(page.getByRole("button", { name: /US CAN-SPAM Act/ })).toBeVisible();
+  await page.getByPlaceholder("Title, ID or value").fill("Park, Sleep");
+  await expect(page.getByRole("button", { name: /Park, Sleep & Fly — one night/ })).toBeVisible();
+});

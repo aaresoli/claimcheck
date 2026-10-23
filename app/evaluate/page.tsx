@@ -444,10 +444,10 @@ function evalTabs(file: EvalFile): EvalTab[] {
           label: "Holdout v2 · fresh",
           report: file.holdoutV2,
           fresh: true,
-          note: "Written after the sponsor-feedback detectors, phrased differently, and committed before its first run. Reported as-is and not tuned — the freshest estimate, though the same team wrote both the emails and the detectors.",
+          note: "Written after the sponsor-feedback detectors, phrased differently, and committed before its first run (15/15, 4/54 false positives). Not tuned; the Oct 22 registry expansion (the W fact sheet now lists its DJ programming) cleared one of the documented false positives. Still the freshest estimate, though the same team wrote both the emails and the detectors.",
         }
       : null,
-    file.holdoutC ? { key: "holdout-c", label: "Holdout C", report: file.holdoutC, note: "Written before the holdout-B fixes (first run 3/15), but its phrasings were visible while those fixes were written." } : null,
+    file.holdoutC ? { key: "holdout-c", label: "Holdout C", report: file.holdoutC, note: "Written before the holdout-B fixes (first run 3/15), but its phrasings were visible while those fixes were written. Its last miss ('dedicated concierge') closed when the Oct 22 registry expansion added concierge to the fact-sheet vocabulary, so it is not unseen data for that item." } : null,
     file.holdoutB ? { key: "holdout-b", label: "Holdout B", report: file.holdoutB, note: "First run 8/12 (66.7%); its misses then drove the holdout-B fixes, so it is no longer unseen data." } : null,
     file.holdout ? { key: "holdout", label: "Holdout A", report: file.holdout, note: "Used to guide the M10a extractor improvements, so its current numbers are no longer an unseen-data estimate." } : null,
   ];

@@ -29,6 +29,6 @@ is listed. Decisions behind each item are in `DECISIONS.md` (Supplement sections
 | Item | Files | Evidence |
 |---|---|---|
 | Corpus v2 (11 emails, committed before the detectors) | `data/corpus/v2/` | Before 6/13 → after 13/13 (`AUDIT_REPORT.md` §3); `tests/eval/corpus.test.ts` |
-| Holdout v2 (8 emails, written after the detectors, committed before its first run) | `data/corpus/holdout-v2/` | 15/15 caught, 4/54 false positives, reported as-is |
+| Holdout v2 (8 emails, written after the detectors, committed before its first run) | `data/corpus/holdout-v2/` | 15/15 caught, 4/54 false positives on the first run (3/54 after the Oct 22 registry expansion), reported as-is |
 | Original / v2 / combined / holdouts reported separately | `scripts/eval.ts`, `app/actions/eval.ts`, `app/evaluate/page.tsx`, `lib/eval/csv.ts` | `/evaluate` tabs; `npm run eval` |
 | New demo scenarios | `data/scenarios.ts` | `tests/review/scenarios.test.ts` "sponsor-feedback demo scenarios" |
