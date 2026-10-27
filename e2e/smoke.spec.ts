@@ -140,3 +140,28 @@ test("authority registry: groups expand, and a filter shows matching rows", asyn
   await page.getByPlaceholder("Title, ID or value").fill("Park, Sleep");
   await expect(page.getByRole("button", { name: /Park, Sleep & Fly — one night/ })).toBeVisible();
 });
+
+test("data sources page: record inspector, record search, freshness, routing explorer, table view and SME pack preview", async ({ page }) => {
+  await page.goto("/data-sources");
+  await expect(page.getByRole("heading", { name: "Routing explorer" })).toBeVisible();
+  await page.getByRole("button", { name: "Loyalty renovation exception" }).click();
+  await expect(page.getByText("Replaced by an approved property exception")).toBeVisible();
+
+  await page.getByRole("button", { name: /Approved link repository/ }).click();
+  await expect(page.getByRole("columnheader", { name: "Source basis" })).toBeVisible();
+
+  await page.getByLabel("Search data sources and records").fill("LEED");
+  await expect(page.getByText(/records? matching/).first()).toBeVisible();
+  await page.getByLabel("Search data sources and records").fill("");
+
+  await expect(page.getByRole("heading", { name: /Rate coverage/ })).toBeVisible();
+  await page.getByRole("button", { name: "+60 days" }).click();
+  await expect(page.getByText(/hotel-months? without an approved rate/)).toBeVisible();
+
+  await page.getByRole("tab", { name: "Table" }).click();
+  await expect(page.getByRole("columnheader", { name: "Without it" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Preview pack" }).click();
+  await expect(page.getByRole("heading", { name: "SME briefing pack" })).toBeVisible();
+  await page.getByRole("button", { name: "Close preview" }).click();
+});

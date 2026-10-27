@@ -297,3 +297,18 @@ TE-W04 regression exposed), and its first-run numbers stay on record.
 - Registry: per-type stats and collapsible groups (collapsed by default; any filter expands them). Overview: "registry
   at a glance". Inbox: the activity log uses the demo clock, and "SLA just passed" replaces "passed 0m ago" (C7).
 - Fix found during the visual check: brand fidelity reported "facts (-1)" when only an email element was missing.
+
+## Data sources pass — authority map shows legal on top, other categories as peers (Oct 23, 2026)
+
+- **The map had been shown as an 8-step ladder** (numbered 1–8, "8 rules, checked in order", "if a higher rule applies,
+  it decides the result no matter what lower sources say"). That was not how the verifier works. `categoryOf()` puts
+  each claim in exactly one category, and `analyzeClaim` never reads `precedence`. Only legal is checked ahead of the
+  others (step 1 on every claim, hard-coded), and links are judged by the link repository alone. Experiment: reversing
+  the precedence of rows 2–8 changed 0 corpus verdicts, and all tests still passed.
+- **Now**: legal is a band across the top marked "Checked first, on every claim". The other 7 categories follow
+  unnumbered, with the note that each claim belongs to exactly one of them. The routing explorer shows "checked first" or
+  "the only category that decides this claim" (was "rank N of 8"). Inventory rows drop "(rule N)", and the SME pack drops
+  its "Order" column and adds the same explanation. `precedence` is kept as display order (documented as such).
+  `evaluationOrder()` (used only by a test) is replaced by `isCheckedFirst()` and `inDisplayOrder()`. No verdict changes.
+- The real "overrides" happen inside a single category, not between categories: the exception register can change
+  loyalty, and the hotel's opt-in controls an enterprise campaign.

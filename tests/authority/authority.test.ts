@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { inventory } from "@/data/inventory";
-import { AUTHORITY_MAP, authorityFor, categoryOf, evaluationOrder } from "@/lib/authority/map";
+import { AUTHORITY_MAP, authorityFor, categoryOf, inDisplayOrder, isCheckedFirst } from "@/lib/authority/map";
 import { routeVerdictOwner } from "@/lib/authority/routing";
 import { staticRegistry } from "@/lib/domain/registry";
 import { legalRuleSet } from "@/lib/verify/legal";
@@ -25,7 +25,8 @@ describe("content authority map (F8) — a pure function, one row per content ca
       expect(authorityFor(r.category)).toEqual(authorityFor(r.category));
       for (const id of [...r.backedBy, ...r.modifiedBy]) expect(inventory.some((e) => e.id === id), `${r.category} → ${id}`).toBe(true);
     }
-    expect(evaluationOrder()[0]).toBe("legal");
+    expect(AUTHORITY_MAP.filter(isCheckedFirst).map((r) => r.category)).toEqual(["legal"]);
+    expect(inDisplayOrder()[0].category).toBe("legal");
     expect(new Set(AUTHORITY_MAP.map((r) => r.precedence)).size).toBe(AUTHORITY_MAP.length);
   });
 

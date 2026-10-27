@@ -23,16 +23,97 @@ export const SCQ = {
   question: PROBLEM_STATEMENT,
 };
 
-/** Open questions for a data-governance expert (included in the SME briefing pack). */
-export const SME_QUESTIONS: string[] = [
-  "For each inventory entry, what is the system of record today (revenue management system, loyalty platform, property information system, CMS), and who can grant read access?",
-  "How often does each source change, and what refresh cadence would keep ClaimCheck current — real time, daily batch, or on approval?",
-  "How is staleness detected today? Is there a 'last verified' date or attestation for property facts, rates and offers — and an expiry date on claim evidence such as certificates and energy contracts?",
-  "Who approves exceptions to brand standards or loyalty entitlements at a property, and where are those approvals recorded?",
-  "At franchised hotels, which content does the owner's staff control versus Marriott, and how is that split recorded?",
-  "Is there a single ownership index (RACI) for marketing content types, and what response SLA do content owners commit to?",
-  "Where do approved links live (CMS, link manager), and how are retired pages and campaign landing pages tracked?",
-  "How are enterprise campaign opt-ins recorded per hotel, and when does a hotel's decision become final?",
-  "Which legal rules differ by region or market (fee display, email consent, environmental claims), who maintains them, and how quickly does a regulatory change reach marketers?",
-  "What audit trail is required for a marketing approval (who, when, which sources, which text), and how long must it be kept?",
+export interface SmeQuestionItem {
+  number: number;
+  topic: string;
+  question: string;
+  whyItMatters: string;
+  inventoryIds: string[];
+}
+
+/** Structured open questions for a data-governance expert (shown on /data-sources and exported in the SME briefing pack). */
+export const SME_AGENDA: SmeQuestionItem[] = [
+  {
+    number: 1,
+    topic: "System of record & read access",
+    question:
+      "For each inventory entry, what is the system of record today (revenue management system, loyalty platform, property information system, CMS), and who can grant read access?",
+    whyItMatters: "Replaces the POC's local JSON registry with read-only connectors to authoritative systems.",
+    inventoryIds: ["INV-RATES", "INV-LOYALTY", "INV-FACTS", "INV-LINKS"],
+  },
+  {
+    number: 2,
+    topic: "Refresh cadence & latency",
+    question:
+      "How often does each source change, and what refresh cadence would keep ClaimCheck current — real time, daily batch, or on approval?",
+    whyItMatters: "Prevents a rate or offer change made this morning from failing or passing against yesterday's snapshot.",
+    inventoryIds: ["INV-RATES", "INV-PROMOS", "INV-CAMPAIGN-CAL"],
+  },
+  {
+    number: 3,
+    topic: "Staleness & attestation expiry",
+    question:
+      "How is staleness detected today? Is there a 'last verified' date or attestation for property facts, rates and offers — and an expiry date on claim evidence such as certificates and energy contracts?",
+    whyItMatters: "Enforces temporal authority on undated facts (amenities, LEED certificates, green energy contracts) before they lapse.",
+    inventoryIds: ["INV-FACTS", "INV-SUBST", "INV-PROMOS"],
+  },
+  {
+    number: 4,
+    topic: "Property exception governance",
+    question:
+      "Who approves exceptions to brand standards or loyalty entitlements at a property, and where are those approvals recorded?",
+    whyItMatters: "Ensures temporary benefit substitutions (e.g., renovation credits replacing breakfast) are verified rather than flagged as contradictions.",
+    inventoryIds: ["INV-EXCEPTIONS", "INV-LOYALTY"],
+  },
+  {
+    number: 5,
+    topic: "Franchised vs. managed boundaries",
+    question:
+      "At franchised hotels, which content does the owner's staff control versus Marriott, and how is that split recorded?",
+    whyItMatters: "Routes rate, offer and amenity clarifications to the franchisee's team while keeping loyalty, brand and legal rules at enterprise level.",
+    inventoryIds: ["INV-OWNERS", "INV-RATES", "INV-PROMOS", "INV-FACTS"],
+  },
+  {
+    number: 6,
+    topic: "Ownership index (RACI) & SLAs",
+    question:
+      "Is there a single ownership index (RACI) for marketing content types, and what response SLA do content owners commit to?",
+    whyItMatters: "Guarantees 100% owner routing on CLARIFY/ESCALATE results and powers automatic SLA escalation when tickets go unanswered.",
+    inventoryIds: ["INV-OWNERS"],
+  },
+  {
+    number: 7,
+    topic: "Approved link lifecycle",
+    question:
+      "Where do approved links live (CMS, link manager), and how are retired pages and campaign landing pages tracked?",
+    whyItMatters: "Blocks invented URLs, off-brand domains and expired campaign landing pages before an email is approved.",
+    inventoryIds: ["INV-LINKS"],
+  },
+  {
+    number: 8,
+    topic: "Enterprise campaign enrollment",
+    question:
+      "How are enterprise campaign opt-ins recorded per hotel, and when does a hotel's decision become final?",
+    whyItMatters: "Stops a hotel from advertising an enterprise promotion (e.g., double points) that the property declined to join.",
+    inventoryIds: ["INV-CAMPAIGN-CAL", "INV-OPTINS"],
+  },
+  {
+    number: 9,
+    topic: "Regional legal rule maintenance",
+    question:
+      "Which legal rules differ by region or market (fee display, email consent, environmental claims), who maintains them, and how quickly does a regulatory change reach marketers?",
+    whyItMatters: "Keeps the top-precedence regional legal gate (US FTC fee rule, CAN-SPAM, EU UCPD, Directive 2024/825) current across markets.",
+    inventoryIds: ["INV-LEGAL", "INV-SUBST"],
+  },
+  {
+    number: 10,
+    topic: "Approval audit trail & retention",
+    question:
+      "What audit trail is required for a marketing approval (who, when, which sources, which text), and how long must it be kept?",
+    whyItMatters: "Defines retention and compliance standards for ClaimCheck's SHA-256 hash-locked approval and claim-by-claim provenance record.",
+    inventoryIds: ["INV-OWNERS", "INV-LEGAL"],
+  },
 ];
+
+/** Open questions for a data-governance expert (included in the SME briefing pack). */
+export const SME_QUESTIONS: string[] = SME_AGENDA.map((item) => item.question);

@@ -1,162 +1,394 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { PageHeader } from "@/components/page-header";
-import { buttonClass } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { AuthorityMapTable, OwnerRoutingTable } from "@/components/authority-tables";
+import type { ReactNode } from "react";
+import { AuthorityMapTable, OwnerRoutingTable, RegionalRuleSets } from "@/components/authority-tables";
+import { BrandChip } from "@/components/badges";
+import { FreshnessPanel } from "@/components/data-sources/freshness-panel";
+import { GovernanceSimulator } from "@/components/data-sources/governance-simulator";
+import { InventoryExplorer } from "@/components/data-sources/inventory-explorer";
+import { PageToc } from "@/components/data-sources/page-toc";
 import { inventory } from "@/data/inventory";
-import { owners } from "@/data/owners";
-import { sources } from "@/data/sources";
-import { inventoryRecordCounts } from "@/lib/sme/pack";
-import type { InventoryLevel } from "@/lib/domain/schemas";
+import { AUTHORITY_MAP } from "@/lib/authority/map";
+import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
+import { effectiveRegistry, readState } from "@/lib/runtime/store";
+import { freshnessReport } from "@/lib/sme/freshness";
+import { inventoryBreakdowns, portfolioMatrix, type PropertyPortfolioRow } from "@/lib/sme/pack";
+import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Data sources" };
+export const dynamic = "force-dynamic";
 
-const LEVELS: Array<{ level: InventoryLevel; title: string; blurb: string }> = [
-  { level: "enterprise", title: "Enterprise level", blurb: "Set once for the whole company or a brand, and shared by every hotel." },
-  { level: "property", title: "Property level", blurb: "Specific to one hotel — and, at franchised hotels, usually owned by the owner's staff." },
-  { level: "governance", title: "Governance", blurb: "Who answers which question, how fast, and where it goes next." },
-];
+const card = "rounded-xl border border-line bg-paper";
+
+function Section({ id, title, meta, intro, children }: { id: string; title: string; meta?: ReactNode; intro?: ReactNode; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="border-t border-line pt-12 first:border-t-0 first:pt-0">
+      <div className="mb-7 max-w-3xl">
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h2 id={id} className="scroll-mt-24 text-2xl font-semibold tracking-tight text-ink">
+            {title}
+          </h2>
+          {meta && <span className="text-sm text-muted tabular-nums">{meta}</span>}
+        </div>
+        {intro && <p className="mt-2 text-base leading-7 text-ink-soft">{intro}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function StatusDot({ tone, children }: { tone: "pass" | "escalate"; children: ReactNode }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 font-medium", tone === "pass" ? "text-pass" : "text-escalate")}>
+      <span aria-hidden className={cn("size-2 rounded-full", tone === "pass" ? "bg-pass" : "bg-escalate")} />
+      {children}
+    </span>
+  );
+}
+
+const cleanCampaignTitle = (t: string) => t.replace(/\s*\(enterprise campaign, opt-in\)$/, "");
+
+/** Hotels side by side: the same claim can pass at one and be flagged at another. */
+function HotelComparison({ rows }: { rows: PropertyPortfolioRow[] }) {
+  const campaigns = new Map<string, string>();
+  for (const r of rows) for (const c of r.campaigns) if (!campaigns.has(c.campaignId)) campaigns.set(c.campaignId, cleanCampaignTitle(c.campaignTitle));
+
+  const rowHead = "px-5 py-3.5 text-left align-top text-[13px] font-medium text-muted";
+  const cell = "px-4 py-3.5 align-top";
+  const group = (label: string) => (
+    <tr className="bg-canvas">
+      <th colSpan={rows.length + 1} scope="colgroup" className="px-5 py-2 text-left text-[13px] font-semibold text-ink">
+        {label}
+      </th>
+    </tr>
+  );
+
+  return (
+    <div className={cn(card, "overflow-x-auto")}>
+      <table className="w-full min-w-[960px] table-fixed text-sm">
+        <thead className="border-b border-line-strong">
+          <tr>
+            <th className="w-48 px-5 py-4 text-left align-bottom text-[13px] font-medium text-muted">Hotel</th>
+            {rows.map((r) => (
+              <th key={r.id} scope="col" className="px-4 py-4 text-left align-top font-normal">
+                <BrandChip brandId={r.brandId} short />
+                <p className="mt-1.5 text-[15px] leading-5 font-semibold text-ink">{r.name}</p>
+                <p className="mt-1 text-[13px] text-ink-soft">
+                  {r.operatingModel === "managed" ? "Marriott-managed" : "Franchised"} · {r.region} · {r.currency}
+                </p>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {group("What the hotel's own data says")}
+          <tr>
+            <th scope="row" className={rowHead}>
+              Mandatory fee
+            </th>
+            {rows.map((r) => (
+              <td key={r.id} className={cn(cell, r.hasMandatoryFee ? "font-medium text-ink" : "text-ink-soft")}>
+                {r.hasMandatoryFee ? r.mandatoryFeeLabel : "None"}
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row" className={rowHead}>
+              Approved rates
+            </th>
+            {rows.map((r) => (
+              <td key={r.id} className={cn(cell, "text-ink tabular-nums")}>
+                {r.ratesApproved}
+                {r.ratesDraft > 0 && <span className="ml-1.5 text-clarify">+{r.ratesDraft} draft</span>}
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row" className={rowHead}>
+              Approved packages
+            </th>
+            {rows.map((r) => (
+              <td key={r.id} className={cn(cell, "text-ink tabular-nums")}>
+                {r.offersApproved}
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row" className={rowHead}>
+              Amenities
+            </th>
+            {rows.map((r) => (
+              <td key={r.id} className={cn(cell, "text-ink-soft")}>
+                {r.amenitiesAvailable} offered, {r.amenitiesComplimentary} free
+              </td>
+            ))}
+          </tr>
+
+          {campaigns.size > 0 && group("Enterprise campaigns: did the hotel opt in?")}
+          {[...campaigns.entries()].map(([campaignId, title]) => (
+            <tr key={campaignId}>
+              <th scope="row" className={cn(rowHead, "font-normal text-ink")}>
+                {title}
+              </th>
+              {rows.map((r) => {
+                const c = r.campaigns.find((x) => x.campaignId === campaignId);
+                return (
+                  <td key={r.id} className={cell}>
+                    {c ? (
+                      <>
+                        <StatusDot tone={c.status === "opted_in" ? "pass" : "escalate"}>{c.status === "opted_in" ? "Opted in" : "Declined"}</StatusDot>
+                        <p className="mt-0.5 text-[13px] leading-5 text-muted">{c.note.replace(/^(Opted in|Declined):\s*/, "")}</p>
+                      </>
+                    ) : (
+                      <span className="text-[13px] text-muted">Not offered in {r.region}</span>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+
+          {group("Exceptions and evidence on file")}
+          <tr>
+            <th scope="row" className={rowHead}>
+              Active exceptions and certificates
+            </th>
+            {rows.map((r) => {
+              const items = [...r.exceptions.map((x) => ({ ...x, kind: "Exception" })), ...r.substantiations.map((x) => ({ ...x, kind: "Evidence" }))];
+              return (
+                <td key={r.id} className={cell}>
+                  {items.length === 0 ? (
+                    <span className="text-[13px] text-muted">None</span>
+                  ) : (
+                    <ul className="space-y-2.5">
+                      {items.map((x) => (
+                        <li key={x.id} className="border-l-2 border-line-strong pl-2.5">
+                          <p className="leading-5 text-ink">{x.title}</p>
+                          <p className="mt-0.5 text-[13px] leading-5 text-muted">
+                            {x.kind} · {x.windowLabel}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </td>
+              );
+            })}
+          </tr>
+
+          {group("Who gets the question")}
+          {(
+            [
+              ["Rates and fees", "ratesFees"],
+              ["Offers and opt-ins", "offersOptIns"],
+              ["Hotel facts", "propertyFacts"],
+            ] as const
+          ).map(([label, key]) => (
+            <tr key={key}>
+              <th scope="row" className={rowHead}>
+                {label}
+              </th>
+              {rows.map((r) => (
+                <td key={r.id} className={cn(cell, r.operatingModel === "franchised" ? "font-medium text-ink" : "text-ink-soft")}>
+                  {r.routedOwners[key]}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export default function DataSourcesPage() {
-  const counts = inventoryRecordCounts();
+  const state = readState();
+  const registry = effectiveRegistry(state);
+  const breakdownMap = inventoryBreakdowns(registry, state.overrides);
+  const breakdownsObj = Object.fromEntries(breakdownMap.entries());
+  const portfolio = portfolioMatrix(registry);
+  const today = new Date().toISOString().slice(0, 10);
+  const freshness = freshnessReport(registry, today);
+
+  const totalRecords = [...breakdownMap.values()].reduce((acc, b) => acc + b.totalRecords, 0);
+  const approvedSources = registry.sources.filter((s) => s.status === "approved").length;
+  const draftSources = registry.sources.filter((s) => s.status === "draft").length;
+  const retiredSources = registry.sources.filter((s) => s.status === "retired").length;
+  const legalRuleCount = registry.sources.filter((s) => s.claimType === "legal_rule").length;
+  const attentionCount = freshness.attention.length;
+
+  const slas = new Set(registry.owners.map((o) => o.slaHours));
+  const sharedSla = slas.size === 1 ? registry.owners[0]?.slaHours : undefined;
+  const levelCount = (level: string) => inventory.filter((e) => e.level === level).length;
+  const inventoryNames = Object.fromEntries(inventory.map((e) => [e.id, e.name]));
+
+  const toc = [
+    { href: "#inventory-h", label: "Data sources", count: inventory.length },
+    { href: "#freshness-h", label: "Freshness", count: attentionCount },
+    { href: "#authority-h", label: "Authority map", count: AUTHORITY_MAP.length },
+    { href: "#simulator-h", label: "Routing explorer" },
+    { href: "#portfolio-h", label: "Hotels", count: registry.properties.length },
+    { href: "#ownership-h", label: "Owners", count: registry.owners.length },
+  ];
+
+  const stats = [
+    { value: inventory.length, label: "data sources", note: `${levelCount("enterprise")} enterprise · ${levelCount("property")} property · ${levelCount("governance")} governance` },
+    { value: totalRecords, label: "records", note: "each traced to one source" },
+    { value: approvedSources, label: "approved for use", note: `of ${registry.sources.length}; ${draftSources} draft, ${retiredSources} retired` },
+    { value: attentionCount, label: "need attention", note: "lapsed, expiring in 30 days or draft", href: "#freshness-h" },
+    { value: registry.owners.length, label: "owner roles", note: "every question has a named owner" },
+  ];
+
   return (
     <>
-      <PageHeader
-        eyebrow="Data sources"
-        title="What ClaimCheck needs to know — and why each source matters"
-        description={
-          <>
-            Every record in the authority registry links to one entry below. Each entry says what goes wrong without it — usually, the model fills the gap by inventing something —
-            what it would be in production, and what our sample data is modeled on. All values are sample data modeled on public information; role names only.
-          </>
-        }
-        actions={
-          <>
-            <a className={buttonClass("primary")} href="/api/sme-pack?format=md" download>
-              Export SME briefing pack (Markdown)
-            </a>
-            <a className={buttonClass("secondary")} href="/api/sme-pack?format=csv" download>
-              Inventory (CSV)
-            </a>
-          </>
-        }
-      />
+      <header className="mb-10 max-w-4xl">
+        <p className="mb-3 text-sm font-medium text-accent">Data sources</p>
+        <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance text-ink sm:text-[2.5rem] sm:leading-[1.15]">
+          What ClaimCheck needs to know, and why each source matters
+        </h1>
+        <p className="mt-5 max-w-3xl text-lg leading-8 text-ink-soft">
+          When a source is missing or out of date, a language model fills the gap by inventing a price, a perk or a link. Every record ClaimCheck checks against traces
+          back to one of these sources, each with a named owner, a refresh cadence and the production system it would come from.
+        </p>
+        <p className="mt-4 text-[13px] text-muted">All values are sample data modeled on public information. Legal rules cite the real regulations. Role names only.</p>
+      </header>
 
-      <p className="-mt-4 mb-8 max-w-3xl text-sm text-muted">
-        The briefing pack contains the situation → complication → question framing, this inventory with its reasons, the content authority map, the ownership index and ten
-        open questions for a data-governance expert.
-      </p>
-
-      <div className="space-y-10">
-        {LEVELS.map(({ level, title, blurb }) => (
-          <section key={level} aria-labelledby={`level-${level}`}>
-            <div className="mb-3 flex flex-wrap items-baseline gap-3 border-b border-line pb-2">
-              <h2 id={`level-${level}`} className="text-lg font-semibold text-ink">
-                {title}
-              </h2>
-              <p className="text-sm text-muted">{blurb}</p>
-            </div>
-            <ul className="grid gap-4 lg:grid-cols-2">
-              {inventory
-                .filter((e) => e.level === level)
-                .map((e) => (
-                  <li key={e.id} id={e.id} className="flex flex-col rounded-xl border border-line bg-paper p-5 shadow-sm">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <h3 className="text-base font-semibold text-ink">{e.name}</h3>
-                      <span className="text-xs text-muted">
-                        {counts.get(e.id) ?? 0} record{counts.get(e.id) === 1 ? "" : "s"}
-                        {sources.some((s) => s.inventoryId === e.id) && (
-                          <>
-                            {" · "}
-                            <Link href={`/sources?inventory=${e.id}`} className="text-accent hover:underline">
-                              view in registry →
-                            </Link>
-                          </>
-                        )}
-                        {e.id === "INV-PAST-EMAILS" && (
-                          <>
-                            {" · "}
-                            <Link href="/brand" className="text-accent hover:underline">
-                              view examples →
-                            </Link>
-                          </>
-                        )}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-muted">
-                      {e.ownerRole} · {e.scope} · refreshed {e.refreshCadence.charAt(0).toLowerCase() + e.refreshCadence.slice(1)}
-                    </p>
-                    <p className="mt-3 rounded-lg bg-clarify-soft px-3 py-2 text-sm leading-6 text-ink ring-1 ring-clarify-line">
-                      <span className="font-semibold">Why it&apos;s needed: </span>
-                      {e.whyNeeded}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {e.backs.map((b) => (
-                        <Badge key={b} tone="neutral">
-                          {b}
-                        </Badge>
-                      ))}
-                    </div>
-                    <dl className="mt-3 grid grid-cols-[130px_1fr] gap-x-3 gap-y-1.5 text-xs">
-                      <dt className="text-muted">In production</dt>
-                      <dd className="text-ink-soft">{e.productionAnalog}</dd>
-                      <dt className="text-muted">Sample modeled on</dt>
-                      <dd className="text-ink-soft">{e.publicBasis}</dd>
-                    </dl>
-                  </li>
-                ))}
-            </ul>
-          </section>
+      <dl className="mb-14 grid grid-cols-2 gap-y-6 border-y border-line py-6 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-line">
+        {stats.map((s) => (
+          <div key={s.label} className="flex flex-col gap-0.5 px-1 lg:px-6 lg:first:pl-0">
+            <dt className="text-[15px] font-medium text-ink">{s.label}</dt>
+            <dd className="order-first text-3xl font-semibold tracking-tight text-ink tabular-nums">{s.value}</dd>
+            <dd className="mt-0.5 text-[13px] leading-5 text-muted">{s.note}</dd>
+            {s.href && (
+              <dd className="no-print mt-1 text-[13px]">
+                <a href={s.href} className="font-medium text-accent hover:underline">
+                  See the list →
+                </a>
+              </dd>
+            )}
+          </div>
         ))}
+      </dl>
 
-        <section aria-labelledby="authority-h">
-          <h2 id="authority-h" className="mb-1 text-lg font-semibold text-ink">
-            Content authority map
-          </h2>
-          <p className="mb-3 text-sm text-muted">Which source has the final word for each kind of content — evaluated in this order, legal first.</p>
-          <AuthorityMapTable />
-        </section>
+      <div className="grid gap-12 lg:grid-cols-[11rem_1fr]">
+        <PageToc items={toc} />
 
-        <section aria-labelledby="ownership-h">
-          <h2 id="ownership-h" className="mb-1 text-lg font-semibold text-ink">
-            Ownership index
-          </h2>
-          <p className="mb-3 text-sm text-muted">
-            Every CLARIFY and ESCALATE is routed here. Response times, helplines and FAQ links are sample values; the FAQ pages live in the approved link repository.
-          </p>
-          <OwnerRoutingTable />
-          <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-paper">
-            <table className="w-full min-w-[760px] text-sm">
-              <thead className="border-b border-line bg-canvas text-left text-xs text-muted">
-                <tr>
-                  <th className="px-4 py-2 font-medium">Owner role</th>
-                  <th className="px-4 py-2 font-medium">Response SLA</th>
-                  <th className="px-4 py-2 font-medium">Escalates to</th>
-                  <th className="px-4 py-2 font-medium">Helpline (sample)</th>
-                  <th className="px-4 py-2 font-medium">FAQ</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {owners.map((o) => {
-                  const faq = sources.find((s) => s.id === o.faqLinkId);
+        <div className="min-w-0 space-y-16">
+          <Section
+            id="inventory-h"
+            title="Data sources"
+            meta={`${inventory.length} sources · ${totalRecords} records`}
+            intro="Each row says what goes wrong without the source and who owns it. Open a row for the production system, refresh cadence and every record ClaimCheck checks against. Search reaches inside the records too, so you can type a hotel, an offer or a regulation."
+          >
+            <InventoryExplorer entries={inventory} breakdowns={breakdownsObj} />
+          </Section>
+
+          <Section
+            id="freshness-h"
+            title="Freshness and coverage"
+            intro="A source only counts if it is valid on the dates in the email. Move the date forward to see which records lapse, which drafts start to block emails, and which hotel-months have no approved rate yet. Approving a draft in the owner inbox updates this view."
+          >
+            <FreshnessPanel today={today} sources={registry.sources} properties={registry.properties} owners={registry.owners} inventoryNames={inventoryNames} />
+          </Section>
+
+          <Section
+            id="authority-h"
+            title="Content authority map"
+            meta={`Legal first, then ${AUTHORITY_MAP.length - 1} independent categories`}
+            intro="Which source has the final word for each kind of content. The region's legal rules are checked first on every claim, and a legal result overrides everything else. Beyond that there is no ranking: each claim belongs to exactly one category, and only that category's sources decide it."
+          >
+            <AuthorityMapTable linkToInventory />
+
+            <details className={cn(card, "group mt-5")}>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">
+                <span>
+                  US and EU legal rule sets
+                  <span className="mt-0.5 block text-sm font-normal text-ink-soft">
+                    {legalRuleCount} rules. The same &ldquo;Best Rate Guarantee&rdquo; passes in the US and goes to Legal in the EU.
+                  </span>
+                </span>
+                <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                  ▾
+                </span>
+              </summary>
+              <div className="border-t border-line p-5">
+                <RegionalRuleSets />
+              </div>
+            </details>
+          </Section>
+
+          <Section
+            id="simulator-h"
+            title="Routing explorer"
+            intro="Follow one claim from the rule that decides it, to the data it is checked against, to the result and the person who gets the question."
+          >
+            <GovernanceSimulator properties={registry.properties} />
+          </Section>
+
+          <Section
+            id="portfolio-h"
+            title="Hotels in the sample"
+            meta={`${registry.properties.length} hotels`}
+            intro="The same claim can pass at one hotel and be flagged at another. Each hotel has its own operating model, fees, approved rates, campaign decisions and exceptions. At franchised hotels, questions go to the owner's staff (shown in bold)."
+          >
+            <HotelComparison rows={portfolio} />
+          </Section>
+
+          <Section
+            id="ownership-h"
+            title="Who answers each question"
+            intro="Every CLARIFY and ESCALATE goes to exactly one owner, chosen by the content type and by whether the hotel is Marriott-managed or franchised. Bold marks where a franchised hotel routes to someone different."
+          >
+            <OwnerRoutingTable />
+
+            <details className={cn(card, "group mt-5")}>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">
+                <span>
+                  Owner contacts
+                  <span className="mt-0.5 block text-sm font-normal text-ink-soft">
+                    {registry.owners.length} roles
+                    {sharedSla !== undefined && <>. Each responds within {sharedSla} business hours, then it escalates</>}. Sample helplines and FAQ links.
+                  </span>
+                </span>
+                <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                  ▾
+                </span>
+              </summary>
+              <ul className="grid gap-4 border-t border-line p-5 md:grid-cols-2">
+                {registry.owners.map((o) => {
+                  const faq = registry.sources.find((s) => s.id === o.faqLinkId);
+                  const scope = o.operatingModels.length === 0 ? "All hotels" : o.operatingModels.includes("franchised") ? "Franchised hotels" : "Managed hotels";
                   return (
-                    <tr key={o.id}>
-                      <td className="px-4 py-2.5">
-                        <span className="font-medium text-ink">{o.role}</span>
-                        <span className="block text-xs text-muted">{o.team}</span>
-                      </td>
-                      <td className="px-4 py-2.5 text-ink-soft">{o.slaHours} business hours</td>
-                      <td className="px-4 py-2.5 text-ink-soft">{o.escalatesTo}</td>
-                      <td className="px-4 py-2.5 text-ink-soft tabular-nums">{o.helpline}</td>
-                      <td className="px-4 py-2.5 text-xs">{faq?.claimType === "link" ? <span className="text-ink-soft">{faq.value.url}</span> : "—"}</td>
-                    </tr>
+                    <li key={o.id} className={cn(card, "p-4")}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-medium text-ink">{o.role}</p>
+                          <p className="text-[13px] text-muted">{o.team}</p>
+                        </div>
+                        <span className="shrink-0 text-[13px] text-muted">{scope}</span>
+                      </div>
+                      <dl className="mt-3 grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1.5 border-t border-line pt-3 text-[13px] leading-5">
+                        <dt className="text-muted">Owns</dt>
+                        <dd className="text-ink-soft">{o.owns.map((ct) => CLAIM_TYPE_LABEL[ct]).join(", ")}</dd>
+                        {sharedSla === undefined && (
+                          <>
+                            <dt className="text-muted">Responds in</dt>
+                            <dd className="text-ink-soft">{o.slaHours} business hours</dd>
+                          </>
+                        )}
+                        <dt className="text-muted">Escalates to</dt>
+                        <dd className="text-ink-soft">{o.escalatesTo}</dd>
+                        <dt className="text-muted">Helpline</dt>
+                        <dd className="text-ink-soft tabular-nums">{o.helpline.replace(/\s*\(sample\)$/, "")}</dd>
+                        <dt className="text-muted">FAQ</dt>
+                        <dd className="break-all text-ink-soft">{faq?.claimType === "link" ? faq.value.url.replace(/^https?:\/\//, "") : "—"}</dd>
+                      </dl>
+                    </li>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        </section>
+              </ul>
+            </details>
+          </Section>
+        </div>
       </div>
     </>
   );

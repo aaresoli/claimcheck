@@ -60,3 +60,11 @@ Details, acceptance criteria and decisions for each item are in `NEXT_RUN_PLAN.m
 - [x] R2 UI pass: one-row summary bar, email-level checks, stale cards, hotel profile, grouped scenarios and registry, overview glance band, inbox demo clock
 - [x] R3 Docs (README, DECISIONS, AUDIT_REPORT §4, DEMO_SCRIPT), e2e for the new flows; final checks: 283 unit, 24 e2e, typecheck, lint, build, eval
 - Still open from NEXT_RUN_PLAN: C1–C2 (needs an API key), C3–C5 (human study, blind holdout by a teammate), C8 (PR/merge), C9 (rehearsal)
+
+## Data sources page presentation pass (Oct 23, 2026)
+
+- [x] D1 Redesign `/data-sources` for presenting: plain section headings (no kickers), stat strip instead of KPI tiles, inventory as a grouped expandable list (was 14 tall cards), hotels as a side-by-side comparison table, larger small text (12 → 13px), scroll-aware "On this page" nav. Order: inventory → freshness → authority map → routing explorer → hotels → owners → open questions.
+- [x] D2 New logic: `lib/sme/freshness.ts` — registry freshness as of any date (live / expiring in 30 days / lapsed-but-approved / draft / scheduled) and rate coverage per hotel for the next four stay months, with the owner to ask. Uses the effective registry, so inbox approvals update it. Unit tests in `tests/pages/freshness.test.ts`.
+- [x] D3 Inventory search reaches inside records and opens the matching rows; `#INV-…` links open the target row; each row shows its place in the authority map.
+- [x] D4 Authority map no longer implies a ranking of all 8 rows: legal is shown as "checked first on every claim", and the other 7 appear as unnumbered peers. Same wording in the routing explorer, inventory rows and SME pack. Verified first: reversing rows 2–8 changed 0 corpus verdicts.
+- Checks: typecheck, `vitest` 290/290 (30 files), eslint on touched files, `next build`, Playwright 25/25 (incl. axe a11y on `/data-sources`). No verifier or data change, so corpus verdicts are unaffected.

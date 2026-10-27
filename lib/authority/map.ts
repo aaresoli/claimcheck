@@ -3,7 +3,8 @@ import type { Claim, ClaimType, Source } from "@/lib/domain/schemas";
 /**
  * Content authority map (sponsor feedback F8, Sep 25). Instead of one fixed ranking of sources, each content category
  * has its own authority: who has the final word, and what may modify it. The verifier asks `authorityFor(categoryOf(claim))`
- * for every claim; the map is also shown as a table on /how-it-works and in the SME briefing pack.
+ * for every claim; the map is also shown as a table on /how-it-works and in the SME briefing pack. Legal sits on top of
+ * every claim; the other categories are peers, because each claim falls into exactly one of them.
  */
 export type ContentCategory = "legal" | "brand" | "loyalty" | "enterprise_campaign" | "rates_fees" | "property_offers" | "amenities_facts" | "links";
 
@@ -21,7 +22,10 @@ export interface AuthorityRule {
   backedBy: string[];
   /** The only ways a property may change it (inventory entries). */
   modifiedBy: string[];
-  /** Evaluation order: lower runs first; legal is 0 and overrides every later result. */
+  /**
+   * Display order. Only 0 (legal) affects evaluation: it is checked first on every claim and overrides everything.
+   * Every other claim belongs to exactly one category (`categoryOf`), so the remaining rows never compete.
+   */
   precedence: number;
   /** One-sentence rule, shown in the UI. */
   rule: string;
@@ -148,7 +152,12 @@ export function categoryOf(claim: Pick<Claim, "claimType" | "value" | "subjectRe
   return BY_CLAIM_TYPE[claim.claimType];
 }
 
-/** Every category in evaluation order (legal first). */
-export function evaluationOrder(): ContentCategory[] {
-  return [...AUTHORITY_MAP].sort((a, b) => a.precedence - b.precedence).map((r) => r.category);
+/** Legal (precedence 0) is the only rule checked ahead of the others: it runs on every claim and overrides any result. */
+export function isCheckedFirst(rule: Pick<AuthorityRule, "precedence">): boolean {
+  return rule.precedence === 0;
+}
+
+/** Every rule in display order: legal first, then the peer categories. */
+export function inDisplayOrder(): AuthorityRule[] {
+  return [...AUTHORITY_MAP].sort((a, b) => a.precedence - b.precedence);
 }

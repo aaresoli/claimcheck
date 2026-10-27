@@ -7,6 +7,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "ClaimCheck", template: "%s · ClaimCheck" },
   description: "Temporal authority checks for brand marketing emails — POC",
+  // Dark Reader rewrites inline brand-chip colors before hydration, causing mismatch warnings; opt out.
+  other: { "darkreader-lock": "" },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

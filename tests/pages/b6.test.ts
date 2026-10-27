@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { inventory } from "@/data/inventory";
 import { owners } from "@/data/owners";
-import { SCQ, SME_QUESTIONS } from "@/data/scq";
+import { SCQ, SME_AGENDA, SME_QUESTIONS } from "@/data/scq";
 import { AUTHORITY_MAP } from "@/lib/authority/map";
 import { addBusinessHours, autoEscalate, slaStatus } from "@/lib/runtime/sla";
 import type { Ticket } from "@/lib/runtime/types";
-import { smePackCsv, smePackMarkdown } from "@/lib/sme/pack";
+import { inventoryBreakdowns, inventoryRecordCounts, portfolioMatrix, simulateGovernanceTrace, smePackCsv, smePackMarkdown } from "@/lib/sme/pack";
 import { brandFidelity } from "@/lib/voice/fidelity";
 import { cyNov } from "../helpers";
 
@@ -20,6 +20,8 @@ describe("SME briefing pack (F3)", () => {
       expect(md, e.id).toContain(e.whyNeeded);
     }
     for (const r of AUTHORITY_MAP) expect(md, r.category).toContain(r.label);
+    expect(md).toContain("The other categories are not ranked");
+    expect(md).not.toContain("| Order |");
     for (const o of owners) expect(md, o.id).toContain(o.role);
     expect(SME_QUESTIONS.length).toBeGreaterThanOrEqual(8);
     expect(SME_QUESTIONS.length).toBeLessThanOrEqual(10);
@@ -31,6 +33,50 @@ describe("SME briefing pack (F3)", () => {
     expect(lines[0]).toBe("id,level,name,owner_role,scope,refresh_cadence,backs,why_needed,production_analog,public_basis,records,authority_categories");
     expect(lines).toHaveLength(inventory.length + 1);
     expect(lines.slice(1).every((l) => /^INV-[A-Z-]+,(enterprise|property|governance),/.test(l))).toBe(true);
+  });
+
+  it("provides full record breakdowns and inspectable records for every inventory entry", () => {
+    const counts = inventoryRecordCounts();
+    const breakdowns = inventoryBreakdowns();
+    expect(breakdowns.size).toBe(inventory.length);
+    for (const e of inventory) {
+      const b = breakdowns.get(e.id)!;
+      expect(b.totalRecords, e.id).toBe(counts.get(e.id));
+      expect(b.records, e.id).toHaveLength(b.totalRecords);
+      expect(b.publicCount + b.sampleCount, e.id).toBe(b.totalRecords);
+      for (const r of b.records) {
+        expect(r.provenanceDetail.length, `${e.id}:${r.id}`).toBeGreaterThan(10);
+      }
+    }
+    expect(breakdowns.get("INV-OPTINS")?.optedInCount).toBeGreaterThan(0);
+    expect(breakdowns.get("INV-OPTINS")?.declinedCount).toBeGreaterThan(0);
+    expect(breakdowns.get("INV-LEGAL")?.publicCount).toBeGreaterThan(0);
+  });
+
+  it("computes the hotel portfolio matrix and interactive governance traces across operating models", () => {
+    const rows = portfolioMatrix();
+    expect(rows.length).toBeGreaterThanOrEqual(4);
+    const managed = rows.find((r) => r.operatingModel === "managed")!;
+    const franchised = rows.find((r) => r.operatingModel === "franchised")!;
+    expect(managed.routedOwners.ratesFees).not.toBe(franchised.routedOwners.ratesFees);
+
+    const traceManaged = simulateGovernanceTrace("rates_fees", managed.id, "gap");
+    const traceFranchised = simulateGovernanceTrace("rates_fees", franchised.id, "gap");
+    expect(traceManaged.verdict).toBe("CLARIFY");
+    expect(traceFranchised.verdict).toBe("CLARIFY");
+    expect(traceManaged.ownerRole).toBe(managed.routedOwners.ratesFees);
+    expect(traceFranchised.ownerRole).toBe(franchised.routedOwners.ratesFees);
+    expect(traceFranchised.ownerSplitsByModel).toBe(true);
+
+    const traceLegal = simulateGovernanceTrace("legal", managed.id, "contradiction");
+    expect(traceLegal.checkedFirst).toBe(true);
+    expect(traceManaged.checkedFirst).toBe(false);
+    expect(traceLegal.verdict).toBe("ESCALATE");
+
+    for (const q of SME_AGENDA) {
+      expect(q.inventoryIds.length).toBeGreaterThan(0);
+      expect(q.whyItMatters.length).toBeGreaterThan(20);
+    }
   });
 });
 
