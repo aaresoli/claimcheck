@@ -1,6 +1,6 @@
 /** LLM configuration read from the environment. With no provider configured the app runs in deterministic mock mode. */
 export const DEFAULT_MODEL = "claude-sonnet-5-5";
-/** Local default: a mixture-of-experts model (~3B active params, ~22 GB) that runs comfortably on a DGX Spark. */
+/** Local default, chosen in a four-model bake-off (see DECISIONS.md): ~24 GB loaded, runs comfortably on a DGX Spark. */
 export const DEFAULT_OLLAMA_MODEL = "nemotron-3.5-lightning:30b";
 export const DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434";
 
