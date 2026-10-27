@@ -1,14 +1,18 @@
 /**
  * npm run eval — runs the evaluation harness over the committed corpus in deterministic mock mode,
  * prints the metrics, and writes eval-results/latest.json (main + holdout reported separately).
+ * `--llm` adds an LLM-assisted run with whichever provider `.env.local` / the environment configures.
  */
+import { loadEnvConfig } from "@next/env";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { loadCorpus } from "@/lib/eval/corpus";
 import { runEvaluation, runEvaluationWithExtra, TARGETS, type EvalReport } from "@/lib/eval/harness";
-import { llmConfigured } from "@/lib/llm/config";
+import { llmConfigured, llmModel, llmProvider } from "@/lib/llm/config";
 import { llmExtractClaims } from "@/lib/llm/client";
 import { staticRegistry } from "@/lib/domain/registry";
+
+loadEnvConfig(process.cwd());
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
@@ -42,7 +46,7 @@ const out = path.join(process.cwd(), "eval-results");
 mkdirSync(out, { recursive: true });
 
 if (wantLlm && !llmConfigured()) {
-  console.log("--llm requested but ANTHROPIC_API_KEY is not set; running mock mode only.");
+  console.log("--llm requested but no LLM is configured (ANTHROPIC_API_KEY or CLAIMCHECK_LLM=ollama); running mock mode only.");
 }
 
 const main = runEvaluation(loadCorpus("main"), "main");
@@ -57,6 +61,7 @@ writeFileSync(path.join(out, "latest.json"), JSON.stringify({ generatedAt: main.
 console.log(`\nWrote eval-results/latest.json`);
 
 async function runLlm() {
+  console.log(`\nLLM-assisted run: ${llmProvider()} / ${llmModel()}`);
   const extract = async (item: Parameters<Parameters<typeof runEvaluationWithExtra>[2]>[0]) => {
     const r = await llmExtractClaims(item.email.email, item.email.campaign, staticRegistry);
     return r.ok ? r.value : null;

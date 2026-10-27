@@ -1,10 +1,26 @@
-/** LLM configuration read from the environment. Without a key the app runs in deterministic mock mode. */
+/** LLM configuration read from the environment. With no provider configured the app runs in deterministic mock mode. */
 export const DEFAULT_MODEL = "claude-sonnet-5-5";
+/** Local default: a mixture-of-experts model (~3B active params, ~22 GB) that runs comfortably on a DGX Spark. */
+export const DEFAULT_OLLAMA_MODEL = "qwen3.5:35b-a3b";
+export const DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434";
+
+export type LlmProvider = "anthropic" | "ollama";
+
+/** `CLAIMCHECK_LLM=ollama` selects a local Ollama server; otherwise Anthropic is used when a key is set. */
+export function llmProvider(): LlmProvider | null {
+  if (process.env.CLAIMCHECK_LLM?.trim().toLowerCase() === "ollama") return "ollama";
+  return process.env.ANTHROPIC_API_KEY?.trim() ? "anthropic" : null;
+}
 
 export function llmConfigured(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY?.trim());
+  return llmProvider() !== null;
 }
 
 export function llmModel(): string {
+  if (llmProvider() === "ollama") return process.env.CLAIMCHECK_OLLAMA_MODEL?.trim() || DEFAULT_OLLAMA_MODEL;
   return process.env.CLAIMCHECK_MODEL?.trim() || DEFAULT_MODEL;
+}
+
+export function ollamaUrl(): string {
+  return (process.env.OLLAMA_URL?.trim() || DEFAULT_OLLAMA_URL).replace(/\/+$/, "");
 }

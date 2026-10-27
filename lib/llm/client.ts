@@ -10,16 +10,18 @@ import { splitSentences } from "@/lib/extract/text";
 import { formatWindow } from "@/lib/dates";
 import type { GeneratedDraft } from "@/lib/generate/template";
 import type { VoiceScore } from "@/lib/voice/heuristic";
-import { llmConfigured, llmModel } from "./config";
+import { llmModel, llmProvider, ollamaUrl } from "./config";
 
 /**
- * Optional LLM features (drafting, an extra extraction pass, rubric voice scoring). Every call validates
- * structured output with Zod and has a timeout; any failure returns { ok: false } and callers fall back to the
- * deterministic implementation. The verifier itself never uses the LLM.
+ * Optional LLM features (drafting, an extra extraction pass, rubric voice scoring), served by Anthropic or a local
+ * Ollama server. Every call validates structured output with Zod and has a timeout; any failure returns
+ * { ok: false } and callers fall back to the deterministic implementation. The verifier itself never uses the LLM.
  */
 export type LlmResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
 const TIMEOUT_MS = 25_000;
+/** Local inference gets longer: the first call after idle also loads the model weights from disk. */
+const OLLAMA_TIMEOUT_MS = 120_000;
 let client: Anthropic | null = null;
 function getClient(): Anthropic {
   client ??= new Anthropic({ timeout: TIMEOUT_MS, maxRetries: 1 });
@@ -27,7 +29,51 @@ function getClient(): Anthropic {
 }
 
 async function structured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens = 4000): Promise<LlmResult<z.infer<S>>> {
-  if (!llmConfigured()) return { ok: false, error: "no ANTHROPIC_API_KEY" };
+  const provider = llmProvider();
+  if (provider === null) return { ok: false, error: "no LLM configured" };
+  return provider === "ollama" ? ollamaStructured(schema, system, user, maxTokens) : anthropicStructured(schema, system, user, maxTokens);
+}
+
+/**
+ * Ollama's generate API with a JSON-schema `format` (grammar-constrained decoding); thinking is off for latency.
+ * Not /api/chat: there, `think: false` silently disables the `format` constraint (seen with Ollama 0.30 + qwen3.5).
+ */
+async function ollamaStructured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens: number): Promise<LlmResult<z.infer<S>>> {
+  const jsonSchema = z.toJSONSchema(schema);
+  try {
+    const response = await fetch(`${ollamaUrl()}/api/generate`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      signal: AbortSignal.timeout(OLLAMA_TIMEOUT_MS),
+      body: JSON.stringify({
+        model: llmModel(),
+        stream: false,
+        think: false,
+        format: jsonSchema,
+        options: { temperature: 0, num_predict: maxTokens },
+        system: `${system}\n\nRespond only with JSON matching this JSON Schema:\n${JSON.stringify(jsonSchema)}`,
+        prompt: user,
+      }),
+    });
+    if (!response.ok) return { ok: false, error: response.status === 404 ? "local model not found" : `Ollama error ${response.status}` };
+    const body = (await response.json()) as { response?: string; done_reason?: string };
+    if (body.done_reason === "length") return { ok: false, error: "output truncated" };
+    let parsed: unknown;
+    try {
+      // Tolerate a markdown fence in case a model/server combination ignores the format constraint.
+      parsed = JSON.parse((body.response ?? "").trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/, "$1"));
+    } catch {
+      return { ok: false, error: "unparseable output" };
+    }
+    const checked = schema.safeParse(parsed);
+    return checked.success ? { ok: true, value: checked.data } : { ok: false, error: "output failed validation" };
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError") return { ok: false, error: "timed out" };
+    return { ok: false, error: "local LLM unreachable" };
+  }
+}
+
+async function anthropicStructured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens: number): Promise<LlmResult<z.infer<S>>> {
   try {
     const response = await getClient().messages.parse({
       model: llmModel(),

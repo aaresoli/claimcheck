@@ -46,7 +46,7 @@ export function SiteNav({ mode }: { mode: "mock" | "llm" }) {
         <span
           title={
             mode === "mock"
-              ? "No ANTHROPIC_API_KEY set: drafting and extraction use the deterministic implementation. The verifier is always deterministic."
+              ? "No LLM configured (ANTHROPIC_API_KEY or CLAIMCHECK_LLM=ollama): drafting and extraction use the deterministic implementation. The verifier is always deterministic."
               : "LLM assists drafting, an extra extraction pass and voice scoring. The verifier is always deterministic."
           }
           className={cn(

@@ -43,7 +43,7 @@ Open http://localhost:3000. Everything works offline in deterministic **mock mod
 | `npm run typecheck` | TypeScript strict check |
 | `npm run lint` | ESLint |
 | `npm run eval` | Evaluation harness over the test corpus → prints metrics, writes `eval-results/latest.json` |
-| `npm run eval -- --llm` | Same, plus an LLM-assisted run (needs a key) → `eval-results/latest-llm.json` |
+| `npm run eval -- --llm` | Same, plus an LLM-assisted run (needs a key or local Ollama) → `eval-results/latest-llm.json` |
 | `npm run test:e2e` | Builds, then runs 16 Playwright smoke + axe accessibility tests (first time: `npx playwright install chromium`) |
 | `docker build -t claimcheck . && docker run -p 3000:3000 claimcheck` | Containerized production build (optional) |
 
@@ -53,6 +53,12 @@ Copy `.env.example` to `.env.local` and set `ANTHROPIC_API_KEY` (optionally `CLA
 `claude-sonnet-5-5`). The LLM then helps with drafting, an extra extraction pass and rubric voice scoring. Outputs are
 validated with Zod; on any error, timeout or refusal the app falls back to mock mode and says so. **The verifier is
 always deterministic**, and LLM drafts that contain any claim the verifier can't back are discarded.
+
+**Local LLM (no API key):** set `CLAIMCHECK_LLM=ollama` in `.env.local` to use an [Ollama](https://ollama.com) server
+instead (`OLLAMA_URL`, default `http://127.0.0.1:11434`; `CLAIMCHECK_OLLAMA_MODEL`, default `qwen3.5:35b-a3b`, a
+~22 GB mixture-of-experts model that runs on a DGX Spark). Calls use Ollama's JSON-schema structured output, get a
+120 s timeout (the first call loads the model) and the same Zod validation and fallback. Before pulling a larger model on
+a unified-memory machine, keep weights + KV cache well under total RAM and cap `OLLAMA_CONTEXT_LENGTH`.
 
 ---
 

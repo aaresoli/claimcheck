@@ -17,3 +17,4 @@ Milestone checklist from `BUILD_BRIEF.md` §3. Each checked milestone has passed
 ## Notes
 - M10: generic extractor iteration with before/after logged (M10a), fresh Holdout B written and reported as-is (M10b), Dockerfile. Print-friendly audit was already built in M5.
 - Final verification: clean clone → `npm install`, `npm test`, `npm run typecheck`, `npm run build`, `npm run eval` all succeed; `npm run test:e2e` 16/16.
+- Post-M10: optional local LLM provider (Ollama, `CLAIMCHECK_LLM=ollama`, default `qwen3.5:35b-a3b`); first LLM-mode eval run recorded in `eval-results/latest-llm.json` (Holdout B 12/12 vs 8/12 mock). See DECISIONS.md.
