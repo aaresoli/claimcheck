@@ -4,6 +4,7 @@ import { getBrand, getOwner, getProperty, type Registry } from "@/lib/domain/reg
 import type { Campaign, Claim, EmailDraft, VerdictRecord } from "@/lib/domain/schemas";
 import type { AuditRecord } from "@/lib/runtime/types";
 import { DATA_VERSION } from "@/data/config";
+import type { EmailCheck } from "@/lib/verify/email-checks";
 
 export const NEVER_SENDS = "ClaimCheck never sends email. This record documents a human approval decision; sending happens outside this tool.";
 
@@ -14,10 +15,13 @@ export function buildAuditRecord(input: {
   draft: EmailDraft;
   claims: Claim[];
   verdicts: VerdictRecord[];
+  emailChecks?: EmailCheck[];
   overrideJustification: string | null;
   reviewDurationMs: number | null;
   mode: "mock" | "llm";
   registry: Registry;
+  textHash?: string;
+  checkedAt?: string;
 }): AuditRecord {
   const { campaign, registry } = input;
   const summary = { pass: 0, clarify: 0, escalate: 0 };
@@ -36,6 +40,9 @@ export function buildAuditRecord(input: {
     mode: input.mode,
     dataVersion: DATA_VERSION,
     statement: NEVER_SENDS,
+    ...(input.textHash ? { textHash: input.textHash } : {}),
+    ...(input.checkedAt ? { checkedAt: input.checkedAt } : {}),
+    ...(input.emailChecks ? { emailChecks: input.emailChecks.map(({ id, label, status, detail, basis, sourceIds }) => ({ id, label, status, detail, basis, sourceIds })) } : {}),
     claims: input.claims.map((c, i) => {
       const v = input.verdicts[i];
       const owner = getOwner(v.ownerId, registry);
@@ -58,6 +65,7 @@ export function buildAuditRecord(input: {
         }),
         owner: { id: owner.id, role: owner.role },
         checks: v.checks.map((k) => ({ label: k.label, status: k.status, detail: k.detail })),
+        ...(v.nextSteps ? { nextStep: v.nextSteps.action } : {}),
       };
     }),
   };
@@ -80,6 +88,7 @@ export function auditToMarkdown(r: AuditRecord): string {
     `- **Result:** ${r.summary.pass} pass · ${r.summary.clarify} clarify · ${r.summary.escalate} escalate`,
     `- **Reviewer override:** ${r.overrideJustification ? `YES — "${r.overrideJustification}"` : "no"}`,
     `- **Review time:** ${r.reviewDurationMs != null ? `${Math.round(r.reviewDurationMs / 1000)} s` : "—"} · mode ${r.mode} · data ${r.dataVersion}`,
+    `- **Approved text SHA-256:** ${r.textHash ?? "—"}${r.checkedAt ? ` (checked ${r.checkedAt})` : ""}`,
     "",
     "## Email",
     "",
@@ -101,6 +110,14 @@ export function auditToMarkdown(r: AuditRecord): string {
         )} | ${x.owner.role} |`,
     ),
     "",
+    ...(r.emailChecks?.length
+      ? [
+          "## Email-level checks",
+          "",
+          ...r.emailChecks.map((k) => `- ${k.status === "pass" ? "✓" : "✗"} ${k.label} (${k.basis === "legal" ? "legal rule" : "brand standard"}: ${k.sourceIds.join(", ") || "—"}): ${k.detail}`),
+          "",
+        ]
+      : []),
     "## Details",
     "",
     ...r.claims.flatMap((x, i) => [
@@ -110,6 +127,7 @@ export function auditToMarkdown(r: AuditRecord): string {
       "",
       ...x.sources.map((s) => `- Source: **${s.title}** (${s.id} ${s.version}, ${s.status}) — ${s.provenance}`),
       ...x.checks.map((k) => `- ${k.status === "pass" ? "✓" : k.status === "fail" ? "✗" : "–"} ${k.label}: ${k.detail}`),
+      ...(x.nextStep ? [`- **Next step:** ${x.nextStep}`] : []),
       "",
     ]),
   ];

@@ -1,6 +1,18 @@
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import type { Campaign, Claim, NormalizedValue } from "@/lib/domain/schemas";
+import { loadCorpus, type CorpusItem, type CorpusSet } from "@/lib/eval/corpus";
 
 let n = 0;
+
+/** Every corpus set committed under data/corpus (new sets are picked up automatically). */
+export function allCorpusSets(): CorpusSet[] {
+  return readdirSync(path.join(process.cwd(), "data", "corpus")).sort() as CorpusSet[];
+}
+
+export function allCorpusItems(): Array<CorpusItem & { set: CorpusSet }> {
+  return allCorpusSets().flatMap((set) => loadCorpus(set).map((item) => ({ ...item, set })));
+}
 
 /** Build a claim by hand (tests of the verifier must not depend on the extractor). */
 export function claim(text: string, claimType: Claim["claimType"], value: NormalizedValue, subjectRefs: string[] = []): Claim {

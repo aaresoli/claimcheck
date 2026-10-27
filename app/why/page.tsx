@@ -14,7 +14,7 @@ const CASES = [
   {
     tag: "Advertised prices",
     title: "UK ASA “from” price rulings",
-    body: "The UK Advertising Standards Authority ruled against “from” price ads by Hilton, Accor and Travelodge because the advertised rates were not genuinely available to most customers.",
+    body: "The UK Advertising Standards Authority ruled against “from” price ads by Hilton, Accor and Travelodge because the advertised starting prices applied to too few rooms or dates to be a fair headline price.",
     lesson: "A “from” price must be real and available for the dates promoted.",
   },
   {
@@ -55,6 +55,10 @@ export default function WhyPage() {
           <h2 className="text-lg font-semibold text-ink">The risk if claims go unchecked</h2>
           <p className="mt-2 text-sm leading-6 text-muted">
             At a multi-brand company where most hotels are franchised, promo emails are often written by property staff — increasingly with AI help — and approved centrally.
+          </p>
+          <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-sm leading-6 text-ink-soft ring-1 ring-line">
+            Marriott&apos;s rooms are roughly <strong className="text-ink">66% franchised</strong> and <strong className="text-ink">32% managed</strong> (Marriott 2025 Form 10-K, approximate). At a
+            franchised hotel, the owner&apos;s staff run the property and often write its local marketing.
           </p>
         </div>
         <ul className="space-y-3 text-sm leading-6 text-ink-soft lg:col-span-2">

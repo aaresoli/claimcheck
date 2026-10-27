@@ -21,6 +21,8 @@ test("every page renders", async ({ page }) => {
     ["/evaluate/rubric", "Brand voice rubric"],
     ["/how-it-works", "An independent, deterministic verifier"],
     ["/why", "Companies answer for what their ads"],
+    ["/brand", "Sounding like the brand is not the same as being on brand"],
+    ["/data-sources", "What ClaimCheck needs to know"],
   ] as const) {
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(heading);
@@ -73,4 +75,94 @@ test("approval is locked while claims are unresolved", async ({ page }) => {
   await expect(summary(page)).toContainText(/[1-9]\s*escalate/i);
   await page.getByRole("button", { name: "Approval →" }).click();
   await expect(page.getByRole("button", { name: "Approve for send" })).toBeDisabled();
+});
+
+test("edit after check: results go stale, approval locks, re-check escalates the added claim", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /Edit after check/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await expect(summary(page)).toContainText(/0\s*escalate/i);
+  await expect(summary(page)).toContainText(/0\s*clarify/i);
+
+  await page.getByRole("button", { name: "Simulate the edit" }).click();
+  await expect(page.getByText("Stale: re-check needed.").first()).toBeVisible();
+  await expect(page.locator("mark").filter({ hasText: "Valet parking is free" })).toBeVisible();
+  await page.getByRole("button", { name: "Approval →" }).click();
+  await expect(page.getByRole("button", { name: "Approve for send" })).toBeDisabled();
+
+  await page.getByRole("button", { name: "← Back to check" }).click();
+  await page.getByRole("button", { name: "Re-check now" }).click();
+  await expect(summary(page)).toContainText(/1\s*escalate/i);
+  await expect(page.getByText("What to do next").first()).toBeVisible();
+});
+
+test("owner inbox: SLA countdown, then simulated time auto-escalates the unanswered ticket", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /December rates not set/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Request clarification" }).first().click();
+  await page.getByRole("button", { name: "Send to owner inbox" }).click();
+  await expect(page.getByText("Clarification sent").first()).toBeVisible();
+
+  await page.goto("/inbox");
+  await expect(page.getByText(/Due in \d+[dhm]/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Simulate 24 business hours passing" }).click();
+  await expect(page.getByText("1 ticket(s) auto-escalated.")).toBeVisible();
+  await expect(page.getByText("Auto-escalated").first()).toBeVisible();
+});
+
+test("missing opt-out: every claim passes but CAN-SPAM locks approval until the footer line is added", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /without an opt-out/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await expect(summary(page)).toContainText(/0\s*escalate/i);
+  await expect(page.getByText("1 missing · blocks approval")).toBeVisible();
+  await page.getByRole("button", { name: "Approval →" }).click();
+  await expect(page.getByText(/required element\(s\) missing/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve for send" })).toBeDisabled();
+
+  await page.getByRole("button", { name: "← Back to check" }).click();
+  await page.getByRole("button", { name: "Simulate the edit" }).click();
+  await page.getByRole("button", { name: "Re-check now" }).click();
+  await expect(page.getByText("All present")).toBeVisible();
+  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Approve for send" }).click();
+  await expect(page.getByText(/Approved for send by/)).toBeVisible();
+});
+
+test("authority registry: groups expand, and a filter shows matching rows", async ({ page }) => {
+  await page.goto("/sources");
+  await expect(page.getByRole("button", { name: /Legal\s+\d+ sources/ })).toBeVisible();
+  await page.getByRole("button", { name: /Legal\s+\d+ sources/ }).click();
+  await expect(page.getByRole("button", { name: /US CAN-SPAM Act/ })).toBeVisible();
+  await page.getByPlaceholder("Title, ID or value").fill("Park, Sleep");
+  await expect(page.getByRole("button", { name: /Park, Sleep & Fly — one night/ })).toBeVisible();
+});
+
+test("data sources page: record inspector, record search, freshness, routing explorer, table view and SME pack preview", async ({ page }) => {
+  await page.goto("/data-sources");
+  await expect(page.getByRole("heading", { name: "Routing explorer" })).toBeVisible();
+  await page.getByRole("button", { name: "Loyalty renovation exception" }).click();
+  await expect(page.getByText("Replaced by an approved property exception")).toBeVisible();
+
+  await page.getByRole("button", { name: /Approved link repository/ }).click();
+  await expect(page.getByRole("columnheader", { name: "Source basis" })).toBeVisible();
+
+  await page.getByLabel("Search data sources and records").fill("LEED");
+  await expect(page.getByText(/records? matching/).first()).toBeVisible();
+  await page.getByLabel("Search data sources and records").fill("");
+
+  await expect(page.getByRole("heading", { name: /Rate coverage/ })).toBeVisible();
+  await page.getByRole("button", { name: "+60 days" }).click();
+  await expect(page.getByText(/hotel-months? without an approved rate/)).toBeVisible();
+
+  await page.getByRole("tab", { name: "Table" }).click();
+  await expect(page.getByRole("columnheader", { name: "Without it" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Preview pack" }).click();
+  await expect(page.getByRole("heading", { name: "SME briefing pack" })).toBeVisible();
+  await page.getByRole("button", { name: "Close preview" }).click();
 });

@@ -2,7 +2,9 @@
 
 import { brands } from "@/data/brands";
 import { properties } from "@/data/properties";
+import { owners, routeOwner } from "@/data/owners";
 import type { Scenario } from "@/data/scenarios";
+import { formatMoney } from "@/lib/format";
 import { Campaign as CampaignSchema, type Campaign, type DateWindow } from "@/lib/domain/schemas";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,6 +30,59 @@ function WindowInput({ id, value, onChange }: { id: string; value: DateWindow; o
         </label>
         <input id={`${id}-end`} type="date" className={input} value={value.end} onChange={(e) => onChange({ ...value, end: e.target.value })} />
       </div>
+    </div>
+  );
+}
+
+function ScenarioCard({ scenario: s, active, onPick }: { scenario: Scenario; active: boolean; onPick: () => void }) {
+  const hotel = properties.find((p) => p.id === s.campaign.propertyId);
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      aria-pressed={active}
+      className={cn(
+        "flex flex-col rounded-xl border bg-paper p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-ink-soft hover:shadow",
+        active ? "border-ink ring-1 ring-ink" : "border-line",
+      )}
+    >
+      <span className="mb-2 flex flex-wrap items-center gap-1.5">
+        <BrandChip brandId={s.campaign.brandId} short />
+        <span className="text-[11px] text-muted">
+          {hotel?.city} · {s.campaign.region}
+          {hotel ? ` · ${hotel.operatingModel}` : ""}
+        </span>
+      </span>
+      <span className="text-sm font-semibold text-ink">{s.title}</span>
+      <span className="mt-1 flex-1 text-xs leading-5 text-muted">{s.summary}</span>
+      <span className="mt-3 text-[11px] font-semibold tracking-wide text-accent uppercase">{s.expect}</span>
+    </button>
+  );
+}
+
+/** Who answers for this hotel: the operating model decides whether Marriott teams or the owner's staff own its facts. */
+function HotelProfile({ propertyId }: { propertyId: string }) {
+  const p = properties.find((x) => x.id === propertyId);
+  if (!p) return <div />;
+  const role = (t: Parameters<typeof routeOwner>[0]) => owners.find((o) => o.id === routeOwner(t, p.operatingModel))?.role;
+  const offered = p.amenities.filter((a) => a.available).length;
+  return (
+    <div className="rounded-lg bg-canvas px-3 py-2.5 text-xs ring-1 ring-line" aria-label="Hotel profile">
+      <p className="font-semibold text-ink">
+        {p.name} · {p.operatingModel === "managed" ? "managed by Marriott" : "franchised (owner-operated)"}
+      </p>
+      <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-ink-soft">
+        <dt className="text-muted">Rates &amp; fees</dt>
+        <dd>{role("rate")}</dd>
+        <dt className="text-muted">Offers</dt>
+        <dd>{role("offer")}</dd>
+        <dt className="text-muted">Mandatory fee</dt>
+        <dd>{p.mandatoryFee ? `${formatMoney(p.mandatoryFee.amount, p.mandatoryFee.currency)}/night ${p.mandatoryFee.name} — prices must show the total` : "None"}</dd>
+        <dt className="text-muted">Fact sheet</dt>
+        <dd>
+          {offered} amenities offered, {p.amenities.length - offered} explicitly not · {p.region} · {p.currency}
+        </dd>
+      </dl>
     </div>
   );
 }
@@ -65,26 +120,27 @@ export function CampaignStep({
           </h2>
           <p className="text-xs text-muted">Each loads a campaign and a sample draft, then jumps to Step 2.</p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {scenarios.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => onScenario(s)}
-              className={cn(
-                "flex flex-col rounded-xl border bg-paper p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-ink-soft hover:shadow",
-                activeScenario === s.id ? "border-ink ring-1 ring-ink" : "border-line",
-              )}
-            >
-              <span className="mb-2">
-                <BrandChip brandId={s.campaign.brandId} short />
-              </span>
-              <span className="text-sm font-semibold text-ink">{s.title}</span>
-              <span className="mt-1 flex-1 text-xs leading-5 text-muted">{s.summary}</span>
-              <span className="mt-3 text-[11px] font-semibold tracking-wide text-accent uppercase">{s.expect}</span>
-            </button>
-          ))}
-        </div>
+        {(
+          [
+            ["core", "Demo path"],
+            ["more", "More checks"],
+          ] as const
+        ).map(([group, heading]) => {
+          const list = scenarios.filter((s) => (s.group ?? "core") === group);
+          if (!list.length) return null;
+          return (
+            <div key={group} className="mb-4 last:mb-0">
+              <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
+                {heading} <span className="font-normal normal-case tracking-normal">· {list.length}</span>
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {list.map((s) => (
+                  <ScenarioCard key={s.id} scenario={s} active={activeScenario === s.id} onPick={() => onScenario(s)} />
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </section>
 
       <Card>
@@ -129,7 +185,7 @@ export function CampaignStep({
             >
               {brandProps.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} ({p.region})
+                  {p.name} ({p.region} · {p.operatingModel})
                 </option>
               ))}
             </select>
@@ -164,7 +220,7 @@ export function CampaignStep({
             </label>
             <input id="send" type="date" className={input} value={campaign.sendDate} onChange={(e) => set({ sendDate: e.target.value })} />
           </div>
-          <div />
+          <HotelProfile propertyId={campaign.propertyId} />
           <div>
             <span className={label}>Booking window (start – end)</span>
             <WindowInput id="booking" value={campaign.bookingWindow} onChange={(w) => set({ bookingWindow: w })} />

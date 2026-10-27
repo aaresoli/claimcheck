@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { owners } from "@/data/owners";
 import { properties } from "@/data/properties";
 import { brands } from "@/data/brands";
+import { inventory, inventoryById } from "@/data/inventory";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import { formatDate, formatWindow } from "@/lib/dates";
 import { Campaign as CampaignSchema, ClaimType, type Campaign, type DateWindow, type Source, type SourceStatus } from "@/lib/domain/schemas";
@@ -18,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/cn";
 import { Timeline } from "./timeline";
+import { STORAGE_KEY } from "@/components/review/state";
 
 const ownerRole = (id: string) => owners.find((o) => o.id === id)?.role ?? id;
 const field = "h-9 rounded-md border border-line-strong bg-paper px-2.5 text-sm";
@@ -31,7 +33,7 @@ function scopeText(s: Source) {
 
 function readActiveCampaign(): Campaign | null {
   try {
-    const raw = localStorage.getItem("claimcheck.review.v1");
+    const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = CampaignSchema.safeParse(JSON.parse(raw).campaign);
     return parsed.success ? parsed.data : null;
@@ -40,13 +42,14 @@ function readActiveCampaign(): Campaign | null {
   }
 }
 
-export function Registry({ sources, overrides }: { sources: Source[]; overrides: Record<string, SourceOverride> }) {
+export function Registry({ sources, overrides, initialInventory = "" }: { sources: Source[]; overrides: Record<string, SourceOverride>; initialInventory?: string }) {
   const [view, setView] = useState<"table" | "timeline">("table");
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
   const [owner, setOwner] = useState("");
   const [status, setStatus] = useState("");
   const [property, setProperty] = useState("");
+  const [inv, setInv] = useState(initialInventory);
   const [selected, setSelected] = useState<string | null>(null);
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [useOverlay, setUseOverlay] = useState(true);
@@ -65,13 +68,26 @@ export function Registry({ sources, overrides }: { sources: Source[]; overrides:
         if (owner && s.ownerId !== owner) return false;
         if (status && s.status !== status) return false;
         if (property && !(s.scope.propertyIds.length === 0 || s.scope.propertyIds.includes(property))) return false;
+        if (inv && s.inventoryId !== inv) return false;
         if (q && !`${s.id} ${s.title} ${sourceValueSummary(s)}`.toLowerCase().includes(q.toLowerCase())) return false;
         return true;
       }),
-    [sources, type, owner, status, property, q],
+    [sources, type, owner, status, property, inv, q],
   );
   const sel = sources.find((s) => s.id === selected) ?? null;
   const overlay = useOverlay ? campaign : null;
+  // Table rows grouped by content type; groups start collapsed (the registry is large) unless a filter narrows it.
+  const groups = ClaimType.options.map((t) => ({ type: t, rows: filtered.filter((s) => s.claimType === t) })).filter((g) => g.rows.length);
+  const narrowed = Boolean(q || type || owner || status || property || inv);
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set(initialInventory ? ClaimType.options : []));
+  const isOpen = (t: string) => narrowed || openGroups.has(t);
+  const toggle = (t: string) =>
+    setOpenGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(t)) next.delete(t);
+      else next.add(t);
+      return next;
+    });
 
   return (
     <div className="space-y-4">
@@ -122,6 +138,17 @@ export function Registry({ sources, overrides }: { sources: Source[]; overrides:
             ))}
           </select>
         </label>
+        <label className="flex flex-col text-xs text-ink-soft">
+          Inventory
+          <select className={field} value={inv} onChange={(e) => setInv(e.target.value)}>
+            <option value="">Any data source</option>
+            {inventory.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <span className="flex-1" />
         <div role="tablist" aria-label="View" className="flex rounded-lg bg-canvas p-0.5 text-sm ring-1 ring-line">
           {(["table", "timeline"] as const).map((v) => (
@@ -131,8 +158,18 @@ export function Registry({ sources, overrides }: { sources: Source[]; overrides:
           ))}
         </div>
       </div>
-      <p className="text-xs text-muted">
+      <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted">
         Showing {filtered.length} of {sources.length} sources · {Object.keys(overrides).length} runtime override(s)
+        {view === "table" && !narrowed && (
+          <span className="ml-2 inline-flex gap-1">
+            <button type="button" className="rounded px-1.5 py-0.5 text-accent hover:bg-accent-soft" onClick={() => setOpenGroups(new Set(ClaimType.options))}>
+              Expand all
+            </button>
+            <button type="button" className="rounded px-1.5 py-0.5 text-accent hover:bg-accent-soft" onClick={() => setOpenGroups(new Set())}>
+              Collapse all
+            </button>
+          </span>
+        )}
         {view === "timeline" && campaign && (
           <label className="ml-3 inline-flex items-center gap-1.5">
             <input type="checkbox" checked={useOverlay} onChange={(e) => setUseOverlay(e.target.checked)} /> Overlay active review campaign
@@ -158,8 +195,35 @@ export function Registry({ sources, overrides }: { sources: Source[]; overrides:
                 <th className="px-3 py-2 font-medium">Provenance</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
-              {filtered.map((s) => {
+            {groups.map((g) => {
+              const open = isOpen(g.type);
+              const by = (st: SourceStatus) => g.rows.filter((s) => s.status === st).length;
+              const groupOwners = [...new Set(g.rows.map((s) => ownerRole(s.ownerId)))];
+              return (
+                <tbody key={g.type} className="divide-y divide-line border-b border-line last:border-b-0">
+                  <tr className="bg-canvas/60">
+                    <td colSpan={6} className="px-4 py-2">
+                      <button
+                        type="button"
+                        onClick={() => toggle(g.type)}
+                        disabled={narrowed}
+                        aria-expanded={open}
+                        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-left disabled:cursor-default"
+                      >
+                        <span aria-hidden className="w-3 text-muted">
+                          {open ? "▾" : "▸"}
+                        </span>
+                        <span className="text-sm font-semibold text-ink">{CLAIM_TYPE_LABEL[g.type]}</span>
+                        <span className="text-xs text-muted tabular-nums">{g.rows.length} sources</span>
+                        <span className="text-xs text-pass tabular-nums">{by("approved")} approved</span>
+                        {by("draft") > 0 && <span className="text-xs text-clarify tabular-nums">{by("draft")} draft</span>}
+                        {by("retired") > 0 && <span className="text-xs text-muted tabular-nums">{by("retired")} retired</span>}
+                        <span className="min-w-0 flex-1 truncate text-right text-[11px] text-muted">{groupOwners.join(" · ")}</span>
+                      </button>
+                    </td>
+                  </tr>
+                  {open &&
+                    g.rows.map((s) => {
                 const a = campaign ? assessSource(s, campaign) : null;
                 return (
                   <tr key={s.id} className="cursor-pointer align-top hover:bg-canvas/70" onClick={() => setSelected(s.id)}>
@@ -192,8 +256,10 @@ export function Registry({ sources, overrides }: { sources: Source[]; overrides:
                     </td>
                   </tr>
                 );
-              })}
-            </tbody>
+                    })}
+                </tbody>
+              );
+            })}
           </table>
         </div>
       )}
@@ -279,6 +345,17 @@ function Drawer({ source: s, override, onClose }: { source: Source; override?: S
               ) : (
                 `SAMPLE — ${s.provenance.note}`
               )}
+            </dd>
+            {s.provenance.kind === "SAMPLE" && (
+              <>
+                <dt className="text-muted">Grounded in</dt>
+                <dd className="text-ink-soft">{s.provenance.groundedIn}</dd>
+              </>
+            )}
+            <dt className="text-muted">Inventory</dt>
+            <dd className="text-ink-soft">
+              {inventoryById.get(s.inventoryId)?.name ?? s.inventoryId}{" "}
+              <span className="text-muted">({inventoryById.get(s.inventoryId)?.level ?? "—"} level)</span>
             </dd>
             <dt className="text-muted">Match terms</dt>
             <dd>{s.matchTerms.length ? s.matchTerms.join(", ") : "—"}</dd>

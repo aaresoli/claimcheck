@@ -5,6 +5,9 @@ import { VerdictLegend } from "@/components/verdict-legend";
 import { loadLatestEval } from "@/lib/eval/load";
 import { TARGETS } from "@/lib/eval/harness";
 import { cn } from "@/lib/cn";
+import { SCQ } from "@/data/scq";
+import { inventory } from "@/data/inventory";
+import { staticRegistry } from "@/lib/domain/registry";
 
 export const dynamic = "force-dynamic";
 
@@ -26,8 +29,13 @@ function Metric({ label, value, target, ok, note }: { label: string; value: stri
 export default function OverviewPage() {
   const latest = loadLatestEval();
   const main = latest?.file.main.metrics;
-  const hold = latest?.file.holdoutB?.metrics ?? latest?.file.holdout?.metrics;
-  const holdLabel = latest?.file.holdoutB ? "Caught on fresh, unseen Holdout B" : "Caught on the unseen holdout set";
+  const hold = latest?.file.holdoutV2?.metrics ?? latest?.file.holdoutC?.metrics;
+  const holdLabel = latest?.file.holdoutV2 ? "Caught on Holdout v2 (fresh: written after the latest detectors)" : "Caught on Holdout C";
+  const combined = latest?.file.combined?.metrics;
+  const managed = staticRegistry.properties.filter((p) => p.operatingModel === "managed").length;
+  const approvedCount = staticRegistry.sources.filter((s) => s.status === "approved").length;
+  const legal = staticRegistry.sources.filter((s) => s.claimType === "legal_rule");
+  const publicCount = staticRegistry.sources.filter((s) => s.provenance.kind === "PUBLIC").length;
   return (
     <div className="space-y-12">
       <section className="grid items-center gap-8 lg:grid-cols-5">
@@ -47,17 +55,32 @@ export default function OverviewPage() {
               How it works
             </ButtonLink>
           </div>
-          <p className="mt-4 text-xs text-muted">Scope: promotional emails · W Hotels and Courtyard by Marriott · one test city (fictional “Riverton”) · public and sample data only.</p>
+          <p className="mt-4 text-xs text-muted">
+            Scope: promotional emails · W Hotels and Courtyard by Marriott · one test city (fictional “Riverton”: a managed W, a franchised and a managed Courtyard) plus one EU
+            sample hotel for EU rules · public and sample data only.
+          </p>
         </div>
         <div className="space-y-3 rounded-2xl border border-line bg-paper p-5 shadow-sm lg:col-span-2">
           <p className="text-sm font-semibold text-ink">Live results from the latest evaluation</p>
           {main ? (
             <>
-              <Metric label="Planted mistakes caught (main corpus)" value={pct(main.catchRate)} target="≥ 85%" ok={main.catchRate >= TARGETS.catchRate} note={`${main.caught}/${main.plantedTotal} in 30 emails`} />
+              <Metric
+                label={combined ? "Planted mistakes caught (original + v2 corpus)" : "Planted mistakes caught (main corpus)"}
+                value={pct((combined ?? main).catchRate)}
+                target="≥ 85%"
+                ok={(combined ?? main).catchRate >= TARGETS.catchRate}
+                note={`${(combined ?? main).caught}/${(combined ?? main).plantedTotal} in ${(combined ?? main).emails} emails`}
+              />
               {hold && (
                 <Metric label={holdLabel} value={pct(hold.catchRate)} target="≥ 85%" ok={hold.catchRate >= TARGETS.catchRate} note={`${hold.caught}/${hold.plantedTotal} in ${hold.emails} emails`} />
               )}
-              <Metric label="Results showing source and owner" value={pct(main.provenanceCoverage)} target="100%" ok={main.provenanceCoverage >= 1} note={`${main.verdictsTotal} verdicts`} />
+              <Metric
+                label="Results showing source and owner"
+                value={pct((combined ?? main).provenanceCoverage)}
+                target="100%"
+                ok={(combined ?? main).provenanceCoverage >= 1}
+                note={`${(combined ?? main).verdictsTotal} verdicts`}
+              />
               <Link href="/evaluate" className="block text-sm text-accent hover:underline">
                 Full evaluation, failure modes and human study →
               </Link>
@@ -65,6 +88,60 @@ export default function OverviewPage() {
           ) : (
             <p className="text-sm text-muted">No evaluation yet — run it on the Evaluate page.</p>
           )}
+        </div>
+      </section>
+
+      <section aria-labelledby="glance-h">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="glance-h" className="text-lg font-semibold text-ink">
+            The authority registry behind every verdict
+          </h2>
+          <p className="text-xs text-muted">Sample data modeled on public structures — not Marriott data or systems.</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            [String(staticRegistry.properties.length), "hotels", `${managed} managed · ${staticRegistry.properties.length - managed} franchised`, "/review"],
+            [String(staticRegistry.brands.length), "brand packs", staticRegistry.brands.map((b) => b.shortName).join(" · "), "/brand"],
+            [String(staticRegistry.sources.length), "approved, draft & retired sources", `${approvedCount} approved today`, "/sources"],
+            [String(legal.length), "legal rules", `${[...new Set(legal.flatMap((s) => s.scope.regions))].join(" + ")} rule sets · ${publicCount} public citations`, "/sources?inventory=INV-LEGAL"],
+            [String(staticRegistry.owners.length), "owner roles", "one per content type × operating model", "/data-sources"],
+            [String(inventory.length), "data sources inventoried", "enterprise · property · governance", "/data-sources"],
+          ].map(([n, label, note, href]) => (
+            <Link key={label} href={href} className="group rounded-xl border border-line bg-paper p-4 transition hover:border-ink-soft hover:shadow-sm">
+              <p className="text-2xl font-semibold text-ink tabular-nums">{n}</p>
+              <p className="text-sm font-medium text-ink-soft group-hover:text-ink">{label}</p>
+              <p className="mt-1 text-[11px] leading-4 text-muted">{note}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="scq-h" className="rounded-2xl border border-line bg-paper p-6 shadow-sm">
+        <h2 id="scq-h" className="mb-4 text-lg font-semibold text-ink">
+          Situation → Complication → Question
+        </h2>
+        <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr_1fr]">
+          <div>
+            <p className="text-[11px] font-semibold tracking-wider text-accent uppercase">Situation</p>
+            <p className="mt-2 text-sm leading-6 text-ink-soft">{SCQ.situation}</p>
+          </div>
+          <div>
+            <p className="text-[11px] font-semibold tracking-wider text-escalate uppercase">Complication</p>
+            <ul className="mt-2 space-y-2">
+              {SCQ.complication.map((c) => (
+                <li key={c.title} className="text-sm leading-6 text-ink-soft">
+                  <strong className="text-ink">{c.title}.</strong> {c.body}
+                </li>
+              ))}
+            </ul>
+            <Link href="/why" className="mt-2 inline-block text-xs text-accent hover:underline">
+              The cases behind this →
+            </Link>
+          </div>
+          <div className="h-fit rounded-xl bg-canvas p-4 ring-1 ring-line">
+            <p className="text-[11px] font-semibold tracking-wider text-pass uppercase">Question</p>
+            <p className="mt-2 text-base leading-7 font-medium text-ink">{SCQ.question}</p>
+          </div>
         </div>
       </section>
 
@@ -86,7 +163,7 @@ export default function OverviewPage() {
         {[
           ["Never invents", "If ClaimCheck can't confirm a price, offer, perk or fact, it asks the owner or escalates. Suggested fixes only use approved values."],
           ["A human decides", "ClaimCheck never sends email. A reviewer approves, and the export carries an audit record of every claim, source, owner and date checked."],
-          ["One owner per content type", "Rates & fees, loyalty perks, promotions, property facts, brand rules and legal rules each route to their own owner."],
+          ["One owner per content type", "Rates & fees, loyalty perks, promotions, property facts, brand rules, legal rules and links each route to their own owner — the owner's own staff at a franchised hotel."],
         ].map(([t, b]) => (
           <div key={t} className="rounded-xl border border-line bg-paper p-5">
             <p className="text-sm font-semibold text-ink">{t}</p>

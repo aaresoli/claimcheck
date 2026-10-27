@@ -30,7 +30,8 @@ export interface ReviewState {
   rated: boolean;
 }
 
-export const STORAGE_KEY = "claimcheck.review.v1";
+/** Bumped when the saved review's shape changes (v2: authority and routing; v3: checked text + hash, next steps). */
+export const STORAGE_KEY = "claimcheck.review.v3";
 
 export const emptyDraft: EmailDraft = { subject: "", preheader: "", body: "" };
 

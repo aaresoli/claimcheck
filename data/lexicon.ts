@@ -1,11 +1,16 @@
 import type { ClaimCategory } from "@/lib/domain/schemas";
+import { CITY, EU_SAMPLE_CITY } from "./config";
+
+/** Place phrases for "… in town" style superlatives (configured cities, not free capitalized words: patterns run case-insensitively). */
+const PLACE = `(?:town|the city|the area|the region|the neighbou?rhood|downtown|${CITY}|${EU_SAMPLE_CITY})`;
+const PLACE_OWNER = `(?:town's|the city's|${CITY}'s|${EU_SAMPLE_CITY}'s)`;
 
 /**
  * Phrase lexicons used by the rule-based extractor. These are generic advertising/hospitality vocabulary,
  * written before the test corpus (anti-overfitting). Patterns are case-insensitive regular expression sources.
  */
 
-/** Restricted marketing language: guarantees, superlatives, price comparisons. */
+/** Restricted marketing language: guarantees, superlatives, price comparisons and environmental claims. */
 export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern: string }> = [
   // Guarantees
   { category: "guarantee", pattern: "best rate guarantee(?:d)?" },
@@ -15,6 +20,8 @@ export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern:
   { category: "guarantee", pattern: "price[- ]match(?:ing)?(?: guarantee)?" },
   { category: "guarantee", pattern: "we(?:'ll| will) (?:match|beat) any (?:price|rate)" },
   { category: "guarantee", pattern: "money[- ]back guarantee" },
+  { category: "guarantee", pattern: "(?:or|get|we'll give you|you'll get) your money back" },
+  { category: "guarantee", pattern: "satisfaction guaranteed|guaranteed satisfaction" },
   // Superlatives
   { category: "superlative", pattern: "(?:the )?(?:best|lowest) (?:price|rate|deal)s? (?:anywhere|in town|in the city|online|around|on the market)" },
   { category: "superlative", pattern: "(?:the )?best (?:price|rate|deal)s? (?:you(?:'ll| will) find|available)" },
@@ -26,20 +33,42 @@ export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern:
   { category: "superlative", pattern: "(?:better|lower|cheaper) (?:price|rate|deal)s? anywhere(?: else)?" },
   { category: "superlative", pattern: "(?:at |for )?the (?:best|lowest) (?:price|rate)s?" },
   { category: "superlative", pattern: "best hotel in (?:town|the city|[A-Z][a-z]+)" },
+  // Price superlative (incl. "-priced") + up to ~5 words + a place/market phrase,
+  // e.g. "cheapest suite deal in town", "most affordable rooms anywhere".
+  { category: "superlative", pattern: `(?:lowest|cheapest|best|most affordable|least expensive|most competitive)(?:[- ]priced)?(?:\\s+[\\w'’-]+){0,5}?\\s+(?:anywhere(?:\\s+in\\s+(?:town|the city|${PLACE}))?|in (?:all of )?(?:town|the city|the area|the region|${PLACE})|on the market|around)` },
+  // "<the|our|X's> <-est adjective | most + adjective> … in town/the city/<Place>": "hottest rooftop in the city".
+  { category: "superlative", pattern: `(?:the|our|${PLACE_OWNER})\\s+(?:(?!guest|interest|request|harvest|forest|contest)[a-z]{2,}est|most\\s+[a-z]{4,})(?:\\s+[\\w'’-]+){1,4}?\\s+in\\s+(?:town|the city|the country|the world|${PLACE})` },
+  // "No other hotel in Lisbon offers a lower nightly price"
+  { category: "comparison", pattern: "no (?:other )?(?:hotel|property|site|website|booking site|agency|one)\\b[\\w\\s'’-]{0,40}?\\b(?:lower|cheaper|better|lowest|cheapest|best)(?:\\s+[\\w-]+){0,2}?\\s+(?:price|rate|deal|fare)s?" },
   // Comparisons
   { category: "comparison", pattern: "(?:cheaper|lower|less) than (?:(?:on|at|via|through|with) )?(?:any|other|third[- ]party|online|booking|the competition|competitors?)[\\w\\s'.-]{0,30}" },
   { category: "comparison", pattern: "\\d{1,2}\\s?% (?:cheaper|less) than [\\w\\s'.-]{3,30}" },
   { category: "comparison", pattern: "beats? (?:any|every|other) (?:price|rate|site|booking site)s?" },
+  // Environmental ("green") claims: generic benefit claims, carbon/climate claims, energy claims and certifications.
+  { category: "environmental", pattern: "(?:eco|planet|earth|environmentally)[- ]?(?:friendly|conscious|responsible)" },
+  { category: "environmental", pattern: "(?:carbon|climate)[- ](?:neutral|positive|negative|free)" },
+  { category: "environmental", pattern: "net[- ]zero(?: (?:hotel|stay|emissions|building|carbon))?" },
+  { category: "environmental", pattern: "zero[- ](?:waste|emissions|carbon)" },
+  { category: "environmental", pattern: "carbon[- ]offset(?:s|ting)?" },
+  { category: "environmental", pattern: "(?:100\\s?%|fully|entirely) (?:renewable|green|clean|solar)(?: energy| electricity| power)?" },
+  { category: "environmental", pattern: "renewable (?:energy|electricity|power)" },
+  { category: "environmental", pattern: "plastic[- ]free" },
+  { category: "environmental", pattern: "(?:green|sustainable|guilt[- ]free) (?:hotel|stay|getaway|choice|escape|travel|vacation)s?" },
+  { category: "environmental", pattern: "LEED(?:[- ](?:Silver|Gold|Platinum))?(?:[- ]certified| certification)?" },
+  // beat / undercut / cheaper than + any|every|all + competitor noun (incl. OTAs)
+  { category: "comparison", pattern: "(?:beats?|beating|undercuts?|undercutting|outprices?|(?:cheaper|lower|less)(?:\\s+[\\w]+){0,2}?\\s+than)\\s+(?:(?:on|at|via|with|booking with|those (?:on|at|of))\\s+)?(?:[A-Z][\\w.]+\\s+(?:or|and)\\s+)?(?:any|every|all|other)\\s+(?:other\\s+)?(?:[\\w-]+\\s+){0,2}?(?:OTAs?|online travel (?:agency|agencies|sites?)|travel (?:agency|agencies|sites?|websites?)|booking (?:sites?|websites?|platforms?|engines?)|third[- ]party (?:sites?|websites?)|competitors?|hotels?|websites?|sites?)" },
 ];
 
 /**
  * Words that mark restricted language. A guarantee/superlative/comparison found by the LLM pass is kept only if its
- * quote contains one of these, so slogans and taglines ("Summer, turned up") are not escalated as restricted claims.
+ * quote contains one of these, so slogans and taglines ("Summer, turned up", "Weekends, for less") are not escalated as
+ * restricted claims. Comparatives such as "less" or "better" count only with something to compare against ("than",
+ * "anywhere"), as in the rule patterns above.
  */
 export const restrictedLanguageCues = [
   "guarantee", "guaranteed", "guarantees", "promise", "promised", "match", "matched", "beat", "beats", "unbeatable", "unmatched",
   "best", "lowest", "cheapest", "finest", "greatest", "most", "top", "leading", "#1", "number one", "no. 1", "only",
-  "better", "lower", "cheaper", "less", "than", "nowhere", "anywhere", "compare", "compared",
+  "than", "nowhere", "anywhere", "compare", "compared",
 ];
 
 /** Names of fees that hotels charge (used to classify money amounts and "no fee" statements). */
@@ -62,3 +91,31 @@ export const totalCues = ["total", "including", "includes", "incl.", "incl", "al
 
 /** Words that mark something as free / included. */
 export const complimentaryCues = ["complimentary", "free", "included", "includes", "including", "on us", "at no extra charge", "at no charge", "no extra cost"];
+
+/** Marriott Bonvoy member tiers, lowest to highest (public program structure). */
+export const MEMBER_TIERS = ["Member", "Silver", "Gold", "Platinum", "Titanium", "Ambassador"] as const;
+
+/** Does copy addressed to `stated` members (e.g., "Titanium Elite") cover a benefit limited to `required` and above? */
+export function tierCovers(stated: string | undefined, required: string): boolean {
+  if (!stated) return false;
+  const rank = (t: string) => MEMBER_TIERS.findIndex((x) => x.toLowerCase() === t.toLowerCase());
+  const s = rank(stated);
+  const r = rank(required);
+  return s >= 0 && r >= 0 && s >= r;
+}
+
+/** A member tier named in copy ("Platinum Elite members…"); the base "Member" tier is never a benefit gate. */
+export const TIER_MENTION = /\b(Silver|Gold|Platinum|Titanium|Ambassador)\b/;
+
+/**
+ * What kind of content a [NEEDS SOURCE: …] placeholder asks for, from the words inside it (first match wins), so the
+ * question is routed to the right owner. Generic vocabulary; anything else is treated as an offer detail.
+ */
+export const PLACEHOLDER_TYPE_HINTS: Array<{ claimType: "link" | "fee" | "loyalty_perk" | "rate" | "property_fact" | "offer"; pattern: RegExp }> = [
+  { claimType: "link", pattern: /\b(?:link|url|web ?page|landing page|website)\b/i },
+  { claimType: "fee", pattern: /\b(?:fee|fees|surcharge|charge)\b/i },
+  { claimType: "loyalty_perk", pattern: /\b(?:points?|bonvoy|members?|elite|silver|gold|platinum|titanium|ambassador|loyalty)\b/i },
+  { claimType: "rate", pattern: /\b(?:rate|rates|price|prices|pricing|nightly|per night)\b/i },
+  { claimType: "property_fact", pattern: /\b(?:amenit\w*|pool|spa|gym|fitness|parking|valet|wi-?fi|restaurant|bar|lounge|shuttle|opening hours)\b/i },
+  { claimType: "offer", pattern: /[\s\S]*/ },
+];

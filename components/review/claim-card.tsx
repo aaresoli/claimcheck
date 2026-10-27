@@ -19,6 +19,7 @@ export function ClaimCard({
   owner,
   focused,
   ticket,
+  stale = false,
   busy,
   onFocus,
   onApplyFix,
@@ -30,6 +31,8 @@ export function ClaimCard({
   owner: Owner | undefined;
   focused: boolean;
   ticket?: { id: string; kind: "clarification" | "escalation" };
+  /** The text changed after this check: the card describes old text and must not be acted on. */
+  stale?: boolean;
   busy: boolean;
   onFocus: () => void;
   onApplyFix: () => void;
@@ -56,7 +59,8 @@ export function ClaimCard({
       id={`card-${claim.id}`}
       className={cn(
         "rounded-xl border bg-paper shadow-sm transition-shadow",
-        focused ? cn("ring-2", style.ring, "border-transparent") : "border-line",
+        focused && !stale ? cn("ring-2", style.ring, "border-transparent") : "border-line",
+        stale && "border-dashed border-clarify-line bg-canvas opacity-70 grayscale-[60%]",
       )}
     >
       <button type="button" onClick={() => { setOpen(!expanded); onFocus(); }} aria-expanded={expanded} className="flex w-full items-start gap-3 px-4 py-3 text-left">
@@ -66,6 +70,7 @@ export function ClaimCard({
             <VerdictChip verdict={verdict.result} size="sm" />
             <span className="text-[11px] font-medium text-muted uppercase">{CLAIM_TYPE_LABEL[claim.claimType]}</span>
             <span className="text-[11px] text-muted">· {REASON_LABEL[verdict.reasonCode]}</span>
+            {stale && <Badge tone="clarify">Stale · re-check</Badge>}
             {claim.extractor === "llm" && <Badge tone="accent">LLM-found</Badge>}
             {ticket && <Badge tone="accent">{ticket.kind === "clarification" ? "Clarification sent" : "Escalated"}</Badge>}
           </span>
@@ -107,9 +112,15 @@ export function ClaimCard({
               <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Owner</p>
               <p className="mt-1 text-xs font-medium text-ink">{owner?.role}</p>
               <p className="text-[11px] text-muted">{owner?.team}</p>
+              {verdict.routedBecause && <p className="mt-1 text-[11px] leading-4 text-muted">{verdict.routedBecause}</p>}
             </div>
           </div>
 
+          {verdict.authority && (
+            <p className="text-[11px] text-muted">
+              Authority: <span className="font-medium text-ink-soft">{verdict.authority.authorityLabel}</span> · {verdict.authority.label}
+            </p>
+          )}
           <ul className="space-y-1" aria-label="Checks">
             {verdict.checks.map((k) => (
               <li key={k.id} className="flex gap-2 text-xs">
@@ -124,13 +135,39 @@ export function ClaimCard({
             ))}
           </ul>
 
+          {verdict.nextSteps && (
+            <div className="rounded-lg bg-accent-soft p-2.5 text-xs ring-1 ring-accent/20">
+              <p className="text-[11px] font-semibold tracking-wide text-accent uppercase">What to do next</p>
+              <p className="mt-1 leading-5 text-ink">{verdict.nextSteps.action}</p>
+              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[11px] text-ink-soft">
+                <dt className="font-medium text-ink">Ask</dt>
+                <dd>{verdict.nextSteps.ownerRole}</dd>
+                <dt className="font-medium text-ink">Response</dt>
+                <dd>within {verdict.nextSteps.slaHours} business hours (sample SLA) · then {verdict.nextSteps.escalatesTo}</dd>
+                <dt className="font-medium text-ink">Helpline</dt>
+                <dd>{verdict.nextSteps.helpline}</dd>
+                {verdict.nextSteps.faqUrl && (
+                  <>
+                    <dt className="font-medium text-ink">FAQ</dt>
+                    <dd>
+                      <a className="text-accent underline" href={verdict.nextSteps.faqUrl} target="_blank" rel="noreferrer" title="Sample link on a reserved .example domain">
+                        {verdict.nextSteps.faqLabel}
+                      </a>
+                    </dd>
+                  </>
+                )}
+              </dl>
+            </div>
+          )}
+
           {verdict.result !== "PASS" && (
             <div className="rounded-lg border border-dashed border-line-strong p-2.5">
               <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Suggested fix</p>
               <p className="mt-1 text-xs text-ink-soft">{verdict.fix.description}</p>
-              {verdict.fix.kind === "replace" && (
+              {(verdict.fix.kind === "replace" || verdict.fix.kind === "replace_sentence") && (
                 <p className="mt-1 text-xs">
-                  <span className="text-muted line-through">{claim.text}</span> → <span className="font-medium text-pass">{verdict.fix.replacement}</span>
+                  <span className="text-muted line-through">{verdict.fix.kind === "replace" ? claim.text : "the sentence"}</span> →{" "}
+                  <span className="font-medium text-pass">{verdict.fix.replacement}</span>
                 </p>
               )}
             </div>
@@ -140,7 +177,7 @@ export function ClaimCard({
             <div className="flex flex-wrap gap-2">
               {verdict.fix.kind !== "none" && (
                 <Button size="sm" onClick={onApplyFix} disabled={busy}>
-                  {verdict.fix.kind === "replace" ? "Apply suggested fix" : "Remove sentence"}
+                  {verdict.fix.kind === "remove_sentence" ? "Remove sentence" : "Apply suggested fix"}
                 </Button>
               )}
               <Button size="sm" variant="secondary" onClick={() => startTicket("clarification")} disabled={busy || Boolean(ticket)}>

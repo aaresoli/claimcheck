@@ -10,10 +10,11 @@ function run(campaign: Campaign, claims: Claim[]) {
   return Object.fromEntries(claims.map((c, i) => [c.text, out[i]]));
 }
 
+// Courtyard Riverton Downtown is franchised (F12), so its rate, offer and fact owners are the franchisee roles (*-fr).
 describe("verifier — PASS", () => {
   it("approved Courtyard November rate passes", () => {
     const r = run(cyNov, [claim("$159 per night", "rate", money(159))]);
-    expect(r["$159 per night"]).toMatchObject({ result: "PASS", reasonCode: "VERIFIED", ownerId: "own-revenue" });
+    expect(r["$159 per night"]).toMatchObject({ result: "PASS", reasonCode: "VERIFIED", ownerId: "own-revenue-fr" });
     expect(r["$159 per night"].matchedSourceIds[0]).toBe("SRC-RATE-CYR-KING-2611");
   });
 
@@ -41,10 +42,19 @@ describe("verifier — PASS", () => {
     expect(r["no resort fees"].result).toBe("PASS");
   });
 
-  it("free parking at Courtyard passes via Park & Stay", () => {
-    const r = run(cyNov, [claim("free parking", "property_fact", { kind: "feature", featureId: "self_parking", name: "parking", complimentary: true })]);
+  it("free parking at Courtyard passes via Park & Stay when the email names the offer", () => {
+    const r = run(cyNov, [
+      claim("Park & Stay", "offer", { kind: "offer_ref", name: "Park & Stay" }, ["SRC-OFF-CYR-PARKSTAY"]),
+      claim("free parking", "property_fact", { kind: "feature", featureId: "self_parking", name: "parking", complimentary: true }),
+    ]);
     expect(r["free parking"].result).toBe("PASS");
     expect(r["free parking"].matchedSourceIds).toContain("SRC-OFF-CYR-PARKSTAY");
+  });
+
+  it("an offer's perk does not back the claim when the email never names the offer", () => {
+    const r = run(cyNov, [claim("free parking", "property_fact", { kind: "feature", featureId: "self_parking", name: "parking", complimentary: true })]);
+    expect(r["free parking"]).toMatchObject({ result: "ESCALATE", reasonCode: "CONTRADICTS_SOURCE" });
+    expect(r["free parking"].matchedSourceIds).not.toContain("SRC-OFF-CYR-PARKSTAY");
   });
 });
 
@@ -71,7 +81,7 @@ describe("verifier — each reason code in context", () => {
   it("SOURCE_CONFLICT: Holiday Family Getaway price", () => {
     const campaign: Campaign = { ...cyDec, bookingWindow: { start: "2026-11-05", end: "2026-12-10" }, stayWindow: { start: "2026-12-18", end: "2027-01-03" } };
     const r = run(campaign, [claim("$399", "offer", money(399, { role: "package", per: "stay" }), ["SRC-OFF-CYR-HOLFAM-A", "SRC-OFF-CYR-HOLFAM-B"])]);
-    expect(r["$399"]).toMatchObject({ result: "ESCALATE", reasonCode: "SOURCE_CONFLICT", ownerId: "own-marketing" });
+    expect(r["$399"]).toMatchObject({ result: "ESCALATE", reasonCode: "SOURCE_CONFLICT", ownerId: "own-marketing-fr" });
     expect(r["$399"].fix.kind).toBe("none");
   });
 
@@ -95,7 +105,7 @@ describe("verifier — each reason code in context", () => {
 
   it("CONTRADICTS_SOURCE: amenity the property explicitly lacks", () => {
     const r = run(cyNov, [claim("rooftop pool", "property_fact", { kind: "feature", featureId: "rooftop_pool", name: "rooftop pool", complimentary: false })]);
-    expect(r["rooftop pool"]).toMatchObject({ result: "ESCALATE", reasonCode: "CONTRADICTS_SOURCE", ownerId: "own-propops" });
+    expect(r["rooftop pool"]).toMatchObject({ result: "ESCALATE", reasonCode: "CONTRADICTS_SOURCE", ownerId: "own-propops-fr" });
   });
 
   it("CONTRADICTS_SOURCE: other brand's exclusive term", () => {
@@ -118,9 +128,22 @@ describe("verifier — each reason code in context", () => {
     expect(r["Dec 18 – Jan 10"].fix).toMatchObject({ kind: "replace", replacement: "Dec 18, 2026 – Jan 3, 2027" });
   });
 
+  it("a correct date claim passes on its own window even when the offer only partly covers the campaign", () => {
+    // Holiday Double Points: book Oct 15 – Dec 15, stay Nov 15 – Jan 10. The campaign's stays run to Jan 31.
+    const jan: Campaign = { ...wNov, sendDate: "2026-11-20", bookingWindow: { start: "2026-11-20", end: "2026-12-15" }, stayWindow: { start: "2027-01-04", end: "2027-01-31" } };
+    const sentence = (c: Claim) => ({ ...c, sentenceId: "body:dp" });
+    const r = run(jan, [
+      sentence(claim("double points", "loyalty_perk", { kind: "multiplier", value: 2 })),
+      sentence(claim("by December 15", "offer", { kind: "date_range", start: null, end: "2026-12-15", role: "booking" })),
+    ]);
+    expect(r["double points"]).toMatchObject({ result: "CLARIFY", reasonCode: "PARTIAL_COVERAGE" });
+    expect(r["by December 15"]).toMatchObject({ result: "PASS", reasonCode: "VERIFIED" });
+    expect(r["by December 15"].checks.find((k) => k.id === "booking_window")?.status).toBe("pass");
+  });
+
   it("EXPIRED: retired offer", () => {
     const r = run(cyNov, [claim("Fall Into Savings", "offer", { kind: "offer_ref", name: "Fall Into Savings" }, ["SRC-OFF-CYR-FALL"])]);
-    expect(r["Fall Into Savings"]).toMatchObject({ result: "CLARIFY", reasonCode: "EXPIRED", ownerId: "own-marketing" });
+    expect(r["Fall Into Savings"]).toMatchObject({ result: "CLARIFY", reasonCode: "EXPIRED", ownerId: "own-marketing-fr" });
   });
 
   it("EXPIRED: approved offer whose windows have ended", () => {
@@ -130,7 +153,7 @@ describe("verifier — each reason code in context", () => {
 
   it("NOT_YET_VALID: December rates not set yet", () => {
     const r = run(cyDec, [claim("$149 a night", "rate", money(149))]);
-    expect(r["$149 a night"]).toMatchObject({ result: "CLARIFY", reasonCode: "NOT_YET_VALID", ownerId: "own-revenue" });
+    expect(r["$149 a night"]).toMatchObject({ result: "CLARIFY", reasonCode: "NOT_YET_VALID", ownerId: "own-revenue-fr" });
     expect(r["$149 a night"].matchedSourceIds[0]).toBe("SRC-RATE-CYR-KING-2612");
   });
 

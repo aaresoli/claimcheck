@@ -1,6 +1,5 @@
-import { getBrand } from "@/lib/domain/registry";
+import { getBrand, staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Brand, BrandId, EmailDraft } from "@/lib/domain/schemas";
-import { brands } from "@/data/brands";
 
 /**
  * Heuristic brand-voice rubric (secondary to claim checking). Scores 1–5 per dimension with an explanation.
@@ -21,11 +20,6 @@ export interface VoiceScore {
   scorer: "heuristic" | "llm";
 }
 
-/** Words that signal each brand's register (team interpretation). */
-const REGISTER: Record<BrandId, string[]> = {
-  "w-hotels": ["night", "nights", "scene", "dj", "music", "playlist", "rooftop", "design", "bold", "late", "party", "turn", "vibe", "glow", "after dark", "louder", "tempo", "show"],
-  courtyard: ["work", "business", "meeting", "meetings", "productive", "easy", "simple", "comfortable", "convenient", "wi-fi", "desk", "breakfast", "recharge", "practical", "plan", "trip"],
-};
 
 const clamp = (n: number) => Math.max(1, Math.min(5, Math.round(n)));
 
@@ -34,9 +28,9 @@ function countPhrase(text: string, phrase: string): number {
   return (text.match(re) ?? []).length;
 }
 
-export function scoreVoice(draft: EmailDraft, brandId: BrandId): VoiceScore {
-  const brand: Brand = getBrand(brandId);
-  const other = brands.find((b) => b.id !== brandId)!;
+export function scoreVoice(draft: EmailDraft, brandId: BrandId, registry: Registry = staticRegistry): VoiceScore {
+  const brand: Brand = getBrand(brandId, registry);
+  const others = registry.brands.filter((b) => b.id !== brandId);
   const text = `${draft.subject}\n${draft.preheader}\n${draft.body}`;
   const prose = draft.body.split("\n").slice(0, -3).join("\n") || draft.body;
   const wordsList = prose.match(/[A-Za-z0-9'’-]+/g) ?? [];
@@ -46,14 +40,15 @@ export function scoreVoice(draft: EmailDraft, brandId: BrandId): VoiceScore {
 
   const dims: VoiceDimension[] = [];
 
-  const otherTerms = other.exclusiveTerms.filter((t) => countPhrase(text, t) > 0);
+  const otherTerms = others.flatMap((o) => o.exclusiveTerms).filter((t) => countPhrase(text, t) > 0);
+  const otherNames = others.filter((o) => o.exclusiveTerms.some((t) => otherTerms.includes(t))).map((o) => o.shortName);
   const ownTerms = brand.exclusiveTerms.filter((t) => countPhrase(text, t) > 0);
   dims.push({
     id: "vocabulary",
     label: "Brand vocabulary",
     score: otherTerms.length ? 1 : ownTerms.length ? 5 : 4,
     explanation: otherTerms.length
-      ? `Uses ${other.shortName} vocabulary: ${otherTerms.join(", ")}.`
+      ? `Uses ${otherNames.join("/")} vocabulary: ${otherTerms.join(", ")}.`
       : ownTerms.length
         ? `Uses ${brand.shortName} vocabulary: ${ownTerms.join(", ")}.`
         : "No brand-specific vocabulary (neutral).",
@@ -93,14 +88,17 @@ export function scoreVoice(draft: EmailDraft, brandId: BrandId): VoiceScore {
     explanation: `${you} second-person reference(s) ("you/your").`,
   });
 
-  const own = REGISTER[brandId].reduce((n, w) => n + countPhrase(text, w), 0);
-  const theirs = REGISTER[other.id].reduce((n, w) => n + countPhrase(text, w), 0);
+  const cues = (b: Brand) => b.registerWords.reduce((n, w) => n + countPhrase(text, w), 0);
+  const own = cues(brand);
+  // The strongest competing register among the other brands.
+  const rival = others.map((o) => ({ o, n: cues(o) })).sort((a, b) => b.n - a.n)[0];
+  const theirs = rival?.n ?? 0;
   const fit = own - theirs;
   dims.push({
     id: "register",
     label: "Register fits the brand",
     score: fit >= 4 ? 5 : fit >= 2 ? 4 : fit >= 0 ? 3 : fit >= -2 ? 2 : 1,
-    explanation: `${own} ${brand.shortName}-register cue(s) vs ${theirs} ${other.shortName}-register cue(s).`,
+    explanation: `${own} ${brand.shortName}-register cue(s) vs ${theirs} ${rival?.o.shortName ?? "other-brand"}-register cue(s).`,
   });
 
   const missing = brand.requiredElements.filter((el) => !el.patterns.some((p) => new RegExp(p, "i").test(text)));

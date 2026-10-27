@@ -66,8 +66,11 @@ export interface Metrics {
   confusion: Record<"PASS" | "CLARIFY" | "ESCALATE", Record<Actual, number>>;
 }
 
+/** A corpus folder, or "combined" (the original corpus plus corpus v2, scored together). */
+export type ReportSet = CorpusSet | "combined";
+
 export interface EvalReport {
-  set: CorpusSet;
+  set: ReportSet;
   mode: "mock" | "llm";
   generatedAt: string;
   metrics: Metrics;
@@ -83,7 +86,8 @@ function overlapping(claims: Claim[], part: EmailPart, start: number, end: numbe
 /** A verdict shows provenance when it names an owner and either cites sources that exist or says "no source found". */
 export function hasProvenance(v: VerdictRecord, registry: Registry): boolean {
   if (!v.ownerId || !registry.owners.some((o) => o.id === v.ownerId)) return false;
-  if (v.reasonCode === "NO_SOURCE") return true;
+  // "No source found" is explicit for these: no source exists, and saying so is the provenance.
+  if (v.reasonCode === "NO_SOURCE" || v.reasonCode === "UNRESOLVED_PLACEHOLDER") return true;
   return v.matchedSourceIds.length > 0 && v.matchedSourceIds.every((id) => registry.sources.some((s) => s.id === id));
 }
 
@@ -200,7 +204,7 @@ export function summarize(emails: EmailResult[]): Metrics {
 
 export function runEvaluation(
   items: CorpusItem[],
-  set: CorpusSet,
+  set: ReportSet,
   registry: Registry = staticRegistry,
   mode: "mock" | "llm" = "mock",
 ): EvalReport {
@@ -214,7 +218,7 @@ export function runEvaluation(
  */
 export async function runEvaluationWithExtra(
   items: CorpusItem[],
-  set: CorpusSet,
+  set: ReportSet,
   extract: (item: CorpusItem) => Promise<Claim[] | null>,
   registry: Registry = staticRegistry,
 ): Promise<EvalReport & { llmFailures: number }> {

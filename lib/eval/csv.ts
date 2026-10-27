@@ -5,11 +5,11 @@ const cell = (v: unknown) => {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-/** One row per planted mistake and per annotated correct claim, for both sets. */
+/** One row per planted mistake and per annotated correct claim, for every corpus set (the combined report is omitted: it repeats main + v2). */
 export function evalToCsv(file: EvalFile): string {
   const header = ["set", "email_id", "email_kind", "brand", "row_type", "item_id", "error_type", "text", "expected", "actual", "caught_or_pass", "exact_verdict", "extracted"];
   const rows: unknown[][] = [];
-  for (const report of [file.main, file.holdout, file.holdoutB ?? null]) {
+  for (const report of [file.main, file.v2 ?? null, file.holdout, file.holdoutB ?? null, file.holdoutC ?? null, file.holdoutV2 ?? null]) {
     if (!report) continue;
     for (const e of report.emails) {
       for (const p of e.planted) {

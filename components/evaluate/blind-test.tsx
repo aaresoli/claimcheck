@@ -7,9 +7,11 @@ import { submitBlindAction } from "@/app/actions/eval";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
-type Guess = "w-hotels" | "courtyard";
+type Guess = string;
+type BrandOption = { id: string; name: string; shortName: string };
 
-export function BlindTest({ items, nextSeed, machine }: { items: BlindItem[]; nextSeed: number; machine: Record<string, Guess> }) {
+export function BlindTest({ items, nextSeed, machine, brands }: { items: BlindItem[]; nextSeed: number; machine: Record<string, Guess>; brands: BrandOption[] }) {
+  const short = (id: string) => brands.find((b) => b.id === id)?.shortName ?? id;
   const [guesses, setGuesses] = useState<Record<string, Guess>>({});
   const [reviewer, setReviewer] = useState("");
   const [result, setResult] = useState<Awaited<ReturnType<typeof submitBlindAction>> | null>(null);
@@ -32,7 +34,7 @@ export function BlindTest({ items, nextSeed, machine }: { items: BlindItem[]; ne
         <ul className="grid gap-2 md:grid-cols-2">
           {result.answers.map((a, i) => (
             <li key={a.itemId} className={cn("rounded-lg px-3 py-2 text-sm ring-1", a.truth === a.guess ? "bg-pass-soft ring-pass-line" : "bg-escalate-soft ring-escalate-line")}>
-              Email {i + 1}: you said <strong>{a.guess === "w-hotels" ? "W" : "Courtyard"}</strong>, it was <strong>{a.truth === "w-hotels" ? "W" : "Courtyard"}</strong>{" "}
+              Email {i + 1}: you said <strong>{short(a.guess)}</strong>, it was <strong>{short(a.truth)}</strong>{" "}
               <span className="text-xs text-muted">({a.itemId})</span>
             </li>
           ))}
@@ -66,7 +68,7 @@ export function BlindTest({ items, nextSeed, machine }: { items: BlindItem[]; ne
             <p className="flex-1 px-4 py-3 text-sm leading-6 whitespace-pre-wrap text-ink-soft">{it.draft.body.split("\n\n").slice(0, -1).join("\n\n")}</p>
             <fieldset className="flex gap-2 border-t border-line px-4 py-3">
               <legend className="sr-only">Which brand wrote email {idx + 1}?</legend>
-              {(["w-hotels", "courtyard"] as Guess[]).map((g) => (
+              {brands.map(({ id: g, name }) => (
                 <label
                   key={g}
                   className={cn(
@@ -75,7 +77,7 @@ export function BlindTest({ items, nextSeed, machine }: { items: BlindItem[]; ne
                   )}
                 >
                   <input type="radio" className="sr-only" name={it.itemId} checked={guesses[it.itemId] === g} onChange={() => setGuesses({ ...guesses, [it.itemId]: g })} />
-                  {g === "w-hotels" ? "W Hotels" : "Courtyard"}
+                  {name}
                 </label>
               ))}
             </fieldset>

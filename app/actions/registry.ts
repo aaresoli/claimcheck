@@ -5,6 +5,7 @@ import { z } from "zod";
 import { DateWindow, SourceStatus } from "@/lib/domain/schemas";
 import { staticRegistry, getOwner } from "@/lib/domain/registry";
 import { logActivity, resetState, updateState } from "@/lib/runtime/store";
+import { addBusinessHours, autoEscalate, demoNow } from "@/lib/runtime/sla";
 
 /** Demo editing of the registry. Writes runtime overrides to /.runtime — never to /data. */
 
@@ -89,6 +90,21 @@ export async function resolveTicketAction(input: unknown): Promise<{ ok: true }>
   revalidatePath("/inbox");
   revalidatePath("/sources");
   return { ok: true };
+}
+
+/** Demo: move the clock forward by 24 business hours; open tickets past their SLA are auto-escalated (F10). */
+export async function simulateTimeAction(): Promise<{ ok: true; escalated: number }> {
+  const escalated = await updateState((state) => {
+    const from = demoNow(state);
+    const to = addBusinessHours(from, 24);
+    state.clockOffsetMs += to - from;
+    logActivity(state, "clock", `Demo clock moved forward 24 business hours (${Math.round((to - from) / 3_600_000)} clock hours)`);
+    const done = autoEscalate(state, to, staticRegistry.owners);
+    for (const e of done) logActivity(state, "sla", `SLA passed for ${e.id}: auto-escalated to ${e.escalation!.to}`);
+    return done.length;
+  });
+  revalidatePath("/inbox");
+  return { ok: true, escalated };
 }
 
 export async function resetDemoAction(): Promise<{ ok: true }> {

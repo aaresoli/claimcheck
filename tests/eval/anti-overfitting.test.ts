@@ -1,31 +1,37 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadCorpus } from "@/lib/eval/corpus";
+import { allCorpusItems } from "../helpers";
 
 /**
- * Anti-overfitting guard (BUILD_BRIEF §2): the extractor and verifier must be generic.
- * No code under /lib may reference test-corpus email IDs or quote long test-email strings verbatim.
+ * Anti-overfitting guard (BUILD_BRIEF §2, SUPPLEMENT_BRIEF audit item 14): the extractor and verifier must be generic.
+ * No code under /lib may reference test-corpus email IDs or quote long test-email strings verbatim, and no other
+ * logic folder (app, components, scripts, data outside the corpus) may reference a corpus email ID.
  */
 function filesUnder(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const p = path.join(dir, name);
-    return statSync(p).isDirectory() ? filesUnder(p) : /\.(ts|tsx|js|json)$/.test(name) ? [p] : [];
+    if (statSync(p).isDirectory()) return p.endsWith(path.join("data", "corpus")) ? [] : filesUnder(p);
+    return /\.(ts|tsx|js|json)$/.test(name) ? [p] : [];
   });
 }
 
-const libFiles = filesUnder(path.join(process.cwd(), "lib")).map((f) => ({ f, text: readFileSync(f, "utf8") }));
-const corpus = [...loadCorpus("main"), ...loadCorpus("holdout"), ...loadCorpus("holdout-b")];
+const read = (dirs: string[]) => dirs.flatMap((d) => filesUnder(path.join(process.cwd(), d))).map((f) => ({ f, text: readFileSync(f, "utf8") }));
+const libFiles = read(["lib"]);
+const logicFiles = read(["lib", "app", "components", "scripts", "data"]);
+const corpus = allCorpusItems();
 
 describe("anti-overfitting", () => {
-  it("found the corpus and the lib sources", () => {
+  it("found the corpus and the logic sources", () => {
     expect(corpus.length).toBeGreaterThanOrEqual(30);
     expect(libFiles.length).toBeGreaterThan(5);
+    expect(logicFiles.some((x) => x.f.includes(path.join("data", "corpus")))).toBe(false);
   });
 
-  it("no /lib file mentions a corpus email ID", () => {
+  it("no logic file (lib, app, components, scripts, data outside the corpus) mentions a corpus email ID", () => {
     for (const { email } of corpus) {
-      for (const { f, text } of libFiles) expect(text.includes(email.id), `${email.id} in ${f}`).toBe(false);
+      const id = new RegExp(`(?<![\\w-])${email.id}(?![\\w])`);
+      for (const { f, text } of logicFiles) expect(id.test(text), `${email.id} in ${f}`).toBe(false);
     }
   });
 

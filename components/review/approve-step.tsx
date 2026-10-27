@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { CheckResponse } from "@/lib/review/types";
 import type { AuditRecord } from "@/lib/runtime/types";
 import { REASON_LABEL } from "@/lib/domain/labels";
+import { MIN_JUSTIFICATION } from "@/lib/review/gate";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { VerdictChip } from "@/components/verdict";
@@ -57,8 +58,11 @@ export function ApproveStep({
 
   if (approval) return <Approved audit={approval.audit} markdown={approval.markdown} html={approval.html} rated={rated} score={score} setScore={setScore} comment={comment} setComment={setComment} onRate={onRate} onNew={onNew} />;
 
-  const unresolved = check ? check.claims.map((c, i) => ({ c, v: check.verdicts[i] })).filter((x) => x.v.result !== "PASS") : [];
-  const canApprove = Boolean(check) && !stale && reviewer.trim().length > 0 && (unresolved.length === 0 || (override && justification.trim().length >= 20));
+  const unresolvedClaims = check ? check.claims.map((c, i) => ({ c, v: check.verdicts[i] })).filter((x) => x.v.result !== "PASS") : [];
+  const missing = (check?.emailChecks ?? []).filter((c) => c.status === "fail");
+  // Each unresolved claim and each missing required element blocks approval (the server applies the same gate).
+  const unresolved = [...unresolvedClaims, ...missing];
+  const canApprove = Boolean(check) && !stale && reviewer.trim().length > 0 && (unresolved.length === 0 || (override && justification.trim().length >= MIN_JUSTIFICATION));
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -72,17 +76,28 @@ export function ApproveStep({
             <p className="text-sm text-muted">Run the check first.</p>
           ) : unresolved.length === 0 ? (
             <div className="rounded-lg bg-pass-soft px-4 py-3 text-sm text-pass ring-1 ring-pass-line">
-              <strong>All {check.claims.length} claims pass.</strong> Every claim has a current, approved, in-scope source with an owner.
+              <strong>All {check.claims.length} claims pass.</strong> Every claim has a current, approved, in-scope source with an owner
+              {check.emailChecks?.length ? ", and every required email element is present" : ""}.
             </div>
           ) : (
             <div className="space-y-2">
-              <p className="text-sm font-medium text-ink">{unresolved.length} claim(s) are unresolved, so approval is locked:</p>
+              <p className="text-sm font-medium text-ink">
+                {[unresolvedClaims.length && `${unresolvedClaims.length} claim(s) unresolved`, missing.length && `${missing.length} required element(s) missing`].filter(Boolean).join(" and ")}, so approval
+                is locked:
+              </p>
               <ul className="divide-y divide-line rounded-lg ring-1 ring-line">
-                {unresolved.map(({ c, v }) => (
+                {unresolvedClaims.map(({ c, v }) => (
                   <li key={c.id} className="flex items-center gap-2 px-3 py-2 text-sm">
                     <VerdictChip verdict={v.result} size="sm" />
                     <span className="font-medium text-ink">“{c.text}”</span>
                     <span className="text-xs text-muted">{REASON_LABEL[v.reasonCode]}</span>
+                  </li>
+                ))}
+                {missing.map((m) => (
+                  <li key={m.id} className="flex items-center gap-2 px-3 py-2 text-sm">
+                    <span className="inline-flex items-center rounded-full bg-escalate-soft px-2 py-0.5 text-[11px] font-semibold text-escalate ring-1 ring-escalate-line">MISSING</span>
+                    <span className="font-medium text-ink">{m.label}</span>
+                    <span className="text-xs text-muted">{m.basis === "legal" ? "Required by a legal rule for this region" : "Required by the brand standard"}</span>
                   </li>
                 ))}
               </ul>
@@ -101,15 +116,19 @@ export function ApproveStep({
                     rows={3}
                     value={justification}
                     onChange={(e) => setJustification(e.target.value)}
-                    placeholder="Why is it acceptable to send with these claims unresolved? (min. 20 characters)"
+                    placeholder={`Why is it acceptable to send with these claims unresolved? (min. ${MIN_JUSTIFICATION} characters)`}
                     className="w-full rounded-md border border-line-strong bg-paper p-2 text-sm"
                   />
-                  <p className={cn("text-xs", justification.trim().length >= 20 ? "text-pass" : "text-muted")}>{justification.trim().length}/20 characters minimum</p>
+                  <p className={cn("text-xs", justification.trim().length >= MIN_JUSTIFICATION ? "text-pass" : "text-muted")}>{justification.trim().length}/{MIN_JUSTIFICATION} characters minimum</p>
                 </div>
               )}
             </div>
           )}
-          {stale && <p className="rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify">The draft changed since the last check — go back and re-check first.</p>}
+          {stale && (
+            <p className="rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify" role="status">
+              <strong>Stale: re-check needed.</strong> The text changed after the last check, so approval is locked. Go back to Step 4 and re-check.
+            </p>
+          )}
           {error && (
             <p className="rounded-md bg-escalate-soft px-3 py-2 text-sm text-escalate" role="alert">
               {error}
@@ -135,7 +154,7 @@ export function ApproveStep({
         <CardBody className="space-y-3 text-sm">
           <p className="font-semibold text-ink">What approval does</p>
           <ul className="list-disc space-y-1 pl-5 text-ink-soft">
-            <li>Re-checks the final text on the server.</li>
+            <li>Re-checks the final text on the server and refuses it if its SHA-256 hash differs from the text you checked.</li>
             <li>Exports the email (HTML) and an audit record (JSON + Markdown) with every claim, verdict, source, owner and the dates checked.</li>
             <li>Stores the review time for the ≤ 5 min metric.</li>
           </ul>
@@ -185,6 +204,11 @@ function Approved({
                 {audit.reviewDurationMs != null && <> · review time {formatDuration(audit.reviewDurationMs)}</>}
               </p>
               {audit.overrideJustification && <p className="mt-1 text-sm text-escalate">Override logged: “{audit.overrideJustification}”</p>}
+              {audit.textHash && (
+                <p className="mt-1 text-xs text-muted">
+                  Approved text SHA-256 <code className="break-all">{audit.textHash}</code> — any later edit no longer matches this record.
+                </p>
+              )}
             </div>
           </div>
           <p className="rounded-md bg-canvas px-3 py-2 text-sm text-ink ring-1 ring-line">

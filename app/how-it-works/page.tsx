@@ -3,6 +3,8 @@ import { PageHeader } from "@/components/page-header";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { VerdictChip } from "@/components/verdict";
 import { DECISION_TABLE } from "@/lib/verify/decision-table";
+import { sources } from "@/data/sources";
+import { AuthorityMapTable, OwnerRoutingTable, RegionalRuleSets } from "@/components/authority-tables";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "How it works" };
@@ -50,21 +52,21 @@ export default function HowItWorksPage() {
           <div className="grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
             <Box title="1 · Campaign" body="Brand, hotel, region, send date, booking & stay windows." />
             <Arrow />
-            <Box tone="untrusted" title="Generator (optional)" body="Template (mock) or LLM limited to in-scope approved sources. Its source tags are informational only." />
+            <Box tone="untrusted" title="Generator (optional)" body="Template (mock) or LLM limited to in-scope approved sources and registered links; writes [NEEDS SOURCE: …] instead of guessing. Its source tags are informational only." />
             <Arrow label="final text" />
             <Box title="Email draft" body="Generated, edited, or pasted by property staff. This text is what gets checked." />
           </div>
           <div className="grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
-            <Box tone="trusted" title="Extractor" body="12 rule-based pattern families (prices, fees, %, points, dates, perks, offer names, brand terms, restricted phrases) + optional LLM pass, merged." />
+            <Box tone="trusted" title="Extractor" body="Rule-based pattern families (prices, fees, %, points, dates, perks, offer names, brand terms, restricted phrases, links, placeholders) + optional LLM pass, merged." />
             <Arrow label="claims" />
             <Box tone="trusted" title="Verifier (always deterministic)" body="Source selection by scope & dates, value comparison, conflict detection, then the decision table." />
             <Arrow label="verdicts" />
             <Box title="Review & approval" body="Inline highlights, claim cards, owner tickets, human approval, exported email + audit record. Never sends email." />
           </div>
           <div className="grid gap-2 md:grid-cols-3">
-            <Box tone="data" title="Authority registry (/data)" body="48 versioned sources: rates, fees, offers, loyalty perks, fact sheets, brand & legal rules — each with owner, scope, windows, status, provenance." />
+            <Box tone="data" title="Authority registry (/data)" body={`${sources.length} versioned sources: rates, fees, offers, loyalty perks, fact sheets, brand & legal rules — each with owner, scope, windows, status, provenance.`} />
             <Box tone="data" title="Runtime state (/.runtime)" body="Demo overrides (e.g., owner approves December rates), tickets, approvals, timings, ratings. Never written to /data." />
-            <Box tone="data" title="Evaluation harness" body="38 emails with known planted mistakes; the same pipeline, scored automatically; holdout reported separately." />
+            <Box tone="data" title="Evaluation harness" body="Test emails with known planted mistakes; the same pipeline, scored automatically; holdout sets reported separately." />
           </div>
           <p className="text-xs text-muted">
             <span className="mr-3 inline-block size-2.5 rounded-sm border border-pass-line bg-pass-soft align-middle" /> trusted, deterministic
@@ -157,7 +159,45 @@ export default function HowItWorksPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-xs text-muted">Every verdict carries an owner: the matched source&apos;s owner, Legal &amp; Compliance for legal and fee-disclosure rules, or the default owner for that claim type when no source exists.</p>
+        <p className="mt-2 text-xs text-muted">
+          Rows 1–2 are the region&apos;s legal rules and always come first; then conflicts and contradictions (escalate); then information gaps (clarify). Every verdict carries an
+          owner, routed by the table below.
+        </p>
+      </section>
+
+      <section aria-labelledby="authority-h">
+        <h2 id="authority-h" className="mb-1 text-lg font-semibold text-ink">
+          Who has authority over what
+        </h2>
+        <p className="mb-3 text-sm text-muted">
+          There is no single ranking of sources. Each content category has its own authority (a pure function, <code className="text-xs">authorityFor()</code>), and every claim card
+          shows which one applied.
+        </p>
+        <AuthorityMapTable />
+      </section>
+
+      <section aria-labelledby="regions-h">
+        <h2 id="regions-h" className="mb-1 text-lg font-semibold text-ink">
+          Regional rules come first
+        </h2>
+        <p className="mb-3 text-sm text-muted">
+          The campaign&apos;s region tag selects a legal rule set. Those rules are evaluated before anything else, and a legal result overrides every other check — so the same
+          &ldquo;Best Rate Guarantee&rdquo; passes in the US (with an approved substantiation) and escalates in the EU, and &ldquo;LEED Silver certified&rdquo; passes only at the
+          hotel whose certificate is on file. Some rules apply to the message as a whole rather than to a claim: every commercial email needs an opt-out and the sender&apos;s
+          address (US CAN-SPAM, EU ePrivacy). These <strong className="text-ink">email-level checks</strong> run on every check and block approval like an unresolved claim.
+        </p>
+        <RegionalRuleSets />
+      </section>
+
+      <section aria-labelledby="routing-h">
+        <h2 id="routing-h" className="mb-1 text-lg font-semibold text-ink">
+          Owner routing: managed vs. franchised hotels
+        </h2>
+        <p className="mb-3 text-sm text-muted">
+          At a Marriott-managed hotel, Marriott teams own rates, facts and local offers; at a franchised hotel, the owner&apos;s staff do. Legal results always go to Legal; an
+          opt-in question goes to the hotel&apos;s marketing owner; another hotel&apos;s source is never routed to that other hotel. Role names only.
+        </p>
+        <OwnerRoutingTable />
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
@@ -167,7 +207,7 @@ export default function HowItWorksPage() {
           </CardHeader>
           <CardBody className="space-y-2 text-sm leading-6 text-ink-soft">
             <p>The generator (template or LLM) may say which sources it used. The verifier ignores that entirely: it re-extracts claims from the final rendered text and verifies each one from scratch. Edits, pasted copy and LLM mistakes are all caught the same way.</p>
-            <p>LLM drafts that contain any claim the verifier can&apos;t back are discarded. An optional LLM extraction pass can add claims the rules missed, but those claims still go through the same deterministic verifier. Suggested fixes only ever substitute values from approved, in-scope, date-valid sources.</p>
+            <p>Drafting and checking are separate: the drafter never decides a result. LLM drafts that contain any claim the verifier can&apos;t back (other than a [NEEDS SOURCE: …] placeholder the drafter wrote instead of guessing) are discarded. An optional LLM extraction pass can add claims the rules missed, but those claims still go through the same deterministic verifier. Suggested fixes only ever substitute values from approved, in-scope, date-valid sources.</p>
           </CardBody>
         </Card>
         <Card>
@@ -176,7 +216,7 @@ export default function HowItWorksPage() {
           </CardHeader>
           <CardBody className="space-y-2 text-sm leading-6 text-ink-soft">
             <p>The team has no access to Marriott internal data or systems. Every source is labeled <strong className="text-ink">SAMPLE</strong> (created for this capstone) or <strong className="text-ink">PUBLIC</strong> (with a URL and citation, e.g. the FTC fee rule and the EU Unfair Commercial Practices Directive).</p>
-            <p>Hotels, rates, fees and offers are fictional (city “Riverton”; one EU sample property exists only to exercise EU rules). Brand voice notes are the team&apos;s interpretation of public positioning. Text wordmarks only — no logos.</p>
+            <p>Hotels, rates, fees and offers are fictional (city “Riverton”: a managed W, a franchised and a managed Courtyard; one EU sample property exists only to exercise EU rules). Every SAMPLE record says what it is grounded in; links use reserved .example domains. Brand voice notes are the team&apos;s interpretation of public positioning. Text wordmarks only — no logos.</p>
           </CardBody>
         </Card>
         <Card>
@@ -185,9 +225,11 @@ export default function HowItWorksPage() {
           </CardHeader>
           <CardBody>
             <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-ink-soft">
-              <li>Rule-based extraction misses phrasings outside its patterns (e.g., spelled-out percentages, novel superlatives) — see holdout failure modes on the Evaluate page.</li>
-              <li>The same team wrote the corpus and the extractor; main-corpus numbers are optimistic. The holdout set is the better estimate.</li>
+              <li>Rule-based extraction misses phrasings outside its patterns (e.g., a fabricated service with no trigger words) — see the failure modes on the Evaluate page.</li>
+              <li>The same team wrote every corpus and the extractor; numbers are optimistic. The freshest holdout is the better estimate, and a blind holdout by someone else is the next check.</li>
+              <li>Link checks match registered pages; they don&apos;t fetch them. SLAs, helplines and FAQ pages are sample values.</li>
               <li>Fee disclosure is checked by matching stated totals, not by layout prominence.</li>
+              <li>Email-level checks look for an opt-out and a postal address in the text; consent records and sender headers live in the CRM and email platform, outside this POC.</li>
               <li>Campaign dates are authoritative; dates written in the copy are checked as separate claims.</li>
               <li>Legal rules are simplified team policies, not legal advice.</li>
             </ul>

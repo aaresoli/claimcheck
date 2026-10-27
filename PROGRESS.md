@@ -14,7 +14,63 @@ Milestone checklist from `BUILD_BRIEF.md` §3. Each checked milestone has passed
 - [x] **M9 Polish** — consistency, empty/error states, a11y, performance, README, DEMO_SCRIPT.md
 - [x] **M10 If time remains** — generic extractor improvements (before/after logged), more scenarios, print audit, Dockerfile
 
+## Supplement (SUPPLEMENT_BRIEF.md, Oct 20 2026) — audit + sponsor feedback
+
+Work in this order. Each checked item passed tests, typecheck and build, and is committed.
+
+- [x] A0 Discover the app, record the baseline (tests, build, eval numbers)
+- [x] A1 Audit items 1–17 → `AUDIT_REPORT.md`, fix failures, commit
+- [x] B1 Data model: inventory, groundedIn, operatingModel, links, exceptions, opt-ins, ownership index with SLA, FAQ and helpline (F3, F4, F12)
+- [x] B2 Authority map + owner routing + regional rules first (F8, F11)
+- [x] B3 Corpus v2, committed before the detector work
+- [x] B4 Detectors and rules: links, exceptions, opt-ins, placeholders (F5, F6a, F9, F13); tests for each new rule
+- [x] B5 Review flow: edit-after-check staleness + hash-locked approval, next steps, timer, usefulness rating, new demo scenarios (F7, F10, F14)
+- [x] B6 Pages: SCQ on the overview, `/brand`, `/data-sources` + SME pack export, owner inbox SLA (F1, F2, F3, F10)
+- [x] B7 Evaluation: v1 / v2 / holdout / combined results, fabrication stress test (F6c)
+- [x] B8 Brand packs + `ADD_A_BRAND.md` + test-only third brand (F15)
+- [x] B9 Re-run the full evaluation; append before/after numbers to `AUDIT_REPORT.md`
+- [x] B10 Update the README and `DEMO_SCRIPT.md`
+- [x] B11 Final checks: tests, typecheck, build, eval, every route renders. Commit.
+
+## Next run (NEXT_RUN_PLAN.md, written Oct 21, 2026) — project completion
+
+Details, acceptance criteria and decisions for each item are in `NEXT_RUN_PLAN.md`.
+
+- [ ] C0 Prerequisites: API key in `.env.local`, book reviewers, brief the Holdout D author
+- [ ] C1 LLM-mode hardening: refusal fallbacks, effort check, smoke-test every LLM path, show mock-vs-LLM results on `/evaluate`, commit `latest-llm.json`
+- [ ] C2 Run the fabrication stress test; commit `eval-results/fabrication.json`; report honestly
+- [ ] C3 Persist human-study results (export to `eval-results/human-study.json`, survives Reset demo)
+- [ ] C4 Run the human study (blind test, timed reviews, usefulness) and report against targets
+- [ ] C5 Holdout D written blind by a teammate; commit before running; report the first run as-is
+- [ ] C6 (Optional) generic fixes for known failure modes, logged before/after
+- [ ] C7 UI polish from the screenshot review (summary bar wrap, stale cards, demo clock in the activity log)
+- [ ] C8 Ship: Next.js upgrade/storage if hosting, Docker test, PR `improvements/holdout-b-fixes` → `main`
+- [ ] C9 Presentation readiness: refresh numbers, deck evidence, rehearse twice, record a backup
+
 ## Notes
+- Supplement environment: WSL Ubuntu, Node 22.20 via nvm, no `ANTHROPIC_API_KEY` (mock mode only). Baseline in `AUDIT_REPORT.md` §0.
 - M10: generic extractor iteration with before/after logged (M10a), fresh Holdout B written and reported as-is (M10b), Dockerfile. Print-friendly audit was already built in M5.
 - Final verification: clean clone → `npm install`, `npm test`, `npm run typecheck`, `npm run build`, `npm run eval` all succeed; `npm run test:e2e` 16/16.
+- Post-M10 (branch `improvements/holdout-b-fixes`): Holdout C (8 emails) written and committed before any change; generic fixes for the Holdout B failure modes plus an unreviewed-sentence safety net. Mock-mode results: main 47/47 (1 FP), Holdout A 15/15, Holdout B 12/12 (was 8/12, FP 4→0), Holdout C 14/15 (was 3/15, 0 FP). Verified: `vitest` 154/154, `tsc`, `next build`, eval, Playwright e2e 16/16. Docker build still untested (Docker Desktop's WSL integration is not enabled). LLM mode is not measured (no API key); `CLAIMCHECK_MODEL=claude-opus-5-5` is documented.
+- Supplement (Oct 20–21, 2026): Phase A audit (17 items: 12 Pass, 5 Partial fixed) and Phase B (F1–F15) done on branch `improvements/holdout-b-fixes`. Final verification: `tsc`, `eslint`, `vitest` 259/259 (28 files), `next build`, `npm run eval` (original + v2 60/60, holdout v2 15/15 with 4/54 FP), Playwright 22/22, every route 200 on the dev server, clean-clone install/test/build/eval. LLM mode and the fabrication stress test are not run (no API key); human-study metrics have no sessions yet.
 - Post-M10: optional local LLM provider (Ollama, `CLAIMCHECK_LLM=ollama`). A four-model bake-off switched the default from `qwen3.5:35b-a3b` to `nemotron-3.5-lightning:30b`; LLM-mode eval in `eval-results/latest-llm.json` (Holdout B 12/12 vs 8/12 mock). See DECISIONS.md.
+
+## Final refinement (Oct 22, 2026) — "one final pass" request
+
+- [x] R1 Marriott-scale registry (4 hotels, 131 sources, elite benefits, rate grid, 11 legal rules, substantiation file) + generic logic fixes (offer naming, date claims, room types, elite bonus, retired names, green claims, email-level checks)
+- [x] R2 UI pass: one-row summary bar, email-level checks, stale cards, hotel profile, grouped scenarios and registry, overview glance band, inbox demo clock
+- [x] R3 Docs (README, DECISIONS, AUDIT_REPORT §4, DEMO_SCRIPT), e2e for the new flows; final checks: 283 unit, 24 e2e, typecheck, lint, build, eval
+- Still open from NEXT_RUN_PLAN: C1–C2 (needs an API key), C3–C5 (human study, blind holdout by a teammate), C8 (PR/merge), C9 (rehearsal)
+
+## Data sources page presentation pass (Oct 23, 2026)
+
+- [x] D1 Redesign `/data-sources` for presenting: plain section headings (no kickers), stat strip instead of KPI tiles, inventory as a grouped expandable list (was 14 tall cards), hotels as a side-by-side comparison table, larger small text (12 → 13px), scroll-aware "On this page" nav. Order: inventory → freshness → authority map → routing explorer → hotels → owners → open questions.
+- [x] D2 New logic: `lib/sme/freshness.ts` — registry freshness as of any date (live / expiring in 30 days / lapsed-but-approved / draft / scheduled) and rate coverage per hotel for the next four stay months, with the owner to ask. Uses the effective registry, so inbox approvals update it. Unit tests in `tests/pages/freshness.test.ts`.
+- [x] D3 Inventory search reaches inside records and opens the matching rows; `#INV-…` links open the target row; each row shows its place in the authority map.
+- [x] D4 Authority map no longer implies a ranking of all 8 rows: legal is shown as "checked first on every claim", and the other 7 appear as unnumbered peers. Same wording in the routing explorer, inventory rows and SME pack. Verified first: reversing rows 2–8 changed 0 corpus verdicts.
+- Checks: typecheck, `vitest` 290/290 (30 files), eslint on touched files, `next build`, Playwright 25/25 (incl. axe a11y on `/data-sources`). No verifier or data change, so corpus verdicts are unaffected.
+
+## Merge into main (Oct 27, 2026)
+
+- [x] `improvements/holdout-b-fixes` merged with the local-LLM work: conflicts resolved keeping both, SME pack button restored, LLM gate tightened. Checks: typecheck, lint, vitest 295/295, build, Playwright 25/25 (mock) and 25/25 (LLM), eval in both modes. See DECISIONS.md.
+

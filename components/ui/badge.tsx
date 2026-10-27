@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
-type Tone = "neutral" | "accent" | "pass" | "clarify" | "escalate" | "w" | "cy";
+type Tone = "neutral" | "accent" | "pass" | "clarify" | "escalate";
 
 const tones: Record<Tone, string> = {
   neutral: "bg-canvas text-ink-soft ring-line-strong",
@@ -9,8 +9,6 @@ const tones: Record<Tone, string> = {
   pass: "bg-pass-soft text-pass ring-pass-line",
   clarify: "bg-clarify-soft text-clarify ring-clarify-line",
   escalate: "bg-escalate-soft text-escalate ring-escalate-line",
-  w: "bg-brand-w-soft text-brand-w ring-brand-w/30",
-  cy: "bg-brand-cy-soft text-brand-cy ring-brand-cy/30",
 };
 
 export function Badge({ tone = "neutral", className, ...props }: ComponentProps<"span"> & { tone?: Tone }) {

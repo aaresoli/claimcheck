@@ -5,6 +5,7 @@ import type { Scenario } from "@/data/scenarios";
 import { Campaign as CampaignSchema, type Campaign, type EmailDraft } from "@/lib/domain/schemas";
 import type { RiskKind } from "@/lib/generate/template";
 import { applyFix } from "@/lib/review/apply-fix";
+import { applyScenarioEdit } from "@/lib/review/staleness";
 import { approveAction, checkAction, createTicketAction, generateAction, rateAction, scopeAction } from "@/app/actions/review";
 import { Button } from "@/components/ui/button";
 import { ApproveStep } from "./approve-step";
@@ -73,7 +74,8 @@ export function ReviewWorkspace({ scenarios, llm }: { scenarios: Scenario[]; llm
     setError(null);
     if (step === 2 && s.scopeKey !== keyOf(s.campaign)) loadScope(s.campaign);
     if (step === 4) {
-      if (s.checkedKey !== keyOf(s.campaign, s.draft)) runCheck(s.campaign, s.draft);
+      // Check automatically only the first time; after that, edits mark the results stale until a re-check (F14).
+      if (!s.check) runCheck(s.campaign, s.draft);
       if (!s.timer.startedAt) patch({ timer: { startedAt: Date.now(), stoppedAt: null } });
     }
     patch({ step });
@@ -152,6 +154,7 @@ export function ReviewWorkspace({ scenarios, llm }: { scenarios: Scenario[]; llm
         reviewer: s.reviewer,
         overrideJustification: justification,
         startedAt: s.timer.startedAt,
+        checkedHash: s.check?.textHash ?? null,
       });
       if (res.ok) patch({ approval: res, timer: { startedAt: s.timer.startedAt, stoppedAt: Date.now() } });
       else setError(res.error);
@@ -172,6 +175,11 @@ export function ReviewWorkspace({ scenarios, llm }: { scenarios: Scenario[]; llm
   };
 
   const stale = Boolean(state.check) && state.checkedKey !== keyOf(state.campaign, state.draft);
+  const scenario = scenarios.find((x) => x.id === state.scenarioId);
+  const scenarioEdit =
+    scenario?.edit && state.check && !stale && applyScenarioEdit(state.draft, scenario.edit) !== state.draft
+      ? { label: scenario.edit.label, onApply: () => patch({ draft: applyScenarioEdit(state.draft, scenario.edit!) }) }
+      : null;
 
   return (
     <div>
@@ -232,6 +240,7 @@ export function ReviewWorkspace({ scenarios, llm }: { scenarios: Scenario[]; llm
             checking={busyWhat === "check"}
             tickets={state.tickets}
             timer={state.timer}
+            scenarioEdit={scenarioEdit}
             onRecheck={() => runCheck(state.campaign, state.draft)}
             onApplyFix={onApplyFix}
             onTicket={onTicket}

@@ -13,6 +13,10 @@ import type { AuditRecord, Ticket } from "@/lib/runtime/types";
 import { getOwner } from "@/lib/domain/registry";
 import { llmConfigured } from "@/lib/llm/config";
 import { llmExtractClaims, llmGenerateDraft, llmScoreVoice } from "@/lib/llm/client";
+import { approvalGate, hashLock } from "@/lib/review/gate";
+import { addBusinessHours, autoEscalate, demoNow } from "@/lib/runtime/sla";
+import { campaignKey, textHash } from "@/lib/review/hash";
+import { draftAcceptance } from "@/lib/generate/accept";
 
 /**
  * Server actions for the review workspace. Every input is validated; verdicts are always recomputed on the
@@ -39,13 +43,17 @@ export async function generateAction(input: unknown): Promise<GeneratedDraft & {
   if (useLlm && llmConfigured() && !risk) {
     const res = await llmGenerateDraft(campaign, registry);
     if (res.ok) {
-      // Defense in depth: the LLM draft must pass the deterministic verifier, or it is not offered.
+      // Defense in depth: the LLM draft must pass the deterministic verifier (placeholders aside), or it is not offered.
       const { verdicts } = checkEmail(res.value.draft, campaign, registry);
-      const flagged = verdicts.filter((v) => v.result !== "PASS").length;
-      if (flagged === 0) return res.value;
+      const accept = draftAcceptance(verdicts);
+      if (accept.ok) {
+        return accept.placeholders
+          ? { ...res.value, modeNote: `The LLM left ${accept.placeholders} [NEEDS SOURCE] placeholder(s) instead of guessing; each needs an owner's answer before approval.` }
+          : res.value;
+      }
       return {
         ...generateDraft(campaign, { risk, registry }),
-        modeNote: `The LLM draft had ${flagged} claim(s) without a valid approved source, so it was discarded; used the template generator.`,
+        modeNote: `The LLM draft had ${accept.unsupported} claim(s) without a valid approved source, so it was discarded; used the template generator.`,
       };
     }
     return { ...generateDraft(campaign, { risk, registry }), modeNote: `LLM drafting unavailable (${res.error}); used the template generator.` };
@@ -70,26 +78,36 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     } else modeNote = `LLM extraction unavailable (${ex.error}); rule-based extraction only.`;
     if (vs.ok) voice = vs.value;
   }
-  const { claims, verdicts } = checkEmail(draft, campaign, registry, extra);
+  const { claims, verdicts, emailChecks } = checkEmail(draft, campaign, registry, extra);
   const sources: CheckResponse["sources"] = {};
   const owners: CheckResponse["owners"] = {};
-  for (const v of verdicts) {
+  for (const v of [...verdicts, ...emailChecks.map((c) => ({ matchedSourceIds: c.sourceIds, ownerId: c.ownerId }))]) {
     for (const id of v.matchedSourceIds) {
       const s = registry.sources.find((x) => x.id === id);
       if (s) sources[id] = s;
     }
     owners[v.ownerId] = getOwner(v.ownerId, registry);
   }
+  // Record the check (hash of the exact text + campaign) so approval can insist on a check of the same text (F14).
+  const hash = textHash(draft);
+  const checkedAt = new Date().toISOString();
+  await updateState((state) => {
+    state.checks = [{ hash, campaignKey: campaignKey(campaign), at: checkedAt }, ...state.checks].slice(0, 200);
+  });
   return {
     claims,
     verdicts,
+    emailChecks,
     sources,
     owners,
     voice,
     mode,
     modeNote,
     llmClaims: claims.filter((c) => c.extractor === "llm").length,
-    checkedAt: new Date().toISOString(),
+    checkedAt,
+    draft,
+    campaign,
+    textHash: hash,
   };
 }
 
@@ -112,11 +130,13 @@ export async function createTicketAction(input: unknown): Promise<Ticket> {
   const registry = effectiveRegistry();
   const owner = getOwner(t.ownerId, registry);
   return updateState((state) => {
+    const now = demoNow(state);
     const ticket: Ticket = {
       id: newId(t.kind === "clarification" ? "CLR" : "ESC"),
       kind: t.kind,
       status: "open",
-      createdAt: new Date().toISOString(),
+      createdAt: new Date(now).toISOString(),
+      dueAt: new Date(addBusinessHours(now, owner.slaHours)).toISOString(),
       ownerId: owner.id,
       claimText: t.claimText,
       claimType: t.claimType,
@@ -129,7 +149,8 @@ export async function createTicketAction(input: unknown): Promise<Ticket> {
       requestedBy: t.requestedBy || "Reviewer",
     };
     state.tickets.unshift(ticket);
-    logActivity(state, t.kind, `${t.kind === "clarification" ? "Clarification requested" : "Escalated"}: "${t.claimText}" → ${owner.role}`);
+    logActivity(state, t.kind, `${t.kind === "clarification" ? "Clarification requested" : "Escalated"}: "${t.claimText}" → ${owner.role} (due within ${owner.slaHours} business hours)`);
+    for (const e of autoEscalate(state, now, registry.owners)) logActivity(state, "sla", `SLA passed for ${e.id}: auto-escalated to ${e.escalation!.to}`);
     return ticket;
   });
 }
@@ -140,6 +161,8 @@ const ApproveInput = z.object({
   reviewer: z.string().trim().min(1).max(120),
   overrideJustification: z.string().trim().max(2000).nullable(),
   startedAt: z.number().int().positive().nullable(),
+  /** The hash the reviewer's last check returned; approval is refused unless it matches the text being approved. */
+  checkedHash: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
 });
 
 export type ApproveResult =
@@ -148,6 +171,12 @@ export type ApproveResult =
 
 export async function approveAction(input: unknown): Promise<ApproveResult> {
   const a = ApproveInput.parse(input);
+  // Hash lock (F14): approve only the exact text and campaign that were checked.
+  const currentHash = textHash(a.draft);
+  const key = campaignKey(a.campaign);
+  const issued = readState().checks.find((c) => c.hash === currentHash && c.campaignKey === key);
+  const lock = hashLock({ checkedHash: a.checkedHash, currentHash, issued: Boolean(issued) });
+  if (!lock.ok) return { ok: false, error: lock.error };
   const registry = effectiveRegistry();
   let extra: Claim[] = [];
   let mode: "mock" | "llm" = "mock";
@@ -158,12 +187,11 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
       mode = "llm";
     }
   }
-  const { claims, verdicts } = checkEmail(a.draft, a.campaign, registry, extra);
-  const unresolved = verdicts.filter((v) => v.result !== "PASS").length;
-  const justification = a.overrideJustification?.trim() || null;
-  if (unresolved > 0 && (!justification || justification.length < 20)) {
-    return { ok: false, error: `${unresolved} claim(s) still need clarification or escalation. Resolve them, or override with a written justification (at least 20 characters).` };
-  }
+  const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, extra);
+  const gate = approvalGate(verdicts, a.overrideJustification, emailChecks);
+  if (!gate.ok) return { ok: false, error: gate.error };
+  const { unresolved } = gate;
+  const justification = gate.override;
   const durationMs = a.startedAt ? Math.max(0, Date.now() - a.startedAt) : null;
   const audit = buildAuditRecord({
     id: newId("AUD"),
@@ -172,10 +200,13 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
     draft: a.draft,
     claims,
     verdicts,
+    emailChecks,
     overrideJustification: unresolved > 0 ? justification : null,
     reviewDurationMs: durationMs,
     mode,
     registry,
+    textHash: currentHash,
+    checkedAt: issued?.at,
   });
   await updateState((state) => {
     state.audits.unshift(audit);
@@ -193,7 +224,7 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
     logActivity(
       state,
       "approval",
-      `Approved for send by ${a.reviewer}: "${a.draft.subject}"${unresolved ? ` (override: ${unresolved} unresolved)` : ""}`,
+      `Approved for send by ${a.reviewer}: "${a.draft.subject}" (text SHA-256 ${currentHash.slice(0, 12)}…)${unresolved ? ` (override: ${unresolved} unresolved)` : ""}`,
     );
   });
   return { ok: true, audit, markdown: auditToMarkdown(audit), html: emailToHtml(audit) };

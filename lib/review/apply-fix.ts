@@ -3,13 +3,19 @@ import { splitSentences } from "@/lib/extract/text";
 
 /**
  * Apply a suggested fix to the draft text. Replacements come only from approved sources (see lib/verify/fix.ts);
- * "remove_sentence" deletes the sentence containing the claim. Returns a new draft; the caller re-checks it.
+ * "replace_sentence" swaps the claim's sentence for approved copy; "remove_sentence" deletes the sentence containing
+ * the claim. Returns a new draft; the caller re-checks it.
  */
 export function applyFix(draft: EmailDraft, claim: Claim, fix: SuggestedFix): EmailDraft {
   const text = draft[claim.part];
   if (text.slice(claim.start, claim.end) !== claim.text) return draft; // stale claim; caller must re-check first
   if (fix.kind === "replace") {
     return { ...draft, [claim.part]: text.slice(0, claim.start) + fix.replacement + text.slice(claim.end) };
+  }
+  if (fix.kind === "replace_sentence") {
+    const s = splitSentences(text).find((x) => claim.start >= x.start && claim.start < x.end);
+    if (!s) return draft;
+    return { ...draft, [claim.part]: text.slice(0, s.start) + fix.replacement + text.slice(s.end) };
   }
   if (fix.kind === "remove_sentence") {
     const s = splitSentences(text).find((x) => claim.start >= x.start && claim.start < x.end);

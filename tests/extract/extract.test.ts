@@ -140,10 +140,10 @@ describe("registry names, brand terms, features, restricted phrases", () => {
   });
 
   it("generic 'free X' for things outside the lexicon", () => {
-    const f = only(ex("Plus a free souvenir tote bag and complimentary bike rentals."), "feature");
+    const f = only(ex("Plus a free souvenir tote bag and complimentary umbrella loans."), "feature");
     expect(f.map((x) => [x.value.featureId, x.value.name])).toEqual([
       [null, "souvenir tote bag"],
-      [null, "bike rentals"],
+      [null, "umbrella loans"],
     ]);
   });
 

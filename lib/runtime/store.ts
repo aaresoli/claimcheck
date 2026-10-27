@@ -3,6 +3,7 @@ import path from "node:path";
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Source } from "@/lib/domain/schemas";
 import { emptyState, RuntimeState, type ActivityEvent } from "./types";
+import { demoNow } from "./sla";
 
 /** Local JSON persistence for demo state. Single-process demo app: read-modify-write is serialized per call. */
 
@@ -40,8 +41,9 @@ export function updateState<T>(fn: (state: RuntimeState) => T): Promise<T> {
   return run;
 }
 
+/** Log an event on the demo clock (real time + simulated offset), so the log lines up with ticket SLAs. */
 export function logActivity(state: RuntimeState, type: string, message: string) {
-  const ev: ActivityEvent = { at: new Date().toISOString(), type, message };
+  const ev: ActivityEvent = { at: new Date(demoNow(state)).toISOString(), type, message };
   state.activity.unshift(ev);
   state.activity = state.activity.slice(0, 200);
 }

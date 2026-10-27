@@ -1,5 +1,6 @@
 "use client";
 
+import { STORAGE_KEY } from "@/components/review/state";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { resetDemoAction } from "@/app/actions/registry";
@@ -27,7 +28,7 @@ export function ResetDemo() {
           start(async () => {
             await resetDemoAction();
             try {
-              localStorage.removeItem("claimcheck.review.v1");
+              localStorage.removeItem(STORAGE_KEY);
             } catch {
               /* ignore */
             }

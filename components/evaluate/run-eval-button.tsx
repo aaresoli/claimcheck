@@ -23,7 +23,7 @@ export function RunEvalButton({ llm = false }: { llm?: boolean }) {
           })
         }
       >
-        {pending ? (llm ? "Running with LLM…" : "Running 38 emails…") : llm ? "Run in LLM mode" : "Run evaluation"}
+        {pending ? (llm ? "Running with LLM…" : "Running every test set…") : llm ? "Run in LLM mode" : "Run evaluation"}
       </Button>
     </span>
   );

@@ -7,11 +7,9 @@ import { cn } from "@/lib/cn";
 const links = [
   { href: "/", label: "Overview" },
   { href: "/review", label: "Review" },
-  { href: "/sources", label: "Sources" },
   { href: "/inbox", label: "Owner inbox" },
+  { href: "/data-sources", label: "Data sources" },
   { href: "/evaluate", label: "Evaluate" },
-  { href: "/how-it-works", label: "How it works" },
-  { href: "/why", label: "Why this matters" },
 ];
 
 export function SiteNav({ mode }: { mode: "mock" | "llm" }) {

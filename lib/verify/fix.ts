@@ -1,8 +1,9 @@
 import { formatDate, formatWindow } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
-import { defaultOwnerFor, getOwner } from "@/lib/domain/registry";
+import { defaultOwnerFor, findProperty, getOwner } from "@/lib/domain/registry";
 import type { Claim, ReasonCode, SuggestedFix } from "@/lib/domain/schemas";
 import type { Candidate, VerifyContext } from "./candidates";
+import { suggestLink } from "./links";
 import type { Analysis } from "./verify";
 
 /**
@@ -40,7 +41,17 @@ function removal(claim: Claim, why: string): SuggestedFix {
 
 export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx: VerifyContext): SuggestedFix {
   const v = claim.value;
-  const ownerRole = getOwner(analysis.focus?.source.ownerId ?? defaultOwnerFor(claim.claimType), ctx.registry).role;
+  const model = findProperty(ctx.campaign.propertyId, ctx.registry)?.operatingModel;
+  const ownerRole = getOwner(analysis.focus?.source.ownerId ?? defaultOwnerFor(claim.claimType, model), ctx.registry).role;
+
+  // Links: the only replacement ever offered is a registered page that is valid for this hotel and these dates.
+  if (v.kind === "link" && reason !== "VERIFIED") {
+    const alt = suggestLink(v.url, ctx.campaign, ctx.registry);
+    if (alt && alt.value.url !== v.url) {
+      return { kind: "replace", replacement: alt.value.url, sourceIds: [alt.id], description: `Use the registered ${alt.value.label} instead.` };
+    }
+    return removal(claim, "No registered page fits here.");
+  }
 
   switch (reason) {
     case "VERIFIED":
@@ -68,7 +79,7 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
         const total = pp.amount + fee.amount * pp.nights;
         return {
           kind: "replace",
-          replacement: `${formatMoney(total, pp.currency)} total for ${pp.nights} nights, including the ${formatMoney(fee.amount, fee.currency)} nightly ${fee.feeName}`,
+          replacement: `${formatMoney(total, pp.currency)} total for ${pp.nights === 1 ? "one night" : `${pp.nights} nights`}, including the ${formatMoney(fee.amount, fee.currency)} nightly ${fee.feeName}`,
           sourceIds: [s.id, analysis.feeSource!.id],
           description: "Show the all-in total (approved package price + mandatory fee).",
         };
@@ -160,10 +171,35 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
           return removal(claim, "A mandatory fee applies at this property.");
         case "brand_term":
           return removal(claim, "This term belongs to another brand.");
+        case "retired_term": {
+          const rule = analysis.matched[0]?.source;
+          return {
+            kind: "replace",
+            replacement: v.replacement,
+            sourceIds: rule ? [rule.id] : [],
+            description: `"${v.term}" is a retired name; use the approved name from "${rule?.title ?? "the brand naming rules"}".`,
+          };
+        }
         default:
           return removal(claim, "An approved source contradicts this claim.");
       }
     }
+    case "EXCEPTION_ACTIVE": {
+      const e = analysis.exception!;
+      const x = e.value.exception!;
+      return {
+        kind: "replace_sentence",
+        replacement: x.substitute.approvedCopy,
+        sourceIds: [e.id],
+        description: `Use the guest-facing wording approved with the exception (${x.substitute.description}).`,
+      };
+    }
+    case "UNRESOLVED_PLACEHOLDER":
+      return { kind: "remove_sentence", description: `Ask ${ownerRole} for an approved value and replace the placeholder, then re-check — or remove the sentence containing "${claim.text}".` };
+    case "NOT_PARTICIPATING":
+      return { kind: "remove_sentence", description: `This hotel did not opt into the campaign: ask ${ownerRole} whether it can still join, or remove the sentence containing "${claim.text}".` };
+    case "UNAPPROVED_LINK":
+    case "LINK_NOT_REGISTERED":
     case "EXPIRED":
     case "NOT_YET_VALID":
     case "OUT_OF_SCOPE":

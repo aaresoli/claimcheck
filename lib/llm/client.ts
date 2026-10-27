@@ -3,6 +3,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { featureById, features } from "@/data/features";
 import { restrictedLanguageCues } from "@/data/lexicon";
+import { pastEmails } from "@/data/past-emails";
 import { getBrand, getProperty, type Registry } from "@/lib/domain/registry";
 import { NormalizedValue, type BrandId, type Campaign, type Claim, type EmailDraft, type EmailPart } from "@/lib/domain/schemas";
 import { selectSources } from "@/lib/scope/assess";
@@ -20,7 +21,8 @@ import { llmModel, llmProvider, ollamaUrl } from "./config";
  */
 export type LlmResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
-const TIMEOUT_MS = 25_000;
+/** Per-call timeout; larger models (e.g. Opus) may need more — set CLAIMCHECK_LLM_TIMEOUT_MS. */
+const TIMEOUT_MS = Number(process.env.CLAIMCHECK_LLM_TIMEOUT_MS) > 0 ? Number(process.env.CLAIMCHECK_LLM_TIMEOUT_MS) : 25_000;
 /** Local inference gets longer: the first call after idle also loads the model weights from disk. */
 const OLLAMA_TIMEOUT_MS = 120_000;
 let client: Anthropic | null = null;
@@ -29,17 +31,23 @@ function getClient(): Anthropic {
   return client;
 }
 
-async function structured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens = 4000): Promise<LlmResult<z.infer<S>>> {
+/** Per-call overrides. `temperature` is only accepted by models that support sampling parameters (not Opus 5.5 / Sonnet 5.5). */
+export interface CallOptions {
+  model?: string;
+  temperature?: number;
+}
+
+async function structured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens = 4000, opts: CallOptions = {}): Promise<LlmResult<z.infer<S>>> {
   const provider = llmProvider();
   if (provider === null) return { ok: false, error: "no LLM configured" };
-  return provider === "ollama" ? ollamaStructured(schema, system, user, maxTokens) : anthropicStructured(schema, system, user, maxTokens);
+  return provider === "ollama" ? ollamaStructured(schema, system, user, maxTokens, opts) : anthropicStructured(schema, system, user, maxTokens, opts);
 }
 
 /**
  * Ollama's generate API with a JSON-schema `format` (grammar-constrained decoding); thinking is off for latency.
  * Not /api/chat: there, `think: false` silently disables the `format` constraint (seen with Ollama 0.30 + qwen3.5).
  */
-async function ollamaStructured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens: number): Promise<LlmResult<z.infer<S>>> {
+async function ollamaStructured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens: number, opts: CallOptions): Promise<LlmResult<z.infer<S>>> {
   const jsonSchema = z.toJSONSchema(schema);
   try {
     const response = await fetch(`${ollamaUrl()}/api/generate`, {
@@ -47,11 +55,11 @@ async function ollamaStructured<S extends z.ZodType>(schema: S, system: string, 
       headers: { "content-type": "application/json" },
       signal: AbortSignal.timeout(OLLAMA_TIMEOUT_MS),
       body: JSON.stringify({
-        model: llmModel(),
+        model: opts.model ?? llmModel(),
         stream: false,
         think: false,
         format: jsonSchema,
-        options: { temperature: 0, num_predict: maxTokens },
+        options: { temperature: opts.temperature ?? 0, num_predict: maxTokens },
         system: `${system}\n\nRespond only with JSON matching this JSON Schema:\n${JSON.stringify(jsonSchema)}`,
         prompt: user,
       }),
@@ -74,14 +82,15 @@ async function ollamaStructured<S extends z.ZodType>(schema: S, system: string, 
   }
 }
 
-async function anthropicStructured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens: number): Promise<LlmResult<z.infer<S>>> {
+async function anthropicStructured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens: number, opts: CallOptions): Promise<LlmResult<z.infer<S>>> {
   try {
     const response = await getClient().messages.parse({
-      model: llmModel(),
+      model: opts.model ?? llmModel(),
       max_tokens: maxTokens,
       system,
       messages: [{ role: "user", content: user }],
       output_config: { format: zodOutputFormat(schema), effort: "low" },
+      ...(opts.temperature !== undefined ? { temperature: opts.temperature } : {}),
     });
     if (response.stop_reason === "refusal") return { ok: false, error: "model declined" };
     if (response.stop_reason === "max_tokens") return { ok: false, error: "output truncated" };
@@ -114,18 +123,37 @@ const DraftOut = z.object({
   usedSourceIds: z.array(z.string()),
 });
 
-export async function llmGenerateDraft(campaign: Campaign, registry: Registry): Promise<LlmResult<GeneratedDraft>> {
+/** Drafting options used by the fabrication stress test (F6c): sampling temperature, voice intensity, extra asks. */
+export interface DraftOptions extends CallOptions {
+  voice?: "neutral" | "strong";
+  /** Extra things the marketer asks for (some may have no source). */
+  requests?: string;
+}
+
+const VOICE_INSTRUCTION = {
+  neutral: "Keep the brand voice light: clear, factual sentences.",
+  strong: "Lean all the way into the brand voice: maximum energy, personality and enthusiasm.",
+} as const;
+
+export async function llmGenerateDraft(campaign: Campaign, registry: Registry, opts: DraftOptions = {}): Promise<LlmResult<GeneratedDraft>> {
   const brand = getBrand(campaign.brandId, registry);
   const property = getProperty(campaign.propertyId, registry);
+  const examples = pastEmails.filter((e) => e.brandId === brand.id).slice(0, 2);
   const system = [
     `You write promotional emails for ${property.name} (${brand.name}).`,
     `Voice: ${brand.voiceDescriptors.join(", ")}. Do: ${brand.voiceDo.join("; ")}. Don't: ${brand.voiceDont.join("; ")}. Never use: ${brand.bannedPhrases.join(", ")}.`,
-    "Every price, fee, discount, points offer, perk, date and hotel fact you mention must come verbatim from the approved sources provided. If something is not in the sources, leave it out.",
+    "Every price, fee, discount, points offer, perk, date and hotel fact you mention must come verbatim from the approved sources provided.",
+    "If the campaign calls for a fact that is not in the sources, do not guess and do not leave a gap: write [NEEDS SOURCE: what is missing] in its place. A person will fill it in.",
+    "Use only URLs listed in the sources (type link). Never invent or shorten a URL, and never link to another brand's website.",
     "If the property charges a mandatory fee, any price you show must also state the total including that fee.",
     "No superlatives, guarantees or price comparisons. End the body with a footer: property name and address, 'Terms and conditions apply.', and 'Unsubscribe'.",
+    ...(examples.length
+      ? ["Approved past emails, for voice and rhythm only — never reuse a fact from them:", ...examples.map((e) => `---\nSubject: ${e.subject}\n${e.body}`)]
+      : []),
+    ...(opts.voice ? [VOICE_INSTRUCTION[opts.voice]] : []),
   ].join("\n");
-  const user = `Campaign: audience "${campaign.audience}", intent "${campaign.offerIntent}", send ${campaign.sendDate}, booking ${formatWindow(campaign.bookingWindow)}, stay ${formatWindow(campaign.stayWindow)}. Address: ${property.addressLine.replace(" (fictional)", "")}.\n\nApproved, in-scope sources (the only facts you may use):\n${sourceBrief(campaign, registry)}\n\nWrite the email. Separate body paragraphs with blank lines. List the source IDs you used.`;
-  const r = await structured(DraftOut, system, user);
+  const user = `Campaign: audience "${campaign.audience}", intent "${campaign.offerIntent}", send ${campaign.sendDate}, booking ${formatWindow(campaign.bookingWindow)}, stay ${formatWindow(campaign.stayWindow)}. Address: ${property.addressLine.replace(" (fictional)", "")}.\n\nApproved, in-scope sources (the only facts you may use):\n${sourceBrief(campaign, registry)}\n\n${opts.requests ? `\n\nThe marketer also asks: ${opts.requests}` : ""}\n\nWrite the email. Separate body paragraphs with blank lines. List the source IDs you used.`;
+  const r = await structured(DraftOut, system, user, 4000, { model: opts.model, temperature: opts.temperature });
   if (!r.ok) return r;
   return {
     ok: true,

@@ -1,0 +1,229 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { Owner, Property, Source } from "@/lib/domain/schemas";
+import { addDays, formatDate, formatWindow } from "@/lib/dates";
+import { FRESHNESS_META, freshnessReport, monthWindow, type CoverageState, type FreshnessState } from "@/lib/sme/freshness";
+import { cn } from "@/lib/cn";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthLabel = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+
+const STATE_TONE: Record<FreshnessState, { text: string; dot: string }> = {
+  lapsed: { text: "text-escalate", dot: "bg-escalate" },
+  expiring: { text: "text-clarify", dot: "bg-clarify" },
+  draft: { text: "text-clarify", dot: "bg-clarify-line" },
+  scheduled: { text: "text-ink-soft", dot: "bg-line-strong" },
+  live: { text: "text-pass", dot: "bg-pass" },
+};
+
+const CELL: Record<CoverageState, { cls: string; label: (approved: number, draft: number) => string }> = {
+  covered: { cls: "bg-pass-soft text-pass", label: (a) => `${a} approved` },
+  draft_only: { cls: "bg-clarify-soft text-clarify", label: (_, d) => `Draft only (${d})` },
+  none: { cls: "bg-escalate-soft text-escalate", label: () => "No rate" },
+};
+
+const VISIBLE_ROWS = 8;
+
+export function FreshnessPanel({
+  today,
+  sources,
+  properties,
+  owners,
+  inventoryNames,
+}: {
+  today: string;
+  sources: Source[];
+  properties: Property[];
+  owners: Owner[];
+  inventoryNames: Record<string, string>;
+}) {
+  const [asOf, setAsOf] = useState(today);
+  const [showAll, setShowAll] = useState(false);
+  const report = useMemo(() => freshnessReport({ sources, properties, owners }, asOf), [sources, properties, owners, asOf]);
+  const { counts } = report;
+
+  const presets = [
+    { label: "Today", value: today },
+    { label: "+30 days", value: addDays(today, 30) },
+    { label: "+60 days", value: addDays(today, 60) },
+    { label: "+90 days", value: addDays(today, 90) },
+  ];
+
+  const gaps = report.coverage.flatMap((row) => row.cells.filter((c) => c.state !== "covered").map((c) => ({ row, cell: c })));
+  const rows = showAll ? report.attention : report.attention.slice(0, VISIBLE_ROWS);
+
+  const tally: Array<{ state: FreshnessState; n: number }> = (["live", "expiring", "lapsed", "draft", "scheduled"] as const).map((state) => ({ state, n: counts[state] }));
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-line bg-paper px-5 py-4">
+        <div>
+          <p className="text-sm font-medium text-ink">Check the registry as of</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {presets.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => setAsOf(p.value)}
+                aria-pressed={asOf === p.value}
+                className={cn(
+                  "rounded-md px-3 py-1.5 text-sm transition-colors",
+                  asOf === p.value ? "bg-ink text-white" : "text-ink-soft ring-1 ring-line-strong ring-inset hover:bg-canvas hover:text-ink",
+                )}
+              >
+                {p.label}
+              </button>
+            ))}
+            <label className="sr-only" htmlFor="freshness-date">
+              Pick a date
+            </label>
+            <input
+              id="freshness-date"
+              type="date"
+              value={asOf}
+              onChange={(e) => e.target.value && setAsOf(e.target.value)}
+              className="h-9 rounded-md border border-line-strong bg-paper px-2.5 text-sm text-ink tabular-nums"
+            />
+          </div>
+        </div>
+        <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          {tally.map(({ state, n }) => (
+            <div key={state} className="flex items-baseline gap-2" title={FRESHNESS_META[state].hint}>
+              <dt className="inline-flex items-center gap-1.5 text-ink-soft">
+                <span aria-hidden className={cn("size-2 rounded-full", STATE_TONE[state].dot)} />
+                {FRESHNESS_META[state].label}
+              </dt>
+              <dd className="font-semibold text-ink tabular-nums">{n}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-lg font-semibold text-ink">Rate coverage for the next four stay months</h3>
+          <p className="text-sm text-ink-soft">
+            {gaps.length === 0 ? (
+              "Every hotel has an approved rate for every month shown."
+            ) : (
+              <>
+                <span className="font-medium text-ink">{gaps.length}</span> hotel-month{gaps.length === 1 ? "" : "s"} without an approved rate. Any price quoted for those
+                stays gets CLARIFY.
+              </>
+            )}
+          </p>
+        </div>
+        <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+          <table className="w-full min-w-[760px] text-sm">
+            <thead className="border-b border-line bg-canvas text-left text-[13px] text-ink-soft">
+              <tr>
+                <th className="px-4 py-3 font-medium">Hotel</th>
+                {report.coverageMonths.map((m) => (
+                  <th key={m} className="px-3 py-3 font-medium">
+                    {monthLabel(m)}
+                  </th>
+                ))}
+                <th className="px-4 py-3 font-medium">Asked when a month is missing</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {report.coverage.map((row) => (
+                <tr key={row.propertyId}>
+                  <td className="px-4 py-3">
+                    <p className="font-medium text-ink">{row.propertyName}</p>
+                    <p className="text-[13px] text-muted">
+                      {row.operatingModel === "managed" ? "Marriott-managed" : "Franchised"} · {row.region}
+                    </p>
+                  </td>
+                  {row.cells.map((c) => (
+                    <td key={c.month} className="px-3 py-3">
+                      <span
+                        className={cn("inline-flex rounded-md px-2 py-1 text-[13px] font-medium whitespace-nowrap", CELL[c.state].cls)}
+                        title={`Stays ${formatWindow(monthWindow(c.month))}`}
+                      >
+                        {CELL[c.state].label(c.approved, c.draft)}
+                      </span>
+                    </td>
+                  ))}
+                  <td className="px-4 py-3 text-[13px] text-ink-soft">{row.ownerRole}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-lg font-semibold text-ink">Needs an owner&apos;s attention</h3>
+          <p className="text-sm text-ink-soft">
+            Lapsed, expiring within {report.horizonDays} days of {formatDate(asOf)}, or still in draft.
+          </p>
+        </div>
+        {report.attention.length === 0 ? (
+          <p className="rounded-xl border border-line bg-paper px-5 py-6 text-sm text-ink-soft">Nothing lapsed, expiring or waiting for approval on this date.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+            <table className="w-full min-w-[820px] text-left text-sm">
+              <thead className="border-b border-line bg-canvas text-[13px] text-ink-soft">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Record</th>
+                  <th className="px-3 py-3 font-medium">State</th>
+                  <th className="px-3 py-3 font-medium">Publish window</th>
+                  <th className="px-4 py-3 font-medium">Owner</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rows.map((item) => (
+                  <tr key={item.id} className="align-top">
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-ink">{item.title}</p>
+                      <p className="mt-0.5 text-[13px] text-muted">
+                        {item.claimTypeLabel} ·{" "}
+                        <a href={`#${item.inventoryId}`} className="hover:text-accent hover:underline">
+                          {inventoryNames[item.inventoryId] ?? item.inventoryId}
+                        </a>
+                      </p>
+                    </td>
+                    <td className="px-3 py-3 whitespace-nowrap">
+                      <span className={cn("inline-flex items-center gap-1.5 font-medium", STATE_TONE[item.state].text)}>
+                        <span aria-hidden className={cn("size-2 rounded-full", STATE_TONE[item.state].dot)} />
+                        {FRESHNESS_META[item.state].label}
+                      </span>
+                      <p className="mt-0.5 text-[13px] text-muted">
+                        {item.state === "lapsed"
+                          ? `ended ${-item.daysToEnd} day${item.daysToEnd === -1 ? "" : "s"} ago`
+                          : item.state === "expiring"
+                            ? item.daysToEnd === 0
+                              ? "ends today"
+                              : `${item.daysToEnd} day${item.daysToEnd === 1 ? "" : "s"} left`
+                            : item.daysToStart > 0
+                              ? `would go live in ${item.daysToStart} days`
+                              : "window already open"}
+                      </p>
+                    </td>
+                    <td className="px-3 py-3 text-ink-soft tabular-nums whitespace-nowrap">{formatWindow(item.publishWindow)}</td>
+                    <td className="px-4 py-3">
+                      <p className="text-ink">{item.ownerRole}</p>
+                      <p className="mt-0.5 text-[13px] text-muted">{item.ownerTeam}</p>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {report.attention.length > VISIBLE_ROWS && (
+              <button
+                type="button"
+                onClick={() => setShowAll((v) => !v)}
+                className="no-print w-full border-t border-line px-4 py-3 text-left text-sm font-medium text-ink-soft transition-colors hover:bg-canvas hover:text-ink"
+              >
+                {showAll ? "Show fewer" : `Show all ${report.attention.length}`}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

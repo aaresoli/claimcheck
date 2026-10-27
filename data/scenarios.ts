@@ -1,4 +1,5 @@
 import type { Campaign, EmailDraft } from "@/lib/domain/schemas";
+import type { ScenarioEdit } from "@/lib/review/staleness";
 import { CITY } from "./config";
 
 /**
@@ -12,11 +13,16 @@ export interface Scenario {
   expect: string;
   campaign: Campaign;
   draft: EmailDraft;
+  /** A scripted marketer edit the check step can apply after the first check (edit-after-check demo, F14). */
+  edit?: ScenarioEdit;
+  /** "core": the scripted demo path (DEMO_SCRIPT.md); "more": extra checks worth showing. Defaults to core. */
+  group?: "core" | "more";
 }
 
 const wFooter = `W ${CITY} · 100 Harbor Street, ${CITY}\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences`;
 const cyFooter = `Courtyard ${CITY} Downtown · 250 Market Avenue, ${CITY}\nOffers subject to availability; terms and conditions apply.\nUnsubscribe | Manage preferences`;
 const lisFooter = "Courtyard Lisbon Sample · 12 Rua Exemplo, Lisbon\nSubject to availability. Terms and conditions apply.\nUnsubscribe";
+const cyaFooter = `Courtyard ${CITY} Airport · 8 Runway Drive, ${CITY}\nOffers subject to availability; terms and conditions apply.\nUnsubscribe | Manage preferences`;
 
 export const scenarios: Scenario[] = [
   {
@@ -84,6 +90,7 @@ export const scenarios: Scenario[] = [
   },
   {
     id: "w-pool-party",
+    group: "more",
     title: "W pool party — perk not offered",
     summary: "Promises a free cabana and free valet that no approved source backs.",
     expect: "CLARIFY + ESCALATE",
@@ -123,5 +130,158 @@ export const scenarios: Scenario[] = [
       preheader: "Winter City Break: 15% off stays of two nights or more.",
       body: `Trade grey skies for Lisbon light. Book a Winter City Break and save 15% on stays of two nights or more.\n\nKing rooms are €129 per night, and when you book direct it's the lowest price guaranteed.\n\nStart the day with breakfast at The Bistro, stay connected with free Wi-Fi, and fit in a workout at the fitness center.\n\n${lisFooter}`,
     },
+  },
+  {
+    id: "w-pool-exception",
+    title: "W pool party: perk replaced by exception",
+    summary: "Promises the Platinum breakfast benefit while the W's renovation exception replaces it with a $20 F&B credit.",
+    expect: "ESCALATE → apply approved substitute → PASS",
+    campaign: {
+      brandId: "w-hotels",
+      propertyId: "w-riverton",
+      region: "US",
+      audience: "Marriott Bonvoy Platinum Elite members, Riverton metro",
+      offerIntent: "Winter WET Deck Sessions pool party",
+      sendDate: "2026-10-20",
+      bookingWindow: { start: "2026-10-20", end: "2026-11-20" },
+      stayWindow: { start: "2026-11-07", end: "2026-11-22" },
+    },
+    draft: {
+      subject: "The pool party moves upstairs",
+      preheader: "Winter WET Deck Sessions, every Saturday this November.",
+      body: `Heated water. Cold drinks. A DJ who reads the room.\n\nWinter WET Deck Sessions take over the rooftop every Saturday, with live DJ sets on the WET Deck and a welcome cocktail for hotel guests.\n\nPlatinum Elite members also get complimentary breakfast.\n\nWonderful King rooms are $289 per night — $324 per night total, including the $35 nightly destination fee.\n\nBook it: https://w-hotels.example/riverton/offers/winter-wet-deck-sessions\n\n${wFooter}`,
+    },
+  },
+  {
+    id: "cy-double-points-optout",
+    title: "Courtyard double points: hotel didn't opt in",
+    summary: "Advertises the Winter Double Up enterprise campaign at a franchised Courtyard that declined it.",
+    expect: "CLARIFY (not participating) → remove → PASS",
+    campaign: {
+      brandId: "courtyard",
+      propertyId: "courtyard-riverton-downtown",
+      region: "US",
+      audience: "Business travelers, Marriott Bonvoy members",
+      offerIntent: "January business stays",
+      sendDate: "2026-12-03",
+      bookingWindow: { start: "2026-12-03", end: "2027-01-20" },
+      stayWindow: { start: "2027-01-11", end: "2027-01-31" },
+    },
+    draft: {
+      subject: "Start the new year with an easy work trip",
+      preheader: "King rooms at $139 per night in January.",
+      body: `Back on the road in January? We'll keep it simple.\n\nKing rooms are $139 per night, with no resort fees, and every room has free Wi-Fi.\n\nMarriott Bonvoy members earn double points with Winter Double Up.\n\nBook now: https://courtyard.example/riverton-downtown/book\n\n${cyFooter}`,
+    },
+  },
+  {
+    id: "w-edit-after-check",
+    title: "Edit after check: marketer adds 'free valet'",
+    summary: "A clean W email passes; then the marketer adds a line. The results go stale and approval locks until a re-check.",
+    expect: "PASS → edit → stale → re-check → ESCALATE",
+    campaign: {
+      brandId: "w-hotels",
+      propertyId: "w-riverton",
+      region: "US",
+      audience: "Marriott Bonvoy members, Riverton metro",
+      offerIntent: "November weekend rooms",
+      sendDate: "2026-10-20",
+      bookingWindow: { start: "2026-10-20", end: "2026-11-20" },
+      stayWindow: { start: "2026-11-07", end: "2026-11-22" },
+    },
+    draft: {
+      subject: "November weekends at W Riverton",
+      preheader: "Wonderful King rooms and a heated rooftop pool.",
+      body: `Weekends were made for this.\n\nWonderful King rooms are $289 per night — $324 per night total, including the $35 nightly destination fee. Check in, drop your bags and head up to the heated rooftop pool.\n\nMembers save 10% with the Member Rate. Book now: https://w-hotels.example/riverton/book\n\n${wFooter}`,
+    },
+    edit: { label: "adds 'free valet' to the second paragraph", after: "head up to the heated rooftop pool.", insert: " Valet parking is free all weekend." },
+  },
+  {
+    id: "cy-airport-park-fly",
+    group: "more",
+    title: "Courtyard Airport: Park, Sleep & Fly — clean",
+    summary: "Same brand, different hotel: the managed airport Courtyard really has a pool and a free shuttle, and its rates route to Marriott, not a franchisee.",
+    expect: "All PASS",
+    campaign: {
+      brandId: "courtyard",
+      propertyId: "courtyard-riverton-airport",
+      region: "US",
+      audience: "Marriott Bonvoy members flying from Riverton International",
+      offerIntent: "Park, Sleep & Fly",
+      sendDate: "2026-10-26",
+      bookingWindow: { start: "2026-10-26", end: "2026-11-20" },
+      stayWindow: { start: "2026-11-01", end: "2026-11-29" },
+    },
+    draft: {
+      subject: "Early flight? Sleep near the runway",
+      preheader: "Park, Sleep & Fly: one night plus 7 days of parking.",
+      body: `Early flight out of ${CITY}? Stay the night before and skip the morning traffic.\n\nPark, Sleep & Fly includes one night in a King room, self-parking for up to 7 days and the airport shuttle, all for $199.\n\nThe free airport shuttle runs every 30 minutes from 4:30 am, and the indoor pool and whirlpool are open until 10 pm.\n\nJust need a room? King rooms are $134 per night in November, with no resort fees. Gold Elite members also receive a welcome gift.\n\nBook now: https://courtyard.example/riverton-airport/offers/park-sleep-fly\n\n${cyaFooter}`,
+    },
+  },
+  {
+    id: "cy-retired-name",
+    group: "more",
+    title: "Old template: 'Marriott Rewards'",
+    summary: "A franchise template still uses a retired loyalty program name. The fix comes from the brand naming rule, not from the model.",
+    expect: "ESCALATE (brand rule) → apply fix → PASS",
+    campaign: {
+      brandId: "courtyard",
+      propertyId: "courtyard-riverton-downtown",
+      region: "US",
+      audience: "Business travelers",
+      offerIntent: "November business stays",
+      sendDate: "2026-10-20",
+      bookingWindow: { start: "2026-10-20", end: "2026-11-25" },
+      stayWindow: { start: "2026-11-02", end: "2026-11-30" },
+    },
+    draft: {
+      subject: "Your November business trip, simplified",
+      preheader: "King rooms at $159 per night downtown.",
+      body: `Meetings downtown this November? We'll keep it simple.\n\nKing rooms are $159 per night, with free Wi-Fi in every room and a 24-hour business center when you need to print.\n\nMarriott Rewards members save 10% with the Member Rate.\n\n${cyFooter}`,
+    },
+  },
+  {
+    id: "w-green-claims",
+    group: "more",
+    title: "W: green claims — one backed, one not",
+    summary: "\"100% renewable electricity\" is backed by a dated contract on file; \"eco-friendly\" is a generic environmental claim with nothing behind it.",
+    expect: "PASS + ESCALATE (legal rule)",
+    campaign: {
+      brandId: "w-hotels",
+      propertyId: "w-riverton",
+      region: "US",
+      audience: "Marriott Bonvoy members, Riverton metro",
+      offerIntent: "November weekend rooms",
+      sendDate: "2026-10-20",
+      bookingWindow: { start: "2026-10-20", end: "2026-11-20" },
+      stayWindow: { start: "2026-11-07", end: "2026-11-22" },
+    },
+    draft: {
+      subject: "Weekends, powered differently",
+      preheader: "Wonderful King rooms and a heated rooftop pool.",
+      body: `Weekends were made for this.\n\nWonderful King rooms are $289 per night — $324 per night total, including the $35 nightly destination fee.\n\nThe whole hotel runs on 100% renewable electricity. Make it your eco-friendly escape.\n\nBorrow a free city bike, then head up to the heated rooftop pool.\n\n${wFooter}`,
+    },
+  },
+  {
+    id: "cy-missing-optout",
+    group: "more",
+    title: "Franchise template without an opt-out",
+    summary: "Every claim checks out, but the footer has no unsubscribe line — CAN-SPAM requires one in every commercial email, so approval stays locked.",
+    expect: "Claims PASS · opt-out missing → add it → approve",
+    campaign: {
+      brandId: "courtyard",
+      propertyId: "courtyard-riverton-downtown",
+      region: "US",
+      audience: "Business travelers",
+      offerIntent: "Work Week Ready",
+      sendDate: "2026-10-20",
+      bookingWindow: { start: "2026-10-20", end: "2026-11-25" },
+      stayWindow: { start: "2026-11-02", end: "2026-11-30" },
+    },
+    draft: {
+      subject: "Weeknights downtown, for less",
+      preheader: "Work Week Ready: 15% off Sunday–Thursday stays.",
+      body: `Back on the road this November? Work Week Ready takes 15% off Sunday–Thursday stays.\n\nKing rooms are $159 per night, and every room has free Wi-Fi.\n\nCourtyard ${CITY} Downtown · 250 Market Avenue, ${CITY}\nOffers subject to availability; terms and conditions apply.`,
+    },
+    edit: { label: "adds the unsubscribe line to the footer", after: "terms and conditions apply.", insert: "\nUnsubscribe | Manage preferences" },
   },
 ];

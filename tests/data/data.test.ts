@@ -2,17 +2,26 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { brands } from "@/data/brands";
 import { features } from "@/data/features";
-import { DEFAULT_OWNER_BY_CLAIM_TYPE, owners } from "@/data/owners";
+import { owners, OWNER_ROUTING, routeOwner } from "@/data/owners";
+import { inventory } from "@/data/inventory";
+import { ENTERPRISE_DOMAINS } from "@/data/links";
+import { participation } from "@/data/participation";
+import { pastEmails } from "@/data/past-emails";
 import { properties } from "@/data/properties";
 import { sources } from "@/data/sources";
 import { restrictedPhrasePatterns } from "@/data/lexicon";
-import { Brand, ClaimType, Feature, Owner, Property, Source } from "@/lib/domain/schemas";
+import { Brand, CampaignParticipation, ClaimType, Feature, InventoryEntry, OperatingModel, Owner, PastEmail, Property, Source } from "@/lib/domain/schemas";
 
 describe("static data validates against the Zod schemas", () => {
   it("owners", () => expect(() => z.array(Owner).parse(owners)).not.toThrow());
   it("brands", () => expect(() => z.array(Brand).parse(brands)).not.toThrow());
   it("features", () => expect(() => z.array(Feature).parse(features)).not.toThrow());
   it("properties", () => expect(() => z.array(Property).parse(properties)).not.toThrow());
+  it("inventory, participation and past emails", () => {
+    expect(() => z.array(InventoryEntry).parse(inventory)).not.toThrow();
+    expect(() => z.array(CampaignParticipation).parse(participation)).not.toThrow();
+    expect(() => z.array(PastEmail).parse(pastEmails)).not.toThrow();
+  });
   it("sources", () => {
     const result = z.array(Source).safeParse(sources);
     if (!result.success) throw new Error(z.prettifyError(result.error));
@@ -24,9 +33,11 @@ describe("referential integrity", () => {
   const propertyIds = new Set(properties.map((p) => p.id));
   const featureIds = new Set(features.map((f) => f.id));
 
-  it("has 35–50 sources with unique ids", () => {
+  // BUILD_BRIEF asked for ~35–50; the registry was later expanded to a Marriott-scale sample (rate grid, elite benefits,
+  // more legal rule sets, a second Courtyard). The upper bound only guards against runaway generated data.
+  it("has 35–250 sources with unique ids", () => {
     expect(sources.length).toBeGreaterThanOrEqual(35);
-    expect(sources.length).toBeLessThanOrEqual(50);
+    expect(sources.length).toBeLessThanOrEqual(250);
     expect(new Set(sources.map((s) => s.id)).size).toBe(sources.length);
   });
 
@@ -38,11 +49,34 @@ describe("referential integrity", () => {
     }
   });
 
-  it("each claim type has exactly one owner (and it is the default owner)", () => {
+  it("each claim type has exactly one owner per operating model (and it is the routed owner)", () => {
     for (const ct of ClaimType.options) {
-      const owning = owners.filter((o) => o.owns.includes(ct));
-      expect(owning, ct).toHaveLength(1);
-      expect(DEFAULT_OWNER_BY_CLAIM_TYPE[ct]).toBe(owning[0].id);
+      for (const model of OperatingModel.options) {
+        const owning = owners.filter((o) => o.owns.includes(ct) && (o.operatingModels.length === 0 || o.operatingModels.includes(model)));
+        expect(owning, `${ct}/${model}`).toHaveLength(1);
+        expect(OWNER_ROUTING[ct][model]).toBe(owning[0].id);
+      }
+    }
+  });
+
+  it("property-level sources are owned by the owner routed for that hotel's operating model (F12)", () => {
+    for (const s of sources) {
+      if (s.scope.propertyIds.length !== 1) continue;
+      const p = properties.find((x) => x.id === s.scope.propertyIds[0])!;
+      expect(s.ownerId, s.id).toBe(routeOwner(s.claimType, p.operatingModel));
+    }
+    expect(properties.find((p) => p.brandId === "w-hotels")?.operatingModel).toBe("managed");
+    expect(properties.find((p) => p.id === "courtyard-riverton-downtown")?.operatingModel).toBe("franchised");
+    expect(routeOwner("rate", "franchised")).not.toBe(routeOwner("rate", "managed"));
+  });
+
+  it("every owner has a response SLA, an approved FAQ link from the link repository, a sample helpline and an escalation path", () => {
+    for (const o of owners) {
+      const faq = sources.find((s) => s.id === o.faqLinkId);
+      expect(faq?.claimType === "link" && faq.value.purpose === "faq" && faq.status === "approved", o.id).toBe(true);
+      expect(o.helpline, o.id).toMatch(/555-01\d\d/);
+      expect(o.slaHours).toBeGreaterThan(0);
+      expect(o.escalatesTo.length).toBeGreaterThan(3);
     }
   });
 
@@ -112,8 +146,67 @@ describe("referential integrity", () => {
     }
   });
 
+  it("link repository URLs use the brand's own domains or a shared enterprise domain, and are unique", () => {
+    const links = sources.filter((s) => s.claimType === "link");
+    expect(links.length).toBeGreaterThanOrEqual(10);
+    expect(new Set(links.map((s) => s.claimType === "link" && s.value.url)).size).toBe(links.length);
+    for (const s of links) {
+      if (s.claimType !== "link") continue;
+      const host = new URL(s.value.url).hostname;
+      const allowed = s.scope.brandIds.length ? s.scope.brandIds.flatMap((b) => brands.find((x) => x.id === b)!.domains) : [];
+      expect([...allowed, ...ENTERPRISE_DOMAINS], s.id).toContain(host);
+      expect(host.endsWith(".example"), s.id).toBe(true);
+    }
+  });
+
+  it("the exception register and campaign participation reference real records (F9, F13)", () => {
+    const exceptions = sources.filter((s) => s.claimType === "loyalty_perk" && s.value.kind === "property_exception");
+    expect(exceptions.length).toBeGreaterThanOrEqual(1);
+    for (const e of exceptions) {
+      if (e.claimType !== "loyalty_perk" || !e.value.exception) throw new Error(`${e.id} has no exception payload`);
+      expect(sources.some((s) => s.id === e.value.exception!.replacesSourceId), e.id).toBe(true);
+      expect(featureIds.has(e.value.exception.substitute.featureId), e.id).toBe(true);
+      expect(e.scope.propertyIds, e.id).toHaveLength(1);
+    }
+    const campaigns = new Set(sources.map((s) => s.enterpriseCampaignId).filter(Boolean));
+    for (const p of participation) {
+      expect(campaigns.has(p.campaignId), p.id).toBe(true);
+      expect(propertyIds.has(p.propertyId), p.id).toBe(true);
+    }
+    expect(participation.some((p) => p.status === "opted_in" && p.propertyId === "w-riverton")).toBe(true);
+    expect(participation.some((p) => p.status !== "opted_in" && p.propertyId === "courtyard-riverton-downtown")).toBe(true);
+  });
+
   it("lexicon patterns compile", () => {
     for (const p of restrictedPhrasePatterns) expect(() => new RegExp(p.pattern, "i")).not.toThrow();
     for (const b of brands) for (const el of b.requiredElements) for (const p of el.patterns) expect(() => new RegExp(p, "i")).not.toThrow();
+  });
+});
+
+describe("data source inventory (F3) and grounded sample data (F4)", () => {
+  const inventoryIds = new Set(inventory.map((e) => e.id));
+  const records: Array<{ id: string; inventoryId: string }> = [...sources, ...brands, ...properties, ...owners, ...participation, ...pastEmails];
+
+  it("has the twelve required entries across the enterprise, property and governance levels", () => {
+    const names = inventory.map((e) => e.name.toLowerCase());
+    for (const n of ["brand voice", "past emails", "bonvoy", "legal", "assets", "link", "campaign calendar", "rate and fee", "property facts", "participation", "exception", "ownership"]) {
+      expect(names.some((x) => x.includes(n)), n).toBe(true);
+    }
+    expect(new Set(inventory.map((e) => e.level))).toEqual(new Set(["enterprise", "property", "governance"]));
+    for (const e of inventory) expect(e.whyNeeded.length, e.id).toBeGreaterThan(40);
+  });
+
+  it("every data record links to a known inventory entry, and every entry backs at least one record", () => {
+    for (const r of records) expect(inventoryIds.has(r.inventoryId), r.id).toBe(true);
+    const used = new Set(records.map((r) => r.inventoryId));
+    for (const e of inventory) expect(used.has(e.id), e.id).toBe(true);
+  });
+
+  it("every SAMPLE record carries a groundedIn note", () => {
+    const missing: string[] = [];
+    for (const s of sources) if (s.provenance.kind === "SAMPLE" && !s.provenance.groundedIn?.trim()) missing.push(s.id);
+    for (const r of [...brands, ...properties, ...owners, ...participation, ...pastEmails]) if (!r.groundedIn?.trim()) missing.push(r.id);
+    expect(missing).toEqual([]);
+    expect(sources.filter((s) => s.provenance.kind === "SAMPLE").length).toBeGreaterThan(40);
   });
 });

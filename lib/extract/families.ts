@@ -1,4 +1,4 @@
-import { restrictedPhrasePatterns } from "@/data/lexicon";
+import { PLACEHOLDER_TYPE_HINTS, restrictedPhrasePatterns } from "@/data/lexicon";
 import type { Brand, Currency, Feature, NormalizedValue, Source } from "@/lib/domain/schemas";
 import { dateRole, findDates } from "./dates";
 import { escapeRegExp, findPhrase, parseCount, type Sentence } from "./text";
@@ -22,7 +22,10 @@ export interface RawClaim {
 }
 
 export const PRIORITY = {
+  placeholder: 120,
+  link: 110,
   restricted: 100,
+  retiredTerm: 95,
   offerRef: 90,
   money: 80,
   mechanic: 70,
@@ -35,6 +38,64 @@ export const PRIORITY = {
   feature: 30,
   genericFree: 20,
 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Placeholders and links                                              */
+/* ------------------------------------------------------------------ */
+
+/** "[NEEDS SOURCE: what is missing]" — the drafter's marker for a fact it could not source (F6a). */
+const PLACEHOLDER_RE = /\[\s*needs[\s_-]+source\b\s*:?\s*([^\]]*)\]/gi;
+
+export function extractPlaceholders(text: string): RawClaim[] {
+  const out: RawClaim[] = [];
+  for (const m of text.matchAll(PLACEHOLDER_RE)) {
+    const need = m[1].trim() || "unspecified fact";
+    out.push({
+      start: m.index!,
+      end: m.index! + m[0].length,
+      claimType: PLACEHOLDER_TYPE_HINTS.find((h) => h.pattern.test(need))!.claimType,
+      value: { kind: "placeholder", need },
+      confidence: 1,
+      priority: PRIORITY.placeholder,
+    });
+  }
+  return out;
+}
+
+/** http(s) URLs, "www." addresses, and bare domains followed by a path (F5). */
+const URL_RE =
+  /\b(?:https?:\/\/|www\.)[^\s<>()"'\]]+|\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|co|example|travel|hotel|hotels|eu|pt|uk|info|biz)\/[^\s<>()"'\]]*/gi;
+const URL_TRAILING = /[.,;:!?'"\u2019\u201d]+$/;
+
+/** Canonical form for matching against the link repository: https, lower-case host without "www.", no query, fragment or trailing slash. */
+export function normalizeUrl(raw: string): { url: string; host: string; key: string } | null {
+  const trimmed = raw.replace(URL_TRAILING, "");
+  try {
+    const u = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    const path = u.pathname.replace(/\/+$/, "");
+    return { url: trimmed, host, key: `${host}${path}`.toLowerCase() };
+  } catch {
+    return null;
+  }
+}
+
+export function extractLinks(text: string): RawClaim[] {
+  const out: RawClaim[] = [];
+  for (const m of text.matchAll(URL_RE)) {
+    const n = normalizeUrl(m[0]);
+    if (!n || !n.host.includes(".")) continue;
+    out.push({
+      start: m.index!,
+      end: m.index! + n.url.length,
+      claimType: "link",
+      value: { kind: "link", url: n.url, host: n.host },
+      confidence: 0.99,
+      priority: PRIORITY.link,
+    });
+  }
+  return out;
+}
 
 /* ------------------------------------------------------------------ */
 /* Restricted phrases (superlatives, guarantees, comparisons)          */
@@ -84,8 +145,8 @@ const PARKING_BEFORE = /\b(valet|parking)\b[^$€]*$/i;
 const CREDIT_AFTER =
   /^\s*(?:(?:daily|nightly|per night|per stay)\s+)?(?:(dining|food and beverage|f&b|bistro|restaurant|spa|resort|property|hotel|bar)\s+)?credit\b/i;
 const TOTAL_AFTER = /\btotal\b|\ball[- ]in\b|\binclusive\b|\binclud(?:ing|es)\s+(?:the\s+|all\s+)?(?:taxes|fees|mandatory|destination|resort|$)/i;
-const TOTAL_BEFORE = /\b(?:total(?:\s+price|\s+cost)?|all[- ]in(?:\s+price)?)\s*(?:is|of|:)?\s*$/i;
-const FROM_BEFORE = /\b(?:from|starting at|starts at|start at|as low as|rates from|starting from)\s*$/i;
+const TOTAL_BEFORE = /\b(?:total(?:\s+price|\s+cost)?|all[- ]in(?:\s+price)?)\s*(?:(?:is|of|at|for|:)\s*)?(?:(?:just|only)\s*)?$/i;
+const FROM_BEFORE = /\b(?:from|starting at|starts at|start at|as low as|rates from|starting from)\s*(?:(?:just|only)\s*)?$/i;
 const PACKAGE_WORDS = /\bpackage\b/i;
 
 export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
@@ -184,6 +245,8 @@ export function wordsToNumber(w: string): number | undefined {
 const PERCENT_RE =
   /\b(\d{1,2}(?:\.\d+)?|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[\s-](?:one|two|three|four|five|six|seven|eight|nine))?|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|five)\s?(?:%|percent\b|per cent\b)(\s+off\b)?/gi;
 
+const BONUS_POINTS_AFTER = /^\s*(?:more|extra|bonus|additional)\s+(?:bonus\s+)?(?:marriott\s+bonvoy\s+|bonvoy\s+)?points\b/i;
+
 export function extractPercent(text: string, sentences: Sentence[]): RawClaim[] {
   const out: RawClaim[] = [];
   for (const s of sentences) {
@@ -193,12 +256,14 @@ export function extractPercent(text: string, sentences: Sentence[]): RawClaim[] 
       if (/^\s*(?:cheaper|less|lower)\s+than\b/i.test(after)) continue; // comparison; handled as restricted phrase
       const before = s.text.slice(Math.max(0, m.index! - 40), m.index!);
       const member = /\bmembers?\b/i.test(before) || /^\s*(?:\w+\s+){0,3}member rates?\b/i.test(after);
+      // "50% bonus points" / "25% more points": a bonus on earned points (elite benefit), not a price discount.
+      const bonusPoints = !m[2] && BONUS_POINTS_AFTER.test(after);
       const start = s.start + m.index!;
       out.push({
         start,
-        end: start + m[0].length,
-        claimType: member ? "loyalty_perk" : "offer",
-        value: { kind: "percent", value: wordsToNumber(m[1]) ?? Number(m[1]), member },
+        end: start + m[0].length + (bonusPoints ? BONUS_POINTS_AFTER.exec(after)![0].length : 0),
+        claimType: member || bonusPoints ? "loyalty_perk" : "offer",
+        value: { kind: "percent", value: wordsToNumber(m[1]) ?? Number(m[1]), member, ...(bonusPoints ? { bonusPoints } : {}) },
         confidence: 0.9,
         priority: PRIORITY.percent,
       });
@@ -335,6 +400,26 @@ export function extractOfferRefs(text: string, sources: Source[]): RawClaim[] {
   return [...bySpan.values()];
 }
 
+/** Names that are no longer in use (retired program names), from brand_rule sources in the registry. */
+export function extractRetiredTerms(text: string, sources: Source[]): RawClaim[] {
+  const out: RawClaim[] = [];
+  for (const src of sources) {
+    if (src.claimType !== "brand_rule" || src.value.ruleKind !== "retired_terms") continue;
+    for (const { term, replacement } of src.value.terms) {
+      for (const hit of findPhrase(text, term)) {
+        out.push({
+          ...hit,
+          claimType: "brand_rule",
+          value: { kind: "retired_term", term: text.slice(hit.start, hit.end), replacement },
+          confidence: 0.95,
+          priority: PRIORITY.retiredTerm,
+        });
+      }
+    }
+  }
+  return out;
+}
+
 export function extractBrandTerms(text: string, brands: Brand[]): RawClaim[] {
   const out: RawClaim[] = [];
   for (const b of brands) {
@@ -357,6 +442,44 @@ const COMP_ADJACENT = /\b(?:free|complimentary)\s+(?:[\w-]+\s+)?$/i;
 const COMP_INCLUDES = /\binclud(?:es|ing|ed)\b/i;
 const COMP_AFTER = /^\s*(?:(?:is|are)\s+)?(?:included|free|complimentary|on\s+us|on\s+the\s+house|at\s+no\s+(?:extra\s+)?(?:charge|cost)|for\s+free|free\s+of\s+charge)\b/i;
 
+/** "X [up to ~30 chars of modifiers] is/are included|free|…" later in the same clause ("a town car to the station is included"). */
+const COMP_LATER = /^[^.;:!?,]{0,32}?\b(?:is|are)\s+(?:always\s+|also\s+)?(?:included|free|complimentary|on\s+us|on\s+the\s+house)\b/i;
+/** "…for every guest", "for all W guests", "for everyone". */
+export const UNIVERSAL_RE = /\bfor\s+(?:every|all|each)\s+(?:[A-Za-z]+\s+)?(?:guests?|stays?|bookings?|visitors?|members?)\b|\bfor\s+everyone\b|\b(?:every|each|all)\s+(?:[A-Za-z]+\s+)?guests?\s+(?:gets?|enjoys?|receives?)\b/i;
+
+const HEAD_STOP = new Set(["shuttle", "transfer", "car", "ride", "service", "services", "credit", "access", "room", "rooms", "set", "sets", "deck", "for", "two", "time", "night", "nights", "stay", "stays", "upgrade"]);
+/**
+ * Head-noun matching: the last word of a phrase ("high-speed internet" → "internet", "drink on arrival" → "drink")
+ * mapped to the one feature whose synonyms end in that word. Ambiguous or generic heads ("service") map to nothing.
+ */
+export function featureByHeadNoun(phrase: string, features: Feature[]): Feature | undefined {
+  // Plural → singular: "-es" only after s/x/z/ch/sh ("passes", "boxes"), else a bare "-s" ("bikes", "lounges").
+  const stem = (w: string) =>
+    w
+      .toLowerCase()
+      .replace(/[^a-z-]/g, "")
+      .replace(/(?<=[a-z]{2}(?:s|x|z|ch|sh))es$/, "")
+      .replace(/(?<=[a-z]{3}[^s])s$/, "");
+  const words = phrase.split(/\s+/).filter(Boolean);
+  const head = stem(words.at(-1) ?? "");
+  if (!head || HEAD_STOP.has(head)) return undefined;
+  const hits = new Set<Feature>();
+  for (const f of features) {
+    for (const syn of f.synonyms) {
+      const last = stem(syn.split(/\s+/).at(-1) ?? "");
+      if (last === head) hits.add(f);
+    }
+  }
+  return hits.size === 1 ? [...hits][0] : undefined;
+}
+
+/** "free shuttle to <City> Airport": a transport noun whose stated destination is an airport. */
+function transportToAirport(phrase: string, after: string, features: Feature[]): Feature | undefined {
+  if (!/(?:^|\s)(?:shuttle|transfer|car|ride|pick-?up)s?$/i.test(phrase)) return undefined;
+  if (!/^\s*(?:service\s+)?(?:to|from|to and from)\s+(?:[\w'-]+\s+){0,3}?airport\b/i.test(after)) return undefined;
+  return features.find((f) => f.id === "airport_shuttle");
+}
+
 /** Amenities and perks from the feature lexicon, flagged complimentary when free/included cues are nearby. */
 export function extractFeatures(text: string, sentences: Sentence[], features: Feature[]): RawClaim[] {
   const synonyms = features
@@ -374,10 +497,10 @@ export function extractFeatures(text: string, sentences: Sentence[], features: F
       const pre = text.slice(Math.max(sStart, hit.start - 28), hit.start);
       const post = text.slice(hit.end, Math.min(sEnd, hit.end + 22));
       const adjacent = COMP_ADJACENT.exec(pre);
-      const complimentary = Boolean(adjacent) || COMP_INCLUDES.test(pre) || COMP_AFTER.test(post);
+      const complimentary = Boolean(adjacent) || COMP_INCLUDES.test(pre) || COMP_AFTER.test(post) || COMP_LATER.test(text.slice(hit.end, sEnd));
       // "…for every guest" / "for all guests" claims the perk applies to everyone, not just an offer's bookers.
       const tail = text.slice(hit.end, Math.min(sEnd, hit.end + 60));
-      const universal = /\bfor\s+(?:every|all|each)\s+(?:guests?|stays?|bookings?)\b|\bfor\s+everyone\b/i.test(tail);
+      const universal = UNIVERSAL_RE.test(tail);
       const start = adjacent && adjacent[0].length <= 16 ? hit.start - adjacent[0].length : hit.start;
       const name = text.slice(hit.start, hit.end);
       out.push({
@@ -419,13 +542,41 @@ export function extractGenericFree(text: string, features: Feature[]): RawClaim[
     if (synonyms.some(({ syn }) => new RegExp(`(?<![\\w])${escapeRegExp(syn)}(?![\\w])`, "i").test(phrase))) continue;
     const start = m.index!;
     const end = text.indexOf(words.at(-1)!, start + m[1].length) + words.at(-1)!.length;
+    const head = featureByHeadNoun(phrase, features) ?? transportToAirport(phrase, text.slice(end, end + 60), features);
+    const tail = text.slice(end, end + 60);
     out.push({
       start,
       end,
-      claimType: "offer",
-      value: { kind: "feature", featureId: null, name: phrase, complimentary: true },
-      confidence: 0.6,
-      priority: PRIORITY.genericFree,
+      claimType: head?.kind === "amenity" ? "property_fact" : "offer",
+      value: { kind: "feature", featureId: head?.id ?? null, name: phrase, complimentary: true, ...(UNIVERSAL_RE.test(tail) ? { universal: true } : {}) },
+      confidence: head ? 0.7 : 0.6,
+      priority: head ? PRIORITY.feature : PRIORITY.genericFree,
+    });
+  }
+  // "X is/are free / complimentary / included / on us" for things not in the lexicon.
+  const IS_FREE = /\b((?:[A-Za-z][A-Za-z&'-]*\s+){0,3}[A-Za-z][A-Za-z&'-]*)\s+(?:is|are)\s+(?:always\s+|also\s+|totally\s+|completely\s+)?(free|complimentary|included|on\s+us|on\s+the\s+house)\b/gi;
+  const LEAD_STOP = new Set([...STOP, "a", "an", "the", "our", "your", "their", "its", "my", "it", "everything", "this", "that", "which", "what", "there", "here", "price", "rate", "rates", "prices", "fee", "fees", "tax", "taxes", "nothing"]);
+  for (const m of text.matchAll(IS_FREE)) {
+    const words = m[1].split(/\s+/);
+    // keep the trailing noun phrase: drop everything up to the last stop word
+    let i = words.length - 1;
+    while (i > 0 && !LEAD_STOP.has(words[i - 1].toLowerCase())) i--;
+    const np = words.slice(i).filter((w) => !LEAD_STOP.has(w.toLowerCase()));
+    if (!np.length) continue;
+    const phrase = np.join(" ").toLowerCase();
+    if (synonyms.some(({ syn }) => new RegExp(`(?<![\\w])${escapeRegExp(syn)}(?![\\w])`, "i").test(phrase))) continue; // handled by extractFeatures
+    if (/\b(?:tax|taxes|fee|fees|gratuity|cancellation|booking|registration|enrollment|membership|sign-?up)\b/i.test(phrase)) continue;
+    const start = m.index! + m[1].lastIndexOf(np[0]);
+    const end = m.index! + m[0].length;
+    const head = featureByHeadNoun(phrase, features);
+    const tail = text.slice(end, end + 60);
+    out.push({
+      start,
+      end,
+      claimType: head?.kind === "amenity" ? "property_fact" : "offer",
+      value: { kind: "feature", featureId: head?.id ?? null, name: phrase, complimentary: true, ...(UNIVERSAL_RE.test(tail) ? { universal: true } : {}) },
+      confidence: head ? 0.7 : 0.6,
+      priority: head ? PRIORITY.feature : PRIORITY.genericFree,
     });
   }
   // "<park> for free": a verb/noun whose stem matches a feature synonym.
