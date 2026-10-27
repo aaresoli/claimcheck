@@ -94,6 +94,19 @@ describe("local Ollama provider", () => {
     expect(r.ok && r.value.overall).toBe(3);
   });
 
+  it("drops LLM-labelled restricted language unless the quote actually contains restricted wording", async () => {
+    vi.stubEnv("CLAIMCHECK_LLM", "ollama");
+    const email = { subject: "Autumn, dialed up", preheader: "p", body: "Book direct for the lowest rate in town." };
+    const claim = (part: string, quote: string, category: string) => ({
+      part, quote, kind: "restricted_phrase", claimType: "offer", amount: null, currency: null, perNight: null, isTotal: null,
+      number: null, featureName: null, complimentary: null, startDate: null, endDate: null, dateRole: null, category,
+    });
+    const claims = [claim("subject", "Autumn, dialed up", "superlative"), claim("body", "the lowest rate in town", "superlative")];
+    vi.stubGlobal("fetch", vi.fn(async () => reply(JSON.stringify({ claims }))));
+    const r = await llmExtractClaims(email, wHoliday, staticRegistry);
+    expect(r.ok && r.value.map((c) => c.text)).toEqual(["the lowest rate in town"]);
+  });
+
   it("reports invalid, truncated or unreachable output as a failure so callers fall back", async () => {
     vi.stubEnv("CLAIMCHECK_LLM", "ollama");
     vi.stubGlobal("fetch", vi.fn(async () => reply("not json")));

@@ -1,9 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/** Smoke test of the main demo flow. Run with `npm run test:e2e` (builds first). */
+/**
+ * Smoke test of the main demo flow. Run with `npm run test:e2e` (builds first). Timeouts allow for LLM mode, where a
+ * check takes several seconds and the first call after idle also loads the local model.
+ */
 export default defineConfig({
   testDir: "e2e",
-  timeout: 60_000,
+  timeout: 180_000,
+  expect: { timeout: 45_000 },
   fullyParallel: false,
   workers: 1,
   reporter: [["list"]],

@@ -32,6 +32,16 @@ export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern:
   { category: "comparison", pattern: "beats? (?:any|every|other) (?:price|rate|site|booking site)s?" },
 ];
 
+/**
+ * Words that mark restricted language. A guarantee/superlative/comparison found by the LLM pass is kept only if its
+ * quote contains one of these, so slogans and taglines ("Summer, turned up") are not escalated as restricted claims.
+ */
+export const restrictedLanguageCues = [
+  "guarantee", "guaranteed", "guarantees", "promise", "promised", "match", "matched", "beat", "beats", "unbeatable", "unmatched",
+  "best", "lowest", "cheapest", "finest", "greatest", "most", "top", "leading", "#1", "number one", "no. 1", "only",
+  "better", "lower", "cheaper", "less", "than", "nowhere", "anywhere", "compare", "compared",
+];
+
 /** Names of fees that hotels charge (used to classify money amounts and "no fee" statements). */
 export const feeTerms = [
   "destination fee",

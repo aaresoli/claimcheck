@@ -81,6 +81,23 @@ Times are cumulative. Lines in quotes are suggested talking points.
 
 ---
 
+### Showing the AI (LLM mode)
+
+With `CLAIMCHECK_LLM=ollama` in `.env.local` (local model on the DGX Spark), the same script works; each check takes
+about 5–10 s, and the first check after the model has been idle also loads it (~20 s). Run one check before the meeting to warm it up.
+
+- The check step shows **LLM + rules (N LLM-found)**; claims the model found carry an **LLM-found** badge and go through
+  the same deterministic verifier. "The AI finds claims; it never decides whether they're true."
+- **EU price guarantee** shows **2 ESCALATE**: besides "lowest price guaranteed", the AI flags "for less" in the subject
+  line, a price comparison the rules missed. In the EU every comparison goes to Legal.
+- **Generate draft** (draft step, no planted error): the model writes the email using only in-scope approved sources. If the
+  draft contains any claim the verifier can't back, it is discarded and the template is used, with a note saying so.
+- Evaluate: "With the local model, Holdout B goes from 8/12 caught (rules only) to 11–12/12," results in
+  `eval-results/latest-llm.json`.
+- Viewing from a laptop while the app runs on the Spark: `ssh -N -L 3000:localhost:3000 <user>@<spark>` and open
+  http://localhost:3000. Running the app on the laptop with the model still on the Spark: forward port 11434 the same way
+  and set `CLAIMCHECK_LLM=ollama` in the laptop's `.env.local`.
+
 ### If something goes wrong
 
 - A page looks stale → reload. Demo state is local; **Reset demo** clears it.

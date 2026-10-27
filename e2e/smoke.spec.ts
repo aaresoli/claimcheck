@@ -69,7 +69,8 @@ test("approval is locked while claims are unresolved", async ({ page }) => {
   await page.getByRole("button", { name: /EU price guarantee/ }).click();
   await page.getByRole("button", { name: "Draft the email →" }).click();
   await page.getByRole("button", { name: "Check every claim →" }).click();
-  await expect(summary(page)).toContainText(/1\s*escalate/i);
+  // The rules find one escalation; the LLM pass may find more (e.g. a price comparison in the subject line).
+  await expect(summary(page)).toContainText(/[1-9]\s*escalate/i);
   await page.getByRole("button", { name: "Approval →" }).click();
   await expect(page.getByRole("button", { name: "Approve for send" })).toBeDisabled();
 });

@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { featureById, features } from "@/data/features";
+import { restrictedLanguageCues } from "@/data/lexicon";
 import { getBrand, getProperty, type Registry } from "@/lib/domain/registry";
 import { NormalizedValue, type BrandId, type Campaign, type Claim, type EmailDraft, type EmailPart } from "@/lib/domain/schemas";
 import { selectSources } from "@/lib/scope/assess";
@@ -196,10 +197,15 @@ function toValue(c: z.infer<typeof LlmClaim>): NormalizedValue | null {
   return parsed.success ? parsed.data : null;
 }
 
+const restrictedCue = new RegExp(
+  `(?<![\\w#])(?:${restrictedLanguageCues.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?!\\w)`,
+  "i",
+);
+
 /** Second extraction pass. Claims are located verbatim in the text; anything unlocatable or invalid is dropped. */
 export async function llmExtractClaims(draft: EmailDraft, campaign: Campaign, _registry: Registry): Promise<LlmResult<Claim[]>> {
   const system =
-    "You extract factual marketing claims from hotel emails: prices, fees, 'no fee' statements, discounts, points multipliers, bonus points, perks and amenities, date ranges, and superlative/guarantee/comparison language. Quote each claim exactly as written (a short span, verbatim). Do not judge truth. Dates as YYYY-MM-DD; infer years relative to the send date.";
+    "You extract factual marketing claims from hotel emails: prices, fees, 'no fee' statements, discounts, points multipliers, bonus points, perks and amenities, date ranges, and superlative/guarantee/comparison language (wording such as 'best', 'lowest', 'guaranteed', 'cheaper than'; slogans and taglines without such wording are not claims). Quote each claim exactly as written (a short span, verbatim). Do not judge truth. Dates as YYYY-MM-DD; infer years relative to the send date.";
   const user = `Send date: ${campaign.sendDate}.\n\nSUBJECT: ${draft.subject}\nPREHEADER: ${draft.preheader}\nBODY:\n${draft.body}`;
   const r = await structured(ExtractOut, system, user);
   if (!r.ok) return r;
@@ -212,6 +218,8 @@ export async function llmExtractClaims(draft: EmailDraft, campaign: Campaign, _r
     const sentences = splitSentences(text);
     const si = sentences.find((s) => start >= s.start && start < s.end)?.index ?? 0;
     if (value.kind === "feature" && value.featureId && !featureById.has(value.featureId)) continue;
+    // The LLM's label is not trusted on its own: restricted language must actually appear in the quote.
+    if (value.kind === "restricted_phrase" && !restrictedCue.test(c.quote)) continue;
     out.push({
       id: `llm-${c.part}-${start}-${start + c.quote.length}`,
       part: c.part,
