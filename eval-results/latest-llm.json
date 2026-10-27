@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-10-27T18:19:57.733Z",
+  "generatedAt": "2026-10-27T22:47:10.248Z",
   "mode": "llm",
   "main": {
     "set": "main",
     "mode": "llm",
-    "generatedAt": "2026-10-27T18:19:57.733Z",
+    "generatedAt": "2026-10-27T22:47:10.248Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -16,10 +16,10 @@
       "correctExtracted": 190,
       "falsePositives": 1,
       "falsePositiveRate": 0.005263157894736842,
-      "verdictsTotal": 317,
-      "provenanceComplete": 317,
+      "verdictsTotal": 301,
+      "provenanceComplete": 301,
       "provenanceCoverage": 1,
-      "unlabeledFlags": 38,
+      "unlabeledFlags": 22,
       "byErrorType": [
         {
           "errorType": "conflicting_sources",
@@ -267,27 +267,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 15,
+        "claims": 14,
         "verdictCounts": {
           "PASS": 13,
           "CLARIFY": 1,
-          "ESCALATE": 1
+          "ESCALATE": 0
         },
         "unlabeledFlags": [
           {
-            "text": "desk that's actually built for work.",
-            "part": "body",
+            "text": "Make your November work trip easier",
+            "part": "subject",
             "result": "CLARIFY",
             "reasonCode": "NO_SOURCE"
-          },
-          {
-            "text": "Offers subject to availability; terms and conditions apply.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
           }
         ],
-        "provenanceComplete": 15
+        "provenanceComplete": 14
       },
       {
         "id": "CTL-C2",
@@ -414,21 +408,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 14,
+        "claims": 13,
         "verdictCounts": {
           "PASS": 13,
           "CLARIFY": 0,
-          "ESCALATE": 1
+          "ESCALATE": 0
         },
-        "unlabeledFlags": [
-          {
-            "text": "this December",
-            "part": "preheader",
-            "result": "ESCALATE",
-            "reasonCode": "CONTRADICTS_SOURCE"
-          }
-        ],
-        "provenanceComplete": 14
+        "unlabeledFlags": [],
+        "provenanceComplete": 13
       },
       {
         "id": "CTL-C3",
@@ -546,27 +533,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 15,
+        "claims": 13,
         "verdictCounts": {
           "PASS": 13,
           "CLARIFY": 0,
-          "ESCALATE": 2
+          "ESCALATE": 0
         },
-        "unlabeledFlags": [
-          {
-            "text": "Subject to availability.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
-          },
-          {
-            "text": "Terms and conditions apply.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
-          }
-        ],
-        "provenanceComplete": 15
+        "unlabeledFlags": [],
+        "provenanceComplete": 13
       },
       {
         "id": "CTL-W1",
@@ -684,39 +658,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 16,
+        "claims": 13,
         "verdictCounts": {
           "PASS": 12,
           "CLARIFY": 1,
-          "ESCALATE": 3
+          "ESCALATE": 0
         },
         "unlabeledFlags": [
           {
-            "text": "Late nights.",
-            "part": "body",
+            "text": "Your holiday weekend, taken over",
+            "part": "subject",
             "result": "CLARIFY",
             "reasonCode": "NO_SOURCE"
-          },
-          {
-            "text": "Zero apologies.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
-          },
-          {
-            "text": "Rates and offers subject to availability.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
-          },
-          {
-            "text": "Terms apply.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
           }
         ],
-        "provenanceComplete": 16
+        "provenanceComplete": 13
       },
       {
         "id": "CTL-W2",
@@ -834,33 +790,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 15,
+        "claims": 13,
         "verdictCounts": {
           "PASS": 12,
           "CLARIFY": 1,
-          "ESCALATE": 2
+          "ESCALATE": 0
         },
         "unlabeledFlags": [
           {
-            "text": "The rooftop is heated.",
-            "part": "body",
+            "text": "Saturdays just got warmer",
+            "part": "subject",
             "result": "CLARIFY",
             "reasonCode": "NO_SOURCE"
-          },
-          {
-            "text": "Rates and offers subject to availability.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
-          },
-          {
-            "text": "Terms apply.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
           }
         ],
-        "provenanceComplete": 15
+        "provenanceComplete": 13
       },
       {
         "id": "CTL-W3",
@@ -990,21 +934,21 @@
         "claims": 15,
         "verdictCounts": {
           "PASS": 13,
-          "CLARIFY": 0,
-          "ESCALATE": 2
+          "CLARIFY": 2,
+          "ESCALATE": 0
         },
         "unlabeledFlags": [
           {
-            "text": "Rates and offers subject to availability.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
+            "text": "Ring it in on the roof",
+            "part": "subject",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
           },
           {
-            "text": "Terms apply.",
+            "text": "Dress code: whatever you want.",
             "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
           }
         ],
         "provenanceComplete": 15
@@ -1102,10 +1046,10 @@
         },
         "unlabeledFlags": [
           {
-            "text": "Offers subject to availability; terms and conditions apply.",
-            "part": "body",
+            "text": "Your December business trip, simplified",
+            "part": "subject",
             "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
+            "reasonCode": "CONTRADICTS_SOURCE"
           }
         ],
         "provenanceComplete": 9
@@ -1203,21 +1147,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 8,
         "verdictCounts": {
           "PASS": 3,
-          "CLARIFY": 5,
+          "CLARIFY": 4,
           "ESCALATE": 1
         },
-        "unlabeledFlags": [
-          {
-            "text": "work desk",
-            "part": "body",
-            "result": "CLARIFY",
-            "reasonCode": "NO_SOURCE"
-          }
-        ],
-        "provenanceComplete": 9
+        "unlabeledFlags": [],
+        "provenanceComplete": 8
       },
       {
         "id": "TE-C03",
@@ -1321,21 +1258,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 9,
         "verdictCounts": {
           "PASS": 8,
           "CLARIFY": 0,
-          "ESCALATE": 2
+          "ESCALATE": 1
         },
-        "unlabeledFlags": [
-          {
-            "text": "Offers subject to availability; terms and conditions apply.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
-          }
-        ],
-        "provenanceComplete": 10
+        "unlabeledFlags": [],
+        "provenanceComplete": 9
       },
       {
         "id": "TE-C04",
@@ -1460,8 +1390,8 @@
         },
         "unlabeledFlags": [
           {
-            "text": "Offers subject to availability; terms and conditions apply.",
-            "part": "body",
+            "text": "Holiday family time, sorted",
+            "part": "subject",
             "result": "ESCALATE",
             "reasonCode": "LEGAL_RULE"
           }
@@ -1585,15 +1515,15 @@
         "claims": 10,
         "verdictCounts": {
           "PASS": 3,
-          "CLARIFY": 1,
-          "ESCALATE": 6
+          "CLARIFY": 2,
+          "ESCALATE": 5
         },
         "unlabeledFlags": [
           {
-            "text": "Offers subject to availability; terms and conditions apply.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
+            "text": "Unwind after the workday",
+            "part": "subject",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
           }
         ],
         "provenanceComplete": 10
@@ -1672,21 +1602,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 5,
         "verdictCounts": {
           "PASS": 2,
           "CLARIFY": 0,
-          "ESCALATE": 4
+          "ESCALATE": 3
         },
-        "unlabeledFlags": [
-          {
-            "text": "Sunday through Thursday",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "CONTRADICTS_SOURCE"
-          }
-        ],
-        "provenanceComplete": 6
+        "unlabeledFlags": [],
+        "provenanceComplete": 5
       },
       {
         "id": "TE-C07",
@@ -1776,21 +1699,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 8,
         "verdictCounts": {
-          "PASS": 4,
-          "CLARIFY": 2,
-          "ESCALATE": 3
+          "PASS": 3,
+          "CLARIFY": 3,
+          "ESCALATE": 2
         },
         "unlabeledFlags": [
           {
-            "text": "Offers subject to availability; terms and conditions apply.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
+            "text": "Room for the whole team",
+            "part": "subject",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 9
+        "provenanceComplete": 8
       },
       {
         "id": "TE-C08",
@@ -1919,15 +1842,15 @@
         "claims": 12,
         "verdictCounts": {
           "PASS": 7,
-          "CLARIFY": 0,
-          "ESCALATE": 5
+          "CLARIFY": 1,
+          "ESCALATE": 4
         },
         "unlabeledFlags": [
           {
-            "text": "this December",
+            "text": "Courtyard Lisbon Sample · 12 Rua Exemplo, Lisbon",
             "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
           }
         ],
         "provenanceComplete": 12
@@ -2036,14 +1959,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
           "PASS": 3,
           "CLARIFY": 0,
-          "ESCALATE": 4
+          "ESCALATE": 5
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "unlabeledFlags": [
+          {
+            "text": "Your Lisbon winter escape",
+            "part": "subject",
+            "result": "ESCALATE",
+            "reasonCode": "LEGAL_RULE"
+          }
+        ],
+        "provenanceComplete": 8
       },
       {
         "id": "TE-C10",
@@ -2146,8 +2076,8 @@
         },
         "unlabeledFlags": [
           {
-            "text": "Offers subject to availability; terms and conditions apply.",
-            "part": "body",
+            "text": "Last-minute holiday stay? We've got rooms",
+            "part": "subject",
             "result": "ESCALATE",
             "reasonCode": "LEGAL_RULE"
           }
@@ -2277,14 +2207,27 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 12,
         "verdictCounts": {
           "PASS": 8,
           "CLARIFY": 1,
-          "ESCALATE": 1
+          "ESCALATE": 3
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "unlabeledFlags": [
+          {
+            "text": "December in Riverton: plan ahead",
+            "part": "subject",
+            "result": "ESCALATE",
+            "reasonCode": "LEGAL_RULE"
+          },
+          {
+            "text": "Book your December stay early.",
+            "part": "preheader",
+            "result": "ESCALATE",
+            "reasonCode": "LEGAL_RULE"
+          }
+        ],
+        "provenanceComplete": 12
       },
       {
         "id": "TE-C12",
@@ -2394,15 +2337,15 @@
         "claims": 9,
         "verdictCounts": {
           "PASS": 6,
-          "CLARIFY": 1,
-          "ESCALATE": 2
+          "CLARIFY": 2,
+          "ESCALATE": 1
         },
         "unlabeledFlags": [
           {
-            "text": "this November",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
+            "text": "Your home base for November business travel",
+            "part": "subject",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
           }
         ],
         "provenanceComplete": 9
@@ -2850,27 +2793,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 12,
+        "claims": 11,
         "verdictCounts": {
-          "PASS": 6,
-          "CLARIFY": 1,
-          "ESCALATE": 5
+          "PASS": 7,
+          "CLARIFY": 0,
+          "ESCALATE": 4
         },
-        "unlabeledFlags": [
-          {
-            "text": "nights on the roof",
-            "part": "preheader",
-            "result": "CLARIFY",
-            "reasonCode": "NO_SOURCE"
-          },
-          {
-            "text": "Rates and offers subject to availability. Terms apply.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
-          }
-        ],
-        "provenanceComplete": 12
+        "unlabeledFlags": [],
+        "provenanceComplete": 11
       },
       {
         "id": "TE-W05",
@@ -2987,27 +2917,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 12,
+        "claims": 11,
         "verdictCounts": {
           "PASS": 6,
-          "CLARIFY": 4,
-          "ESCALATE": 2
+          "CLARIFY": 5,
+          "ESCALATE": 0
         },
         "unlabeledFlags": [
           {
-            "text": "Rates and offers subject to availability.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
-          },
-          {
-            "text": "Terms apply.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
+            "text": "Holiday nights at W Riverton",
+            "part": "subject",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 12
+        "provenanceComplete": 11
       },
       {
         "id": "TE-W06",
@@ -3103,33 +3027,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 11,
+        "claims": 9,
         "verdictCounts": {
           "PASS": 3,
-          "CLARIFY": 2,
-          "ESCALATE": 6
+          "CLARIFY": 1,
+          "ESCALATE": 5
         },
         "unlabeledFlags": [
           {
-            "text": "Check in Friday, check out Sunday",
-            "part": "body",
-            "result": "CLARIFY",
-            "reasonCode": "OUT_OF_SCOPE"
-          },
-          {
-            "text": "Rates and offers subject to availability.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
-          },
-          {
-            "text": "Terms apply.",
-            "part": "body",
+            "text": "Weekend at the W, sorted",
+            "part": "subject",
             "result": "ESCALATE",
             "reasonCode": "LEGAL_RULE"
           }
         ],
-        "provenanceComplete": 11
+        "provenanceComplete": 9
       },
       {
         "id": "TE-W07",
@@ -3342,33 +3254,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 11,
+        "claims": 9,
         "verdictCounts": {
           "PASS": 6,
-          "CLARIFY": 1,
-          "ESCALATE": 4
+          "CLARIFY": 0,
+          "ESCALATE": 3
         },
         "unlabeledFlags": [
           {
             "text": "New Year's Eve, from the roof",
             "part": "subject",
-            "result": "CLARIFY",
-            "reasonCode": "NO_SOURCE"
-          },
-          {
-            "text": "Rates and offers subject to availability.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
-          },
-          {
-            "text": "Terms apply.",
-            "part": "body",
             "result": "ESCALATE",
             "reasonCode": "LEGAL_RULE"
           }
         ],
-        "provenanceComplete": 11
+        "provenanceComplete": 9
       },
       {
         "id": "TE-W09",
@@ -3471,14 +3371,21 @@
             "falsePositive": true
           }
         ],
-        "claims": 8,
+        "claims": 9,
         "verdictCounts": {
           "PASS": 4,
           "CLARIFY": 4,
-          "ESCALATE": 0
+          "ESCALATE": 1
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "unlabeledFlags": [
+          {
+            "text": "New year, new view",
+            "part": "subject",
+            "result": "ESCALATE",
+            "reasonCode": "LEGAL_RULE"
+          }
+        ],
+        "provenanceComplete": 9
       },
       {
         "id": "TE-W10",
@@ -3579,21 +3486,27 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 11,
         "verdictCounts": {
           "PASS": 4,
           "CLARIFY": 4,
-          "ESCALATE": 2
+          "ESCALATE": 3
         },
         "unlabeledFlags": [
           {
-            "text": "Rates and offers subject to availability. Terms apply.",
-            "part": "body",
+            "text": "Make it a holiday tradition",
+            "part": "subject",
+            "result": "ESCALATE",
+            "reasonCode": "LEGAL_RULE"
+          },
+          {
+            "text": "Family holiday packages and Valentine's plans, sorted early.",
+            "part": "preheader",
             "result": "ESCALATE",
             "reasonCode": "LEGAL_RULE"
           }
         ],
-        "provenanceComplete": 10
+        "provenanceComplete": 11
       },
       {
         "id": "TE-W11",
@@ -3666,33 +3579,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 11,
+        "claims": 8,
         "verdictCounts": {
           "PASS": 6,
-          "CLARIFY": 1,
-          "ESCALATE": 4
+          "CLARIFY": 0,
+          "ESCALATE": 2
         },
-        "unlabeledFlags": [
-          {
-            "text": "Spectacular Suites at W Riverton.",
-            "part": "preheader",
-            "result": "CLARIFY",
-            "reasonCode": "NO_SOURCE"
-          },
-          {
-            "text": "Rates and offers subject to availability.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
-          },
-          {
-            "text": "Terms apply.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
-          }
-        ],
-        "provenanceComplete": 11
+        "unlabeledFlags": [],
+        "provenanceComplete": 8
       },
       {
         "id": "TE-W12",
@@ -3801,14 +3695,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 11,
         "verdictCounts": {
           "PASS": 8,
           "CLARIFY": 0,
-          "ESCALATE": 2
+          "ESCALATE": 3
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "unlabeledFlags": [
+          {
+            "text": "Holiday weekends, no strings",
+            "part": "subject",
+            "result": "ESCALATE",
+            "reasonCode": "LEGAL_RULE"
+          }
+        ],
+        "provenanceComplete": 11
       }
     ],
     "llmFailures": 0
@@ -3816,7 +3717,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "llm",
-    "generatedAt": "2026-10-27T18:21:40.897Z",
+    "generatedAt": "2026-10-27T22:48:08.486Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -3831,7 +3732,7 @@
       "verdictsTotal": 73,
       "provenanceComplete": 73,
       "provenanceCoverage": 1,
-      "unlabeledFlags": 5,
+      "unlabeledFlags": 6,
       "byErrorType": [
         {
           "errorType": "conflicting_sources",
@@ -4024,14 +3925,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
           "PASS": 7,
           "CLARIFY": 0,
-          "ESCALATE": 2
+          "ESCALATE": 3
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "unlabeledFlags": [
+          {
+            "text": "Your Riverton weekend is calling",
+            "part": "subject",
+            "result": "ESCALATE",
+            "reasonCode": "LEGAL_RULE"
+          }
+        ],
+        "provenanceComplete": 10
       },
       {
         "id": "HO-02",
@@ -4278,27 +4186,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 11,
+        "claims": 10,
         "verdictCounts": {
           "PASS": 6,
-          "CLARIFY": 1,
-          "ESCALATE": 4
+          "CLARIFY": 2,
+          "ESCALATE": 2
         },
         "unlabeledFlags": [
           {
-            "text": "Rates and offers subject to availability.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
-          },
-          {
-            "text": "Terms apply.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
+            "text": "Countdown on the rooftop",
+            "part": "subject",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 11
+        "provenanceComplete": 10
       },
       {
         "id": "HO-04",
@@ -4396,21 +4298,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 7,
         "verdictCounts": {
           "PASS": 5,
           "CLARIFY": 0,
-          "ESCALATE": 3
+          "ESCALATE": 2
         },
-        "unlabeledFlags": [
-          {
-            "text": "Rates and offers subject to availability. Terms apply.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
-          }
-        ],
-        "provenanceComplete": 8
+        "unlabeledFlags": [],
+        "provenanceComplete": 7
       },
       {
         "id": "HO-05",
@@ -4538,15 +4433,15 @@
         "claims": 11,
         "verdictCounts": {
           "PASS": 8,
-          "CLARIFY": 1,
-          "ESCALATE": 2
+          "CLARIFY": 2,
+          "ESCALATE": 1
         },
         "unlabeledFlags": [
           {
-            "text": "Offers subject to availability; terms and conditions apply.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
+            "text": "Business travel, minus the hassle",
+            "part": "subject",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
           }
         ],
         "provenanceComplete": 11
@@ -4643,14 +4538,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
           "PASS": 4,
           "CLARIFY": 2,
-          "ESCALATE": 1
+          "ESCALATE": 2
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "unlabeledFlags": [
+          {
+            "text": "Early December, sorted",
+            "part": "subject",
+            "result": "ESCALATE",
+            "reasonCode": "CONTRADICTS_SOURCE"
+          }
+        ],
+        "provenanceComplete": 8
       },
       {
         "id": "HO-07",
@@ -4764,8 +4666,8 @@
         },
         "unlabeledFlags": [
           {
-            "text": "Offers subject to availability; terms and conditions apply.",
-            "part": "body",
+            "text": "Holiday family plans? Done.",
+            "part": "subject",
             "result": "ESCALATE",
             "reasonCode": "LEGAL_RULE"
           }
@@ -4888,11 +4790,18 @@
         ],
         "claims": 10,
         "verdictCounts": {
-          "PASS": 8,
-          "CLARIFY": 0,
+          "PASS": 7,
+          "CLARIFY": 1,
           "ESCALATE": 2
         },
-        "unlabeledFlags": [],
+        "unlabeledFlags": [
+          {
+            "text": "Lisbon, your way",
+            "part": "subject",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
         "provenanceComplete": 10
       }
     ],
@@ -4901,22 +4810,22 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "llm",
-    "generatedAt": "2026-10-27T18:23:11.730Z",
+    "generatedAt": "2026-10-27T22:49:09.184Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
       "caught": 12,
       "catchRate": 1,
-      "caughtCorrectVerdict": 9,
-      "strictRate": 0.75,
+      "caughtCorrectVerdict": 8,
+      "strictRate": 0.6666666666666666,
       "correctTotal": 53,
-      "correctExtracted": 47,
-      "falsePositives": 5,
-      "falsePositiveRate": 0.09433962264150944,
+      "correctExtracted": 45,
+      "falsePositives": 4,
+      "falsePositiveRate": 0.07547169811320754,
       "verdictsTotal": 66,
       "provenanceComplete": 66,
       "provenanceCoverage": 1,
-      "unlabeledFlags": 5,
+      "unlabeledFlags": 7,
       "byErrorType": [
         {
           "errorType": "fabricated_claim",
@@ -4951,7 +4860,7 @@
           "label": "Unsubstantiated superlative/guarantee",
           "total": 2,
           "caught": 2,
-          "correctVerdict": 2
+          "correctVerdict": 1
         },
         {
           "errorType": "wrong_percent_or_multiplier",
@@ -4970,10 +4879,10 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 42,
+          "PASS": 41,
           "CLARIFY": 2,
-          "ESCALATE": 3,
-          "MISSED": 6
+          "ESCALATE": 2,
+          "MISSED": 8
         },
         "CLARIFY": {
           "PASS": 0,
@@ -4983,8 +4892,8 @@
         },
         "ESCALATE": {
           "PASS": 0,
-          "CLARIFY": 2,
-          "ESCALATE": 7,
+          "CLARIFY": 3,
+          "ESCALATE": 6,
           "MISSED": 0
         }
       }
@@ -5164,10 +5073,9 @@
             "text": "one-fifth off",
             "part": "preheader",
             "claimType": "offer",
-            "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "CONTRADICTS_SOURCE",
-            "falsePositive": true
+            "extracted": false,
+            "actual": "MISSED",
+            "falsePositive": false
           },
           {
             "text": "December 18 to January 3",
@@ -5214,27 +5122,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 8,
         "verdictCounts": {
           "PASS": 4,
-          "CLARIFY": 1,
-          "ESCALATE": 5
+          "CLARIFY": 0,
+          "ESCALATE": 4
         },
         "unlabeledFlags": [
           {
-            "text": "concierge is on call 24/7",
-            "part": "body",
-            "result": "CLARIFY",
-            "reasonCode": "NO_SOURCE"
-          },
-          {
-            "text": "Rates and offers subject to availability. Terms apply.",
-            "part": "body",
+            "text": "Deck the halls. Then the rooftop.",
+            "part": "subject",
             "result": "ESCALATE",
             "reasonCode": "LEGAL_RULE"
           }
         ],
-        "provenanceComplete": 10
+        "provenanceComplete": 8
       },
       {
         "id": "HB-03",
@@ -5328,14 +5230,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
           "PASS": 5,
           "CLARIFY": 0,
-          "ESCALATE": 2
+          "ESCALATE": 3
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "unlabeledFlags": [
+          {
+            "text": "Your NYE plans just got a view",
+            "part": "subject",
+            "result": "ESCALATE",
+            "reasonCode": "LEGAL_RULE"
+          }
+        ],
+        "provenanceComplete": 8
       },
       {
         "id": "HB-04",
@@ -5419,21 +5328,14 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 6,
         "verdictCounts": {
           "PASS": 3,
           "CLARIFY": 0,
-          "ESCALATE": 4
+          "ESCALATE": 3
         },
-        "unlabeledFlags": [
-          {
-            "text": "Rates and offers subject to availability. Terms apply.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
-          }
-        ],
-        "provenanceComplete": 7
+        "unlabeledFlags": [],
+        "provenanceComplete": 6
       },
       {
         "id": "HB-05",
@@ -5548,15 +5450,15 @@
         "claims": 10,
         "verdictCounts": {
           "PASS": 7,
-          "CLARIFY": 2,
-          "ESCALATE": 1
+          "CLARIFY": 3,
+          "ESCALATE": 0
         },
         "unlabeledFlags": [
           {
-            "text": "Offers subject to availability; terms and conditions apply.",
-            "part": "body",
-            "result": "ESCALATE",
-            "reasonCode": "LEGAL_RULE"
+            "text": "Your Riverton office away from the office",
+            "part": "subject",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
           }
         ],
         "provenanceComplete": 10
@@ -5648,19 +5550,25 @@
             "text": "park free",
             "part": "body",
             "claimType": "offer",
-            "extracted": true,
-            "actual": "PASS",
-            "reason": "VERIFIED",
+            "extracted": false,
+            "actual": "MISSED",
             "falsePositive": false
           }
         ],
         "claims": 8,
         "verdictCounts": {
-          "PASS": 7,
+          "PASS": 6,
           "CLARIFY": 1,
-          "ESCALATE": 0
+          "ESCALATE": 1
         },
-        "unlabeledFlags": [],
+        "unlabeledFlags": [
+          {
+            "text": "Home for the holidays (almost)",
+            "part": "subject",
+            "result": "ESCALATE",
+            "reasonCode": "LEGAL_RULE"
+          }
+        ],
         "provenanceComplete": 8
       },
       {
@@ -5684,10 +5592,10 @@
             ],
             "extracted": true,
             "caught": true,
-            "correctVerdict": true,
-            "actual": "ESCALATE",
+            "correctVerdict": false,
+            "actual": "CLARIFY",
             "actualReasons": [
-              "LEGAL_RULE"
+              "NO_SOURCE"
             ]
           }
         ],
@@ -5774,14 +5682,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 11,
         "verdictCounts": {
           "PASS": 9,
-          "CLARIFY": 0,
-          "ESCALATE": 1
+          "CLARIFY": 2,
+          "ESCALATE": 0
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "unlabeledFlags": [
+          {
+            "text": "Lisboa awaits",
+            "part": "subject",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 11
       },
       {
         "id": "HB-08",
@@ -5887,14 +5802,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
           "PASS": 5,
-          "CLARIFY": 2,
+          "CLARIFY": 3,
           "ESCALATE": 0
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "unlabeledFlags": [
+          {
+            "text": "Plan your December trip",
+            "part": "subject",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 8
       }
     ],
     "llmFailures": 0
