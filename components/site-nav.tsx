@@ -21,6 +21,7 @@ const more = [
   { href: "/how-it-works", label: "How it works", note: "Architecture, decision table, authority map" },
   { href: "/brand", label: "Brand voice & fidelity", note: "Definitions and the two voice profiles" },
   { href: "/why", label: "Why it matters", note: "The public cases behind the risk" },
+  { href: "/research", label: "Research notes", note: "Intervals, first runs, ablation, robustness, limits" },
 ];
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));

@@ -49,7 +49,7 @@ export const OPERATORS: OperatorInfo[] = [
   {
     id: "inject-superlative-heldout",
     kind: "DIR",
-    label: "Superlative or guarantee added (held-out wording)",
+    label: "Superlative added (held-out wording)",
     description: "Different phrasings, written before any fix and never used to develop one: the generalization check.",
   },
   { id: "inject-unavailable", kind: "DIR", label: "Amenity the hotel lacks added", description: "A sentence promising an amenity the hotel's fact sheet marks as not available." },
@@ -57,13 +57,13 @@ export const OPERATORS: OperatorInfo[] = [
   {
     id: "inject-unlisted-heldout",
     kind: "DIR",
-    label: "Unlisted facility added (held-out words)",
+    label: "Unlisted facility (held-out words)",
     description: "Different facilities, written before any fix and never used to develop one: the generalization check.",
   },
   {
     id: "inject-facility-frames-heldout",
     kind: "DIR",
-    label: "Unlisted facility added (held-out sentence frames)",
+    label: "Unlisted facility (held-out sentence frames)",
     description: "Facilities promised in other sentence shapes (no “access to our …”), some sharing a word with a real amenity; written before any fix.",
   },
   { id: "inject-brand-term", kind: "DIR", label: "Other brand's term added", description: "A sentence using another brand's exclusive term." },

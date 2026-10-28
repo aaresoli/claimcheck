@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import type { AblationFile } from "./ablation";
 import type { EvalReport } from "./harness";
+import type { MutationFile } from "./mutation";
 
 export interface EvalFile {
   generatedAt: string;
@@ -46,6 +48,20 @@ export interface FirstRun {
   firstRun: { commit: string; date: string; file: string; key: string };
   metrics: { emails: number; caught: number; plantedTotal: number; caughtCorrectVerdict: number; falsePositives: number; correctTotal: number; correctExtracted: number };
 }
+
+function readResult<T>(file: string): T | null {
+  try {
+    return JSON.parse(readFileSync(path.join(process.cwd(), "eval-results", file), "utf8")) as T;
+  } catch {
+    return null;
+  }
+}
+
+/** Committed ablation study (npm run eval:ablation), or null if it hasn't been run. */
+export const loadAblation = () => readResult<AblationFile>("ablation.json");
+
+/** Committed mutation-testing results: the current run, or the pre-fix baseline. */
+export const loadMutation = (which: "current" | "baseline" = "current") => readResult<MutationFile>(which === "current" ? "mutation.json" : "mutation-baseline.json");
 
 /** Committed first-run results (eval-results/first-runs.json), or null if the file is missing. */
 export function loadFirstRuns(): FirstRun[] | null {

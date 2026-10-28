@@ -9,7 +9,8 @@ import { VerdictChip } from "@/components/verdict";
 import { BrandChip } from "@/components/badges";
 import { RunEvalButton } from "@/components/evaluate/run-eval-button";
 import { ByTypeBars, ConfusionMatrix } from "@/components/evaluate/charts";
-import { loadBaseline, loadBaselineBeforeM10, loadLatestEval, type EvalFile } from "@/lib/eval/load";
+import { loadAblation, loadBaseline, loadBaselineBeforeM10, loadFirstRuns, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
+import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
 import { fabricationModel, FABRICATION_BRIEFS, loadFabrication, RUNS_PER_CELL, TEMPERATURES, VOICES } from "@/lib/eval/fabrication";
 import { RunFabricationButton } from "@/components/evaluate/fabrication";
 import { TARGETS, type EvalReport } from "@/lib/eval/harness";
@@ -148,18 +149,25 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
                 <div className="absolute -top-1 h-4 w-px bg-ink" style={{ left: `${TARGETS.catchRate * 100}%` }} />
               </div>
               <p className="mt-2 text-xs text-muted">
-                {m.caught} of {m.plantedTotal} planted mistakes · target ≥ 85% (marker) · {m.caughtCorrectVerdict}/{m.plantedTotal} ({pct(m.strictRate)}) with the expected verdict
+                {m.caught} of {m.plantedTotal} planted mistakes · <span className="text-ink-soft">95% CI {formatInterval(wilson(m.caught, m.plantedTotal))}</span> · target ≥ 85% (marker) ·{" "}
+                {m.caughtCorrectVerdict}/{m.plantedTotal} ({pct(m.strictRate)}) with the expected verdict
               </p>
             </div>
           </CardBody>
         </Card>
         <Tile label="Results showing source and owner" value={pct(m.provenanceCoverage)} sub={`${m.provenanceComplete}/${m.verdictsTotal} verdicts · target 100%`} ok={m.provenanceCoverage >= 1} />
-        <Tile label="False positives on correct claims" value={pct(m.falsePositiveRate)} sub={`${m.falsePositives} of ${m.correctTotal} annotated correct claims flagged`} />
+        <Tile
+          label="False positives on correct claims"
+          value={pct(m.falsePositiveRate)}
+          sub={`${m.falsePositives} of ${m.correctTotal} annotated correct claims flagged · 95% CI ${formatInterval(wilson(m.falsePositives, m.correctTotal))}`}
+        />
         <Tile label="Correct claims extracted" value={`${m.correctExtracted}/${m.correctTotal}`} sub="Annotated correct claims the extractor found" />
         <Tile label="Unlabeled flags" value={String(m.unlabeledFlags)} sub="Non-PASS claims outside any annotated span" />
         <Tile label="Emails" value={String(m.emails)} sub={`${m.plantedTotal} planted mistakes · ${m.verdictsTotal} claims checked`} />
         <Tile label="Mode" value={file.mode === "mock" ? "Mock" : "LLM"} sub="The verifier is deterministic in every mode" />
       </div>
+
+      <BeyondTheCorpus />
 
       {showHoldout && (missed.length > 0 || fps.length > 0) && (
         <Card className="mt-6 border-clarify-line">
@@ -412,6 +420,67 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         </div>
       </section>
     </>
+  );
+}
+
+/** Evidence that doesn't come from scoring a committed set: first runs, ablation, mutation (details on /research). */
+function BeyondTheCorpus() {
+  const fresh = (loadFirstRuns() ?? []).filter((f) => f.kind === "fresh");
+  const first = pooled(fresh.map((f) => ({ k: f.metrics.caught, n: f.metrics.plantedTotal })));
+  const ablation = loadAblation();
+  const naive = ablation?.runs.find((r) => r.id === "naive")?.pooled;
+  const full = ablation?.runs.find((r) => r.id === "full")?.pooled;
+  const mutation = loadMutation();
+  const heldOut = mutation?.operators.filter((o) => o.id.endsWith("heldout"));
+  const heldK = heldOut?.reduce((n, o) => n + o.killed, 0) ?? 0;
+  const heldN = heldOut?.reduce((n, o) => n + o.mutants - o.equivalent, 0) ?? 0;
+  const cards = [
+    fresh.length
+      ? {
+          href: "/research#first-contact",
+          label: "First contact (generalization)",
+          value: pct(first.p),
+          note: `${first.k}/${first.n} planted mistakes caught the first time each fresh set ran · 95% CI ${formatInterval(first)}. Every set is at 100% today because its misses became fixes.`,
+        }
+      : null,
+    naive && full
+      ? {
+          href: "/research#ablation",
+          label: "Value-only grounding (ablation)",
+          value: pct(naive.catchRate),
+          note: `A check that only asks “does any source say this value?” catches ${naive.caught}/${naive.plantedTotal}; scope, status, legal rules and dates bring it to ${full.caught}/${full.plantedTotal}.`,
+        }
+      : null,
+    mutation
+      ? {
+          href: "/research#robustness",
+          label: "Generated mistakes flagged (mutation)",
+          value: pct(mutation.totals.score),
+          note: `${mutation.totals.killed}/${mutation.totals.dirMutants - mutation.totals.equivalent} systematic variants; on held-out text written before the fixes, ${heldK}/${heldN} (${pct(heldN ? heldK / heldN : 0)}). Rewordings kept: ${mutation.totals.preserved}/${mutation.totals.invMutants}.`,
+        }
+      : null,
+  ].filter((c): c is NonNullable<typeof c> => c !== null);
+  if (!cards.length) return null;
+  return (
+    <section className="mt-6" aria-labelledby="beyond-h">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="beyond-h" className="text-sm font-semibold text-ink">
+          Beyond the committed corpus
+        </h2>
+        <Link href="/research" className="text-xs text-accent underline">
+          Research notes: method, intervals, threats to validity →
+        </Link>
+      </div>
+      <div className="grid gap-4 md:grid-cols-3">
+        {cards.map((c) => (
+          <Link key={c.href} href={c.href} className="group rounded-xl border border-line bg-paper p-4 transition hover:border-ink-soft hover:shadow-sm">
+            <p className="text-xs font-medium text-muted">{c.label}</p>
+            <p className="mt-1 text-2xl font-semibold text-ink">{c.value}</p>
+            <p className="mt-1 text-xs leading-5 text-ink-soft">{c.note}</p>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 

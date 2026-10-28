@@ -4,6 +4,7 @@ import { FlowSteps } from "@/components/flow-steps";
 import { VerdictLegend } from "@/components/verdict-legend";
 import { loadLatestEval } from "@/lib/eval/load";
 import { TARGETS } from "@/lib/eval/harness";
+import { formatInterval, wilson } from "@/lib/eval/stats";
 import { cn } from "@/lib/cn";
 import { SCQ } from "@/data/scq";
 import { inventory } from "@/data/inventory";
@@ -69,10 +70,16 @@ export default function OverviewPage() {
                 value={pct((combined ?? main).catchRate)}
                 target="≥ 85%"
                 ok={(combined ?? main).catchRate >= TARGETS.catchRate}
-                note={`${(combined ?? main).caught}/${(combined ?? main).plantedTotal} in ${(combined ?? main).emails} emails`}
+                note={`${(combined ?? main).caught}/${(combined ?? main).plantedTotal} in ${(combined ?? main).emails} emails · 95% CI ${formatInterval(wilson((combined ?? main).caught, (combined ?? main).plantedTotal))}`}
               />
               {hold && (
-                <Metric label={holdLabel} value={pct(hold.catchRate)} target="≥ 85%" ok={hold.catchRate >= TARGETS.catchRate} note={`${hold.caught}/${hold.plantedTotal} in ${hold.emails} emails`} />
+                <Metric
+                  label={holdLabel}
+                  value={pct(hold.catchRate)}
+                  target="≥ 85%"
+                  ok={hold.catchRate >= TARGETS.catchRate}
+                  note={`${hold.caught}/${hold.plantedTotal} in ${hold.emails} emails · 95% CI ${formatInterval(wilson(hold.caught, hold.plantedTotal))}`}
+                />
               )}
               <Metric
                 label="Results showing source and owner"
@@ -83,6 +90,9 @@ export default function OverviewPage() {
               />
               <Link href="/evaluate" className="block text-sm text-accent hover:underline">
                 Full evaluation, failure modes and human study →
+              </Link>
+              <Link href="/research" className="block text-sm text-accent hover:underline">
+                How strong is this evidence? Research notes →
               </Link>
             </>
           ) : (

@@ -29,7 +29,11 @@ export function wilson(k: number, n: number, z: number = Z95): Interval {
   return { p, low: Math.max(0, center - half), high: Math.min(1, center + half), k, n };
 }
 
-const pct1 = (x: number) => `${(Math.round(x * 1000) / 10).toFixed(x === 0 || x === 1 ? 0 : 1)}%`;
+/** One decimal, except a whole 0% or 100% (after rounding, so 0.99999… prints as 100%). */
+const pct1 = (x: number) => {
+  const r = Math.round(x * 1000) / 10;
+  return `${r === 0 || r === 100 ? r : r.toFixed(1)}%`;
+};
 
 /** "92.4–100%" */
 export function formatInterval(i: Interval): string {

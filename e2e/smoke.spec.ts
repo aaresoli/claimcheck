@@ -24,6 +24,7 @@ test("every page renders", async ({ page }) => {
     ["/why", "Companies answer for what their ads"],
     ["/brand", "Sounding like the brand is not the same as being on brand"],
     ["/data-sources", "What ClaimCheck needs to know"],
+    ["/research", "How strong is the evidence"],
   ] as const) {
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(heading);
