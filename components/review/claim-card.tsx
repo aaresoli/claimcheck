@@ -3,11 +3,43 @@
 import { useState } from "react";
 import type { Claim, Owner, Source, VerdictRecord } from "@/lib/domain/schemas";
 import { CLAIM_TYPE_LABEL, REASON_LABEL } from "@/lib/domain/labels";
+import { DECISION_TABLE } from "@/lib/verify/decision-table";
 import { VerdictChip, VERDICT_STYLE } from "@/components/verdict";
 import { ProvenanceBadge, StatusBadge } from "@/components/badges";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
+
+/**
+ * Why this result: the decision-table rows whose conditions were true, in table order. The first one decides; any later
+ * ones were outranked (e.g., a price that matches its source but lacks the all-in total).
+ */
+function DecisionTrace({ decision }: { decision: NonNullable<VerdictRecord["decision"]> }) {
+  const rows = DECISION_TABLE.filter((r) => decision.flags.includes(r.flag) || r.rule === decision.rule);
+  return (
+    <details className="text-xs">
+      <summary className="cursor-pointer text-muted hover:text-ink">Why this result? Decision table row {decision.rule}</summary>
+      <ol className="mt-1.5 space-y-1 rounded-lg bg-canvas p-2.5 ring-1 ring-line">
+        {rows.map((r) => {
+          const fired = r.rule === decision.rule;
+          return (
+            <li key={r.rule} className={cn("flex gap-2", !fired && "text-muted")}>
+              <span className="w-5 shrink-0 text-right tabular-nums">{r.rule}.</span>
+              <span>
+                <span className={fired ? "font-medium text-ink" : ""}>{r.condition}</span>{" "}
+                {fired ? <VerdictChip verdict={r.result} size="sm" /> : <span className="italic">— also true, outranked</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-1 text-[11px] text-muted">
+        {DECISION_TABLE.length} rows checked in order — legal, then conflicts, then information gaps, then verified; the first true row decides. A claim never passes by
+        default.
+      </p>
+    </details>
+  );
+}
 
 const CHECK_ICON = { pass: "✓", fail: "✗", na: "–" } as const;
 const CHECK_COLOR = { pass: "text-pass", fail: "text-escalate", na: "text-muted" } as const;
@@ -188,6 +220,8 @@ export function ClaimCard({
               </Button>
             </div>
           )}
+
+          {verdict.decision && <DecisionTrace decision={verdict.decision} />}
 
           {composing && (
             <form

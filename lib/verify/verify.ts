@@ -531,6 +531,7 @@ export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
     checks: buildChecks(claim, analysis, ctx.campaign, reg),
     fix,
     ...(nextSteps ? { nextSteps } : {}),
+    decision: { rule: decision.rule, flags: (Object.keys(analysis.flags) as Array<keyof DecisionFlags>).filter((k) => analysis.flags[k]) },
   };
 }
 

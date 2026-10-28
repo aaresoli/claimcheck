@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { VerdictChip } from "@/components/verdict";
@@ -63,10 +64,17 @@ export default function HowItWorksPage() {
             <Arrow label="verdicts" />
             <Box title="Review & approval" body="Inline highlights, claim cards, owner tickets, human approval, exported email + audit record. Never sends email." />
           </div>
+          <div className="grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
+            <Box tone="trusted" title="Send window" body="The same verifier re-run across send dates — exactly, at the edges of publish windows: when the email can go out and what opens or closes that window." />
+            <Arrow label="approved" />
+            <Box tone="trusted" title="Monitoring until send" body="Approved emails re-checked as the registry changes; edits previewed for impact before they're saved; drift flagged with the source change behind it." />
+            <Arrow label="pre-send" />
+            <Box title="Audit trail + integration API" body="Approvals sealed into a SHA-256 hash chain; an email platform asks /api/v1/approvals/{sha} right before sending. The platform sends; ClaimCheck never does." />
+          </div>
           <div className="grid gap-2 md:grid-cols-3">
             <Box tone="data" title="Authority registry (/data)" body={`${sources.length} versioned sources: rates, fees, offers, loyalty perks, fact sheets, brand & legal rules — each with owner, scope, windows, status, provenance.`} />
             <Box tone="data" title="Runtime state (/.runtime)" body="Demo overrides (e.g., owner approves December rates), tickets, approvals, timings, ratings. Never written to /data." />
-            <Box tone="data" title="Evaluation harness" body="Test emails with known planted mistakes; the same pipeline, scored automatically; holdout sets reported separately." />
+            <Box tone="data" title="Evaluation harness" body="Planted-mistake corpora scored by the same pipeline, holdouts reported at first run, an ablation of each layer, and mutation tests with held-out wording." />
           </div>
           <p className="text-xs text-muted">
             <span className="mr-3 inline-block size-2.5 rounded-sm border border-pass-line bg-pass-soft align-middle" /> trusted, deterministic
@@ -161,7 +169,8 @@ export default function HowItWorksPage() {
         </div>
         <p className="mt-2 text-xs text-muted">
           Rows 1–2 are the region&apos;s legal rules and always come first; then conflicts and contradictions (escalate); then information gaps (clarify). Every verdict carries an
-          owner, routed by the table below.
+          owner, routed by the table below, and a decision trace: each claim card can show every row whose condition was true and which one decided — for example, a price
+          that matches its approved rate (row 15) but lacks the all-in total (row 2, which outranks it).
         </p>
       </section>
 
@@ -225,8 +234,15 @@ export default function HowItWorksPage() {
           </CardHeader>
           <CardBody>
             <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-ink-soft">
-              <li>Rule-based extraction misses phrasings outside its patterns (e.g., a fabricated service with no trigger words) — see the failure modes on the Evaluate page.</li>
-              <li>The same team wrote every corpus and the extractor; numbers are optimistic. The freshest holdout is the better estimate, and a blind holdout by someone else is the next check.</li>
+              <li>
+                Rule-based extraction misses phrasings outside its patterns (e.g., a fabricated facility described in a new sentence shape). Mutation tests with held-out wording
+                quantify it on the{" "}
+                <Link className="text-accent underline" href="/research#robustness">
+                  Research notes
+                </Link>{" "}
+                page; the optional LLM extraction pass is the remedy, verified by the same checker.
+              </li>
+              <li>The same team wrote every corpus and the extractor; numbers are optimistic. First runs of fresh sets are the better estimate, and a blind holdout by someone else is the next check.</li>
               <li>Link checks match registered pages; they don&apos;t fetch them. SLAs, helplines and FAQ pages are sample values.</li>
               <li>Fee disclosure is checked by matching stated totals, not by layout prominence.</li>
               <li>Email-level checks look for an opt-out and a postal address in the text; consent records and sender headers live in the CRM and email platform, outside this POC.</li>
@@ -243,8 +259,14 @@ export default function HowItWorksPage() {
             <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-ink-soft">
               <li>Connectors to the systems of record: rate and fee management, loyalty promotions, offer calendars, property fact sheets.</li>
               <li>SSO with roles (property marketer, reviewer, each content owner) and owner-only approvals.</li>
-              <li>Integration with the existing local-marketing approval workflow and email platform (export, not send).</li>
-              <li>Monitoring: catch rate on a growing labeled set, drift alerts for new phrasings, audit-log retention.</li>
+              <li>
+                Integration with the existing local-marketing approval workflow and email platform — the dry-run{" "}
+                <Link className="text-accent underline" href="/api-docs">
+                  v1 API
+                </Link>{" "}
+                is the prototype — plus authentication and rate limits. Export and pre-send checks, never sending.
+              </li>
+              <li>Scheduled drift checks with owner alerts (the monitor runs on page view here), write-once audit storage, and catch-rate tracking on a growing labeled set.</li>
               <li>Legal-reviewed rule library per market, and brand-standards ownership of voice rubrics.</li>
             </ul>
           </CardBody>

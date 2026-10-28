@@ -590,5 +590,10 @@ export const VerdictRecord = z.object({
   fix: SuggestedFix,
   /** Present on every CLARIFY and ESCALATE. */
   nextSteps: NextSteps.optional(),
+  /**
+   * The decision trace: the decision-table row that decided (first match wins) and every flag that was true, so the
+   * precedence is visible (e.g., a price that matches its source but lacks the all-in total: row 2 outranks row 15).
+   */
+  decision: z.object({ rule: z.number().int(), flags: z.array(z.string()) }).optional(),
 });
 export type VerdictRecord = z.infer<typeof VerdictRecord>;
