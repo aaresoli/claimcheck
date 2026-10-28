@@ -39,7 +39,7 @@ const ENDPOINTS = [
 ];
 
 export default function ApiDocsPage() {
-  const examples = ["w-black-friday-early", "w-holiday-clean", "w-destination-fee", "eu-guarantee"]
+  const examples = ["w-black-friday-early", "cy-december-rates", "w-holiday-clean", "w-destination-fee", "eu-guarantee"]
     .map((id) => scenarios.find((s) => s.id === id))
     .filter((s): s is NonNullable<typeof s> => Boolean(s))
     .map((s) => ({ id: s.id, title: s.title, request: { campaign: s.campaign, draft: s.draft } }));

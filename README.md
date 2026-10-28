@@ -24,7 +24,10 @@ exactly one result, always with its source and owner, and every non-PASS result 
 | **ESCALATE** | A legal rule, conflicting sources, a contradiction → a person decides | "Lowest price guaranteed" in the EU; a link to another brand's site |
 
 A human always makes the final send decision; the app only exports an approved draft plus an audit record, and it
-refuses to approve text that changed after its last check.
+refuses to approve text that changed after its last check. Temporal authority doesn't stop at approval: ClaimCheck shows
+**on which send dates** an email stays valid, keeps re-checking approved emails **until they are sent** (flagging drift
+when the registry changes), seals approvals into a **tamper-evident audit trail**, and offers email platforms a
+**pre-send check** through a dry-run API.
 
 ---
 
@@ -43,12 +46,15 @@ Open http://localhost:3000. Everything works offline in deterministic **mock mod
 |---|---|
 | `npm run dev` | Development server |
 | `npm run build && npm start` | Production build and server (fastest for a live demo) |
-| `npm test` | 295 unit tests (Vitest): data, decision table, verifier, new rules, authority map, extractor, scenarios, corpus, audit checks, brand packs |
+| `npm test` | 339 unit tests (Vitest): data, decision table + decision trace, verifier, send window (incl. brute-force equivalence), monitoring + audit chain, API, extractor, scenarios, corpus, statistics, ablation, mutation, audit checks, brand packs |
 | `npm run typecheck` / `npm run lint` | TypeScript strict check / ESLint |
 | `npm run eval` | Evaluation over every test set → prints metrics, writes `eval-results/latest.json` |
-| `npm run eval -- --llm` | Same, plus an LLM-assisted extraction run (needs a key or local Ollama) → `eval-results/latest-llm.json` |
+| `npm run eval:ablation` | Ablation: what each verification layer contributes → `eval-results/ablation.json` |
+| `npm run eval:mutation` | Mutation + metamorphic robustness testing (incl. held-out wording) → `eval-results/mutation.json` |
+| `npm run eval:first-runs` | Each fresh test set's first run, recovered from git history → `eval-results/first-runs.json` |
+| `npm run eval -- --llm` | Same as `eval`, plus an LLM-assisted extraction run (needs a key or local Ollama) → `eval-results/latest-llm.json` |
 | `npm run eval:fabrication` | Fabrication stress test (needs a key or local Ollama) → `eval-results/fabrication.json` |
-| `npm run test:e2e` | Builds, then runs 25 Playwright smoke + axe accessibility tests (first time: `npx playwright install chromium`) |
+| `npm run test:e2e` | Builds, then runs 32 Playwright smoke + axe accessibility tests (first time: `npx playwright install chromium`) |
 | `docker build -t claimcheck . && docker run -p 3000:3000 claimcheck` | Containerized production build (optional, untested here) |
 
 ### Optional LLM mode
@@ -67,13 +73,16 @@ models reject, so it uses `CLAIMCHECK_FABRICATION_MODEL` (default `claude-sonnet
 
 | Page | What it shows |
 |---|---|
-| `/` Overview | Situation → Complication → Question, the review flow, live headline metrics |
-| `/review` | The 5-step review: campaign → in-scope sources → draft (generate or paste) → check every claim → human approval |
-| `/sources` | The authority registry (filter by type, owner, status, hotel, data source), timeline, demo overrides |
+| `/` Overview | Situation → Complication → Question, the review flow and what follows it, live headline metrics with intervals |
+| `/review` | The 5-step review: campaign → in-scope sources → draft (generate or paste) → check every claim (with the **send window** and a decision trace per claim) → human approval |
 | `/inbox` | Owner tickets grouped by owner, SLA countdowns, "simulate 24 business hours" auto-escalation, closed loop |
+| `/approved` | **Approved emails, re-checked until sent**: drift against the current registry with the source change behind it, send window now vs. at approval, audit-chain integrity (+ a tamper demo) |
+| `/sources` | The authority registry (filter by type, owner, status, hotel, data source), timeline, demo overrides with an **impact preview** on approved emails |
 | `/data-sources` | Data source inventory (why each source is needed), authority map, ownership index, **SME briefing pack** export |
+| `/evaluate` | Original / v2 / combined / holdout results with 95% intervals, failure modes, beyond-the-corpus evidence, fabrication stress test, human study (+ `/blind`, `/rubric`) |
+| `/research` | **Research notes**: a testable definition, protocol, first runs, ablation, mutation robustness, threats to validity, NIST AI RMF mapping |
+| `/api-docs` | **Integration API**: the pre-send-gate pattern, endpoints, a live console (`/api/v1/check`, `/api/v1/approvals/{sha}`, `/api/v1/scope`, `/api/v1/openapi`) |
 | `/brand` | Definitions (claim, brand voice, brand fidelity), W and Courtyard voice profiles, how voice shaped the design |
-| `/evaluate` | Original / v2 / combined / holdout results, failure modes, fabrication stress test, human study (+ `/blind`, `/rubric`) |
 | `/how-it-works` | Architecture, decision table, authority map, regional rule sets, owner routing, limitations |
 | `/why` | The public cases behind the risk, kept modest |
 
@@ -99,18 +108,24 @@ See **[DEMO_SCRIPT.md](DEMO_SCRIPT.md)** (about 9 minutes). One-click scenarios 
 7. **Courtyard double points: hotel didn't opt in** → CLARIFY (not participating) → remove → PASS.
 8. **Edit after check: marketer adds 'free valet'** → PASS → edit → *Stale: re-check needed*, approval locked →
    re-check → ESCALATE.
+9. **W Black Friday flash sale — scheduled too early** → CLARIFY (the offer may only be advertised Nov 27 – Dec 1) →
+   *Move send date to Nov 27 and re-check* → PASS.
+
+After approving the December email (scenario 2), set its December rate back to *draft* in the Registry: the impact
+preview names the approved email first, **Approved** then flags the drift, and the pre-send API reports
+`sendable: false`.
 
 More checks (same page, second row):
 
-9. **Courtyard Airport: Park, Sleep & Fly — clean** → all PASS at the *managed* Courtyard (pool, free shuttle, approved
-   December rates); the same shuttle claim escalates at the franchised downtown Courtyard.
-10. **Old template: 'Marriott Rewards'** → ESCALATE (retired program name) → fix to "Marriott Bonvoy" → PASS.
-11. **W: green claims** → "100% renewable electricity" PASS (dated contract on file) + "eco-friendly" ESCALATE (FTC
+10. **Courtyard Airport: Park, Sleep & Fly — clean** → all PASS at the *managed* Courtyard (pool, free shuttle, approved
+    December rates); the same shuttle claim escalates at the franchised downtown Courtyard.
+11. **Old template: 'Marriott Rewards'** → ESCALATE (retired program name) → fix to "Marriott Bonvoy" → PASS.
+12. **W: green claims** → "100% renewable electricity" PASS (dated contract on file) + "eco-friendly" ESCALATE (FTC
     Green Guides rule).
-12. **Franchise template without an opt-out** → every claim passes, but the CAN-SPAM email-level check locks approval
+13. **Franchise template without an opt-out** → every claim passes, but the CAN-SPAM email-level check locks approval
     until the unsubscribe line is added.
 
-Use **Reset demo** (Owner inbox or Sources) between runs.
+Use **Reset demo** (Owner inbox, Registry or Approved) between runs.
 
 ---
 
@@ -141,6 +156,16 @@ Not run yet: the **fabrication stress test** (needs an API key), and the **human
 W from Courtyard (≥ 80%), time per review (≤ 5 min) and usefulness (≥ 4/5). They are built and fill in as people use
 the app.
 
+### How strong is this evidence? (Release 4, details on `/research` and in `docs/TECHNICAL_REPORT.md`)
+
+| Measure | Result | What it says |
+|---|---|---|
+| All six sets, 95% Wilson interval | 117/117 caught (96.8–100%) · 3/462 false positives | 100% is the point estimate; with 12–15 mistakes per holdout, each set alone only supports ~76–80%+ |
+| **First contact** (each fresh set's first run, from git) | 37/57 (64.9%; 51.9–76.0%) — A 11/15, B 8/12, C 3/15, v2 15/15 | The honest generalization estimate: every set is at 100% today because its misses became fixes |
+| **Ablation** (one layer removed at a time, pooled) | value-only grounding 72/117 (61.5%) · time-blind 108 · place-blind 96 (FP 3 → 23) · status-blind 113 · no legal rules 113 · no safety net 117 | Each layer catches mistakes no other layer does; "does any source say this value?" misses 45 of 117 |
+| **Mutation** (systematic variants, 73 seed emails) | 977/1092 flagged (89.5%) · 193/193 rewordings kept | Robust to value, date, scope and link changes and to paraphrase |
+| …on **held-out** text written before the fixes | superlative wording 27/73 (37%) · facilities in new sentence frames 4/73 (5.5%) | Rules fix what they are shown: the case for the LLM extraction pass, verified by the same deterministic checker |
+
 ---
 
 ## Architecture
@@ -156,13 +181,17 @@ the app.
 /lib/extract   rule-based claim extraction (pattern families incl. links and [NEEDS SOURCE] placeholders)
 /lib/verify    legal rules first (region rule sets), candidates, links, exceptions, decision table, checks, next steps,
                fixes, email-level checks (opt-out, sender address, terms)
-/lib/review    approval gate, SHA-256 hash lock, edit-after-check diff, audit record, apply fix
+/lib/review    approval gate, SHA-256 hash lock, edit-after-check diff, audit record, apply fix, post-approval drift +
+               impact analysis (drift.ts), hash-chained audit trail (chain.ts)
+/lib/temporal  send-window analysis: the verifier across send dates, evaluated exactly at publish-window breakpoints
+/lib/api       integration API v1: request/response schemas, dry-run check, scope, pre-send approval status, OpenAPI
 /lib/voice     heuristic brand-voice rubric; brand fidelity (factual gate + voice score + compliance gate)
 /lib/generate  template drafter (copy from brand packs; placeholders for missing facts); LLM drafting in /lib/llm
-/lib/eval      corpus loader, harness + metrics, CSV, blind test, fabrication stress test
+/lib/eval      corpus loader, harness + metrics, CSV, blind test, fabrication stress test, Wilson intervals,
+               ablation, mutation + metamorphic testing
 /lib/sme       SME briefing pack (Markdown + CSV)
 /lib/runtime   JSON runtime state in /.runtime (overrides, tickets + SLAs, checks, approvals, sessions, ratings)
-/app           pages listed above
+/app           pages listed above; /app/api/v1 the integration API
 ```
 
 **Defense in depth:** the drafter (template or LLM) may tag which sources it used, but the verifier ignores those tags.
@@ -196,8 +225,10 @@ reserved `.example` domains. Brand voice is the team's interpretation of public 
 
 ## Limitations
 
-- Rule-based extraction misses phrasings outside its patterns (e.g., a fabricated service described with no trigger
-  words or lexicon noun).
+- Rule-based extraction misses phrasings outside its patterns. Mutation tests quantify it: on held-out text written
+  before the fixes, rules caught 37% of new superlative wordings and 5.5% of fabricated facilities in new sentence
+  frames (`/research`). The verifier can only judge the claims it is given; the optional LLM extraction pass is the
+  remedy, verified by the same deterministic checker.
 - Email-level checks find an opt-out line and a postal address in the text; consent records and sender headers live in
   the CRM and email platform, outside this POC.
 - Every corpus was written by the team that wrote the extractor; a holdout written blind by someone else is the next
@@ -206,8 +237,11 @@ reserved `.example` domains. Brand voice is the team's interpretation of public 
 - Legal rules are simplified team policies for the POC, not legal advice.
 - Link checks match registered pages; they don't fetch pages or check that a live page still exists.
 - SLAs, helplines and FAQ pages are sample values; business hours ignore holidays and time zones (UTC weekdays).
-- LLM mode, the LLM evaluation and the fabrication stress test have not been run (no API key in this build).
-- Single-user local demo: runtime state is a JSON file, no authentication or roles. The Dockerfile is untested.
+- LLM mode has been evaluated with a local model only (Ollama; `eval-results/latest-llm.json`). The hosted-model
+  evaluation and the fabrication stress test have not been run (no API key in this build).
+- Single-user local demo: runtime state is a JSON file, no authentication or roles; the integration API has no
+  authentication either. Drift monitoring runs when the Approved page or the pre-send API is called, not on a schedule.
+  The Dockerfile is untested.
 - `npm audit` reports advisories for Next.js 16.3.6 (self-hosted ISR/image-optimizer issues); upgrade before hosting.
 
 ## What production would need
@@ -215,13 +249,17 @@ reserved `.example` domains. Brand voice is the team's interpretation of public 
 Connectors to the systems of record named in the data source inventory (revenue management, loyalty promotions, the
 campaign calendar and opt-ins, property information, the web CMS / link manager, the exception tracker); SSO with roles
 and owner-only approvals; the ownership index in the ticketing system with real SLAs; integration with the
-local-marketing approval workflow and email platform (export, not send); monitoring of catch rate on a growing labeled
-set; a legal-reviewed rule library per market. The SME briefing pack lists the open questions.
+local-marketing approval workflow and email platform (export and pre-send checks, never sending — `/api-docs` is the
+prototype, which needs authentication and rate limits); scheduled drift checks with owner alerts and write-once audit
+storage; monitoring of catch rate on a growing labeled set; a legal-reviewed rule library per market. The SME briefing
+pack lists the open questions; `docs/TECHNICAL_REPORT.md` §10 sketches a pilot.
 
 ## Project documents
 
 - `BUILD_BRIEF.md` — original specification · `SUPPLEMENT_BRIEF.md` — audit + sponsor-feedback brief
 - `AUDIT_REPORT.md` — audit of items 1–17 with evidence and fixes, before/after metrics
-- `FEEDBACK_TRACE.md` — each sponsor-feedback item mapped to files, pages and tests
+- `FEEDBACK_TRACE.md` — each sponsor-feedback item (and each Release 4 addition) mapped to files, pages and tests
 - `PROGRESS.md` — checklists · `DECISIONS.md` — every design decision with its rationale
 - `DEMO_SCRIPT.md` — presentation script · `docs/ADD_A_BRAND.md` — adding a brand pack
+- `docs/TECHNICAL_REPORT.md` — the write-up: formal definition, design, evaluation protocol, results with intervals,
+  first contact, ablation, mutation testing, threats to validity, NIST AI RMF mapping, risk register, path to production

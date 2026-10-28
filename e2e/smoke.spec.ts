@@ -169,7 +169,8 @@ test("approved emails: a registry edit after approval is previewed, flagged as d
   await page.getByRole("button", { name: "Preview impact" }).click();
   await expect(page.getByText(/Saving would change 1 approved email/)).toBeVisible();
   await page.getByRole("button", { name: "Save override" }).click();
-  await expect(drawer.getByText("Runtime override")).toBeVisible();
+  // The saved override's note appears only once the server action has written it.
+  await expect(drawer.getByText(/Override by Demo editor/)).toBeVisible();
 
   await page.goto("/approved");
   await expect(page.getByText("Drifted · re-check before sending")).toBeVisible();

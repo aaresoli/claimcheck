@@ -135,3 +135,44 @@ PASS (the W fact sheet now lists its DJ programming).
 Test suite: 259 → 283 unit tests; Playwright 22 → 24 (new: missing opt-out locks approval until fixed; grouped
 registry). Typecheck, lint, build, `npm run eval` and every route pass. The human-study targets and the fabrication
 stress test are still **not run** (they need people and an API key).
+
+## 5. Release 4 (Oct 28, 2026, mock mode) — temporal authority over time, evidence quality
+
+Scope: send-window analysis, approved-email drift monitoring with impact previews, a hash-chained audit trail, a
+decision trace on every verdict, a dry-run integration API, and an evaluation upgrade (Wilson intervals, first runs from
+git, ablation, mutation/metamorphic testing). Details in `DECISIONS.md` ("Release 4"); write-up in
+`docs/TECHNICAL_REPORT.md`.
+
+**Corpus verdicts: unchanged.** Every logic change was diffed claim by claim (`scripts/verdict-snapshot.ts`) against the
+pre-release snapshot: 0 claim-level differences, so every number in §4 still holds. The two generic extractor fixes
+(a comparison pattern; a safety-net rule for "access to our <facility>") changed no corpus verdict.
+
+**The same numbers, with their uncertainty (Wilson 95%):**
+
+| Set | Caught | 95% CI | False positives | 95% CI |
+|---|---|---|---|---|
+| Original corpus | 47/47 | 92.4–100% | 0/190 | 0–2.0% |
+| Corpus v2 | 13/13 | 77.2–100% | 0/69 | 0–5.3% |
+| Holdout A | 15/15 | 79.6–100% | 0/51 | 0–7.0% |
+| Holdout B | 12/12 | 75.8–100% | 0/53 | 0–6.8% |
+| Holdout C | 15/15 | 79.6–100% | 0/45 | 0–7.9% |
+| Holdout v2 | 15/15 | 79.6–100% | 3/54 | 1.9–15.1% |
+| **All six** | **117/117** | **96.8–100%** | **3/462** | 0.2–1.9% |
+
+**New evidence:**
+
+| Measure | Result |
+|---|---|
+| First contact (each fresh set's first run, from git) | 37/57 (64.9%; 51.9–76.0%) — A 11/15, B 8/12, C 3/15, v2 15/15 |
+| Ablation, pooled | full 117 · time-blind 108 · place-blind 96 (FP 3 → 23) · status-blind 113 · no legal rule sets 113 (exact 115 → 94) · no safety net 117 · value-only grounding 72 (61.5%) |
+| Mutation (DIR, non-equivalent) | baseline 840/1092 (76.9%) → after two generic fixes 977/1092 (89.5%; 87.5–91.2%) |
+| Held-out mutation text (written before the fixes) | superlative wording 27/73 → 27/73; facility words, same frame 9/73 → 73/73; new sentence frames 4/73 → 4/73 |
+| Metamorphic invariance (INV) | 193/193 rewordings keep their verdicts |
+
+Reading: the verifier is precise and each verification layer is necessary; extraction is the weak link on unseen
+phrasing, and rule fixes generalize only along the axis they were designed on.
+
+Test suite: 295 → 339 unit tests (37 files), including brute-force equivalence of the send-window sweep, decision-trace
+consistency on 600+ verdicts, and tests that fail if the committed ablation or mutation results stop reproducing.
+Playwright 25 → 32 (new: send window, approved-email drift and tamper, integration API, axe on `/approved`,
+`/research`, `/api-docs` and a drifted approval). Typecheck, lint and build pass.

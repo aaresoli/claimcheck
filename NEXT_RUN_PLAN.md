@@ -1,5 +1,14 @@
 # ClaimCheck — plan for the next run (written Oct 21, 2026)
 
+> **Update, Oct 28 (Release 4, branch `improvements/temporal-depth-and-rigor`):** added send-window analysis,
+> approved-email drift monitoring with impact previews, a hash-chained audit trail, decision traces, a dry-run
+> integration API, Wilson intervals, first runs from git, an ablation study, mutation/metamorphic testing with
+> pre-registered held-out wording, `/research` and `docs/TECHNICAL_REPORT.md` (see PROGRESS.md "Release 4" and
+> DECISIONS.md). Corpus verdicts are unchanged. **Still open from this plan:** C1–C2 (a hosted-model key — and now also
+> measuring the LLM extraction pass on the held-out mutation operators, where rules stall at 37% / 5.5%), C3–C4 (persist
+> and run the human study), C5 (blind Holdout D — report its first run as-is; then `npm run eval:first-runs` needs a
+> Holdout D entry), C8 (PR and merge), C9 (rehearse the updated `DEMO_SCRIPT.md`, ~11 min with optional segments).
+
 Everything in `BUILD_BRIEF.md` and `SUPPLEMENT_BRIEF.md` is built and committed. What's left to call the project
 **complete** is mostly *measuring* things that need an API key or people. A little code supports those measurements,
 then come the merge and the presentation (final presentation: **Dec 11, 2026**). The checklist at the end is also in

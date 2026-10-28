@@ -85,5 +85,6 @@ e2e, verdict snapshot diff, commit. Decisions in DECISIONS.md ("Release 4").
 - [x] E3 Evaluation rigor: Wilson 95% intervals; first runs recovered from git (pooled first contact 37/57); ablation (value-only grounding 72/117 vs full 117/117); mutation/metamorphic testing with pre-registered held-out vocabularies (baseline committed before two generic fixes; held-out rows unchanged — reported); `/research` page, intervals on `/evaluate` and the overview
 - [x] E4 Integration: dry-run v1 API — `POST /api/v1/check`, the pre-send `GET /api/v1/approvals/{textSha256}`, `POST /api/v1/scope`, OpenAPI 3.1 generated from the validating schemas — and `/api-docs` with a live console
 - [x] E5 Research notes page (`/research`) and `docs/TECHNICAL_REPORT.md`
-- [ ] E6 Docs: README, DEMO_SCRIPT, FEEDBACK_TRACE, AUDIT_REPORT updated; final checks
+- [x] E5b Decision trace on every verdict ("Why this result?"), the post-check lifecycle on the overview, how-it-works updated
+- [x] E6 Docs: README, DEMO_SCRIPT (new story: approve → registry change → impact preview → drift → pre-send API), FEEDBACK_TRACE (Release 4 section), AUDIT_REPORT §5, NEXT_RUN_PLAN status; final checks
 
