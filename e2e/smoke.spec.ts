@@ -25,6 +25,7 @@ test("every page renders", async ({ page }) => {
     ["/brand", "Sounding like the brand is not the same as being on brand"],
     ["/data-sources", "What ClaimCheck needs to know"],
     ["/research", "How strong is the evidence"],
+    ["/api-docs", "ClaimCheck as a pre-send gate"],
   ] as const) {
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(heading);
@@ -179,6 +180,28 @@ test("approved emails: a registry edit after approval is previewed, flagged as d
 
   await page.getByRole("button", { name: "Re-check in review" }).click();
   await expect(summary(page)).toContainText(/[1-9]\d*\s*clarify/i);
+});
+
+test("integration API: the pre-send check is 404 until a person approves the exact text, then sendable", async ({ page, request }) => {
+  await page.goto("/api-docs");
+  await page.getByLabel("Example request").selectOption({ label: "W holiday weekend — clean" });
+  await page.getByRole("button", { name: "Send POST /api/v1/check" }).click();
+  // The pre-send button enables only once a check has returned 200 with the text's SHA-256.
+  await expect(page.getByRole("button", { name: "Pre-send check for this text" })).toBeEnabled();
+  await page.getByRole("button", { name: "Pre-send check for this text" }).click();
+  await expect(page.getByText(/"error": "not_found"/)).toBeVisible();
+
+  await page.goto("/review");
+  await page.getByRole("button", { name: /W holiday weekend — clean/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Approve for send" }).click();
+  await expect(page.getByText(/Approved for send by/)).toBeVisible();
+
+  const check = await (await request.post("/api/v1/check", { data: JSON.parse(await page.evaluate(() => JSON.stringify({ campaign: JSON.parse(localStorage.getItem("claimcheck.review.v3")!).campaign, draft: JSON.parse(localStorage.getItem("claimcheck.review.v3")!).draft }))) })).json();
+  const status = await (await request.get(`/api/v1/approvals/${check.textSha256}?sendDate=2026-11-20`)).json();
+  expect(status).toMatchObject({ approved: true, sendable: true, blockers: [] });
 });
 
 test("authority registry: groups expand, and a filter shows matching rows", async ({ page }) => {

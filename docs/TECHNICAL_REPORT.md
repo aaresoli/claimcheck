@@ -1,0 +1,421 @@
+# ClaimCheck: Temporal Authority Checks for Brand Marketing Emails
+
+**Technical report** · MSIS Capstone, Indiana University Kelley School of Business · Sponsor: Accenture · Target: Marriott
+International · Team: Aahan Bajaj, Toluwalase Iyelolu, Sphoorthi Malladad, Aashish Solipuram (technical lead) ·
+October 2026
+
+> Sample data for a university capstone — not Marriott data or systems. Every number in this report is computed from
+> files committed in `eval-results/` (commands in §12). Where a number has a 95% interval, it is a Wilson score interval.
+
+---
+
+## Abstract
+
+Generative AI makes it cheap to write promotional email that *sounds* like a hotel brand. The hard part is making sure
+every factual claim — every price, fee, offer, loyalty perk, hotel fact and link — is backed by an approved source that
+applies to *this* hotel and region and is valid on the send, booking and stay dates. We call this property **temporal
+authority**. ClaimCheck is a proof of concept that extracts every claim from a promotional email, verifies each against
+an authority registry with a deterministic, priority-ordered decision table, and returns PASS, CLARIFY (an information
+gap, routed to the owner of that content) or ESCALATE (a conflict, contradiction or legal rule, decided by a person),
+always with its source and owner. A human approves; the tool never sends.
+
+On 73 test emails with 117 planted mistakes and 462 annotated correct claims, ClaimCheck catches every planted mistake
+(117/117; 95% CI 96.8–100%). We argue that number overstates generalization and report the evidence that qualifies it.
+The first time each fresh holdout set ran, rule-based extraction caught 37 of 57 planted mistakes (64.9%; 51.9–76.0%).
+An ablation shows that a value-only grounding check — "does any source, anywhere, say this value?" — catches 72 of 117
+(61.5%); time, place, status and legal rules each catch mistakes no other layer does. Mutation testing over 1,092
+generated mistakes flags 89.5% (87.5–91.2%) and preserves 193 of 193 meaning-preserving rewordings, but on held-out
+phrasings written before any fix, rules stall at 37% for restricted wording and 5.5% for fabricated facilities in new
+sentence frames. We conclude that temporal authority must be checked deterministically for every claim, and that claim
+*extraction* needs a hybrid of rules and a language model for the long tail of phrasing — with the language model's
+claims verified by the same deterministic checker.
+
+## 1. Introduction
+
+**Situation.** Marriott wants an enterprise-wide AI capability, starting with W Hotels and Courtyard, that helps property
+marketers at franchised and managed hotels get approved promotional content out faster. Roughly two-thirds of Marriott's
+rooms are franchised (2025 Form 10-K), so much local marketing is written by owners' staff and approved by the brand.
+
+**Complication.** Companies answer for what their channels say: a Canadian tribunal held Air Canada liable for its
+chatbot's wrong fare advice (*Moffatt v. Air Canada*, 2024 BCCRT 149); the UK ASA has ruled against hotel "from" prices
+that weren't genuinely available; Marriott settled with Pennsylvania in 2023 over resort-fee disclosure; and the US FTC's
+rule on unfair or deceptive fees (16 CFR Part 464, effective May 2025) requires lodging ads that show a price to show the
+total including mandatory fees. A model that is not tied to approved, current sources fills gaps with plausible prices,
+perks and links; an upbeat brand voice encourages that "people-pleasing" (cf. sycophancy, Sharma et al., 2024); and a tool
+that is slow or noisy will not be adopted.
+
+**Question.** *How do we help property marketers get approved content out faster, while showing who backs each claim and
+whether it is still current before anything is sent?*
+
+**Contributions.**
+1. A definition of **temporal authority** precise enough to test (§3), implemented as a pure decision table whose every
+   row is unit-tested, with owner routing by content type and the hotel's operating model.
+2. **Send-window analysis**: for a checked email, the exact range of send dates on which it remains valid, computed by
+   evaluating the verifier only at publish-window breakpoints (proved equivalent to a day-by-day sweep by test).
+3. **Post-approval drift monitoring**: approved emails are re-verified against the changing registry until their send
+   date, with impact previews for registry edits and a hash-chained, tamper-evident audit trail.
+4. An **evaluation protocol** that separates in-sample from first-contact results using git history, reports Wilson
+   intervals, measures each layer's contribution by ablation, and stress-tests with mutation and metamorphic testing
+   against pre-registered held-out vocabularies.
+
+## 2. Background and related work
+
+**Attribution and grounding.** Rashkin et al. (2023) frame attribution as whether generated text is supported by an
+identified source; retrieval-augmented generation (Lewis et al., 2020) grounds generation in retrieved documents; fact
+verification benchmarks such as FEVER (Thorne et al., 2018) classify claims as supported or refuted by evidence. Surveys of
+hallucination (Ji et al., 2023) document how fluent models produce unsupported content. ClaimCheck shares the
+claim-extraction-then-verification shape of these systems but adds what marketing compliance needs and open-domain
+verification lacks: evidence must be *authoritative* — approved, owned, in scope and **in date** — not merely relevant.
+
+**Time-varying truth.** Temporal databases distinguish when a fact is true in the modeled world (valid time) from when it
+was recorded (Snodgrass, 2000); SQL:2011 standardized application-time periods. Interval relations (Allen, 1983) give a
+vocabulary for comparing windows. Each registry source carries three valid-time windows (publish, booking, stay); the
+verifier's coverage test is containment of campaign windows in source windows.
+
+**Testing beyond accuracy.** Behavioral testing (Ribeiro et al., 2020) argues that held-out accuracy overestimates model
+quality and proposes directional and invariance tests; mutation testing (DeMillo, Lipton & Sayward, 1978) measures a test
+oracle's sensitivity by seeding known faults; metamorphic testing (Segura et al., 2016) checks relations between outputs
+when the right output for one input is unknown. §5.4 applies these to a compliance checker.
+
+**Risk frameworks.** The NIST AI Risk Management Framework (NIST AI 100-1, 2023) organizes AI risk work into Govern, Map,
+Measure and Manage; its Generative AI Profile (NIST AI 600-1, 2024) names confabulation as a generative-AI risk. §9 maps
+ClaimCheck's controls to these functions.
+
+## 3. Problem formalization
+
+**Sources.** A source *s* has a claim type, a value, an owner, a status ∈ {approved, draft, retired}, a scope
+(brands B, hotels P, regions R; empty means all), optionally an enterprise campaign, a publish window W_pub and optional
+booking and stay windows W_book, W_stay (absent means not date-bound). All windows are inclusive.
+
+**Campaigns.** A campaign *c* names a brand b, hotel p, region r, send date d, and windows W_book(c), W_stay(c), with
+d ≤ end(W_book(c)).
+
+**Authority.**
+
+> authoritative(s, c) ⇔ status(s) = approved ∧ b ∈ B(s) ∧ p ∈ P(s) ∧ r ∈ R(s) ∧ optedIn(p, campaign(s)) ∧
+> d ∈ W_pub(s) ∧ W_book(c) ⊆ W_book(s) ∧ W_stay(c) ⊆ W_stay(s)
+
+**Verdicts.** For an extracted claim κ the verifier computes fifteen flags (a legal rule of r's rule set is triggered; a
+price at a hotel with a mandatory fee lacks the all-in total; a link leaves the approved domains; authoritative sources
+with one subject key disagree; an approved property exception replaces the promised entitlement; an authoritative source
+contradicts κ; the most relevant non-authoritative source is expired, not yet valid, from a campaign the hotel declined,
+out of scope, or only partly covers the dates; a link is not registered; the drafter left a placeholder; no source
+mentions κ; an authoritative source supports κ). A pure function returns the first matching row of a fixed table
+(Appendix A): legal rows first, then conflicts and contradictions (ESCALATE), then information gaps (CLARIFY), then
+VERIFIED (PASS). **No flag means CLARIFY / NO_SOURCE: a claim never passes by default.** Every verdict carries a source
+(or an explicit "no source found") and an owner.
+
+**Send window.** With the booking and stay windows held fixed, SW(e, c) is the maximal run of send dates d′ around d on
+which every claim of email *e* that can pass at all is PASS for c[d := d′]. Because d enters the verifier only through
+d ∈ W_pub(s), verdicts are piecewise constant with breakpoints at start(W_pub(s)) and end(W_pub(s)) + 1; evaluating the
+range start and every breakpoint is exact. Claims that fail on every date are reported as *persistent* ("moving the date
+won't fix it").
+
+**Drift.** For an email approved against registry R₀ and the current registry R₁, drift = {κ : verdict_R₁(κ) ≻
+verdict_R₀(κ)} under PASS ≺ CLARIFY ≺ ESCALATE. Impact analysis evaluates a proposed edit R₁ → R₂ the same way before it
+is saved.
+
+## 4. System design
+
+```
+Campaign + draft ─► Extract (rules ∥ optional LLM; LLM claims must quote the text) ─► Verify (deterministic)
+                                                                                         │
+ Authority registry (131 sources: rates, fees, offers, loyalty, facts, brand rules, legal  ├─► PASS / CLARIFY / ESCALATE
+ rules, links; owners; opt-ins; exception register)                                      │    + source, owner, checks,
+                                                                                         │      next steps, fix
+ Owner inbox (SLAs, auto-escalation) ◄── tickets ◄────────────────────────────────────────┤
+                                                                                         ├─► Send window
+ Human approval (gate + SHA-256 hash lock) ─► audit record (hash-chained) ─► monitoring until send date (drift)
+```
+
+- **Generator–verifier separation (defense in depth).** The drafter (template or LLM) may tag the sources it used; the
+  verifier ignores the tags, re-extracts claims from the final text and verifies each from scratch. An LLM draft with any
+  claim the verifier can't back, other than a `[NEEDS SOURCE: …]` placeholder, is discarded.
+- **Extraction** is rule-based (pattern families for prices, fees, percentages, multipliers, points, mechanics, dates,
+  offer names from the registry, lexicon features, brand terms, retired names, restricted wording, links and
+  placeholders), plus an *unreviewed-sentence safety net*: a sentence with claim-like language that produced no claim
+  becomes a CLARIFY. An optional LLM pass adds claims that must quote the text verbatim and are verified identically.
+- **Verification** applies the region's legal rule set first (restricted wording; total-price disclosure), then candidate
+  sources by content type under the content authority map (legal → region; brand rules → brand; loyalty → Bonvoy terms,
+  modifiable only via the property exception register; enterprise campaigns → campaign plus the hotel's opt-in; rates,
+  fees, offers and facts → the property; links → the link repository).
+- **Routing.** Owners are routed by content type and operating model (e.g., a franchised hotel's rate questions go to the
+  owner's revenue manager, a managed hotel's to Marriott Revenue Management), with a response SLA, helpline, FAQ and an
+  escalation role.
+- **Approval** is blocked while any claim is CLARIFY/ESCALATE or a required email element (opt-out, sender address,
+  terms) is missing, unless a reviewer writes a logged justification. The server re-runs the check and refuses approval
+  unless the text hashes to what was checked. ClaimCheck never sends email: approval exports HTML and an audit record.
+- **Monitoring and audit.** Approved emails are re-verified until their send date; each audit record is sealed into a
+  SHA-256 hash chain over its canonical JSON and the previous record's hash.
+
+## 5. Evaluation methodology
+
+### 5.1 Test sets
+
+| Set | Emails | Planted mistakes | Correct claims | Written | Role |
+|---|---|---|---|---|---|
+| Original corpus | 30 (24 + 6 clean) | 47 | 190 | before the extractor | main set |
+| Corpus v2 | 11 | 13 | 69 | before the sponsor-feedback detectors | new error types |
+| Holdout A | 8 | 15 | 51 | after the first extractor | later used for fixes |
+| Holdout B | 8 | 12 | 53 | after the first fix round | later used for fixes |
+| Holdout C | 8 | 15 | 45 | before the second fix round | phrasings visible during fixes |
+| Holdout v2 | 8 | 15 | 54 | after the new detectors | freshest |
+| **All** | **73** | **117** | **462** | | |
+
+Ground truth lists every planted mistake (exact span text, error type, expected verdict and reason) and every correct
+claim. Twenty error types are covered: the build brief's thirteen, one extra (a not-yet-valid offer), and six from the
+sponsor's feedback (unapproved and invented links, perks replaced by an exception, offers at a hotel that didn't opt in,
+unresolved placeholders, claims added after a check).
+
+### 5.2 Protocol
+
+1. **Commit before run.** Each set and its ground truth were committed before the detectors they test; corpus files are
+   never edited to improve a result (two Holdout C campaign windows were corrected before that set's first commit, as
+   logged in `DECISIONS.md`).
+2. **First-run reporting.** A set's first run is its only uncontaminated estimate. `scripts/first-runs.ts` recovers each
+   first run from the commit that recorded it (`git show <commit>:<file>`), so the numbers in §6.2 are re-derivable.
+3. **Anti-overfitting guard.** A unit test fails if any logic file names a corpus email or quotes a long test string;
+   another fails if any logic file hard-codes a brand id.
+4. **Scoring.** A planted mistake is *caught* if a claim overlapping any of its spans is not PASS; *exact* if an
+   overlapping claim has the expected verdict; an annotated correct claim flagged non-PASS is a *false positive*; a missed
+   extraction counts as a miss; non-PASS claims outside any annotation are reported as *unlabeled flags* (review noise).
+
+### 5.3 Ablation
+
+Each configuration removes one layer by transforming the registry the unchanged verifier reads: **time-blind** (every
+window always open), **place-blind** (every source applies to every brand, hotel and region; every hotel opted into every
+campaign; legal rule sets keep their jurisdiction), **status-blind** (every source approved), **no legal rule sets**, **no
+safety net** (extractor switch), and **value-only grounding** (time-, place- and status-blind with no legal rules). The
+full configuration is the shipped system by construction; a test checks it reproduces the normal evaluation of every set.
+
+### 5.4 Mutation and metamorphic testing
+
+Directional (DIR) operators turn a passing claim into one that must not pass — a price, percentage, multiplier or points
+value no source holds (also avoiding all-in totals and discounted rates); a send date before the backing source may be
+published; a stay extended past its stay window; an injected superlative, an amenity the fact sheet says the hotel lacks,
+an unlisted facility, another brand's exclusive term; a link moved to an unregistered page or another brand's domain.
+Invariance (INV) operators reword a passing claim without changing its meaning ("$159" → "USD 159", "per night" →
+"a night", "free" ↔ "complimentary", two paragraphs swapped). A DIR mutant is *killed* when any claim overlapping it is
+not PASS; an INV mutant is *preserved* when verdicts are unchanged. Equivalent mutants are excluded by construction or
+detected (a campaign change that leaves the claim backed by a *different* valid source). Campaign operators produce one
+mutant per email and backing source; a macro score weights operators equally.
+
+**Pre-registered held-out vocabularies.** Injection operators have development lists, which may motivate fixes, and
+held-out lists (other wordings; other facility words; other sentence frames) committed *before* any fix (commits
+`e3c948b`, `8213adf`). The fixes (commit `375b9c0`) were derived from development survivors only.
+
+### 5.5 Statistics
+
+Proportions are reported with Wilson 95% score intervals (Wilson, 1927), which behave well at 0% and 100% and for small n
+where the normal approximation fails (Brown, Cai & DasGupta, 2001). With n = 15, "15/15" is compatible with a true rate of
+about 80%.
+
+## 6. Results
+
+### 6.1 Committed test sets (mock mode)
+
+| Set | Caught (95% CI) | Exact | False positives (95% CI) | Source + owner |
+|---|---|---|---|---|
+| Original corpus | 47/47 (92.4–100%) | 47/47 | 0/190 (0–2.0%) | 276/276 |
+| Corpus v2 | 13/13 (77.2–100%) | 13/13 | 0/69 (0–5.3%) | 88/88 |
+| Holdout A | 15/15 (79.6–100%) | 15/15 | 0/51 (0–7.0%) | 68/68 |
+| Holdout B | 12/12 (75.8–100%) | 10/12 | 0/53 (0–6.8%) | 58/58 |
+| Holdout C | 15/15 (79.6–100%) | 15/15 | 0/45 (0–7.9%) | 66/66 |
+| Holdout v2 | 15/15 (79.6–100%) | 15/15 | 3/54 (1.9–15.1%) | 75/75 |
+| **All six** | **117/117 (96.8–100%)** | 115/117 | 3/462 | 631/631 |
+
+The three Holdout v2 false positives come from one email whose campaign begins a day before the promoted offer's stay
+window; the verifier's PARTIAL_COVERAGE is the temporal-authority rule working and the annotation is wrong. The corpus was
+not edited.
+
+### 6.2 First contact
+
+| Set | Written | First run | Caught at first contact | Today |
+|---|---|---|---|---|
+| Holdout A | `f8d4300` 2026-10-13 | `f8d4300` | 11/15 (73.3%) | 15/15 |
+| Holdout B | `acc10b1` 2026-10-13 | `18b1d5c` | 8/12 (66.7%) | 12/12 |
+| Holdout C | `3630c95` 2026-10-14 | `2914393` | 3/15 (20.0%) | 15/15 |
+| Holdout v2 | `66bf61e` 2026-10-21 | `2ce66f9` | 15/15 (100%) | 15/15 |
+| **Pooled** | | | **37/57 (64.9%; 51.9–76.0%)** | 57/57 |
+| Corpus v2 (new types) | `7939af6` 2026-10-21 | `7939af6` | 6/13 — detectors didn't exist yet | 13/13 |
+
+Holdout C was written specifically to avoid the phrasings earlier fixes had learned and fell to 3/15; Holdout v2, written
+after the unreviewed-sentence safety net, was caught in full at first contact. Every set reaches 100% today because its
+misses became generic fixes, which is why only first runs estimate generalization.
+
+### 6.3 Ablation (all six sets pooled, each email once)
+
+| Configuration | Caught (95% CI) | Exact | False positives | Mistakes this layer alone catches |
+|---|---|---|---|---|
+| **Full** | **117/117 (96.8–100%)** | 115 | 3/462 | — |
+| Time-blind | 108/117 (86.0–95.9%) | 102 | 0/462 | 4/4 expired offers, 3/3 dates outside the offer window, 1/1 not-yet-valid offer, 1 wrong price |
+| Place-blind | 96/117 (74.1–88.0%) | 90 | **23/462** | 12/22 perks not offered, 3/3 non-participating offers, 2/3 out-of-scope offers, 2 fabricated claims, 1 fee disclosure, 1 edit |
+| Status-blind | 113/117 (91.5–98.7%) | 111 | 3/462 | 4/5 not-yet-valid (draft) rates |
+| No legal rule sets | 113/117 (91.5–98.7%) | 94 | 3/462 | 4/5 missing fee disclosures |
+| No safety net | 117/117 (96.8–100%) | 115 | 3/462 | none on the committed sets |
+| **Value-only grounding** | **72/117 (52.5–69.9%)** | 54 | 1/462 | 45 mistakes across 14 error types |
+
+Two readings matter. Removing the legal rule sets barely moves the catch rate but drops exact verdicts from 115 to 94:
+restricted wording still stops at CLARIFY because no claim passes by default, so it is caught but routed to the wrong
+owner. And place-blindness is the only ablation that *raises* false positives (3 → 23), because another hotel's fact sheet
+starts contradicting true claims.
+
+### 6.4 Mutation and metamorphic testing (73 seed emails)
+
+| Operator | Baseline (`e3c948b`/`8213adf`) | After the fixes (`375b9c0`) |
+|---|---|---|
+| Price / percentage / multiplier / points changed | 124/124 | 124/124 |
+| Sent before the publish window | 232/232 (1 equivalent) | 232/232 |
+| Stay past the stay window | 183/183 | 183/183 |
+| Amenity the hotel lacks / other brand's term | 146/146 | 146/146 |
+| Link path / domain changed | 42/42 | 42/42 |
+| Superlative added — development wording | 64/73 (87.7%) | 73/73 |
+| Superlative added — **held-out wording** | 27/73 (37.0%) | **27/73 (37.0%)** |
+| Unlisted facility — development words | 9/73 (12.3%) | 73/73 |
+| Unlisted facility — held-out words, same frame | 9/73 (12.3%) | 73/73 |
+| Unlisted facility — **held-out sentence frames** | 4/73 (5.5%) | **4/73 (5.5%)** |
+| **All DIR (non-equivalent)** | 840/1092 (76.9%) | **977/1092 (89.5%; 87.5–91.2%)** |
+| INV rewordings preserved | 193/193 | 193/193 |
+
+The two fixes — a comparison pattern for "nobody … can beat this price" and a safety-net rule for sentences offering
+access to "our <anything>" — changed no corpus verdict. Each generalized along exactly the axis it was designed on (new
+nouns in a known frame) and not beyond it (new wordings, new frames).
+
+## 7. Discussion
+
+**What the evidence supports.** Temporal authority is not a refinement of grounding; it is most of the work. A
+value-only grounding check — what grounding a generator in a document store tends to verify — catches 61.5% of the planted
+mistakes, and each of the four layers catches mistakes no other layer does. The deterministic verifier is also precise
+enough to adopt: three false positives in 462 correct claims, all from one mis-annotated email.
+
+**What it does not support.** A 100% catch rate on sets the team wrote and then fixed against. First-contact results
+(64.9%) and held-out mutation results (37% and 5.5%) say that *extraction* — recognizing that a sentence makes a claim —
+is the weak link, and that rules improve where they are pointed. The verifier can only judge the claims it is given.
+
+**Design consequence.** Keep verification deterministic and exhaustive for every extracted claim; widen *extraction* with
+an LLM pass whose claims must quote the text and are verified by the same deterministic checker (the optional LLM mode
+already does this); keep the safety net as a floor; and measure the LLM pass on the held-out operators, where the rules
+stall. Review noise (unlabeled flags) must be tracked alongside recall: a checker that floods marketers with CLARIFYs will
+be bypassed.
+
+## 8. Threats to validity
+
+- **Internal.** One team wrote the corpora, the lexicon and the extractor. Mitigations: commit-before-run, first-run
+  reporting from git, held-out lists, the anti-overfitting test. Residual: a teammate-written blind holdout (Holdout D) is
+  the next check.
+- **Construct.** Planted mistakes reflect what the team imagined; their mix is not the real error distribution, so the catch
+  rate is not real-world recall. Mutation operators test classes of mistakes, not their frequency.
+- **External.** Four fictional hotels and 131 sample sources are smaller and cleaner than an enterprise registry fed by
+  conflicting systems of record. Registry structure follows public patterns; every SAMPLE record states its grounding.
+- **Statistical.** Holdouts have 12–15 planted mistakes; intervals are wide; sets of different difficulty are pooled only
+  within kind.
+- **Measurement.** The catch oracle is lenient (any non-PASS); exact verdict is reported as the stricter metric.
+
+## 9. Responsible AI and governance
+
+| NIST AI RMF function | ClaimCheck controls |
+|---|---|
+| **Govern** | One owner per content type routed by operating model; SLAs and auto-escalation; human approval with logged overrides; a hash-chained audit trail; a data inventory naming each production system of record |
+| **Map** | Situation–complication–question; the data inventory's "what the model invents without it"; region rule sets; the public cases |
+| **Measure** | Planted-mistake corpora and holdouts reported at first run; Wilson intervals; ablation; mutation and metamorphic testing; fabrication stress test (LLM); human-study instruments |
+| **Manage** | Deterministic verification gate; never sends; hash-locked approval; send-window analysis; drift monitoring until the send date; LLM fallback to mock mode on any error |
+
+**Risk register for ClaimCheck itself.**
+
+| Risk | Effect | Mitigation | Residual |
+|---|---|---|---|
+| Unrecognized claim phrasing | A false claim passes unseen | Safety net; LLM extraction pass; human approval | Held-out frames: 5.5% caught by rules alone |
+| Stale registry | A wrong "approved" value passes | Production connectors to systems of record; freshness view; `lastVerified` | Depends on source-system discipline |
+| Review noise | Marketers ignore or bypass results | Never-pass-by-default only for recognized claims; unlabeled flags measured | Must be measured with real users |
+| Automation bias | Reviewers treat PASS as "the email is fine" | UI states PASS covers extracted claims; approval is a human act | Training and pilot needed |
+| Edits after the check | Unchecked text is sent | Staleness diff; SHA-256 hash lock at approval | — |
+| Registry change after approval | An approved email goes out stale | Drift monitoring; impact preview; drift logged on save | Needs scheduling integration |
+| Record tampering | Audit trail can't be trusted | Hash chain; production write-once storage, SSO and roles | Demo has no authentication |
+| LLM fabrication while drafting | Invented facts in drafts | Placeholders; verifier gate discards unsupported drafts | Fabrication stress test not yet run with a hosted model |
+
+## 10. Path to production
+
+1. **Data.** Replace sample files with connectors to the systems of record named in the data inventory (revenue
+   management, loyalty promotions, campaign calendar and opt-ins, property information, link manager, exception tracker);
+   the SME briefing pack lists the open questions (system of record, refresh cadence, staleness detection, exception
+   approval).
+2. **Integration.** Expose the check as a pre-send gate for the email platform and the local-marketing approval workflow.
+   The dry-run v1 API (in-app docs at `/api-docs`; OpenAPI 3.1 generated from the validating schemas) answers two
+   questions: `POST /api/v1/check` — what in this draft can't be backed? — and, right before sending,
+   `GET /api/v1/approvals/{textSha256}?sendDate=…` — did a person approve this exact text, and does the approval still
+   hold (text intact, audit chain verified, no drift, send date inside the window)? The API never writes state, approves
+   or sends; approval stays a human action.
+3. **Identity and roles.** SSO, owner-only approvals of sources, reviewer roles, write-once audit storage.
+4. **Pilot.** A few franchised and managed hotels for one season, measuring time to approval, catch rate on real
+   escalations, review noise, owner SLA performance and reviewer usefulness against the committed targets.
+
+## 11. Limitations and future work
+
+Rule-based extraction misses phrasings outside its patterns (quantified in §6.4). Legal rules are simplified team policies,
+not legal advice. Email-level checks find an opt-out line and a postal address in the text, not consent records. Link
+checks match registered pages without fetching them. The LLM mode, the fabrication stress test and the human study
+(blind brand test ≥ 80%, review time ≤ 5 min, usefulness ≥ 4/5) are built but not yet run with a hosted model or
+reviewers. Next: a blind Holdout D; the LLM pass measured on the held-out mutation operators; the human study; a pilot.
+
+## 12. Reproducibility
+
+| What | Command | Output |
+|---|---|---|
+| Unit tests (incl. anti-overfitting, exact send-window sweep, result reproducibility) | `npm test` | — |
+| Evaluation of every set | `npm run eval` | `eval-results/latest.json` |
+| First runs from git history | `npm run eval:first-runs` | `eval-results/first-runs.json` |
+| Ablation | `npm run eval:ablation` | `eval-results/ablation.json` |
+| Mutation and metamorphic testing | `npm run eval:mutation` | `eval-results/mutation.json` (baseline: `mutation-baseline.json`) |
+| Claim-by-claim verdict diff before/after a change | `npx tsx scripts/verdict-snapshot.ts` | — |
+| Send window of a demo scenario | `npx tsx scripts/send-window.ts <scenario-id>` | — |
+| End-to-end and accessibility tests | `npm run test:e2e` | — |
+
+Tests fail if the committed ablation or mutation results no longer match a fresh run, so the numbers shown in the app
+cannot silently drift from the code.
+
+## References
+
+- Allen, J. F. (1983). Maintaining knowledge about temporal intervals. *Communications of the ACM*, 26(11).
+- Brown, L. D., Cai, T. T., & DasGupta, A. (2001). Interval estimation for a binomial proportion. *Statistical Science*,
+  16(2).
+- DeMillo, R. A., Lipton, R. J., & Sayward, F. G. (1978). Hints on test data selection: Help for the practicing
+  programmer. *IEEE Computer*, 11(4).
+- Ji, Z., et al. (2023). Survey of hallucination in natural language generation. *ACM Computing Surveys*, 55(12).
+- Lewis, P., et al. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. *NeurIPS 2020*.
+- NIST (2023). *Artificial Intelligence Risk Management Framework (AI RMF 1.0)*, NIST AI 100-1.
+- NIST (2024). *Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile*, NIST AI
+  600-1.
+- Rashkin, H., et al. (2023). Measuring attribution in natural language generation models. *Computational Linguistics*.
+- Ribeiro, M. T., Wu, T., Guestrin, C., & Singh, S. (2020). Beyond accuracy: Behavioral testing of NLP models with
+  CheckList. *ACL 2020*.
+- Segura, S., Fraser, G., Sanchez, A. B., & Ruiz-Cortés, A. (2016). A survey on metamorphic testing. *IEEE Transactions
+  on Software Engineering*, 42(9).
+- Sharma, M., et al. (2024). Towards understanding sycophancy in language models. *ICLR 2024*.
+- Snodgrass, R. T. (2000). *Developing Time-Oriented Database Applications in SQL*. Morgan Kaufmann.
+- Thorne, J., Vlachos, A., Christodoulopoulos, C., & Mittal, A. (2018). FEVER: a large-scale dataset for fact extraction
+  and VERification. *NAACL-HLT 2018*.
+- Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American
+  Statistical Association*, 22(158).
+- Legal and regulatory sources cited in the registry: *Moffatt v. Air Canada*, 2024 BCCRT 149; FTC Rule on Unfair or
+  Deceptive Fees, 16 CFR Part 464; CAN-SPAM Act of 2003; FTC Green Guides, 16 CFR Part 260; Directive 2005/29/EC
+  (Unfair Commercial Practices); Directive 2002/58/EC (ePrivacy), Art. 13; Directive (EU) 2024/825.
+
+## Appendix A — Decision table (first match wins)
+
+| # | Flag | Result | Reason |
+|---|---|---|---|
+| 1 | A legal rule in the region's rule set is triggered | ESCALATE | LEGAL_RULE |
+| 2 | Price at a hotel with a mandatory fee, no all-in total | ESCALATE | FEE_DISCLOSURE |
+| 3 | Link to another brand's or an unknown domain | ESCALATE | UNAPPROVED_LINK |
+| 4 | Approved, in-scope, in-date sources disagree | ESCALATE | SOURCE_CONFLICT |
+| 5 | An active property exception replaces the entitlement | ESCALATE | EXCEPTION_ACTIVE |
+| 6 | An authoritative source contradicts the claim | ESCALATE | CONTRADICTS_SOURCE |
+| 7 | Most relevant source retired or its window ended | CLARIFY | EXPIRED |
+| 8 | Most relevant source draft or not yet valid | CLARIFY | NOT_YET_VALID |
+| 9 | Enterprise campaign the hotel did not opt into | CLARIFY | NOT_PARTICIPATING |
+| 10 | Most relevant source out of scope | CLARIFY | OUT_OF_SCOPE |
+| 11 | Campaign dates only partly covered | CLARIFY | PARTIAL_COVERAGE |
+| 12 | Link on an approved domain, not registered | CLARIFY | LINK_NOT_REGISTERED |
+| 13 | Unresolved `[NEEDS SOURCE]` placeholder | CLARIFY | UNRESOLVED_PLACEHOLDER |
+| 14 | No source mentions the claim (also the default) | CLARIFY | NO_SOURCE |
+| 15 | Authoritative source supports the claim | PASS | VERIFIED |

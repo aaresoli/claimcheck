@@ -83,7 +83,7 @@ e2e, verdict snapshot diff, commit. Decisions in DECISIONS.md ("Release 4").
 - [x] E1 Send-window analysis: exact sweep over send dates (breakpoints = publish-window edges, checked against brute force), persistent vs. time-sensitive claims, "move send date and re-check", chart with validated mark colors + table view, window in the audit record; new "Black Friday — scheduled too early" scenario; drafter placeholder fix
 - [x] E2 Approved-email monitoring (`/approved`): claim-by-claim drift against the current registry, source-change descriptions, impact preview before a registry edit, drift logged on save, tamper-evident hash-chained audit records with a tamper demo; navigation reorganized
 - [x] E3 Evaluation rigor: Wilson 95% intervals; first runs recovered from git (pooled first contact 37/57); ablation (value-only grounding 72/117 vs full 117/117); mutation/metamorphic testing with pre-registered held-out vocabularies (baseline committed before two generic fixes; held-out rows unchanged — reported); `/research` page, intervals on `/evaluate` and the overview
-- [ ] E4 Integration: dry-run check API (`/api/v1/check`) with an OpenAPI description and an in-app docs page
-- [ ] E5 Research notes page (`/research`) and `docs/TECHNICAL_REPORT.md`
+- [x] E4 Integration: dry-run v1 API — `POST /api/v1/check`, the pre-send `GET /api/v1/approvals/{textSha256}`, `POST /api/v1/scope`, OpenAPI 3.1 generated from the validating schemas — and `/api-docs` with a live console
+- [x] E5 Research notes page (`/research`) and `docs/TECHNICAL_REPORT.md`
 - [ ] E6 Docs: README, DEMO_SCRIPT, FEEDBACK_TRACE, AUDIT_REPORT updated; final checks
 

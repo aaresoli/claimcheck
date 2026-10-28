@@ -443,4 +443,28 @@ Before any logic change, every corpus verdict was snapshotted (`scripts/verdict-
   auditability, the LLM extraction pass (verified by the same deterministic verifier) for the long tail, and the
   unreviewed-sentence net as a floor. The held-out operators are now spent for these two fixes; a later fix needs a fresh
   held-out list. Baseline kept in `eval-results/mutation-baseline.json`.
+- **Results files are tested for reproducibility.** Tests recompute the ablation and the mutation run and fail if the
+  committed JSON differs (ignoring timestamps), so a number shown in the app can't silently drift from the code. After a
+  logic or data change, re-run `npm run eval:ablation` and `npm run eval:mutation`. The mutation baseline is a historical
+  record and is never regenerated.
+- **`/research`** shows every figure from committed files (nothing typed by hand), including a NIST AI RMF 1.0 mapping
+  labeled as the team's own, for discussion — not a compliance claim — and the Generative AI Profile's "confabulation"
+  risk, which is the failure ClaimCheck is a control for. `docs/TECHNICAL_REPORT.md` is the written version; every
+  interval it quotes was recomputed by script before committing.
+
+**Integration API (E4)** — `lib/api`, `app/api/v1`, `/api-docs`
+- **Dry-run only.** The API never writes state, approves or sends. Approval stays in the review workspace, where the hash
+  lock applies; that keeps "a human makes every send decision" true for integrations too.
+- **Two questions, not one.** `POST /api/v1/check` answers "what in this draft can't be backed?" (same verdicts as the
+  workspace, tested on every scenario), and `GET /api/v1/approvals/{textSha256}?sendDate=` answers the last-mile question
+  an email platform must ask right before sending: did a person approve this exact text, and does it still hold — stored
+  text intact, audit chain verified, no drift against the current registry, send date inside the send window. Blockers
+  come back in plain language. `POST /api/v1/scope` exposes step 2 (which sources apply).
+- **One schema, three uses.** The same Zod schemas validate requests, type responses (a test parses real responses with
+  them) and generate the OpenAPI 3.1 document (`z.toJSONSchema`, JSON Schema 2020-12 = OpenAPI 3.1's dialect), so the
+  documentation can't drift from the implementation. Refinements (e.g., send ≤ booking end) are enforced at runtime but
+  not expressible in the schema; they surface as 400s with issue paths.
+- **Defensive edges.** Bodies over 64 KB → 413; invalid JSON → 400; schema violations → 400 with issue paths; a brand or
+  hotel the registry doesn't know (or a hotel of another brand) → 400 `unknown_reference` instead of a 500. No
+  authentication in the demo, stated on the docs page; production would add service credentials and rate limits.
 
