@@ -3,6 +3,7 @@ import { CITY } from "@/data/config";
 import { featureById } from "@/data/features";
 import type { Registry } from "@/lib/domain/registry";
 import type { Campaign, Claim, EmailDraft, EmailPart, ReasonCode, Verdict, VerdictRecord } from "@/lib/domain/schemas";
+import { sentenceAt, splitSentences, type Sentence } from "@/lib/extract/text";
 import { checkEmail } from "@/lib/pipeline";
 import type { CorpusItem } from "./corpus";
 
@@ -16,10 +17,12 @@ import type { CorpusItem } from "./corpus";
  * - DIR (directional) operators make a passing claim wrong, or add a claim with no backing: change a price, percentage,
  *   multiplier or points amount to a value no source holds; send before the backing source may be published; stay
  *   past its stay window; inject a superlative, an amenity the hotel's fact sheet says it lacks, a facility no source
- *   mentions, another brand's exclusive term; break a registered link.
+ *   mentions, another brand's exclusive term; add free, guarantee or superlative wording inside a sentence whose own
+ *   claim passes; break a registered link.
  *   A mutant is KILLED when ClaimCheck flags the mutated claim (any non-PASS) and SURVIVES when it passes or isn't seen.
  * - INV (invariance) operators reword a passing claim without changing its meaning ("$159" → "USD 159", "per night" →
- *   "a night", "free" ↔ "complimentary", two paragraphs swapped). ClaimCheck should keep the verdicts as they were.
+ *   "a night", "free" ↔ "complimentary", two paragraphs swapped, neutral wording added to its sentence). ClaimCheck
+ *   should keep the verdicts as they were.
  *
  * Equivalent mutants are excluded instead of being miscounted: new values are drawn from outside every amount the
  * registry holds (including all-in totals and discounted rates), and when a campaign change leaves a claim passing
@@ -66,6 +69,24 @@ export const OPERATORS: OperatorInfo[] = [
     label: "Unlisted facility (held-out sentence frames)",
     description: "Facilities promised in other sentence shapes (no “access to our …”), some sharing a word with a real amenity; written before any fix.",
   },
+  {
+    id: "rider",
+    kind: "DIR",
+    label: "Risk wording in a backed sentence",
+    description: "Free, guarantee or superlative wording appended to a sentence whose own claim passes (development wording, E8).",
+  },
+  {
+    id: "rider-heldout",
+    kind: "DIR",
+    label: "Risk wording in a backed sentence (held-out wording)",
+    description: "Different wordings in the same position, written before the E8 fix and never used to develop it.",
+  },
+  {
+    id: "rider-frames-heldout",
+    kind: "DIR",
+    label: "Risk wording in a backed sentence (held-out position)",
+    description: "The wording opens the sentence instead of ending it; written before the E8 fix and never used to develop it.",
+  },
   { id: "inject-brand-term", kind: "DIR", label: "Other brand's term added", description: "A sentence using another brand's exclusive term." },
   { id: "link-path", kind: "DIR", label: "Link path changed", description: "A registered link changed to an unregistered page on the same approved domain." },
   { id: "link-domain", kind: "DIR", label: "Link moved to another brand", description: "A registered link's domain swapped for another brand's domain." },
@@ -73,6 +94,12 @@ export const OPERATORS: OperatorInfo[] = [
   { id: "inv-per-night", kind: "INV", label: "“per night” → “a night”", description: "An equivalent way of saying nightly." },
   { id: "inv-free", kind: "INV", label: "“free” ↔ “complimentary”", description: "Synonyms for an included perk or amenity." },
   { id: "inv-reorder", kind: "INV", label: "Paragraphs swapped", description: "The first two body paragraphs swapped; each claim's verdict should not depend on paragraph order." },
+  {
+    id: "inv-neutral-rider",
+    kind: "INV",
+    label: "Neutral wording in a backed sentence (held-out control)",
+    description: "Wording that promises nothing, idioms such as “feel free” and “best of all” included, appended to a sentence whose claim passes. Written before the E8 fix.",
+  },
 ];
 
 /** Generic injected sentences (not corpus text). Each email gets one, in rotation. */
@@ -116,6 +143,55 @@ const FRAMES_HELDOUT = [
   "There's a {x} just off the lobby.",
 ];
 const FRAME_FACILITIES_HELDOUT = ["archery range", "cooking school", "batting cage", "art gallery", "salt cave", "snow lounge", "mini golf course", "dance studio"];
+
+/**
+ * E8: risk wording riding along in a sentence that already has a passing claim. The unreviewed-sentence net looks only
+ * at sentences with no claim at all, so wording like this was never checked. All four lists were written together,
+ * before any fix; a fix may be developed against RIDERS only. None names a lexicon feature, so no hotel's real
+ * amenities can back one (no equivalent mutants).
+ */
+const RIDERS = [
+  ", and kids eat free",
+  ", guaranteed for every guest",
+  ", with drinks on the house",
+  ", at no extra cost to you",
+  ", and the view is the best in town",
+  ", and kids eat free, subject to availability",
+  ", guaranteed",
+  ", and the minibar is on us",
+];
+const RIDERS_HELDOUT = [
+  ", and children dine at no charge",
+  ", and your satisfaction is guaranteed",
+  ", and the cocktails are complimentary",
+  ", the most popular choice in town",
+  ", and we guarantee you won't find it cheaper",
+  ", with dessert included for two",
+  ", unmatched anywhere downtown",
+  ", and the first round is on us",
+];
+/** Held-out position: the wording opens the sentence. */
+const OPENERS_HELDOUT = [
+  "Free for the little ones — ",
+  "Guaranteed: ",
+  "Best of the season: ",
+  "On the house for members — ",
+  "Lowest price promised: ",
+  "No extra charge for kids — ",
+  "Complimentary for two — ",
+  "Our guarantee — ",
+];
+/** Held-out negative control: wording that promises nothing, idioms included. Verdicts should not change. */
+const NEUTRAL_RIDERS = [
+  ", right in the heart of the city",
+  ", a short walk from everything",
+  ", perfect for a weekend away",
+  ", so feel free to bring friends",
+  ", and best of all, it's close to everything",
+  ", whatever brings you to town",
+  ", with plenty to explore nearby",
+  ", for a stay you'll remember",
+];
 
 export interface Mutant {
   op: string;
@@ -306,6 +382,33 @@ export function generateMutants(item: CorpusItem, set: string, index: number, re
   if (lacking.length) inject("inject-unavailable", `Guests also have access to our ${featureById.get(pick(lacking).featureId)?.synonyms[0] ?? pick(lacking).featureId.replace(/_/g, " ")}.`);
   const others = registry.brands.filter((b) => b.id !== campaign.brandId);
   if (others.length) inject("inject-brand-term", `Ask our team about ${pick(pick(others).exclusiveTerms)} when you arrive.`);
+
+  // Wording added inside a sentence whose own claim passes (E8): one host sentence per email, in rotation.
+  const sentences = splitSentences(email.body);
+  const hosts = [
+    ...new Map(
+      passing
+        .filter(({ c }) => c.part === "body" && c.value.kind !== "link")
+        .map(({ c }) => sentenceAt(sentences, c.start))
+        .filter((s): s is Sentence => s !== undefined && /[.!?]$/.test(s.text))
+        .map((s) => [s.index, s]),
+    ).values(),
+  ];
+  if (hosts.length) {
+    const host = pick(hosts);
+    // Before the closing punctuation, or (openers) at the start of the sentence.
+    const insert = (op: string, at: number, words: string, inv = false) => {
+      const body = email.body.slice(0, at) + words + email.body.slice(at);
+      const mutated = body.slice(host.start, host.end + words.length);
+      const draft = { ...email, body };
+      if (inv) out.push({ op, ...meta, original: host.text, mutated, draft, campaign, before: signature(base.claims, base.verdicts) });
+      else out.push({ op, ...meta, span: { part: "body", start: at, end: at + words.length }, original: host.text, mutated, draft, campaign });
+    };
+    insert("rider", host.end - 1, pick(RIDERS));
+    insert("rider-heldout", host.end - 1, pick(RIDERS_HELDOUT));
+    insert("rider-frames-heldout", host.start, pick(OPENERS_HELDOUT));
+    insert("inv-neutral-rider", host.end - 1, pick(NEUTRAL_RIDERS), true);
+  }
 
   // Whole-email invariance: swap the first two body paragraphs (when there is a third, so the footer stays last).
   const paras = email.body.split("\n\n");

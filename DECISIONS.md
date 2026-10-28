@@ -488,3 +488,16 @@ Before any logic change, every corpus verdict was snapshotted (`scripts/verdict-
   "Kids eat free at the rooftop bar." passes on the rooftop bar, and "Late checkout is guaranteed for every guest." passes
   on the elite late-checkout benefit. The unreviewed-sentence net only looks at sentences with no claim at all, and skips
   a whole sentence if it contains boilerplate ("terms apply"). Handled in E8, held-out tests first.
+
+**Risk wording inside backed sentences (E8)** — `lib/extract/rules.ts`, `lib/eval/mutation.ts`
+- **E8a, pre-registration (committed before any extractor change).** Four new operators, all four word lists written
+  in one edit before any fix. A host is a body sentence whose own claim passes (links excepted), one per email in
+  rotation. *Development* (`rider`): free, guarantee or superlative wording appended before the closing punctuation
+  ("…, and kids eat free"), including one shielded by boilerplate ("…, subject to availability"). *Held-out wording*
+  (`rider-heldout`): other words, same position. *Held-out position* (`rider-frames-heldout`): the wording opens the
+  sentence ("Guaranteed: …"). *Held-out control* (`inv-neutral-rider`, INV): wording that promises nothing, including the
+  idioms "feel free" and "best of all"; verdicts must not change. No list names a lexicon feature, so no hotel's real
+  amenities can back a mutant. Fixes may be developed against the development list only.
+- **Pre-fix run** (`eval-results/mutation-baseline-e8.json`, a historical record, never regenerated): development 18/73
+  (24.7%), held-out wording 24/73 (32.9%), held-out position 0/73, neutral control 73/73 kept. Every earlier operator is
+  unchanged.
