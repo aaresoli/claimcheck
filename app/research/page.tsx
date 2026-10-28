@@ -55,6 +55,7 @@ export default function ResearchPage() {
   const ablation = loadAblation();
   const mutation = loadMutation();
   const baseline = loadMutation("baseline");
+  const baselineE8 = loadMutation("baseline-e8");
   const fresh = firstRuns.filter((f) => f.kind === "fresh");
   const firstPooled = pooled(fresh.map((f) => ({ k: f.metrics.caught, n: f.metrics.plantedTotal })));
   const run = (id: string) => ablation?.runs.find((r) => r.id === id);
@@ -63,6 +64,9 @@ export default function ResearchPage() {
   const lost = (id: string) => (full && run(id) ? full.pooled.caught - run(id)!.pooled.caught : 0);
   const op = (id: string) => mutation?.operators.find((o) => o.id === id);
   const baseOp = (id: string) => baseline?.operators.find((o) => o.id === id);
+  const e8Op = (id: string) => baselineE8?.operators.find((o) => o.id === id);
+  /** Each operator's pre-fix result: the E3a baseline, or E8a for the operators added then. */
+  const beforeOp = (id: string) => baseOp(id) ?? e8Op(id);
   const rate = (o?: { killed: number; mutants: number; equivalent: number }) => (o && o.mutants - o.equivalent ? o.killed / (o.mutants - o.equivalent) : 0);
 
   return (
@@ -104,11 +108,19 @@ export default function ResearchPage() {
               </Finding>
             )}
             {mutation && baseline && (
-              <Finding title="Rules fix what they are shown — and little else">
-                Two generic fixes for mutation-test survivors lifted the development cases from {pct(rate(baseOp("inject-superlative")))} and{" "}
+              <Finding title="Rule fixes generalize along the axis they change — no further">
+                Adding words for mutation-test survivors (E3b) lifted the development cases from {pct(rate(baseOp("inject-superlative")))} and{" "}
                 {pct(rate(baseOp("inject-unlisted")))} to {pct(rate(op("inject-superlative")))} and {pct(rate(op("inject-unlisted")))}; held-out wording stayed at{" "}
-                {pct(rate(op("inject-superlative-heldout")))} and held-out sentence frames at {pct(rate(op("inject-facility-frames-heldout")))}. That is the case for the hybrid
-                design: deterministic verification for every claim, an LLM extraction pass for the long tail.
+                {pct(rate(op("inject-superlative-heldout")))} and held-out sentence frames at {pct(rate(op("inject-facility-frames-heldout")))}.
+                {e8Op("rider-heldout") && op("rider-heldout") && (
+                  <>
+                    {" "}
+                    Changing <em>where</em> the safety net looks (E8: inside sentences that already have a claim) did carry over to text written before the fix: other
+                    wording {pct(rate(e8Op("rider-heldout")))} → {pct(rate(op("rider-heldout")))}, wording that opens the sentence {pct(rate(e8Op("rider-frames-heldout")))} →{" "}
+                    {pct(rate(op("rider-frames-heldout")))}.
+                  </>
+                )}{" "}
+                That is the case for the hybrid design: deterministic verification for every claim, an LLM extraction pass for the long tail.
               </Finding>
             )}
           </section>
@@ -315,11 +327,11 @@ export default function ResearchPage() {
                 </div>
                 <IntervalBars
                   labelWidth={300}
-                  beforeLabel={baseline ? "Pre-fix baseline (E3a)" : undefined}
+                  beforeLabel={baseline ? "Pre-fix baseline (E3a; E8a for the operators added then)" : undefined}
                   rows={mutation.operators
                     .filter((o) => o.kind === "DIR" && o.mutants - o.equivalent > 0)
                     .map((o) => {
-                      const b = baseOp(o.id);
+                      const b = beforeOp(o.id);
                       return {
                         label: o.label,
                         k: o.killed,
@@ -366,8 +378,10 @@ export default function ResearchPage() {
                     ))}
                   </ul>
                   <p className="mt-3 text-xs leading-5 text-muted">
-                    The pre-fix baseline is kept in <code>eval-results/mutation-baseline.json</code>. The two generic fixes it motivated, and why the held-out rows did not
-                    move, are logged in DECISIONS.md (Release 4, E3b). The held-out lists are now spent for those fixes: a later fix needs a fresh held-out list.
+                    Pre-fix baselines are kept in <code>eval-results/mutation-baseline.json</code> (E3a) and <code>mutation-baseline-e8.json</code> (E8a). The fixes they
+                    measured, and why the E3b held-out rows did not move while the E8 ones did, are logged in DECISIONS.md (Release 4, E3b and E8). The neutral-wording
+                    control flagged &ldquo;feel free&rdquo; on its first run; the idiom exclusion added afterwards is post-hoc, so that row is no longer an unseen-data number
+                    (E8c). Each held-out list is now spent for the fix it measured: a later fix needs a fresh one.
                   </p>
                 </div>
               </div>

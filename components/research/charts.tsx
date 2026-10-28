@@ -37,6 +37,7 @@ export function IntervalBars({ rows, target, caption, beforeLabel, labelWidth = 
           {rows.map((r) => {
             const i = wilson(r.k, r.n);
             const b = r.before ? r.before.k / r.before.n : null;
+            const paren = r.label.lastIndexOf(" (");
             return (
               <li
                 key={r.label}
@@ -45,7 +46,16 @@ export function IntervalBars({ rows, target, caption, beforeLabel, labelWidth = 
                 title={`${r.label}: ${r.k}/${r.n} = ${pct(i.p)} (95% CI ${formatInterval(i)})${r.before ? `; before ${r.before.k}/${r.before.n}` : ""}`}
               >
                 <span className="pr-3">
-                  <span className={cn("block truncate", r.emphasis ? "font-semibold text-ink" : "text-ink-soft")}>{r.label}</span>
+                  {/* Wraps rather than truncates: sibling rows often differ only at the end ("… (held-out wording)" / "… (held-out position)"). */}
+                  <span className={cn("line-clamp-2 leading-4", r.emphasis ? "font-semibold text-ink" : "text-ink-soft")}>
+                    {paren > 0 ? (
+                      <>
+                        {r.label.slice(0, paren)} <span className="whitespace-nowrap">{r.label.slice(paren + 1)}</span>
+                      </>
+                    ) : (
+                      r.label
+                    )}
+                  </span>
                   {r.note && <span className="block truncate text-[11px] text-muted">{r.note}</span>}
                 </span>
                 <span className="relative h-6 rounded-sm group-hover:bg-canvas">

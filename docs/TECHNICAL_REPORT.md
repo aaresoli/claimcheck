@@ -23,10 +23,11 @@ On 73 test emails with 117 planted mistakes and 462 annotated correct claims, Cl
 (117/117; 95% CI 96.8–100%). We argue that number overstates generalization and report the evidence that qualifies it.
 The first time each fresh holdout set ran, rule-based extraction caught 37 of 57 planted mistakes (64.9%; 51.9–76.0%).
 An ablation shows that a value-only grounding check — "does any source, anywhere, say this value?" — catches 72 of 117
-(61.5%); time, place, status and legal rules each catch mistakes no other layer does. Mutation testing over 1,092
-generated mistakes flags 89.5% (87.5–91.2%) and preserves 193 of 193 meaning-preserving rewordings, but on held-out
-phrasings written before any fix, rules stall at 37% for restricted wording and 5.5% for fabricated facilities in new
-sentence frames. We conclude that temporal authority must be checked deterministically for every claim, and that claim
+(61.5%); time, place, status and legal rules each catch mistakes no other layer does. Mutation testing over 1,311
+generated mistakes flags 88.3% (86.4–89.9%) and keeps the verdicts of all 266 meaning-preserving variants. On held-out
+phrasings written before each fix, fixes that added words did not carry over — rules stall at 37% for restricted wording
+and 5.5% for fabricated facilities in new sentence frames — while a fix that changed *where* the safety net looks did
+(other wording 32.9% → 83.6%, a new position 0% → 63.0%). We conclude that temporal authority must be checked deterministically for every claim, and that claim
 *extraction* needs a hybrid of rules and a language model for the long tail of phrasing — with the language model's
 claims verified by the same deterministic checker.
 
@@ -133,8 +134,13 @@ Campaign + draft ─► Extract (rules ∥ optional LLM; LLM claims must quote t
   claim the verifier can't back, other than a `[NEEDS SOURCE: …]` placeholder, is discarded.
 - **Extraction** is rule-based (pattern families for prices, fees, percentages, multipliers, points, mechanics, dates,
   offer names from the registry, lexicon features, brand terms, retired names, restricted wording, links and
-  placeholders), plus an *unreviewed-sentence safety net*: a sentence with claim-like language that produced no claim
-  becomes a CLARIFY. An optional LLM pass adds claims that must quote the text verbatim and are verified identically.
+  placeholders), plus an *unreviewed-wording safety net*: a sentence with claim-like language that produced no claim
+  becomes a CLARIFY, and so does free, guarantee or price wording that no claim in its clause accounts for (E8). An
+  optional LLM pass adds claims that must quote the text verbatim and are verified identically.
+- **Pre-flight while drafting.** The draft editor runs the same rule-based check through `POST /api/v1/check` a moment
+  after typing stops (600 ms; a newer edit aborts the request in flight) and lists what wouldn't pass with its owner.
+  It records nothing, so it can't approve; the recorded check is still the one approval locks to. Median cost 3.5 ms per
+  check on the 13 scenario drafts, so feedback arrives while the marketer is still writing rather than after.
 - **Verification** applies the region's legal rule set first (restricted wording; total-price disclosure), then candidate
   sources by content type under the content authority map (legal → region; brand rules → brand; loyalty → Bonvoy terms,
   modifiable only via the property exception register; enterprise campaigns → campaign plus the hotel's opt-in; rates,
@@ -193,16 +199,20 @@ full configuration is the shipped system by construction; a test checks it repro
 Directional (DIR) operators turn a passing claim into one that must not pass — a price, percentage, multiplier or points
 value no source holds (also avoiding all-in totals and discounted rates); a send date before the backing source may be
 published; a stay extended past its stay window; an injected superlative, an amenity the fact sheet says the hotel lacks,
-an unlisted facility, another brand's exclusive term; a link moved to an unregistered page or another brand's domain.
+an unlisted facility, another brand's exclusive term; free, guarantee or superlative wording added *inside* a sentence
+whose own claim passes ("…, and kids eat free"); a link moved to an unregistered page or another brand's domain.
 Invariance (INV) operators reword a passing claim without changing its meaning ("$159" → "USD 159", "per night" →
-"a night", "free" ↔ "complimentary", two paragraphs swapped). A DIR mutant is *killed* when any claim overlapping it is
+"a night", "free" ↔ "complimentary", two paragraphs swapped) or add wording that promises nothing to its sentence. A DIR mutant is *killed* when any claim overlapping it is
 not PASS; an INV mutant is *preserved* when verdicts are unchanged. Equivalent mutants are excluded by construction or
 detected (a campaign change that leaves the claim backed by a *different* valid source). Campaign operators produce one
 mutant per email and backing source; a macro score weights operators equally.
 
 **Pre-registered held-out vocabularies.** Injection operators have development lists, which may motivate fixes, and
 held-out lists (other wordings; other facility words; other sentence frames) committed *before* any fix (commits
-`e3c948b`, `8213adf`). The fixes (commit `375b9c0`) were derived from development survivors only.
+`e3c948b`, `8213adf`). The fixes (commit `375b9c0`) were derived from development survivors only. The same protocol was
+repeated for the in-sentence operators (E8): a failure found while testing the live pre-flight, four lists (development
+wording, held-out wording, held-out position, and a held-out neutral control that includes the idioms "feel free" and
+"best of all") committed with the pre-fix run (`bb6111a`), the fix designed on the development list (`ef1b54c`).
 
 ### 5.5 Statistics
 
@@ -281,6 +291,26 @@ The two fixes — a comparison pattern for "nobody … can beat this price" and 
 access to "our <anything>" — changed no corpus verdict. Each generalized along exactly the axis it was designed on (new
 nouns in a known frame) and not beyond it (new wordings, new frames).
 
+**Risk wording inside backed sentences (E8).** The safety net used to look only at sentences with no claim, so
+"Kids eat free at the rooftop bar." passed on the rooftop bar. The fix checks free, guarantee and price wording that no
+claim in its clause accounts for, and stops standard qualifiers ("subject to availability") from exempting a whole
+sentence; superlatives inside backed sentences stay with the legal-rule detector. Corpus effect: one new unlabeled flag
+(the inclusion promise inside a planted fabricated sentence); catch rates and false positives unchanged.
+
+| Operator (73 mutants each) | Pre-fix (`bb6111a`) | After the fix (`ef1b54c`) |
+|---|---|---|
+| Development wording | 18 (24.7%; 16.2–35.6%) | 73 (100%; 95.0–100%) |
+| **Held-out wording** | 24 (32.9%; 23.2–44.3%) | **61 (83.6%; 73.4–90.3%)** |
+| **Held-out position** (the wording opens the sentence) | 0 (0–5.0%) | **46 (63.0%; 51.5–73.2%)** |
+| Held-out neutral control, verdicts kept (INV) | 73 | 64 (87.7%; 78.2–93.4%) |
+| **All DIR (non-equivalent)** | 1019/1311 (77.7%; 75.4–79.9%) | **1157/1311 (88.3%; 86.4–89.9%)** |
+
+Unlike E3b, this fix carried over to held-out text, because it changed where the net looks rather than what words it
+knows. The remaining survivors are by design (superlatives such as "unmatched anywhere downtown" left to the legal-rule
+detector) or vocabulary ("No extra charge" lacks the "at"). The neutral control exposed a cost: "so feel free to bring
+friends" was flagged all 9 times. An idiom exclusion added afterwards brings the control to 73/73 (266/266 INV overall),
+but that is a post-hoc number; 64/73 is the unseen-data result.
+
 ## 7. Discussion
 
 **What the evidence supports.** Temporal authority is not a refinement of grounding; it is most of the work. A
@@ -290,7 +320,9 @@ enough to adopt: three false positives in 462 correct claims, all from one mis-a
 
 **What it does not support.** A 100% catch rate on sets the team wrote and then fixed against. First-contact results
 (64.9%) and held-out mutation results (37% and 5.5%) say that *extraction* — recognizing that a sentence makes a claim —
-is the weak link, and that rules improve where they are pointed. The verifier can only judge the claims it is given.
+is the weak link, and that rules improve where they are pointed. E8 sharpens this rather than contradicting it: a rule
+that changes *where* it looks carries over to new text within its vocabulary (83.6% and 63.0% held out), but no rule
+reaches past its vocabulary. The verifier can only judge the claims it is given.
 
 **Design consequence.** Keep verification deterministic and exhaustive for every extracted claim; widen *extraction* with
 an LLM pass whose claims must quote the text and are verified by the same deterministic checker (the optional LLM mode
@@ -344,7 +376,8 @@ be bypassed.
    questions: `POST /api/v1/check` — what in this draft can't be backed? — and, right before sending,
    `GET /api/v1/approvals/{textSha256}?sendDate=…` — did a person approve this exact text, and does the approval still
    hold (text intact, audit chain verified, no drift, send date inside the window)? The API never writes state, approves
-   or sends; approval stays a human action.
+   or sends; approval stays a human action. The in-app pre-flight already uses the check endpoint the way an authoring
+   tool or CMS plugin would, while the author types.
 3. **Identity and roles.** SSO, owner-only approvals of sources, reviewer roles, write-once audit storage.
 4. **Pilot.** A few franchised and managed hotels for one season, measuring time to approval, catch rate on real
    escalations, review noise, owner SLA performance and reviewer usefulness against the committed targets.
@@ -365,7 +398,7 @@ reviewers. Next: a blind Holdout D; the LLM pass measured on the held-out mutati
 | Evaluation of every set | `npm run eval` | `eval-results/latest.json` |
 | First runs from git history | `npm run eval:first-runs` | `eval-results/first-runs.json` |
 | Ablation | `npm run eval:ablation` | `eval-results/ablation.json` |
-| Mutation and metamorphic testing | `npm run eval:mutation` | `eval-results/mutation.json` (baseline: `mutation-baseline.json`) |
+| Mutation and metamorphic testing | `npm run eval:mutation` | `eval-results/mutation.json` (pre-fix baselines: `mutation-baseline.json`, `mutation-baseline-e8.json`) |
 | Claim-by-claim verdict diff before/after a change | `npx tsx scripts/verdict-snapshot.ts` | — |
 | Send window of a demo scenario | `npx tsx scripts/send-window.ts <scenario-id>` | — |
 | End-to-end and accessibility tests | `npm run test:e2e` | — |

@@ -163,8 +163,8 @@ the app.
 | All six sets, 95% Wilson interval | 117/117 caught (96.8–100%) · 3/462 false positives | 100% is the point estimate; with 12–15 mistakes per holdout, each set alone only supports ~76–80%+ |
 | **First contact** (each fresh set's first run, from git) | 37/57 (64.9%; 51.9–76.0%) — A 11/15, B 8/12, C 3/15, v2 15/15 | The honest generalization estimate: every set is at 100% today because its misses became fixes |
 | **Ablation** (one layer removed at a time, pooled) | value-only grounding 72/117 (61.5%) · time-blind 108 · place-blind 96 (FP 3 → 23) · status-blind 113 · no legal rules 113 · no safety net 117 | Each layer catches mistakes no other layer does; "does any source say this value?" misses 45 of 117 |
-| **Mutation** (systematic variants, 73 seed emails) | 977/1092 flagged (89.5%) · 193/193 rewordings kept | Robust to value, date, scope and link changes and to paraphrase |
-| …on **held-out** text written before the fixes | superlative wording 27/73 (37%) · facilities in new sentence frames 4/73 (5.5%) | Rules fix what they are shown: the case for the LLM extraction pass, verified by the same deterministic checker |
+| **Mutation** (systematic variants, 73 seed emails) | 1157/1311 flagged (88.3%) · 266/266 rewordings and neutral additions kept | Robust to value, date, scope and link changes and to paraphrase |
+| …on **held-out** text written before the fixes | E3b (new words): superlative wording 27/73 (37%) · facilities in new sentence frames 4/73 (5.5%). E8 (net inside backed sentences): other wording 24 → 61/73 · wording that opens the sentence 0 → 46/73 | A fix generalizes along the axis it changes: new words don't carry over, a new place to look does. The long tail is the case for the LLM extraction pass, verified by the same deterministic checker |
 
 ---
 

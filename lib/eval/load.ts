@@ -60,8 +60,10 @@ function readResult<T>(file: string): T | null {
 /** Committed ablation study (npm run eval:ablation), or null if it hasn't been run. */
 export const loadAblation = () => readResult<AblationFile>("ablation.json");
 
-/** Committed mutation-testing results: the current run, or the pre-fix baseline. */
-export const loadMutation = (which: "current" | "baseline" = "current") => readResult<MutationFile>(which === "current" ? "mutation.json" : "mutation-baseline.json");
+const MUTATION_FILES = { current: "mutation.json", baseline: "mutation-baseline.json", "baseline-e8": "mutation-baseline-e8.json" } as const;
+
+/** Committed mutation-testing results: the current run, or a pre-fix baseline (E3a; E8a for the operators added then). */
+export const loadMutation = (which: keyof typeof MUTATION_FILES = "current") => readResult<MutationFile>(MUTATION_FILES[which]);
 
 /** Committed first-run results (eval-results/first-runs.json), or null if the file is missing. */
 export function loadFirstRuns(): FirstRun[] | null {

@@ -114,9 +114,10 @@ keeps checking after approval, until the email is actually sent.*
       because its misses became fixes — so the first runs are the honest generalization number."
     - **Value-only grounding 61.5%**: "A check that only asks 'does any source say this value?' catches 72 of 117.
       Scope, status, legal rules and dates catch the rest. That's temporal authority, measured."
-    - **Generated mistakes 89.5%**: "Over a thousand systematic variants. On held-out wording written before our
-      fixes, rules stay at 37% — rules fix what they're shown. That's why the AI's job is *finding* claims, and the
-      deterministic verifier's job is *judging* them."
+    - **Generated mistakes 88.3%**: "Over 1,300 systematic variants. On held-out wording written before our fixes,
+      adding words didn't carry over — rules stay at 37%. Changing *where* the safety net looks did: 33% → 84%. Rules
+      improve where they're pointed. That's why the AI's job is *finding* claims, and the deterministic verifier's job
+      is *judging* them."
 23. ⏩ optional: **More → Research notes** for the definition, the ablation matrix (which layer catches which mistake)
     and threats to validity. Fabrication stress test and human study: "built; they need a live model and reviewers, so
     they say *not run yet* — we never show numbers we didn't measure."

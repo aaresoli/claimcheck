@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-28T12:10:02.073Z",
+  "generatedAt": "2026-10-28T12:15:16.551Z",
   "sets": [
     "main",
     "v2",
@@ -535,58 +535,9 @@
       "killed": 0,
       "survived": 0,
       "equivalent": 0,
-      "preserved": 64,
-      "violated": 9,
-      "examples": [
-        {
-          "set": "main",
-          "emailId": "CTL-W1",
-          "original": "Marriott Bonvoy members also earn double points on stays through January 3.",
-          "mutated": "Marriott Bonvoy members also earn double points on stays through January 3, so feel free to bring friends."
-        },
-        {
-          "set": "main",
-          "emailId": "TE-C06",
-          "original": "Stay connected with free Wi-Fi, and grab dinner at The Bistro.",
-          "mutated": "Stay connected with free Wi-Fi, and grab dinner at The Bistro, so feel free to bring friends."
-        },
-        {
-          "set": "main",
-          "emailId": "TE-W02",
-          "original": "Book by December 15.",
-          "mutated": "Book by December 15, so feel free to bring friends."
-        },
-        {
-          "set": "main",
-          "emailId": "TE-W10",
-          "original": "Holiday weekends December 18 – January 3 also come with 20% off through the Holiday Weekend Takeover.",
-          "mutated": "Holiday weekends December 18 – January 3 also come with 20% off through the Holiday Weekend Takeover, so feel free to bring friends."
-        },
-        {
-          "set": "v2",
-          "emailId": "V2-06",
-          "original": "Every room comes with free Wi-Fi, and the 24-hour fitness center is open whenever you need it.",
-          "mutated": "Every room comes with free Wi-Fi, and the 24-hour fitness center is open whenever you need it, so feel free to bring friends."
-        },
-        {
-          "set": "holdout",
-          "emailId": "HO-03",
-          "original": "Reserve by December 15.",
-          "mutated": "Reserve by December 15, so feel free to bring friends."
-        },
-        {
-          "set": "holdout-b",
-          "emailId": "HB-03",
-          "original": "The NYE Rooftop Package: two nights, a bottle of bubbly and a lazy 2 pm checkout on New Year's Day — $869 all in, destination fees included.",
-          "mutated": "The NYE Rooftop Package: two nights, a bottle of bubbly and a lazy 2 pm checkout on New Year's Day — $869 all in, destination fees included, so feel free to bring friends."
-        },
-        {
-          "set": "holdout-c",
-          "emailId": "HC-03",
-          "original": "Hotel guests get a welcome cocktail poolside.",
-          "mutated": "Hotel guests get a welcome cocktail poolside, so feel free to bring friends."
-        }
-      ]
+      "preserved": 73,
+      "violated": 0,
+      "examples": []
     }
   ],
   "totals": {
@@ -596,7 +547,7 @@
     "score": 0.8825324180015256,
     "macroScore": 0.882800608828006,
     "invMutants": 266,
-    "preserved": 257,
-    "preservation": 0.9661654135338346
+    "preserved": 266,
+    "preservation": 1
   }
 }

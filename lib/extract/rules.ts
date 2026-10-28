@@ -47,7 +47,8 @@ export function resolveOverlaps<T extends { start: number; end: number; priority
  * Safety net: claim-like wording that no claim accounts for goes to a person instead of passing silently — a whole
  * sentence when it produced no claim at all, the uncovered wording when it did (E8).
  */
-const NET_FREE = /\b(?:free|complimentary|included|on us|on the house|at no (?:extra )?(?:charge|cost))\b/i;
+/** "Feel free to…" and "free time" promise nothing (E8c: added after the held-out control showed "feel free"). */
+const NET_FREE = /\b(?:(?<!\bfeel\s+)free(?!\s+time\b)|complimentary|included|on us|on the house|at no (?:extra )?(?:charge|cost))\b/i;
 const NET_SUPERLATIVE = /\b(?:best|lowest|cheapest|finest|greatest|hottest|biggest|largest|most (?:affordable|popular|luxurious|exclusive)|#1|number one|unbeatable|unmatched|unrivall?ed|world[- ]class)\b/i;
 const NET_GUARANTEE = /\bguarantee[ds]?\b|\bmoney back\b/i;
 const NET_PRICE = /[$€]\s?\d|\b\d+(?:[.,]\d+)?\s?(?:USD|EUR|dollars|euros)\b|\b(?:USD|EUR)\s?\d/i;

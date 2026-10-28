@@ -42,6 +42,13 @@ describe("safety net inside sentences that have claims (E8)", () => {
     expect(flagged("Breakfast is served on our terrace.")).toEqual([]);
   });
 
+  it("'feel free' and 'free time' are not free wording, with or without a claim in the sentence (E8c)", () => {
+    expect(flagged("Rooms are $289 per night, so feel free to bring friends.")).toEqual([]);
+    expect(flagged("Feel free to reply with any questions.")).toEqual([]);
+    expect(flagged("Spend your free time downtown.")).toEqual([]);
+    expect(flagged("Rooms are $289 per night, so feel free to bring friends, and kids eat free.")).toEqual(["kids eat free"]);
+  });
+
   it("still skips footer lines whole", () => {
     expect(flagged("Unsubscribe from these emails at any time, it's free.")).toEqual([]);
   });

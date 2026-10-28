@@ -540,3 +540,9 @@ Before any logic change, every corpus verdict was snapshotted (`scripts/verdict-
   extends it into backed sentences.
 - **LLM mode.** The merge drops an LLM claim that overlaps a rule claim, net claims included, so the net can only make
   LLM mode stricter. `latest-llm.json` predates E8 and was not re-run.
+- **E8c, post-hoc (contaminated).** "Feel free to…" and "free time" no longer count as free wording anywhere, claim-free
+  sentences included. Both are unambiguous idioms, but "feel free" was added *after* the held-out control exposed it, so
+  the control's 73/73 afterwards is not an unseen-data number: 64/73 is the one to quote. "Free time" was added on
+  general knowledge alone; no test text contains it. Corpora, scenarios and every other operator are unchanged (DIR
+  1157/1311, INV 266/266). Idioms are an open-ended vocabulary problem; the LLM extraction pass is the intended remedy,
+  and the next fix needs a fresh held-out list.
