@@ -335,3 +335,62 @@ TE-W04 regression exposed), and its first-run numbers stay on record.
 - **Verification after the merge**: `tsc`, eslint, vitest 295/295, `next build`, Playwright 25/25 in mock mode and 25/25 in LLM mode. Mock eval unchanged from the branch. LLM-mode eval (`nemotron-3.5-lightning:30b`, 0 failed calls): Main 47/47, 0/190 FP · V2 13/13, 0/69 FP · Holdout A 15/15, 0/51 FP · Holdout B 12/12 (10/12 exact), 0/53 FP · Holdout C 15/15, 0/45 FP · Holdout V2 15/15, 3/54 FP (same as mock). Unlabeled LLM flags: 6 / 4 / 2 / 3 / 2 / 0. Holdouts B and C were used to drive the branch's fixes, so they are no longer unseen; these numbers show the LLM pass adds no false positives, not generalization.
 - **Demo scenarios in LLM mode**: 11 of 12 give the same verdicts as mock mode; Courtyard Airport adds 1 CLARIFY ("Sleep near the runway", a location claim the rules don't extract).
 
+## Release 4 — temporal authority over time (branch `improvements/temporal-depth-and-rigor`, Oct 28, 2026)
+
+Before any logic change, every corpus verdict was snapshotted (`scripts/verdict-snapshot.ts`); after each step the diff is
+0 claim-level differences unless noted.
+
+**Send-window analysis ("when can this email go out?")** — `lib/temporal/send-window.ts`
+- **The question it answers**: a check judges one planned send date, but marketers also need to know how long an email stays
+  sendable and, if it isn't yet, from when. Holding the campaign's booking and stay windows fixed, the verifier is re-run
+  for every send date from 60 days before the planned date to 90 days after, never past the end of the booking window
+  (sending after booking closes makes no sense). The schema already requires send ≤ booking end.
+- **Exact, not sampled.** Inside the verifier the send date is read in exactly one place: `assessSource` compares it with
+  a source's publish window (a grep confirmed every other use is display text; the extractor uses it only to infer years,
+  so claims are extracted once). Verdicts are therefore constant between dates where some publish window opens (start) or
+  has just closed (end + 1), and the sweep evaluates only those breakpoints (10–15 verifier runs instead of ~150). A test
+  compares this with a brute-force day-by-day sweep on three scenarios and around every breakpoint of every scenario.
+- **Persistent vs. time-sensitive claims.** Most problems don't depend on the date (a missing fee disclosure, restricted
+  wording, a draft rate). A claim that fails on every date in the range is reported as persistent ("moving the date won't
+  fix it"), and the window is computed over the claims that can pass, so the panel can say "fix this one issue; the rest
+  works Oct 15 – Nov 20". Without this split, 9 of 13 scenarios reported "no window", which told a marketer nothing.
+- **"Move send date and re-check"** changes only the send date (booking and stay windows stay as the brief set them) and
+  re-runs the server check, so the result is a normal, hash-recorded check. The audit record stores the window
+  (`sendWindow`), and the approval step shows it.
+- **New demo scenario "W Black Friday flash sale — scheduled too early"**: the flash sale may only be advertised Nov 27 –
+  Dec 1 (registry data that existed before this release); scheduled for Nov 24, 8 of 10 claims are CLARIFY / NOT_YET_VALID;
+  the analysis finds Nov 27 – Dec 1, and moving the date makes all 10 pass.
+- **Chart colors were validated, not eyeballed.** The dataviz validator hard-failed the app's CLARIFY text amber
+  (`#b45309`) against ESCALATE rose for unlabeled marks (normal-vision ΔE 11.5 < 15; deutan 5.7). Marks now use amber-600
+  `#d97706` (CVD ΔE 11.0, normal-vision ΔE 20.0, every mark ≥ 3:1 on white) as separate `--color-mark-*` tokens; chips and
+  text keep their colors. The chart also ships with a legend (icon + label), a keyboard-reachable whole-email row and a
+  table view. The axe pass caught two problems in the first version (an `aria-label` on a plain span; a color-only link);
+  both fixed.
+- **Template drafter fix (found by the new scenario).** For an offer the brief names but no valid source backs, the drafter
+  wrote `Black Friday Flash Sale: [NEEDS SOURCE: …]` — the bare name outside the placeholder is itself an unsupported claim
+  (the fabrication test's own definition), so the "generator never emits a non-PASS claim except placeholders" test failed.
+  The name now stays inside the placeholder. No existing campaign had reached this branch; the verifier is untouched.
+
+**Approved-email monitoring ("approval is a point in time")** — `lib/review/drift.ts`, `/approved`
+- **Why**: hash-locked approval guarantees the *text* didn't change after its check, but the *registry* keeps changing
+  between approval and the send date. Every approved email is re-run through the same deterministic pipeline (exact text
+  and campaign from the audit record) against the current registry, and compared claim by claim: worse (re-check before
+  sending), better (an open question was answered) or unchanged. LLM-found claims at approval are compared by text but not
+  re-extracted (monitoring stays deterministic).
+- **A passed send date never hides an alert.** ClaimCheck doesn't send, so it can't know whether an email went out; and the
+  demo data is fixed in late 2026, so on the presentation date (Dec 11) every scenario's planned date is already past.
+  The card says so in a muted note and keeps monitoring.
+- **Audit records now snapshot each cited source's windows**, so drift can be described precisely ("publish window Nov 1 –
+  Dec 31 → Nov 1 – Nov 5"), and the stored text is re-hashed against the approved SHA-256.
+- **Impact analysis before a change.** The registry's source panel lists the approved emails that cite the source and can
+  preview, before saving, which approved emails an edit would change (`impactOf` compares the email under the current and
+  the edited registry, so it shows that edit's effect alone). Saving an edit logs a "Drift" activity for each affected
+  email.
+- **Tamper-evident audit trail** (`lib/review/chain.ts`): each record is sealed with SHA-256 over its canonical JSON (keys
+  sorted at every level) plus the previous record's hash, inside the same state update as the approval (so two approvals
+  can't link to one head). `verifyChain` reports where an edit, deletion or reordering breaks the chain; records written
+  before sealing count as legacy. A clearly labeled demo button edits the oldest record in place; both the chain check and
+  the text hash catch it. Production would add a write-once store — the chain makes edits detectable, not impossible.
+- **Navigation** now lists the workflow in order (Overview · Review · Owner inbox · Approved · Registry · Data sources ·
+  Evaluate) plus a "More" menu for the explanatory pages; the registry and how-it-works pages previously had no nav entry.
+

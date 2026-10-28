@@ -22,6 +22,7 @@ export function buildAuditRecord(input: {
   registry: Registry;
   textHash?: string;
   checkedAt?: string;
+  sendWindow?: AuditRecord["sendWindow"];
 }): AuditRecord {
   const { campaign, registry } = input;
   const summary = { pass: 0, clarify: 0, escalate: 0 };
@@ -43,6 +44,7 @@ export function buildAuditRecord(input: {
     ...(input.textHash ? { textHash: input.textHash } : {}),
     ...(input.checkedAt ? { checkedAt: input.checkedAt } : {}),
     ...(input.emailChecks ? { emailChecks: input.emailChecks.map(({ id, label, status, detail, basis, sourceIds }) => ({ id, label, status, detail, basis, sourceIds })) } : {}),
+    ...(input.sendWindow ? { sendWindow: input.sendWindow } : {}),
     claims: input.claims.map((c, i) => {
       const v = input.verdicts[i];
       const owner = getOwner(v.ownerId, registry);
@@ -61,6 +63,9 @@ export function buildAuditRecord(input: {
             version: s.version,
             status: s.status,
             provenance: s.provenance.kind === "PUBLIC" ? `PUBLIC — ${s.provenance.citation} ${s.provenance.url}` : `SAMPLE — ${s.provenance.note}`,
+            publishWindow: s.publishWindow,
+            ...(s.bookingWindow ? { bookingWindow: s.bookingWindow } : {}),
+            ...(s.stayWindow ? { stayWindow: s.stayWindow } : {}),
           };
         }),
         owner: { id: owner.id, role: owner.role },
@@ -69,6 +74,14 @@ export function buildAuditRecord(input: {
       };
     }),
   };
+}
+
+/** "Nov 1 – Dec 15, 2026 (planned Nov 10, 2026)" — the send dates on which the approved text works. */
+export function sendWindowLine(w: NonNullable<AuditRecord["sendWindow"]>): string {
+  const persistent = w.persistent ? `; ${w.persistent} claim(s) fail on every date` : "";
+  if (w.window) return `${formatWindow(w.window)} (planned ${formatDate(w.planned)}${persistent})`;
+  if (w.nearest) return `not on the planned ${formatDate(w.planned)}; works ${formatWindow(w.nearest)}${persistent}`;
+  return `no workable send date between ${formatWindow(w.range)}${persistent}`;
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -89,6 +102,8 @@ export function auditToMarkdown(r: AuditRecord): string {
     `- **Reviewer override:** ${r.overrideJustification ? `YES — "${r.overrideJustification}"` : "no"}`,
     `- **Review time:** ${r.reviewDurationMs != null ? `${Math.round(r.reviewDurationMs / 1000)} s` : "—"} · mode ${r.mode} · data ${r.dataVersion}`,
     `- **Approved text SHA-256:** ${r.textHash ?? "—"}${r.checkedAt ? ` (checked ${r.checkedAt})` : ""}`,
+    ...(r.sendWindow ? [`- **Send window:** ${sendWindowLine(r.sendWindow)}`] : []),
+    ...(r.recordHash ? [`- **Audit chain:** record SHA-256 ${r.recordHash} · previous ${r.prevHash}`] : []),
     "",
     "## Email",
     "",

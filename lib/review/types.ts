@@ -2,6 +2,7 @@ import type { Campaign, Claim, EmailDraft, Owner, Source, VerdictRecord } from "
 import type { SourceAssessment, ExclusionReason } from "@/lib/scope/assess";
 import type { VoiceScore } from "@/lib/voice/heuristic";
 import type { EmailCheck } from "@/lib/verify/email-checks";
+import type { SendWindowReport } from "@/lib/temporal/send-window";
 
 /** Shapes passed from server actions to the review UI (plain, serializable objects). */
 
@@ -24,6 +25,8 @@ export interface CheckResponse {
   campaign: Campaign;
   /** SHA-256 of the checked text; approval must present it and the server re-verifies it. */
   textHash: string;
+  /** Verdicts across send dates (booking and stay held fixed); absent on checks saved before it existed. */
+  sendWindow?: SendWindowReport;
 }
 
 export interface ScopeResponse {

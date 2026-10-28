@@ -6,6 +6,7 @@ import type { CheckResponse } from "@/lib/review/types";
 import type { AuditRecord } from "@/lib/runtime/types";
 import { REASON_LABEL } from "@/lib/domain/labels";
 import { MIN_JUSTIFICATION } from "@/lib/review/gate";
+import { sendWindowLine } from "@/lib/review/audit";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { VerdictChip } from "@/components/verdict";
@@ -124,6 +125,13 @@ export function ApproveStep({
               )}
             </div>
           )}
+          {check?.sendWindow && !stale && (
+            <p className="rounded-md bg-canvas px-3 py-2 text-xs leading-5 text-ink-soft ring-1 ring-line">
+              <span className="font-medium text-ink">Send window:</span>{" "}
+              {sendWindowLine({ ...check.sendWindow, persistent: check.sendWindow.persistent.length })}. It goes into the audit record, and approved emails are re-checked
+              against the registry until they are sent.
+            </p>
+          )}
           {stale && (
             <p className="rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify" role="status">
               <strong>Stale: re-check needed.</strong> The text changed after the last check, so approval is locked. Go back to Step 4 and re-check.
@@ -209,6 +217,7 @@ function Approved({
                   Approved text SHA-256 <code className="break-all">{audit.textHash}</code> — any later edit no longer matches this record.
                 </p>
               )}
+              {audit.sendWindow && <p className="mt-1 text-xs text-muted">Send window: {sendWindowLine(audit.sendWindow)}.</p>}
             </div>
           </div>
           <p className="rounded-md bg-canvas px-3 py-2 text-sm text-ink ring-1 ring-line">

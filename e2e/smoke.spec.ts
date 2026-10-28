@@ -16,6 +16,7 @@ test("every page renders", async ({ page }) => {
     ["/review", "Check a promotional email before it goes out"],
     ["/sources", "Every approved source a claim can rely on"],
     ["/inbox", "Clarifications and escalations"],
+    ["/approved", "Approval is a point in time"],
     ["/evaluate", "How well does ClaimCheck catch planted mistakes?"],
     ["/evaluate/blind?seed=7", "Can you tell W from Courtyard"],
     ["/evaluate/rubric", "Brand voice rubric"],
@@ -131,6 +132,52 @@ test("missing opt-out: every claim passes but CAN-SPAM locks approval until the 
   await page.getByRole("button", { name: "Approval →" }).click();
   await page.getByRole("button", { name: "Approve for send" }).click();
   await expect(page.getByText(/Approved for send by/)).toBeVisible();
+});
+
+test("send window: an email scheduled before its offer may be published → move the send date → every claim passes", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /scheduled too early/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await expect(summary(page)).toContainText(/[1-9]\d*\s*clarify/i);
+  await expect(page.getByText(/Not sendable on Nov 24/)).toBeVisible();
+  await page.getByRole("button", { name: /Move send date to Nov 27 and re-check/ }).click();
+  await expect(summary(page)).toContainText(/0\s*clarify/i);
+  await expect(summary(page)).toContainText(/0\s*escalate/i);
+  await expect(page.getByText(/Sendable Nov 27 – Dec 1, 2026/)).toBeVisible();
+});
+
+test("approved emails: a registry edit after approval is previewed, flagged as drift, and the audit chain catches tampering", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /W holiday weekend — clean/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Approve for send" }).click();
+  await expect(page.getByText(/Send window: Nov 1 – Dec 15, 2026/)).toBeVisible();
+
+  await page.goto("/approved");
+  await expect(page.getByText("Still valid").first()).toBeVisible();
+  await expect(page.getByText("Chain intact")).toBeVisible();
+
+  await page.goto("/sources?source=SRC-OFF-WRV-HOLIDAY");
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByText("Holidays, turned all the way up")).toBeVisible();
+  await drawer.getByLabel("Status").selectOption("retired");
+  await page.getByRole("button", { name: "Preview impact" }).click();
+  await expect(page.getByText(/Saving would change 1 approved email/)).toBeVisible();
+  await page.getByRole("button", { name: "Save override" }).click();
+  await expect(drawer.getByText("Runtime override")).toBeVisible();
+
+  await page.goto("/approved");
+  await expect(page.getByText("Drifted · re-check before sending")).toBeVisible();
+  await expect(page.getByText(/status approved → retired/)).toBeVisible();
+  await page.getByRole("button", { name: "Simulate tampering (demo)" }).click();
+  await expect(page.getByText(/Audit trail broken at/)).toBeVisible();
+  await expect(page.getByText(/stored text no longer matches its approved SHA-256/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Re-check in review" }).click();
+  await expect(summary(page)).toContainText(/[1-9]\d*\s*clarify/i);
 });
 
 test("authority registry: groups expand, and a filter shows matching rows", async ({ page }) => {

@@ -74,3 +74,16 @@ Details, acceptance criteria and decisions for each item are in `NEXT_RUN_PLAN.m
 
 - [x] `improvements/holdout-b-fixes` merged with the local-LLM work: conflicts resolved keeping both, SME pack button restored, LLM gate tightened. Checks: typecheck, lint, vitest 295/295, build, Playwright 25/25 (mock) and 25/25 (LLM), eval in both modes. See DECISIONS.md.
 
+## Release 4 — temporal authority over time + evaluation rigor (branch `improvements/temporal-depth-and-rigor`, Oct 28, 2026)
+
+Goal: cover the angles of the problem statement the build didn't yet reach — *when* an email can go out, what happens
+between approval and send, and how strong the evidence behind the numbers is. Each item: typecheck, tests, lint, build,
+e2e, verdict snapshot diff, commit. Decisions in DECISIONS.md ("Release 4").
+
+- [x] E1 Send-window analysis: exact sweep over send dates (breakpoints = publish-window edges, checked against brute force), persistent vs. time-sensitive claims, "move send date and re-check", chart with validated mark colors + table view, window in the audit record; new "Black Friday — scheduled too early" scenario; drafter placeholder fix
+- [x] E2 Approved-email monitoring (`/approved`): claim-by-claim drift against the current registry, source-change descriptions, impact preview before a registry edit, drift logged on save, tamper-evident hash-chained audit records with a tamper demo; navigation reorganized
+- [ ] E3 Evaluation rigor: Wilson 95% intervals, first-contact generalization across fresh sets, ablation study (what each verification layer contributes), mutation/metamorphic robustness testing
+- [ ] E4 Integration: dry-run check API (`/api/v1/check`) with an OpenAPI description and an in-app docs page
+- [ ] E5 Research notes page (`/research`) and `docs/TECHNICAL_REPORT.md`
+- [ ] E6 Docs: README, DEMO_SCRIPT, FEEDBACK_TRACE, AUDIT_REPORT updated; final checks
+

@@ -17,6 +17,8 @@ import { approvalGate, hashLock } from "@/lib/review/gate";
 import { addBusinessHours, autoEscalate, demoNow } from "@/lib/runtime/sla";
 import { campaignKey, textHash } from "@/lib/review/hash";
 import { draftAcceptance } from "@/lib/generate/accept";
+import { sendWindowReport, sendWindowSummary } from "@/lib/temporal/send-window";
+import { GENESIS, sealAudit } from "@/lib/review/chain";
 
 /**
  * Server actions for the review workspace. Every input is validated; verdicts are always recomputed on the
@@ -108,6 +110,8 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     draft,
     campaign,
     textHash: hash,
+    // The same claims (rules + any LLM-found ones), judged on every candidate send date.
+    sendWindow: sendWindowReport(claims, campaign, registry),
   };
 }
 
@@ -207,9 +211,12 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
     registry,
     textHash: currentHash,
     checkedAt: issued?.at,
+    sendWindow: sendWindowSummary(sendWindowReport(claims, a.campaign, registry)),
   });
-  await updateState((state) => {
-    state.audits.unshift(audit);
+  // Seal the record onto the audit chain inside the same state update, so two approvals can't link to one head.
+  const sealed = await updateState((state) => {
+    const record = sealAudit(audit, state.audits.find((x) => x.recordHash)?.recordHash ?? GENESIS);
+    state.audits.unshift(record);
     if (durationMs != null) {
       state.sessions.unshift({
         id: audit.id,
@@ -226,8 +233,9 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
       "approval",
       `Approved for send by ${a.reviewer}: "${a.draft.subject}" (text SHA-256 ${currentHash.slice(0, 12)}…)${unresolved ? ` (override: ${unresolved} unresolved)` : ""}`,
     );
+    return record;
   });
-  return { ok: true, audit, markdown: auditToMarkdown(audit), html: emailToHtml(audit) };
+  return { ok: true, audit: sealed, markdown: auditToMarkdown(sealed), html: emailToHtml(sealed) };
 }
 
 const RateInput = z.object({ score: z.number().int().min(1).max(5), comment: z.string().max(2000), auditId: z.string().optional() });

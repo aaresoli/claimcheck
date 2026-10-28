@@ -151,7 +151,8 @@ export function generateDraft(campaign: Campaign, opts: { risk?: RiskKind | null
     notes.push("No approved, in-scope offer covers these dates; the draft sticks to rates and hotel facts.");
   }
   if (namedButUnsourced) {
-    offerLine = [offerLine, `${namedButUnsourced.value.offerName}: ${needsSource(`${namedButUnsourced.value.offerName} terms valid for these dates`)}.`].filter(Boolean).join(" ");
+    // The name stays inside the placeholder: naming the offer outside it would already claim the offer is on.
+    offerLine = [offerLine, `${needsSource(`${namedButUnsourced.value.offerName} terms valid for these dates`)}.`].filter(Boolean).join(" ");
     notes.push(`"${namedButUnsourced.value.offerName}" has no approved source valid for these dates, so the draft leaves a placeholder.`);
   }
 

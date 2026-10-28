@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Campaign, ClaimType, DateWindow, EmailDraft, ReasonCode, SourceStatus, Verdict } from "@/lib/domain/schemas";
+import { Campaign, ClaimType, DateWindow, EmailDraft, ISODate, ReasonCode, SourceStatus, Verdict } from "@/lib/domain/schemas";
 
 /** Runtime state persisted to /.runtime/state.json (gitignored). Never written to /data. */
 
@@ -82,7 +82,19 @@ export const AuditClaim = z.object({
   result: Verdict,
   reasonCode: ReasonCode,
   explanation: z.string(),
-  sources: z.array(z.object({ id: z.string(), title: z.string(), version: z.string(), status: SourceStatus, provenance: z.string() })),
+  sources: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      version: z.string(),
+      status: SourceStatus,
+      provenance: z.string(),
+      /** The source's windows at approval, so a later edit can be described (absent in older records). */
+      publishWindow: DateWindow.optional(),
+      bookingWindow: DateWindow.optional(),
+      stayWindow: DateWindow.optional(),
+    }),
+  ),
   owner: z.object({ id: z.string(), role: z.string() }),
   checks: z.array(z.object({ label: z.string(), status: z.string(), detail: z.string() })),
   /** Plain-language next step for a non-PASS claim (absent in records written before it existed). */
@@ -112,6 +124,13 @@ export const AuditRecord = z.object({
   emailChecks: z
     .array(z.object({ id: z.string(), label: z.string(), status: z.enum(["pass", "fail"]), detail: z.string(), basis: z.enum(["legal", "brand"]), sourceIds: z.array(z.string()) }))
     .optional(),
+  /** Send dates on which the approved text's time-sensitive claims pass (booking and stay held fixed). */
+  sendWindow: z
+    .object({ planned: ISODate, range: DateWindow, window: DateWindow.nullable(), nearest: DateWindow.nullable(), persistent: z.number().int().nonnegative() })
+    .optional(),
+  /** Tamper evidence (lib/review/chain.ts): the previous record's hash and this record's own SHA-256. */
+  prevHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  recordHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 export type AuditRecord = z.infer<typeof AuditRecord>;
 

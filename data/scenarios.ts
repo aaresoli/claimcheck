@@ -196,6 +196,27 @@ export const scenarios: Scenario[] = [
     edit: { label: "adds 'free valet' to the second paragraph", after: "head up to the heated rooftop pool.", insert: " Valet parking is free all weekend." },
   },
   {
+    id: "w-black-friday-early",
+    title: "W Black Friday flash sale — scheduled too early",
+    summary: "The flash sale may only be advertised Nov 27 – Dec 1. Scheduled for Nov 24, its claims aren't publishable yet; the send-window analysis finds the dates that work.",
+    expect: "CLARIFY → move the send date → PASS",
+    campaign: {
+      brandId: "w-hotels",
+      propertyId: "w-riverton",
+      region: "US",
+      audience: "Marriott Bonvoy members, Riverton metro",
+      offerIntent: "Black Friday Flash Sale — 30% off winter stays",
+      sendDate: "2026-11-24",
+      bookingWindow: { start: "2026-11-27", end: "2026-12-01" },
+      stayWindow: { start: "2026-12-04", end: "2027-02-28" },
+    },
+    draft: {
+      subject: `Black Friday Flash Sale: 30% off winter at W ${CITY}`,
+      preheader: "Five days only. Book November 27 – December 1.",
+      body: `Five days. That's all you get.\n\nThe Black Friday Flash Sale takes 30% off winter stays from December 4 through February 28 when you book November 27 – December 1.\n\nSpend the afternoon at the heated rooftop pool, then let our Whatever/Whenever team plan the night.\n\nGrab it: https://w-hotels.example/riverton/offers/black-friday\n\n${wFooter}`,
+    },
+  },
+  {
     id: "cy-airport-park-fly",
     group: "more",
     title: "Courtyard Airport: Park, Sleep & Fly — clean",

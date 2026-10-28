@@ -13,6 +13,7 @@ import { ClaimCard } from "./claim-card";
 import { brandFidelity } from "@/lib/voice/fidelity";
 import { DiffPreview, EmailPreview } from "./email-preview";
 import { ReviewTimer } from "./timer";
+import { SendWindowPanel } from "./send-window";
 import type { ReviewState } from "./state";
 
 type Filter = "attention" | "all" | "pass";
@@ -33,6 +34,7 @@ export function CheckStep({
   onRecheck,
   onApplyFix,
   onTicket,
+  onMoveSendDate,
   onBack,
   onNext,
 }: {
@@ -48,6 +50,8 @@ export function CheckStep({
   onRecheck: () => void;
   onApplyFix: (claimId: string) => void;
   onTicket: (claimId: string, kind: "clarification" | "escalation", note: string) => void;
+  /** Move the campaign's send date (from the send-window analysis) and re-check. */
+  onMoveSendDate: (sendDate: string) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
@@ -154,6 +158,7 @@ export function CheckStep({
             Checked text SHA-256 <code className="text-[11px]">{check.textHash.slice(0, 12)}…</code>
           </p>
           {emailChecks.length > 0 && <EmailChecksPanel checks={emailChecks} owners={check.owners} stale={stale} />}
+          {check.sendWindow && <SendWindowPanel report={check.sendWindow} campaign={check.campaign} stale={stale} busy={checking} onMove={onMoveSendDate} />}
           <div className="flex justify-start">
             <Button variant="secondary" size="sm" onClick={onBack}>
               ← Edit draft

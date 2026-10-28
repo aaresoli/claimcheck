@@ -81,6 +81,16 @@ describe("template generator", () => {
     }
   });
 
+  it("a brief naming an offer that can't be published on the send date gets a placeholder, never the bare offer name", () => {
+    const s = byId("w-black-friday-early");
+    const g = generateDraft(s.campaign);
+    expect(g.draft.body).toContain("[NEEDS SOURCE: Black Friday Flash Sale terms valid for these dates]");
+    const r = checkEmail(g.draft, s.campaign);
+    const flagged = r.verdicts.filter((v) => v.result !== "PASS");
+    expect(flagged.length).toBeGreaterThan(0);
+    expect(flagged.every((v) => v.reasonCode === "UNRESOLVED_PLACEHOLDER")).toBe(true);
+  });
+
   it("injected errors are caught by the independent verifier", () => {
     for (const c of campaigns.slice(0, 5)) {
       for (const risk of Object.keys(RISKS) as RiskKind[]) {

@@ -69,6 +69,13 @@ export function ReviewWorkspace({ scenarios, llm }: { scenarios: Scenario[]; llm
     });
   }, []);
 
+  // An approved email re-opened from the monitor (or a reload mid-review) can land on Step 4 with no results: check it.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches the server check once on mount (restored review)
+    if (state.step === 4 && !state.check) runCheck(state.campaign, state.draft);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, []);
+
   const go = (step: Step) => {
     const s = state;
     setError(null);
@@ -117,6 +124,14 @@ export function ReviewWorkspace({ scenarios, llm }: { scenarios: Scenario[]; llm
     const next = applyFix(s.draft, s.check.claims[i], s.check.verdicts[i].fix);
     patch({ draft: next });
     runCheck(s.campaign, next);
+  };
+
+  /** From the send-window analysis: move only the send date (booking and stay stay as they are) and re-check. */
+  const onMoveSendDate = (sendDate: string) => {
+    const campaign = { ...state.campaign, sendDate };
+    if (!CampaignSchema.safeParse(campaign).success) return;
+    patch({ campaign });
+    runCheck(campaign, state.draft);
   };
 
   const onTicket = (claimId: string, kind: "clarification" | "escalation", note: string) => {
@@ -244,6 +259,7 @@ export function ReviewWorkspace({ scenarios, llm }: { scenarios: Scenario[]; llm
             onRecheck={() => runCheck(state.campaign, state.draft)}
             onApplyFix={onApplyFix}
             onTicket={onTicket}
+            onMoveSendDate={onMoveSendDate}
             onBack={() => go(3)}
             onNext={() => go(5)}
           />
