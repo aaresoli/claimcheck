@@ -49,6 +49,13 @@ const NET_SUPERLATIVE = /\b(?:best|lowest|cheapest|finest|greatest|hottest|bigge
 const NET_GUARANTEE = /\bguarantee[ds]?\b|\bmoney back\b/i;
 const NET_PRICE = /[$€]\s?\d|\b\d+(?:[.,]\d+)?\s?(?:USD|EUR|dollars|euros)\b|\b(?:USD|EUR)\s?\d/i;
 const NET_FACILITY = /\bour\s+(?:[\w-]+\s+){0,2}?(?:pool|spa|gym|sauna|tub|lounge|bar|rooftop|restaurant|terrace|garden|beach|marina|golf course|tennis courts?|club|cinema|library|concierge|butler|chef|deck|garage|shuttle|valet|hammam)s?\b/i;
+/**
+ * The noun list above is closed, so "access to our helipad" passed silently. A sentence that offers guests access to
+ * "our <anything>" promises a facility whatever it is called (people, channels and the hotel itself excepted).
+ * Release 4, from a mutation-test survivor; measured on held-out words and sentence frames (DECISIONS.md).
+ */
+const NET_OUR_ACCESS =
+  /\b(?:access to|use of|enjoy|relax (?:in|at|by)|unwind (?:in|at|by)|visit|explore|try)\s+our\s+(?!(?:team|staff|crew|people|guests?|members?|website|site|app|newsletter|emails?|hotels?|city|town|neighbou?rhood|hospitality|welcome)\b)[a-z][\w-]*/i;
 const NET_BOILERPLATE = /\b(?:taxes|fees|taxes and fees)\s+(?:are\s+)?(?:included|extra)\b|subject to availability|terms (?:and conditions )?apply|unsubscribe|manage preferences|you are receiving/i;
 
 export function unreviewedSentences(sentences: Sentence[], claims: Array<{ start: number; end: number }>): RawClaim[] {
@@ -57,7 +64,7 @@ export function unreviewedSentences(sentences: Sentence[], claims: Array<{ start
     if (NET_BOILERPLATE.test(s.text)) continue;
     if (claims.some((c) => c.start < s.end && s.start < c.end)) continue;
     const free = NET_FREE.test(s.text);
-    const facility = NET_FACILITY.test(s.text);
+    const facility = NET_FACILITY.test(s.text) || NET_OUR_ACCESS.test(s.text);
     if (!(free || facility || NET_SUPERLATIVE.test(s.text) || NET_GUARANTEE.test(s.text) || NET_PRICE.test(s.text))) continue;
     out.push({
       start: s.start,

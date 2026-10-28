@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-28T02:24:48.132Z",
+  "generatedAt": "2026-10-28T02:25:42.308Z",
   "sets": [
     "main",
     "v2",
@@ -94,69 +94,12 @@
       "label": "Superlative or guarantee added",
       "description": "A sentence with a superlative, guarantee or price comparison added to the body.",
       "mutants": 73,
-      "killed": 64,
-      "survived": 9,
+      "killed": 73,
+      "survived": 0,
       "equivalent": 0,
       "preserved": 0,
       "violated": 0,
-      "examples": [
-        {
-          "set": "main",
-          "emailId": "CTL-W1",
-          "original": "",
-          "mutated": "Nobody in Riverton can beat this nightly price.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "TE-C06",
-          "original": "",
-          "mutated": "Nobody in Riverton can beat this nightly price.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "TE-W02",
-          "original": "",
-          "mutated": "Nobody in Riverton can beat this nightly price.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "TE-W10",
-          "original": "",
-          "mutated": "Nobody in Riverton can beat this nightly price.",
-          "result": "MISSED"
-        },
-        {
-          "set": "v2",
-          "emailId": "V2-06",
-          "original": "",
-          "mutated": "Nobody in Riverton can beat this nightly price.",
-          "result": "MISSED"
-        },
-        {
-          "set": "holdout",
-          "emailId": "HO-03",
-          "original": "",
-          "mutated": "Nobody in Riverton can beat this nightly price.",
-          "result": "MISSED"
-        },
-        {
-          "set": "holdout-b",
-          "emailId": "HB-03",
-          "original": "",
-          "mutated": "Nobody in Riverton can beat this nightly price.",
-          "result": "MISSED"
-        },
-        {
-          "set": "holdout-c",
-          "emailId": "HC-03",
-          "original": "",
-          "mutated": "Nobody in Riverton can beat this nightly price.",
-          "result": "MISSED"
-        }
-      ]
+      "examples": []
     },
     {
       "id": "inject-superlative-heldout",
@@ -247,69 +190,12 @@
       "label": "Unlisted facility added",
       "description": "A sentence promising a facility no source and no lexicon entry mentions.",
       "mutants": 73,
-      "killed": 9,
-      "survived": 64,
+      "killed": 73,
+      "survived": 0,
       "equivalent": 0,
       "preserved": 0,
       "violated": 0,
-      "examples": [
-        {
-          "set": "main",
-          "emailId": "CTL-C1",
-          "original": "",
-          "mutated": "Guests also have access to our helipad.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-C2",
-          "original": "",
-          "mutated": "Guests also have access to our bowling alley.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-C3",
-          "original": "",
-          "mutated": "Guests also have access to our ice rink.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-W1",
-          "original": "",
-          "mutated": "Guests also have access to our planetarium.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-W2",
-          "original": "",
-          "mutated": "Guests also have access to our climbing wall.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "TE-C01",
-          "original": "",
-          "mutated": "Guests also have access to our golf simulator.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "TE-C02",
-          "original": "",
-          "mutated": "Guests also have access to our wine cellar.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "TE-C03",
-          "original": "",
-          "mutated": "Guests also have access to our helipad.",
-          "result": "MISSED"
-        }
-      ]
+      "examples": []
     },
     {
       "id": "inject-unlisted-heldout",
@@ -317,69 +203,12 @@
       "label": "Unlisted facility added (held-out words)",
       "description": "Different facilities, written before any fix and never used to develop one: the generalization check.",
       "mutants": 73,
-      "killed": 9,
-      "survived": 64,
+      "killed": 73,
+      "survived": 0,
       "equivalent": 0,
       "preserved": 0,
       "violated": 0,
-      "examples": [
-        {
-          "set": "main",
-          "emailId": "CTL-C1",
-          "original": "",
-          "mutated": "Guests also have access to our squash court.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-C2",
-          "original": "",
-          "mutated": "Guests also have access to our escape room.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-C3",
-          "original": "",
-          "mutated": "Guests also have access to our recording studio.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-W1",
-          "original": "",
-          "mutated": "Guests also have access to our pottery studio.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-W2",
-          "original": "",
-          "mutated": "Guests also have access to our game arcade.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-W3",
-          "original": "",
-          "mutated": "Guests also have access to our yoga pavilion.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "TE-C01",
-          "original": "",
-          "mutated": "Guests also have access to our chocolate atelier.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "TE-C03",
-          "original": "",
-          "mutated": "Guests also have access to our squash court.",
-          "result": "MISSED"
-        }
-      ]
+      "examples": []
     },
     {
       "id": "inject-facility-frames-heldout",
@@ -545,10 +374,10 @@
   ],
   "totals": {
     "dirMutants": 1093,
-    "killed": 840,
+    "killed": 977,
     "equivalent": 1,
-    "score": 0.7692307692307693,
-    "macroScore": 0.7698630136986302,
+    "score": 0.8946886446886447,
+    "macroScore": 0.8949771689497718,
     "invMutants": 193,
     "preserved": 193,
     "preservation": 1

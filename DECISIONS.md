@@ -394,3 +394,53 @@ Before any logic change, every corpus verdict was snapshotted (`scripts/verdict-
 - **Navigation** now lists the workflow in order (Overview · Review · Owner inbox · Approved · Registry · Data sources ·
   Evaluate) plus a "More" menu for the explanatory pages; the registry and how-it-works pages previously had no nav entry.
 
+**Evaluation rigor (E3)**
+- **Wilson 95% intervals** (`lib/eval/stats.ts`) on every proportion. With n = 15, "15/15" is compatible with a true rate
+  as low as ~80%; the textbook normal interval collapses to [100%, 100%] there, which is why Wilson is used.
+- **First runs from git, not from memory.** `scripts/first-runs.ts` reads each fresh set's first recorded run with
+  `git show <commit>:<file>` and records both commits (set written, first run), so every number in
+  `eval-results/first-runs.json` can be re-derived. Fresh sets at first contact: Holdout A 11/15, Holdout B 8/12, Holdout C
+  3/15, Holdout v2 15/15 — pooled 37/57 (64.9%, 95% CI 51.9–76.0%). Corpus v2's first run (6/13) is kept separate: it
+  measured error types whose detectors didn't exist yet, not generalization.
+- **Ablation changes information, not code.** Each configuration transforms the registry the verifier reads (windows
+  always open; every source applies everywhere; everything approved; no legal rule sets) or switches off the safety net, so
+  "full" is the shipped system by construction (a test checks it reproduces the normal evaluation of every set). Place-blind
+  keeps legal rule sets in their jurisdiction (that's a separate layer) but makes substantiation evidence global.
+  Pooled over all six corpora (each email once, 117 planted mistakes): full 117 (96.8–100%) · time-blind 108 · place-blind
+  96 with false positives 3 → 23 · status-blind 113 · no legal rule sets 113 (exact verdicts 115 → 94: superlatives still
+  CLARIFY because no claim passes by default) · no safety net 117 · value-only grounding 72 (61.5%, 52.5–69.9%). The
+  safety net adds nothing on the committed corpora — every planted mistake also matches a pattern — so its value had to be
+  measured on unseen text.
+- **Mutation and metamorphic testing** (`lib/eval/mutation.ts`): DIR operators make a passing claim wrong (or add an
+  unbacked one); INV operators reword it without changing its meaning. Oracles need no annotation. Equivalent mutants are
+  excluded by construction (new values avoid every registry amount, including all-in totals and discounted rates) or
+  detected (a campaign change that leaves the claim backed by a *different* valid source). Campaign operators produce one
+  mutant per email and backing source, and a macro score (operators weighted equally) is reported next to the total, so no
+  operator's volume dominates. Operator bugs found during the first runs and fixed before the baseline: "send after the
+  publish window" could never yield a valid campaign (publish windows outlast booking windows) → "send before it opens"; a
+  link-path mutant edited a UTM query string, which link matching correctly ignores (an equivalent mutant, not a miss);
+  an EU-region operator had no applicable seeds and was dropped.
+- **Pre-registered held-out vocabularies.** The first baseline (commit "E3a") included held-out superlative wordings and
+  facility words written before any fix. Because the held-out facility list shared the development sentence frame, a
+  third held-out operator with different frames was added and committed ("E3a.2") — still before any extractor change.
+- **Generic fixes from development survivors only, measured on held-out text (E3b).** (1) Comparison: negated-universal
+  subject + competitive verb + price noun ("nobody … can beat this price"). (2) Safety net: a claim-free sentence offering
+  access to "our <anything>" (people, channels and the hotel itself excepted) — the facility noun list was closed.
+  Corpus verdicts: 0 claim-level differences (no new false positives or unlabeled flags).
+
+  | Operator | Baseline | After the fixes |
+  |---|---|---|
+  | Superlative added — development wording | 64/73 (87.7%) | 73/73 (100%) |
+  | Superlative added — held-out wording | 27/73 (37.0%) | 27/73 (37.0%) |
+  | Unlisted facility — development words | 9/73 (12.3%) | 73/73 (100%) |
+  | Unlisted facility — held-out words, same frame | 9/73 (12.3%) | 73/73 (100%) |
+  | Unlisted facility — held-out sentence frames | 4/73 (5.5%) | 4/73 (5.5%) |
+  | All DIR operators (non-equivalent mutants) | 840/1092 (76.9%) | 977/1092 (89.5%) |
+  | INV operators (preserved) | 193/193 | 193/193 |
+
+  **Reading:** each fix generalized along exactly the axis it was designed on (new nouns in a known frame) and not at all
+  beyond it (new wordings, new frames). This is the quantitative case for the hybrid design: rules for precision and
+  auditability, the LLM extraction pass (verified by the same deterministic verifier) for the long tail, and the
+  unreviewed-sentence net as a floor. The held-out operators are now spent for these two fixes; a later fix needs a fresh
+  held-out list. Baseline kept in `eval-results/mutation-baseline.json`.
+
