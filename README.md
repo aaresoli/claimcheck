@@ -74,7 +74,7 @@ models reject, so it uses `CLAIMCHECK_FABRICATION_MODEL` (default `claude-sonnet
 | Page | What it shows |
 |---|---|
 | `/` Overview | Situation → Complication → Question, the review flow and what follows it, live headline metrics with intervals |
-| `/review` | The 5-step review: campaign → in-scope sources → draft (generate or paste) → check every claim (with the **send window** and a decision trace per claim) → human approval |
+| `/review` | The 5-step review: campaign → in-scope sources → draft (generate or paste, with a live **pre-flight** that flags what won't pass while you type) → check every claim (with the **send window** and a decision trace per claim) → human approval |
 | `/inbox` | Owner tickets grouped by owner, SLA countdowns, "simulate 24 business hours" auto-escalation, closed loop |
 | `/approved` | **Approved emails, re-checked until sent**: drift against the current registry with the source change behind it, send window now vs. at approval, audit-chain integrity (+ a tamper demo) |
 | `/sources` | The authority registry (filter by type, owner, status, hotel, data source), timeline, demo overrides with an **impact preview** on approved emails |

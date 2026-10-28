@@ -30,6 +30,18 @@ test("no serious accessibility violations: review check step", async ({ page }) 
   expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`)).toEqual([]);
 });
 
+test("no serious accessibility violations: review draft step with pre-flight issues", async ({ page }) => {
+  await page.goto("/review");
+  await page.evaluate(() => localStorage.clear());
+  await page.goto("/review");
+  await page.getByRole("button", { name: /W pool party — perk not offered/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await expect(page.getByRole("region", { name: "Pre-flight" }).getByRole("status")).toContainText(/needs? attention/);
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`)).toEqual([]);
+});
+
 test("no serious accessibility violations: approved emails with a drifted approval", async ({ page }) => {
   rmSync(path.join(process.cwd(), ".runtime"), { recursive: true, force: true });
   await page.goto("/review");

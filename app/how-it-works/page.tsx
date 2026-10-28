@@ -217,6 +217,7 @@ export default function HowItWorksPage() {
           <CardBody className="space-y-2 text-sm leading-6 text-ink-soft">
             <p>The generator (template or LLM) may say which sources it used. The verifier ignores that entirely: it re-extracts claims from the final rendered text and verifies each one from scratch. Edits, pasted copy and LLM mistakes are all caught the same way.</p>
             <p>Drafting and checking are separate: the drafter never decides a result. LLM drafts that contain any claim the verifier can&apos;t back (other than a [NEEDS SOURCE: …] placeholder the drafter wrote instead of guessing) are discarded. An optional LLM extraction pass can add claims the rules missed, but those claims still go through the same deterministic verifier. Suggested fixes only ever substitute values from approved, in-scope, date-valid sources.</p>
+            <p>While the marketer writes, a pre-flight runs the same rules through the dry-run API whenever typing pauses. It records nothing and can&apos;t approve anything: approval locks to the recorded check of the exact text.</p>
           </CardBody>
         </Card>
         <Card>

@@ -81,6 +81,8 @@ keeps checking after approval, until the email is actually sent.*
     **PASS**. "Fixes only use approved values: the approved rate plus the approved fee."
 18. Now the marketer edits after the check: click **← Edit draft** and add *Valet parking is free all weekend.* to the
     second paragraph. Click **Check every claim →**.
+    - While you type, the **Pre-flight** panel beside the editor already lists *Valet parking* (ESCALATE · Property
+      Operations): "Same rules, a moment after you stop typing. It records nothing, so the check below still counts."
     - The results are marked **Stale: re-check needed** and the new sentence is highlighted. **Approval →**: **Approve
       for send** is locked.
     - Back to the check → **Re-check now** → **1 ESCALATE**: "W's valet is charged, $55 a night."

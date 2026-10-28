@@ -231,6 +231,7 @@ export function ReviewWorkspace({ scenarios, llm }: { scenarios: Scenario[]; llm
         {state.step === 2 && <SourcesStep scope={state.scopeKey === keyOf(state.campaign) ? state.scope : null} loading={busyWhat === "scope"} onBack={() => go(1)} onNext={() => go(3)} />}
         {state.step === 3 && (
           <DraftStep
+            campaign={state.campaign}
             draft={state.draft}
             origin={state.draftOrigin}
             generator={state.generator}

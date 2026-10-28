@@ -87,4 +87,5 @@ e2e, verdict snapshot diff, commit. Decisions in DECISIONS.md ("Release 4").
 - [x] E5 Research notes page (`/research`) and `docs/TECHNICAL_REPORT.md`
 - [x] E5b Decision trace on every verdict ("Why this result?"), the post-check lifecycle on the overview, how-it-works updated
 - [x] E6 Docs: README, DEMO_SCRIPT (new story: approve → registry change → impact preview → drift → pre-send API), FEEDBACK_TRACE (Release 4 section), AUDIT_REPORT §5, NEXT_RUN_PLAN status; final checks
+- [x] E7 Pre-flight while drafting: the same rule-based check after each pause in typing (through the dry-run API, stale requests aborted), issues with owners, click to select in the editor; records nothing. Checks: typecheck, lint, vitest 344/344 (38 files), build, Playwright 34/34 (incl. axe on the draft step)
 

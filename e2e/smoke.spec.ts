@@ -100,6 +100,24 @@ test("edit after check: results go stale, approval locks, re-check escalates the
   await expect(page.getByText("What to do next").first()).toBeVisible();
 });
 
+test("pre-flight while drafting: a new claim is flagged before the check, selected in the editor, and the full check agrees", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /Edit after check/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  const preflight = page.getByRole("region", { name: "Pre-flight" });
+  await expect(preflight.getByRole("status")).toContainText(/All \d+ claims pass so far/);
+
+  const body = page.getByLabel("Body");
+  const text = await body.inputValue();
+  await body.fill(text.replace("\n\n", "\n\nSelf-parking is complimentary for every guest.\n\n"));
+  await expect(preflight.getByRole("status")).toContainText(/1 of \d+ claims needs attention/);
+  await preflight.getByRole("button", { name: /Self-parking/ }).click();
+  expect(await body.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe("Self-parking");
+
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await expect(summary(page)).toContainText(/1\s*escalate/i);
+});
+
 test("owner inbox: SLA countdown, then simulated time auto-escalates the unanswered ticket", async ({ page }) => {
   await page.goto("/review");
   await page.getByRole("button", { name: /December rates not set/ }).click();

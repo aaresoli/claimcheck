@@ -1,17 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import type { EmailDraft } from "@/lib/domain/schemas";
+import { useRef, useState } from "react";
+import type { Campaign, EmailDraft } from "@/lib/domain/schemas";
 import { RISKS, type RiskKind } from "@/lib/generate/template";
+import { locate, type PreflightIssue } from "@/lib/review/preflight";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
+import { PreflightPanel } from "./preflight";
 import type { GeneratorInfo } from "./state";
 
 const field =
   "w-full rounded-md border border-line-strong bg-paper px-3 py-2 text-sm text-ink shadow-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
 
 export function DraftStep({
+  campaign,
   draft,
   origin,
   generator,
@@ -24,6 +27,7 @@ export function DraftStep({
   onBack,
   onNext,
 }: {
+  campaign: Campaign;
   draft: EmailDraft;
   origin: "scenario" | "generated" | "pasted" | null;
   generator: GeneratorInfo | null;
@@ -39,8 +43,19 @@ export function DraftStep({
   const [tab, setTab] = useState<"generate" | "paste">(origin === "pasted" ? "paste" : "generate");
   const [risk, setRisk] = useState<RiskKind | "">("");
   const empty = !draft.subject.trim() && !draft.body.trim();
+  const subjectRef = useRef<HTMLInputElement>(null);
+  const preheaderRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const showInDraft = (issue: PreflightIssue) => {
+    const el = { subject: subjectRef, preheader: preheaderRef, body: bodyRef }[issue.part].current;
+    const at = el && locate(el.value, issue);
+    if (!el || !at) return;
+    el.focus();
+    el.setSelectionRange(at.start, at.end);
+  };
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    // The editor spans both rows on wide screens, so the pre-flight sits beside the text it describes.
+    <div className="grid gap-6 lg:grid-cols-3 lg:grid-rows-[auto_1fr]">
       <Card className="lg:col-span-1">
         <CardHeader>
           <CardTitle>Step 3 · Draft</CardTitle>
@@ -109,25 +124,32 @@ export function DraftStep({
         </CardBody>
       </Card>
 
-      <Card className="lg:col-span-2">
+      <Card className="lg:col-span-2 lg:row-span-2">
         <CardBody className="space-y-4">
           <div>
             <label htmlFor="subject" className="mb-1 block text-xs font-medium text-ink-soft">
               Subject
             </label>
-            <input id="subject" className={field} value={draft.subject} onChange={(e) => onDraft({ ...draft, subject: e.target.value })} />
+            <input id="subject" ref={subjectRef} className={field} value={draft.subject} onChange={(e) => onDraft({ ...draft, subject: e.target.value })} />
           </div>
           <div>
             <label htmlFor="preheader" className="mb-1 block text-xs font-medium text-ink-soft">
               Preheader
             </label>
-            <input id="preheader" className={field} value={draft.preheader} onChange={(e) => onDraft({ ...draft, preheader: e.target.value })} />
+            <input id="preheader" ref={preheaderRef} className={field} value={draft.preheader} onChange={(e) => onDraft({ ...draft, preheader: e.target.value })} />
           </div>
           <div>
             <label htmlFor="body" className="mb-1 block text-xs font-medium text-ink-soft">
               Body
             </label>
-            <textarea id="body" rows={16} className={cn(field, "font-sans leading-6")} value={draft.body} onChange={(e) => onDraft({ ...draft, body: e.target.value })} />
+            <textarea
+              id="body"
+              ref={bodyRef}
+              rows={16}
+              className={cn(field, "font-sans leading-6")}
+              value={draft.body}
+              onChange={(e) => onDraft({ ...draft, body: e.target.value })}
+            />
           </div>
           <div className="flex justify-between">
             <Button variant="secondary" onClick={onBack}>
@@ -139,6 +161,8 @@ export function DraftStep({
           </div>
         </CardBody>
       </Card>
+
+      <PreflightPanel campaign={campaign} draft={draft} llm={llm} onShow={showInDraft} className="lg:col-span-1 lg:self-start" />
     </div>
   );
 }

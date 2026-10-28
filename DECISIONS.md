@@ -468,3 +468,23 @@ Before any logic change, every corpus verdict was snapshotted (`scripts/verdict-
   hotel the registry doesn't know (or a hotel of another brand) → 400 `unknown_reference` instead of a 500. No
   authentication in the demo, stated on the docs page; production would add service credentials and rate limits.
 
+
+**Pre-flight while drafting (E7)** — `lib/review/preflight.ts`, `components/review/preflight.tsx`
+- **Why.** The problem statement asks for approved content *faster*. Until now, feedback started at Step 4, after the
+  marketer had finished writing. The pre-flight moves it into the editor: whenever typing pauses (600 ms), the same
+  deterministic check runs and the panel lists what wouldn't pass (most severe first, then in reading order) with the
+  owner to ask, plus any missing required element. Clicking an issue selects its text in the editor.
+- **A read, so a Route Handler, not a Server Action.** Next.js dispatches Server Actions one at a time per client
+  (`node_modules/next/dist/docs/01-app/02-guides/server-actions.md`), so a check on every pause would queue ahead of
+  real actions (generate, check, approve). The panel calls the public dry-run `POST /api/v1/check` with the send-window
+  sweep off — the same request an authoring tool or CMS plugin would make — and aborts the request in flight whenever
+  the text changes, so an older answer can never overwrite a newer one.
+- **It can't approve anything.** It records nothing; approval still needs the recorded Step 4 check of the exact text
+  (hash lock). With the LLM on, Step 4 can also find claims the rules miss, and the panel says so. A unit test checks
+  that its counts, listed issues and missing elements equal the full rule-based check on every scenario.
+- **Cost.** Median 3.5 ms per check (p95 5.9 ms) over the 13 scenario drafts × 20 runs on the development machine
+  (WSL2, Node 22): the debounce, not the check, sets the latency.
+- **Found while testing it, not fixed here.** Two misses in the rules, both in sentences whose *other* claim passes:
+  "Kids eat free at the rooftop bar." passes on the rooftop bar, and "Late checkout is guaranteed for every guest." passes
+  on the elite late-checkout benefit. The unreviewed-sentence net only looks at sentences with no claim at all, and skips
+  a whole sentence if it contains boilerplate ("terms apply"). Handled in E8, held-out tests first.
