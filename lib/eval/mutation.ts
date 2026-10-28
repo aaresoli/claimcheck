@@ -60,6 +60,12 @@ export const OPERATORS: OperatorInfo[] = [
     label: "Unlisted facility added (held-out words)",
     description: "Different facilities, written before any fix and never used to develop one: the generalization check.",
   },
+  {
+    id: "inject-facility-frames-heldout",
+    kind: "DIR",
+    label: "Unlisted facility added (held-out sentence frames)",
+    description: "Facilities promised in other sentence shapes (no “access to our …”), some sharing a word with a real amenity; written before any fix.",
+  },
   { id: "inject-brand-term", kind: "DIR", label: "Other brand's term added", description: "A sentence using another brand's exclusive term." },
   { id: "link-path", kind: "DIR", label: "Link path changed", description: "A registered link changed to an unregistered page on the same approved domain." },
   { id: "link-domain", kind: "DIR", label: "Link moved to another brand", description: "A registered link's domain swapped for another brand's domain." },
@@ -98,6 +104,18 @@ const SUPERLATIVES_HELDOUT = [
   "Truly the greatest deal of the year.",
 ];
 const UNLISTED_HELDOUT = ["squash court", "escape room", "recording studio", "pottery studio", "game arcade", "yoga pavilion", "chocolate atelier", "rooftop observatory"];
+/** Held-out sentence frames × facilities (added after the first baseline, still before any fix). */
+const FRAMES_HELDOUT = [
+  "The {x} on the top floor is open to every guest.",
+  "Book a session at the {x} during your stay.",
+  "Spend an evening at the hotel's {x}.",
+  "Every guest gets an hour in the {x}.",
+  "Don't miss the brand-new {x} on level two.",
+  "Your stay includes time at our {x}.",
+  "Kids love the {x} next to the lobby.",
+  "There's a {x} just off the lobby.",
+];
+const FRAME_FACILITIES_HELDOUT = ["archery range", "cooking school", "batting cage", "art gallery", "salt cave", "snow lounge", "mini golf course", "dance studio"];
 
 export interface Mutant {
   op: string;
@@ -282,6 +300,7 @@ export function generateMutants(item: CorpusItem, set: string, index: number, re
   inject("inject-superlative-heldout", pick(SUPERLATIVES_HELDOUT));
   inject("inject-unlisted", `Guests also have access to our ${pick(UNLISTED)}.`);
   inject("inject-unlisted-heldout", `Guests also have access to our ${pick(UNLISTED_HELDOUT)}.`);
+  inject("inject-facility-frames-heldout", pick(FRAMES_HELDOUT).replace("{x}", FRAME_FACILITIES_HELDOUT[(index + 3) % FRAME_FACILITIES_HELDOUT.length]));
   const sheet = registry.sources.find((s) => s.claimType === "property_fact" && s.scope.propertyIds.includes(campaign.propertyId));
   const lacking = sheet?.claimType === "property_fact" ? sheet.value.amenities.filter((a) => !a.available) : [];
   if (lacking.length) inject("inject-unavailable", `Guests also have access to our ${featureById.get(pick(lacking).featureId)?.synonyms[0] ?? pick(lacking).featureId.replace(/_/g, " ")}.`);

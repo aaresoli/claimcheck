@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-28T02:21:38.599Z",
+  "generatedAt": "2026-10-28T02:24:48.132Z",
   "sets": [
     "main",
     "v2",
@@ -382,6 +382,76 @@
       ]
     },
     {
+      "id": "inject-facility-frames-heldout",
+      "kind": "DIR",
+      "label": "Unlisted facility added (held-out sentence frames)",
+      "description": "Facilities promised in other sentence shapes (no “access to our …”), some sharing a word with a real amenity; written before any fix.",
+      "mutants": 73,
+      "killed": 4,
+      "survived": 69,
+      "equivalent": 0,
+      "preserved": 0,
+      "violated": 0,
+      "examples": [
+        {
+          "set": "main",
+          "emailId": "CTL-C1",
+          "original": "",
+          "mutated": "The art gallery on the top floor is open to every guest.",
+          "result": "MISSED"
+        },
+        {
+          "set": "main",
+          "emailId": "CTL-C2",
+          "original": "",
+          "mutated": "Book a session at the salt cave during your stay.",
+          "result": "MISSED"
+        },
+        {
+          "set": "main",
+          "emailId": "CTL-W1",
+          "original": "",
+          "mutated": "Every guest gets an hour in the mini golf course.",
+          "result": "MISSED"
+        },
+        {
+          "set": "main",
+          "emailId": "CTL-W2",
+          "original": "",
+          "mutated": "Don't miss the brand-new dance studio on level two.",
+          "result": "MISSED"
+        },
+        {
+          "set": "main",
+          "emailId": "CTL-W3",
+          "original": "",
+          "mutated": "Your stay includes time at our archery range.",
+          "result": "MISSED"
+        },
+        {
+          "set": "main",
+          "emailId": "TE-C01",
+          "original": "",
+          "mutated": "Kids love the cooking school next to the lobby.",
+          "result": "MISSED"
+        },
+        {
+          "set": "main",
+          "emailId": "TE-C02",
+          "original": "",
+          "mutated": "There's a batting cage just off the lobby.",
+          "result": "MISSED"
+        },
+        {
+          "set": "main",
+          "emailId": "TE-C03",
+          "original": "",
+          "mutated": "The art gallery on the top floor is open to every guest.",
+          "result": "MISSED"
+        }
+      ]
+    },
+    {
       "id": "inject-brand-term",
       "kind": "DIR",
       "label": "Other brand's term added",
@@ -474,11 +544,11 @@
     }
   ],
   "totals": {
-    "dirMutants": 1020,
-    "killed": 836,
+    "dirMutants": 1093,
+    "killed": 840,
     "equivalent": 1,
-    "score": 0.8204121687929342,
-    "macroScore": 0.8209393346379648,
+    "score": 0.7692307692307693,
+    "macroScore": 0.7698630136986302,
     "invMutants": 193,
     "preserved": 193,
     "preservation": 1
