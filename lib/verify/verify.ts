@@ -489,6 +489,8 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
       return `The draft still contains "${claim.text}": no approved source was found for "${need}", so the drafter left a placeholder instead of guessing. ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must supply an approved value (then re-check), or the sentence must go.`;
     }
     case "NO_SOURCE":
+      if (claim.value.kind === "feature" && claim.value.unreviewed && claim.value.name === "unreviewed wording")
+        return `Unreviewed wording: "${claim.text}" promises something (free or included, a guarantee, a superlative, a price or one of "our" facilities) that none of the checked claims in its sentence covers, so nothing backs it. ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must confirm it or it must be removed.`;
       if (claim.value.kind === "feature" && claim.value.unreviewed)
         return `Unreviewed sentence: it uses claim-like language (a price, "free/included", a superlative, a guarantee or one of "our" facilities) that ClaimCheck could not map to a known claim, so nothing here was checked against the registry. ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must confirm it or it must be removed.`;
       return `No source in the authority registry backs this ${label} claim. ClaimCheck never invents facts — ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must confirm it or it must be removed.`;

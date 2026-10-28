@@ -501,3 +501,42 @@ Before any logic change, every corpus verdict was snapshotted (`scripts/verdict-
 - **Pre-fix run** (`eval-results/mutation-baseline-e8.json`, a historical record, never regenerated): development 18/73
   (24.7%), held-out wording 24/73 (32.9%), held-out position 0/73, neutral control 73/73 kept. Every earlier operator is
   unchanged.
+- **E8b, the fix (designed on the development list only).** The net now also looks inside sentences that have claims:
+  free/included, guarantee and price wording that no claim accounts for gets its own CLARIFY ("Unreviewed wording"),
+  covering the rest of its clause up to the neighbouring claims, trimmed of connecting words ("Kids eat free" next to a
+  passing "rooftop bar"). *Accounted for* means covered by a claim, or, in the same clause: for free wording, a claim
+  that already says what is free (a complimentary feature, "no resort fee", a free-night mechanic, or a named offer whose
+  approved terms include something); for a guarantee, a legal-rule claim. Standard qualifiers ("subject to
+  availability", "terms apply", "taxes and fees included") no longer exempt their whole sentence; only their own words
+  are ignored. Footer lines (unsubscribe, preferences) are still skipped whole.
+- **Scope, set from the corpora's false positives before the held-out run.** The first version also checked
+  superlatives and "our <facility>" inside backed sentences, and covered free and guarantee wording by overlap only. On
+  the six corpora it added 7 flags: two idiomatic superlatives (CTL-W2 "best seat in the house", TE-W08 "the best view of
+  midnight"), two facility mentions that only say where a checked claim applies (CTL-C2, HO-06 "our garage"), free
+  parking backed by the offer named in the same clause (HB-06 "Park & Stay guests park free…"), and a guarantee already
+  inside a legal-rule clause (HV-04). Hence: superlatives stay with the legal-rule detector (which decides which ones
+  compare), facilities with the claim-free check, and the two clause rules above. The seventh is kept (below).
+- **Results.** Corpora: 1 claim-level difference — a new unlabeled flag on HO-03, "included with every package", the
+  inclusion promise inside the planted fabricated "private cabana" sentence; left as-is, not tuned away. Every catch
+  rate and false-positive count is unchanged, and so are the 13 scenarios. Ablation unchanged. Mutation, first run on the
+  held-out lists:
+
+  | Operator | Before (E8a) | After (E8b) |
+  |---|---|---|
+  | Risk wording in a backed sentence — development | 18/73 (24.7%) | 73/73 (100%) |
+  | — held-out wording | 24/73 (32.9%) | 61/73 (83.6%) |
+  | — held-out position (opens the sentence) | 0/73 | 46/73 (63.0%) |
+  | Neutral wording, held-out control (INV, kept) | 73/73 | 64/73 (87.7%) |
+  | All DIR operators | 1019/1311 (77.7%) | 1157/1311 (88.3%) |
+  | Earlier INV operators | 193/193 | 193/193 |
+
+  **Reading.** Unlike E3b, this fix generalized past its development wording, because it changes *where* the net looks
+  rather than adding words: old vocabulary in new sentences is caught, in both positions. What remains is by design or
+  vocabulary: superlatives inside backed sentences are left to the legal-rule detector, which misses "unmatched anywhere
+  downtown" and openers such as "Best of the season:"; "No extra charge" is not in the free vocabulary (it has "at no
+  extra charge"); and head-noun matching linked "the cocktails are complimentary" to an offer's included welcome
+  cocktail twice and passed it (counted as survivors, not reclassified). The cost shows in the held-out control: "so
+  feel free to bring friends" was flagged all 9 times it appeared. The claim-free net always had that idiom problem; E8
+  extends it into backed sentences.
+- **LLM mode.** The merge drops an LLM claim that overlaps a rule claim, net claims included, so the net can only make
+  LLM mode stricter. `latest-llm.json` predates E8 and was not re-run.

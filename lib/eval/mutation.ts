@@ -147,8 +147,9 @@ const FRAME_FACILITIES_HELDOUT = ["archery range", "cooking school", "batting ca
 /**
  * E8: risk wording riding along in a sentence that already has a passing claim. The unreviewed-sentence net looks only
  * at sentences with no claim at all, so wording like this was never checked. All four lists were written together,
- * before any fix; a fix may be developed against RIDERS only. None names a lexicon feature, so no hotel's real
- * amenities can back one (no equivalent mutants).
+ * before any fix; a fix may be developed against RIDERS only. None uses a lexicon synonym, so a hotel's real amenities
+ * shouldn't back one. (After the E8 fix, head-noun matching linked "the cocktails are complimentary" to an offer's
+ * included welcome cocktail twice and passed it; those mutants are still counted as survivors, not reclassified.)
  */
 const RIDERS = [
   ", and kids eat free",

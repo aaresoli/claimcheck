@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-10-23T01:18:10.065Z",
+  "generatedAt": "2026-10-28T12:09:42.587Z",
   "mode": "mock",
   "main": {
     "set": "main",
     "mode": "mock",
-    "generatedAt": "2026-10-23T01:18:10.065Z",
+    "generatedAt": "2026-10-28T12:09:42.587Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -3566,7 +3566,7 @@
   "v2": {
     "set": "v2",
     "mode": "mock",
-    "generatedAt": "2026-10-23T01:18:10.208Z",
+    "generatedAt": "2026-10-28T12:09:42.656Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -4770,7 +4770,7 @@
   "combined": {
     "set": "combined",
     "mode": "mock",
-    "generatedAt": "2026-10-23T01:18:10.361Z",
+    "generatedAt": "2026-10-28T12:09:42.728Z",
     "metrics": {
       "emails": 41,
       "plantedTotal": 60,
@@ -9491,7 +9491,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "mock",
-    "generatedAt": "2026-10-23T01:18:10.100Z",
+    "generatedAt": "2026-10-28T12:09:42.603Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -9503,10 +9503,10 @@
       "correctExtracted": 49,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 68,
-      "provenanceComplete": 68,
+      "verdictsTotal": 69,
+      "provenanceComplete": 69,
       "provenanceCoverage": 1,
-      "unlabeledFlags": 0,
+      "unlabeledFlags": 1,
       "byErrorType": [
         {
           "errorType": "conflicting_sources",
@@ -9953,14 +9953,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
           "PASS": 6,
-          "CLARIFY": 1,
+          "CLARIFY": 2,
           "ESCALATE": 2
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "unlabeledFlags": [
+          {
+            "text": "included with every package",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 10
       },
       {
         "id": "HO-04",
@@ -10542,7 +10549,7 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "mock",
-    "generatedAt": "2026-10-23T01:18:10.130Z",
+    "generatedAt": "2026-10-28T12:09:42.617Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -11504,7 +11511,7 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "mock",
-    "generatedAt": "2026-10-23T01:18:10.158Z",
+    "generatedAt": "2026-10-28T12:09:42.631Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -12435,7 +12442,7 @@
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "mock",
-    "generatedAt": "2026-10-23T01:18:10.392Z",
+    "generatedAt": "2026-10-28T12:09:42.745Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,

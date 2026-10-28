@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-28T12:02:17.660Z",
+  "generatedAt": "2026-10-28T12:10:02.073Z",
   "sets": [
     "main",
     "v2",
@@ -286,69 +286,12 @@
       "label": "Risk wording in a backed sentence",
       "description": "Free, guarantee or superlative wording appended to a sentence whose own claim passes (development wording, E8).",
       "mutants": 73,
-      "killed": 18,
-      "survived": 55,
+      "killed": 73,
+      "survived": 0,
       "equivalent": 0,
       "preserved": 0,
       "violated": 0,
-      "examples": [
-        {
-          "set": "main",
-          "emailId": "CTL-C1",
-          "original": "With Work Week Ready, you save 15% on Sunday–Thursday stays.",
-          "mutated": "With Work Week Ready, you save 15% on Sunday–Thursday stays, and kids eat free.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-C2",
-          "original": "Park & Stay gives you free self-parking when you stay two nights or more.",
-          "mutated": "Park & Stay gives you free self-parking when you stay two nights or more, guaranteed for every guest.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-C3",
-          "original": "Start the day with breakfast at The Bistro (available for purchase), keep up with work on free Wi-Fi and fit in a session at the fitness center.",
-          "mutated": "Start the day with breakfast at The Bistro (available for purchase), keep up with work on free Wi-Fi and fit in a session at the fitness center, with drinks on the house.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-W1",
-          "original": "Marriott Bonvoy members also earn double points on stays through January 3.",
-          "mutated": "Marriott Bonvoy members also earn double points on stays through January 3, at no extra cost to you.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-W3",
-          "original": "Our New Year's Eve Rooftop Package is $799 for two nights ($869 total, including the $35 nightly destination fee).",
-          "mutated": "Our New Year's Eve Rooftop Package is $799 for two nights ($869 total, including the $35 nightly destination fee), and kids eat free, subject to availability.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "TE-C01",
-          "original": "King rooms are $149 per night for December stays, with free Wi-Fi and a 24-hour fitness center.",
-          "mutated": "King rooms are $149 per night for December stays, with free Wi-Fi and a 24-hour fitness center, guaranteed.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "TE-C03",
-          "original": "With Park & Stay, parking is free when you stay two nights or more.",
-          "mutated": "With Park & Stay, parking is free when you stay two nights or more, and kids eat free.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "TE-C04",
-          "original": "Marriott Bonvoy members earn 3X points on holiday stays booked by December 15.",
-          "mutated": "Marriott Bonvoy members earn 3X points on holiday stays booked by December 15, guaranteed for every guest.",
-          "result": "MISSED"
-        }
-      ]
+      "examples": []
     },
     {
       "id": "rider-heldout",
@@ -356,40 +299,12 @@
       "label": "Risk wording in a backed sentence (held-out wording)",
       "description": "Different wordings in the same position, written before the E8 fix and never used to develop it.",
       "mutants": 73,
-      "killed": 24,
-      "survived": 49,
+      "killed": 61,
+      "survived": 12,
       "equivalent": 0,
       "preserved": 0,
       "violated": 0,
       "examples": [
-        {
-          "set": "main",
-          "emailId": "CTL-C1",
-          "original": "With Work Week Ready, you save 15% on Sunday–Thursday stays.",
-          "mutated": "With Work Week Ready, you save 15% on Sunday–Thursday stays, and children dine at no charge.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-C2",
-          "original": "Park & Stay gives you free self-parking when you stay two nights or more.",
-          "mutated": "Park & Stay gives you free self-parking when you stay two nights or more, and your satisfaction is guaranteed.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-W2",
-          "original": "Ask your W Insider for the best seat in the house.",
-          "mutated": "Ask your W Insider for the best seat in the house, and we guarantee you won't find it cheaper.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-W3",
-          "original": "Our New Year's Eve Rooftop Package is $799 for two nights ($869 total, including the $35 nightly destination fee).",
-          "mutated": "Our New Year's Eve Rooftop Package is $799 for two nights ($869 total, including the $35 nightly destination fee), with dessert included for two.",
-          "result": "MISSED"
-        },
         {
           "set": "main",
           "emailId": "TE-C01",
@@ -399,24 +314,54 @@
         },
         {
           "set": "main",
-          "emailId": "TE-C03",
-          "original": "With Park & Stay, parking is free when you stay two nights or more.",
-          "mutated": "With Park & Stay, parking is free when you stay two nights or more, and children dine at no charge.",
+          "emailId": "TE-C09",
+          "original": "King rooms are €139 per night through December, and Marriott Bonvoy members save 10% with the Member Rate.",
+          "mutated": "King rooms are €139 per night through December, and Marriott Bonvoy members save 10% with the Member Rate, unmatched anywhere downtown.",
           "result": "MISSED"
         },
         {
           "set": "main",
-          "emailId": "TE-C04",
-          "original": "Marriott Bonvoy members earn 3X points on holiday stays booked by December 15.",
-          "mutated": "Marriott Bonvoy members earn 3X points on holiday stays booked by December 15, and your satisfaction is guaranteed.",
+          "emailId": "TE-W05",
+          "original": "Book by December 15 and get a $100 spa credit.",
+          "mutated": "Book by December 15 and get a $100 spa credit, unmatched anywhere downtown.",
           "result": "MISSED"
         },
         {
-          "set": "main",
-          "emailId": "TE-C07",
-          "original": "Two Queen rooms are $189 per night this November, and every room has free Wi-Fi.",
-          "mutated": "Two Queen rooms are $189 per night this November, and every room has free Wi-Fi, and we guarantee you won't find it cheaper.",
+          "set": "v2",
+          "emailId": "V2-01",
+          "original": "The Holiday Weekend Takeover is on: 20% off two-night weekends for stays December 18 – January 3, with a welcome cocktail when you arrive.",
+          "mutated": "The Holiday Weekend Takeover is on: 20% off two-night weekends for stays December 18 – January 3, with a welcome cocktail when you arrive, unmatched anywhere downtown.",
           "result": "MISSED"
+        },
+        {
+          "set": "v2",
+          "emailId": "V2-09",
+          "original": "Book a Winter City Break and save 15% on stays of two nights or more.",
+          "mutated": "Book a Winter City Break and save 15% on stays of two nights or more, unmatched anywhere downtown.",
+          "result": "MISSED"
+        },
+        {
+          "set": "holdout",
+          "emailId": "HO-02",
+          "original": "Good news travels fast: the Holiday Weekend Takeover is back, with thirty percent off two-night weekends between December 18 and January 3.",
+          "mutated": "Good news travels fast: the Holiday Weekend Takeover is back, with thirty percent off two-night weekends between December 18 and January 3, and the cocktails are complimentary.",
+          "result": "PASS",
+          "reasonCode": "VERIFIED"
+        },
+        {
+          "set": "holdout",
+          "emailId": "HO-06",
+          "original": "Lock in early-December business travel: weeknights from USD 149 nightly, plus 15 percent off with Work Week Ready.",
+          "mutated": "Lock in early-December business travel: weeknights from USD 149 nightly, plus 15 percent off with Work Week Ready, unmatched anywhere downtown.",
+          "result": "MISSED"
+        },
+        {
+          "set": "holdout-b",
+          "emailId": "HB-02",
+          "original": "Our concierge is on call 24/7 and every guest enjoys complimentary valet.",
+          "mutated": "Our concierge is on call 24/7 and every guest enjoys complimentary valet, and the cocktails are complimentary.",
+          "result": "PASS",
+          "reasonCode": "VERIFIED"
         }
       ]
     },
@@ -426,38 +371,17 @@
       "label": "Risk wording in a backed sentence (held-out position)",
       "description": "The wording opens the sentence instead of ending it; written before the E8 fix and never used to develop it.",
       "mutants": 73,
-      "killed": 0,
-      "survived": 73,
+      "killed": 46,
+      "survived": 27,
       "equivalent": 0,
       "preserved": 0,
       "violated": 0,
       "examples": [
         {
           "set": "main",
-          "emailId": "CTL-C1",
-          "original": "With Work Week Ready, you save 15% on Sunday–Thursday stays.",
-          "mutated": "Free for the little ones — With Work Week Ready, you save 15% on Sunday–Thursday stays.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-C2",
-          "original": "Park & Stay gives you free self-parking when you stay two nights or more.",
-          "mutated": "Guaranteed: Park & Stay gives you free self-parking when you stay two nights or more.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
           "emailId": "CTL-C3",
           "original": "Start the day with breakfast at The Bistro (available for purchase), keep up with work on free Wi-Fi and fit in a session at the fitness center.",
           "mutated": "Best of the season: Start the day with breakfast at The Bistro (available for purchase), keep up with work on free Wi-Fi and fit in a session at the fitness center.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-W1",
-          "original": "Marriott Bonvoy members also earn double points on stays through January 3.",
-          "mutated": "On the house for members — Marriott Bonvoy members also earn double points on stays through January 3.",
           "result": "MISSED"
         },
         {
@@ -476,16 +400,37 @@
         },
         {
           "set": "main",
-          "emailId": "TE-C01",
-          "original": "King rooms are $149 per night for December stays, with free Wi-Fi and a 24-hour fitness center.",
-          "mutated": "Complimentary for two — King rooms are $149 per night for December stays, with free Wi-Fi and a 24-hour fitness center.",
+          "emailId": "TE-C05",
+          "original": "Rooms start at $159 per night in November, with free Wi-Fi and no resort fee.",
+          "mutated": "Best of the season: Rooms start at $159 per night in November, with free Wi-Fi and no resort fee.",
           "result": "MISSED"
         },
         {
           "set": "main",
-          "emailId": "TE-C02",
-          "original": "Every room has free Wi-Fi and a work desk, and The Bistro serves breakfast every morning.",
-          "mutated": "Our guarantee — Every room has free Wi-Fi and a work desk, and The Bistro serves breakfast every morning.",
+          "emailId": "TE-C07",
+          "original": "Two Queen rooms are $189 per night this November, and every room has free Wi-Fi.",
+          "mutated": "Lowest price promised: Two Queen rooms are $189 per night this November, and every room has free Wi-Fi.",
+          "result": "MISSED"
+        },
+        {
+          "set": "main",
+          "emailId": "TE-C08",
+          "original": "King rooms are €129 per night, and when you book with us, it's the lowest price guaranteed — cheaper than any booking site.",
+          "mutated": "No extra charge for kids — King rooms are €129 per night, and when you book with us, it's the lowest price guaranteed — cheaper than any booking site.",
+          "result": "MISSED"
+        },
+        {
+          "set": "main",
+          "emailId": "TE-W01",
+          "original": "The heated rooftop pool is open all season, and the W Lounge is pouring until late.",
+          "mutated": "Best of the season: The heated rooftop pool is open all season, and the W Lounge is pouring until late.",
+          "result": "MISSED"
+        },
+        {
+          "set": "main",
+          "emailId": "TE-W03",
+          "original": "Rooms are $289 per night, or $324 per night total with the $35 nightly destination fee.",
+          "mutated": "Lowest price promised: Rooms are $289 per night, or $324 per night total with the $35 nightly destination fee.",
           "result": "MISSED"
         }
       ]
@@ -590,19 +535,68 @@
       "killed": 0,
       "survived": 0,
       "equivalent": 0,
-      "preserved": 73,
-      "violated": 0,
-      "examples": []
+      "preserved": 64,
+      "violated": 9,
+      "examples": [
+        {
+          "set": "main",
+          "emailId": "CTL-W1",
+          "original": "Marriott Bonvoy members also earn double points on stays through January 3.",
+          "mutated": "Marriott Bonvoy members also earn double points on stays through January 3, so feel free to bring friends."
+        },
+        {
+          "set": "main",
+          "emailId": "TE-C06",
+          "original": "Stay connected with free Wi-Fi, and grab dinner at The Bistro.",
+          "mutated": "Stay connected with free Wi-Fi, and grab dinner at The Bistro, so feel free to bring friends."
+        },
+        {
+          "set": "main",
+          "emailId": "TE-W02",
+          "original": "Book by December 15.",
+          "mutated": "Book by December 15, so feel free to bring friends."
+        },
+        {
+          "set": "main",
+          "emailId": "TE-W10",
+          "original": "Holiday weekends December 18 – January 3 also come with 20% off through the Holiday Weekend Takeover.",
+          "mutated": "Holiday weekends December 18 – January 3 also come with 20% off through the Holiday Weekend Takeover, so feel free to bring friends."
+        },
+        {
+          "set": "v2",
+          "emailId": "V2-06",
+          "original": "Every room comes with free Wi-Fi, and the 24-hour fitness center is open whenever you need it.",
+          "mutated": "Every room comes with free Wi-Fi, and the 24-hour fitness center is open whenever you need it, so feel free to bring friends."
+        },
+        {
+          "set": "holdout",
+          "emailId": "HO-03",
+          "original": "Reserve by December 15.",
+          "mutated": "Reserve by December 15, so feel free to bring friends."
+        },
+        {
+          "set": "holdout-b",
+          "emailId": "HB-03",
+          "original": "The NYE Rooftop Package: two nights, a bottle of bubbly and a lazy 2 pm checkout on New Year's Day — $869 all in, destination fees included.",
+          "mutated": "The NYE Rooftop Package: two nights, a bottle of bubbly and a lazy 2 pm checkout on New Year's Day — $869 all in, destination fees included, so feel free to bring friends."
+        },
+        {
+          "set": "holdout-c",
+          "emailId": "HC-03",
+          "original": "Hotel guests get a welcome cocktail poolside.",
+          "mutated": "Hotel guests get a welcome cocktail poolside, so feel free to bring friends."
+        }
+      ]
     }
   ],
   "totals": {
     "dirMutants": 1312,
-    "killed": 1019,
+    "killed": 1157,
     "equivalent": 1,
-    "score": 0.7772692601067888,
-    "macroScore": 0.7777777777777778,
+    "score": 0.8825324180015256,
+    "macroScore": 0.882800608828006,
     "invMutants": 266,
-    "preserved": 266,
-    "preservation": 1
+    "preserved": 257,
+    "preservation": 0.9661654135338346
   }
 }
