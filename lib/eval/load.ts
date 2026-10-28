@@ -35,6 +35,27 @@ export function loadLatestEval(): { file: EvalFile; origin: "runtime" | "committ
   return null;
 }
 
+/** One fresh set's first evaluation run, recovered from git history by scripts/first-runs.ts. */
+export interface FirstRun {
+  set: string;
+  label: string;
+  /** "fresh": unseen phrasing of known error types. "new-types": error types whose detectors didn't exist yet. */
+  kind: "fresh" | "new-types";
+  note: string;
+  written: { commit: string; date: string };
+  firstRun: { commit: string; date: string; file: string; key: string };
+  metrics: { emails: number; caught: number; plantedTotal: number; caughtCorrectVerdict: number; falsePositives: number; correctTotal: number; correctExtracted: number };
+}
+
+/** Committed first-run results (eval-results/first-runs.json), or null if the file is missing. */
+export function loadFirstRuns(): FirstRun[] | null {
+  try {
+    return (JSON.parse(readFileSync(path.join(process.cwd(), "eval-results", "first-runs.json"), "utf8")) as { sets: FirstRun[] }).sets;
+  } catch {
+    return null;
+  }
+}
+
 /** First-run results recorded before the M10a extractor iteration (the uncontaminated holdout baseline). */
 export function loadBaselineBeforeM10(): EvalFile | null {
   return loadBaseline("baseline-before-m10.json");

@@ -13,6 +13,9 @@
     "test:watch": "vitest",
     "eval": "tsx scripts/eval.ts",
     "eval:fabrication": "tsx scripts/fabrication.ts",
+    "eval:ablation": "tsx scripts/ablation.ts",
+    "eval:mutation": "tsx scripts/mutation.ts",
+    "eval:first-runs": "tsx scripts/first-runs.ts",
     "test:e2e": "next build && playwright test"
   },
   "dependencies": {

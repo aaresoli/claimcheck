@@ -26,6 +26,8 @@ export interface ExtractOptions {
   campaign?: Campaign;
   /** Reference date for inferring years in "Dec 18 – Jan 3"; defaults to the campaign send date. */
   referenceDate?: string;
+  /** The unreviewed-sentence safety net (default on). Off only for the ablation study (lib/eval/ablation.ts). */
+  safetyNet?: boolean;
 }
 
 export const PARTS: EmailPart[] = ["subject", "preheader", "body"];
@@ -121,7 +123,7 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
     ...extractGenericFree(text, registry.features),
   ];
   const kept = resolveOverlaps(raw);
-  kept.push(...unreviewedSentences(sentences, kept));
+  if (opts.safetyNet !== false) kept.push(...unreviewedSentences(sentences, kept));
   kept.sort((a, b) => a.start - b.start);
 
   // Link claims to registry sources named in the same sentence (e.g., "Holiday Weekend Takeover … 20% off").

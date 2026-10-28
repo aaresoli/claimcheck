@@ -1,0 +1,130 @@
+{
+  "generatedBy": "scripts/first-runs.ts",
+  "sets": [
+    {
+      "set": "holdout",
+      "label": "Holdout A",
+      "kind": "fresh",
+      "note": "Written after the first extractor; phrased differently from the main corpus.",
+      "written": {
+        "commit": "f8d4300",
+        "date": "2026-10-13"
+      },
+      "firstRun": {
+        "commit": "f8d4300",
+        "date": "2026-10-13",
+        "file": "eval-results/latest.json",
+        "key": "holdout"
+      },
+      "metrics": {
+        "emails": 8,
+        "caught": 11,
+        "plantedTotal": 15,
+        "caughtCorrectVerdict": 11,
+        "falsePositives": 2,
+        "correctTotal": 51,
+        "correctExtracted": 38
+      }
+    },
+    {
+      "set": "holdout-b",
+      "label": "Holdout B",
+      "kind": "fresh",
+      "note": "Written after the M10a extractor iteration, committed before any run.",
+      "written": {
+        "commit": "acc10b1",
+        "date": "2026-10-13"
+      },
+      "firstRun": {
+        "commit": "18b1d5c",
+        "date": "2026-10-13",
+        "file": "eval-results/latest.json",
+        "key": "holdoutB"
+      },
+      "metrics": {
+        "emails": 8,
+        "caught": 8,
+        "plantedTotal": 12,
+        "caughtCorrectVerdict": 6,
+        "falsePositives": 4,
+        "correctTotal": 53,
+        "correctExtracted": 43
+      }
+    },
+    {
+      "set": "holdout-c",
+      "label": "Holdout C",
+      "kind": "fresh",
+      "note": "Deliberately phrased away from Holdout B's misses (whirlpool, sauna, OTA comparisons).",
+      "written": {
+        "commit": "3630c95",
+        "date": "2026-10-14"
+      },
+      "firstRun": {
+        "commit": "2914393",
+        "date": "2026-10-14",
+        "file": "eval-results/baseline-before-hc-fixes.json",
+        "key": "holdoutC"
+      },
+      "metrics": {
+        "emails": 8,
+        "caught": 3,
+        "plantedTotal": 15,
+        "caughtCorrectVerdict": 3,
+        "falsePositives": 0,
+        "correctTotal": 45,
+        "correctExtracted": 44
+      }
+    },
+    {
+      "set": "holdout-v2",
+      "label": "Holdout v2",
+      "kind": "fresh",
+      "note": "Written after the sponsor-feedback detectors and the unreviewed-sentence safety net.",
+      "written": {
+        "commit": "66bf61e",
+        "date": "2026-10-21"
+      },
+      "firstRun": {
+        "commit": "2ce66f9",
+        "date": "2026-10-21",
+        "file": "eval-results/latest.json",
+        "key": "holdoutV2"
+      },
+      "metrics": {
+        "emails": 8,
+        "caught": 15,
+        "plantedTotal": 15,
+        "caughtCorrectVerdict": 15,
+        "falsePositives": 4,
+        "correctTotal": 54,
+        "correctExtracted": 54
+      }
+    },
+    {
+      "set": "v2",
+      "label": "Corpus v2",
+      "kind": "new-types",
+      "note": "Six new error types (links, exceptions, opt-ins, placeholders, edits after a check) run before their detectors existed.",
+      "written": {
+        "commit": "7939af6",
+        "date": "2026-10-21"
+      },
+      "firstRun": {
+        "commit": "7939af6",
+        "date": "2026-10-21",
+        "file": "eval-results/baseline-v2-before-detectors.json",
+        "key": "v2"
+      },
+      "metrics": {
+        "emails": 11,
+        "caught": 6,
+        "plantedTotal": 13,
+        "caughtCorrectVerdict": 6,
+        "falsePositives": 1,
+        "correctTotal": 69,
+        "correctExtracted": 56
+      }
+    }
+  ]
+}

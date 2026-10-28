@@ -91,9 +91,14 @@ export function hasProvenance(v: VerdictRecord, registry: Registry): boolean {
   return v.matchedSourceIds.length > 0 && v.matchedSourceIds.every((id) => registry.sources.some((s) => s.id === id));
 }
 
-export function scoreEmail(item: CorpusItem, registry: Registry = staticRegistry, extraClaims: Claim[] = []): EmailResult {
+/** Pipeline switches for the ablation study; the defaults are ClaimCheck as built. */
+export interface PipelineOptions {
+  safetyNet?: boolean;
+}
+
+export function scoreEmail(item: CorpusItem, registry: Registry = staticRegistry, extraClaims: Claim[] = [], opts: PipelineOptions = {}): EmailResult {
   const { email, truth } = item;
-  const { claims, verdicts } = checkEmail(email.email, email.campaign, registry, extraClaims);
+  const { claims, verdicts } = checkEmail(email.email, email.campaign, registry, extraClaims, opts);
   const byClaim = new Map(verdicts.map((v) => [v.claimId, v]));
   const covered = new Set<string>();
 
@@ -207,8 +212,9 @@ export function runEvaluation(
   set: ReportSet,
   registry: Registry = staticRegistry,
   mode: "mock" | "llm" = "mock",
+  opts: PipelineOptions = {},
 ): EvalReport {
-  const emails = items.map((i) => scoreEmail(i, registry));
+  const emails = items.map((i) => scoreEmail(i, registry, [], opts));
   return { set, mode, generatedAt: new Date().toISOString(), metrics: summarize(emails), emails };
 }
 

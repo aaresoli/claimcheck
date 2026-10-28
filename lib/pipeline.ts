@@ -16,8 +16,15 @@ export interface CheckResult {
  * the email-level requirements of the region's legal rule set and the brand standard. It never looks at any tags a
  * generator may have attached to the draft (defense in depth).
  */
-export function checkEmail(draft: EmailDraft, campaign: Campaign, registry: Registry = staticRegistry, extraClaims: Claim[] = []): CheckResult {
-  const claims = mergeClaims(extractClaims(draft, { registry, campaign }), extraClaims);
+export function checkEmail(
+  draft: EmailDraft,
+  campaign: Campaign,
+  registry: Registry = staticRegistry,
+  extraClaims: Claim[] = [],
+  /** Extraction switches; only the ablation study changes them. */
+  opts: { safetyNet?: boolean } = {},
+): CheckResult {
+  const claims = mergeClaims(extractClaims(draft, { registry, campaign, safetyNet: opts.safetyNet }), extraClaims);
   const verdicts = verifyClaims(claims, campaign, registry);
   return { claims, verdicts, emailChecks: emailChecks(draft, campaign, registry) };
 }
