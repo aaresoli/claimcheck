@@ -14,8 +14,8 @@ function filesUnder(dir: string): string[] {
 const SENDING = /\b(?:nodemailer|createTransport|sendgrid|mailgun|postmark|mailchimp|mandrill|sparkpost|client-ses|SESClient|SendEmailCommand|sendmail|smtp|resend\.emails|sendMail)\b/i;
 
 describe("ClaimCheck never sends email", () => {
-  it("no source file under app/, lib/, components/, scripts/ or data/ uses an email-sending API", () => {
-    const roots = ["app", "lib", "components", "scripts", "data"].map((d) => path.join(process.cwd(), d));
+  it("no source file under app/, lib/, components/, scripts/, data/ or mcp/ uses an email-sending API", () => {
+    const roots = ["app", "lib", "components", "scripts", "data", "mcp"].map((d) => path.join(process.cwd(), d));
     const hits = roots.flatMap(filesUnder).filter((f) => SENDING.test(readFileSync(f, "utf8")));
     expect(hits).toEqual([]);
   });
