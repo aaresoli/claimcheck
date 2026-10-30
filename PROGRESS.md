@@ -39,7 +39,7 @@ Details, acceptance criteria and decisions for each item are in `NEXT_RUN_PLAN.m
 - [ ] C0 Prerequisites: API key in `.env.local`, book reviewers, brief the Holdout D author
 - [ ] C1 LLM-mode hardening: refusal fallbacks, effort check, smoke-test every LLM path, show mock-vs-LLM results on `/evaluate`, commit `latest-llm.json`
 - [ ] C2 Run the fabrication stress test; commit `eval-results/fabrication.json`; report honestly
-- [ ] C3 Persist human-study results (export to `eval-results/human-study.json`, survives Reset demo)
+- [x] C3 Persist human-study results under gitignored `/.study/` (survives Reset demo), with JSON/CSV export at `/api/study`; no participant result yet
 - [ ] C4 Run the human study (blind test, timed reviews, usefulness) and report against targets
 - [ ] C5 Holdout D written blind by a teammate; commit before running; report the first run as-is
 - [ ] C6 (Optional) generic fixes for known failure modes, logged before/after
@@ -116,3 +116,19 @@ holdouts) are at the top of the DECISIONS.md "SME brief" section. Implementation
 - [x] E14 Voice profile extraction (stretch; LLM required): `npm run voice:extract -- <brandId> <samples…>` proposes voice fields and tone targets, each with an evidence quote located in the samples (unlocatable evidence is dropped and listed), plus deterministic style stats; writes only `proposals/voice-<brand>-<date>.json` and a readable `.md` diff for Brand Standards review, never `/data`. `/brand` has a preview-only "Draft a profile from samples" form (no writes). Refuses in mock mode with the exact command. No proposal generated (no key). Snapshot: 0 changes. Checks on the staged tree: typecheck, lint, vitest 453/453, build, Playwright 44/44. Implemented by GPT-6 Sol, reviewed here
 - [x] E17 MCP server (stretch): `mcp/claimcheck-server.ts` on `@modelcontextprotocol/sdk` 1.32.2 (stdio, `npm run mcp`) with four read-only, Zod-validated tools reusing the v1 API handlers in-process — `claimcheck_scope`, `claimcheck_lookup_sources` (approved, in-scope, date-valid records with owners only), `claimcheck_check_draft`, `claimcheck_approval_status`; never approves, writes state or sends. Independence, never-sends, brand-id and anti-overfitting audits extended to `mcp/`. Tests: each tool equals its API handler for every scenario, plus a spawned stdio client. `docs/MCP.md` covers Claude Desktop and Claude Code setup and a demo. Snapshot: 0 changes. Checks on the staged tree: typecheck, lint, vitest 458/458, build, Playwright 44/44. Implemented by GPT-6 Sol, reviewed here
 - [x] E19 Recall list and remediation tiers: recall severity per worsened claim (reason code, ≥10% / ≥25% price or points delta, elite-only audience bump, capped at critical; never changes a verdict) on `/approved` and in the registry impact preview; `data/remediation.ts` SAMPLE matrix (4 severities × member tiers × before/during/after stay, qualitative responses only, grounded in the Oct 29 SME interview); "Export recall list (CSV)" via `GET /api/recall`. Snapshot: 0 changes. Implemented by GPT-6 Sol, reviewed here; build and Playwright run with E13
+- [x] E16 step 1 final mock reruns (Oct 30): `npm run eval`, `npm run eval:ablation`, `npm run eval:mutation`, `npm run eval:voice-calibration`; only `generatedAt` timestamps changed in three result JSONs, no metric changed. `npm run eval -- --llm` exited cleanly without `ANTHROPIC_API_KEY` and wrote no hosted result. `eval:first-runs` was not run; its recorded first runs are unchanged.
+
+**SME close-out.** E9–E19 shipped, including all Must, Should and Stretch code/tooling and the four-scene demo;
+no SME milestone was cut. Eight distinct mock corpus sets total 85 emails, 134/134 planted catches, 132/134 exact
+verdicts, 4/517 false positives and 721/721 verdicts with source and owner (`eval-results/latest.json`;
+the combined main+v2 view is excluded). Earlier six-set ablation and mutation baselines remain comparable.
+Tests at `ad59f16`: 458 Vitest tests in 55 files and 44 Playwright tests. Final docs-pass acceptance:
+`npm run typecheck && npm run lint && npx vitest run` passed (458/458, 55 files); `git diff --check` clean.
+
+**Runs still requiring a key or people:** set `ANTHROPIC_API_KEY` in `.env.local`, then
+`npm run eval -- --llm`, `npm run eval:fabrication`, and
+`npm run voice:extract -- <brandId> <sample.txt|sample.md> [...]` for a Brand Standards proposal.
+After people score `eval-results/voice-human-scores.csv`, run `npm run eval:voice-calibration`.
+Run participant sessions at `/evaluate/study` under `docs/HUMAN_STUDY.md` and export
+`/api/study?format=json|csv`. A teammate following `docs/HOLDOUT_D_GUIDE.md` must commit Holdout D before its
+first `npm run eval`, then record that first run as-is. None of these outcomes is asserted yet.

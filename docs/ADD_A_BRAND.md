@@ -13,7 +13,9 @@ Copy `data/brand-packs/courtyard.ts` and change every brand-specific field. The 
 `data/brand-packs/enterprise.ts` into the effective `Brand` used by the registry. The enterprise layer is sample team
 interpretation, not a Marriott standard. A pack adds rules; `resolveBrand` rejects removal or override of enterprise
 rules. Retired names are displayed from the existing approved source in the registry, which remains authoritative for
-verification. Property overrides stay in the registry.
+verification. Property overrides stay in the registry. The enterprise layer currently adds the SAMPLE banned phrases
+`guaranteed best price` and `unlimited complimentary upgrades` to the voice score; it does not change verifier
+verdicts. `tests/brand-packs/hierarchy.test.ts` checks the inheritance and no-removal rule.
 
 | Field | What it drives |
 |---|---|
@@ -30,6 +32,13 @@ verification. Property overrides stay in the registry.
 | `nameMasks` | Regular expressions that reveal the brand by name, masked in the blind test |
 | `copy` | The template drafter's copy (subject, preheader, opener, offer/amenity lines, CTA label, amenity order). `{placeholders}` are filled only from approved sources: `{offer}`, `{stay}`, `{parts}`, `{includes}`, `{amenities}`, `{signature}`, `{city}`, `{property}`, `{percent}`, `{bookBy}`, `{otherTerm}` |
 | `inventoryId`, `groundedIn` | Link to the data source inventory (`INV-VOICE`) and what the profile is modeled on |
+
+For the four tone targets, **1 is the first pole** (funny, formal, respectful, enthusiastic) and 5 is the second.
+The current SAMPLE targets are W 2/5/4/1 and Courtyard 4/3/2/3 in that order. The mock score is a labeled
+heuristic estimate; a configured LLM supplies tone only, while the six mechanics dimensions stay deterministic.
+Required email elements are checked by the compliance gate and do not enter the voice score. Brand Standards should
+review any extracted voice-profile proposal before editing a pack: `npm run voice:extract -- <brandId> <samples…>`
+creates proposal files only and never writes `/data`.
 
 ## 2. Register it — `data/brand-packs/index.ts`
 

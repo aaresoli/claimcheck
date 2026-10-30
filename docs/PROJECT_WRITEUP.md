@@ -1,11 +1,8 @@
 # ClaimCheck — Complete System Specification & Technical Write-Up
 
-> Draft v3, checked against the repository at commit `0a0f08d` (E8c, Oct 28, 2026) with a clean working tree. v2 was
-> reviewed line by line at `8ddd136`; v3 adds the two features committed since (E7, pre-flight while drafting; E8, the
-> safety net inside sentences that have claims) and re-verifies the counts. Purpose: describe the project completely
-> enough that another engineer could rebuild it 1:1, and give a reviewer enough context to suggest improvements for a
-> graduate-level capstone. Every number below was re-derived from code, data or the committed `eval-results/*.json`
-> files, not copied from other documents.
+> Draft v4, checked against `ad59f16` (E17, Oct 30, 2026). This revision documents the SME brief's E9–E19
+> implementation, the mock evaluation reruns, and work still requiring a hosted key or participants. Counts below
+> come from code, data, the test run, or `eval-results/*.json`; the results are sample-POC evidence.
 
 ---
 
@@ -103,10 +100,8 @@ Empty scope arrays mean "applies to all"; an absent booking or stay window means
   `tests/**/*.test.ts` and `lib/**/*.test.ts`); Playwright `^1.63.0` + `@axe-core/playwright` `^4.13.0`; tsx 4.23.15
   for CLIs; ESLint 9.39.5 + `eslint-config-next` 16.3.6; `@next/env` 16.3.6 (loads `.env.local` in scripts);
   `@types/node` 22.20.5, `@types/react` 19.2.18, `@types/react-dom` 19.2.7.
-- **Measured test counts (run at `0a0f08d`):** `npm test` → **354 tests in 39 files, all passing**. Playwright has
-  **34 tests**: 13 in `e2e/smoke.spec.ts` and 21 in `e2e/a11y.spec.ts` (18 routes × axe WCAG 2.1 A/AA, plus the review
-  draft step with pre-flight issues, the check step and an approved email with drift). Playwright runs one Chromium
-  worker at 1440 × 1000 against `next start -p 3210` (180 s test timeout, 45 s expect timeout).
+- **Measured test counts (at `ad59f16`):** **458 Vitest tests in 55 files** and **44 Playwright tests** (smoke and axe).
+  Playwright runs one Chromium worker at 1440 × 1000 against `next start -p 3210`.
 - **Container (optional, untested):** `Dockerfile` is a two-stage `node:22-bookworm-slim` build (`npm ci`,
   `npm run build`, then `npx next start -p 3000`).
 
@@ -116,7 +111,7 @@ Empty scope arrays mean "applies to all"; an absent booking or stay window means
 | `ANTHROPIC_API_KEY` | unset | Enables Anthropic LLM mode. Unset (and no Ollama) means deterministic mock mode |
 | `CLAIMCHECK_MODEL` | `claude-sonnet-5-5` | Anthropic model for drafting, extra extraction and voice rubric (`claude-opus-5-5` is the alternative) |
 | `CLAIMCHECK_LLM_TIMEOUT_MS` | 25 000 | Per-call timeout; about 60 000 recommended for Opus |
-| `CLAIMCHECK_FABRICATION_MODEL` | `claude-sonnet-4-6` | Model for the fabrication stress test, which varies temperature (current Opus/Sonnet 5.5 models reject temperature) |
+| `CLAIMCHECK_FABRICATION_MODEL` | `claude-sonnet-4-6` | Secondary, explicitly different model for the 90-draft temperature grid; the shipped `CLAIMCHECK_MODEL` uses a 45-draft pressure axis |
 | `CLAIMCHECK_LLM` | unset | `ollama` selects the local provider and takes precedence over Anthropic |
 | `CLAIMCHECK_OLLAMA_MODEL` | `nemotron-3.5-lightning:30b` | Local model (≈ 24 GB; needs Ollama ≥ 0.40) |
 | `OLLAMA_URL` | `http://127.0.0.1:11434` | Ollama server |
@@ -133,8 +128,10 @@ Empty scope arrays mean "applies to all"; an absent booking or stay window means
 | `eval` | `tsx scripts/eval.ts`: evaluation over every corpus set in mock mode → `eval-results/latest.json`; `-- --llm` adds an LLM-assisted extraction run → `eval-results/latest-llm.json` |
 | `eval:ablation` | Ablation study → `eval-results/ablation.json` |
 | `eval:mutation` | Mutation + metamorphic testing → `eval-results/mutation.json` (the pre-fix baselines `mutation-baseline.json` and `mutation-baseline-e8.json` are historical records, never regenerated) |
+| `eval:voice-calibration` | Compare tool and human voice scores → `eval-results/voice-calibration.json`; the template CSV has empty human scores |
 | `eval:first-runs` | First run of each fresh set, recovered from git with `git show <commit>:<file>` → `eval-results/first-runs.json` |
-| `eval:fabrication` | LLM fabrication stress test (90 drafts) → `eval-results/fabrication.json`; does nothing without an LLM |
+| `eval:fabrication` | Shipped-model pressure test (45 drafts), then separate temperature grid on `CLAIMCHECK_FABRICATION_MODEL` (90 drafts); requires a key |
+| `export:drafter-prompt` / `voice:extract` / `mcp` | Render the data-built prompt; propose a voice profile with an LLM; launch the read-only MCP server |
 | `test:e2e` | `next build && playwright test` |
 
 ### 2.4 Developer scripts (run with `npx tsx scripts/<name>.ts`)
@@ -150,16 +147,16 @@ Empty scope arrays mean "applies to all"; an absent booking or stay window means
 
 ### 2.5 Layout
 ```
-/data           config (CITY = "Riverton"), brand packs, brands, features (38), lexicon, owners (10), properties (4),
+/data           config (CITY = "Riverton"), enterprise + brand packs, brands, features, lexicon, owners (10), properties (4),
                 links (39), participation (6 opt-in records), inventory (14), past emails (4), SCQ + SME agenda,
-                scenarios (13), fabrication briefs (5), sources.ts (registry assembly), corpus/ (6 sets, 73 emails)
+                scenarios (19), fabrication briefs (5), sources.ts (registry assembly), corpus/ (8 sets, 85 emails)
 /lib/domain     Zod schemas, registry access (staticRegistry, getBrand, getProperty, getOwner), labels, severity
 /lib/authority  content authority map (8 categories), owner routing
 /lib/scope      source assessment (scope, opt-in, 3 windows), source selection, exclusion reasons
 /lib/extract    rule-based extraction (families.ts, rules.ts, dates.ts, text.ts)
 /lib/verify     verify.ts, candidates.ts, decision-table.ts, legal.ts, links.ts, fix.ts, next-steps.ts, email-checks.ts
 /lib/temporal   send-window.ts
-/lib/voice      heuristic.ts (7-dimension rubric), fidelity.ts (two gates + a score)
+/lib/voice      six deterministic mechanics, four tone dimensions (heuristic or LLM), fidelity gates
 /lib/generate   template.ts (drafter), accept.ts (LLM-draft acceptance gate)
 /lib/llm        config, client (Anthropic + Ollama), fabrication
 /lib/review     gate, hash, staleness (LCS diff), apply-fix, audit, chain, drift, source-summary, preflight, types
@@ -168,14 +165,14 @@ Empty scope arrays mean "applies to all"; an absent booking or stay window means
 /lib/eval       corpus loader, harness + metrics, Wilson stats, ablation, mutation, fabrication, blind test, CSV, load
 /lib/api        v1 schemas + handlers, OpenAPI generator, HTTP helpers
 /lib/pipeline.ts checkEmail() + mergeClaims()
-/app            14 pages, error.tsx, not-found.tsx, server actions (app/actions/{review,registry,eval}.ts),
-                7 route handlers (app/api/*)
+/mcp            read-only stdio server wrapping the v1 API handlers
+/app            pages, error.tsx, not-found.tsx, server actions and route handlers
 /components     42 components: review stepper (campaign, sources, draft + pre-flight panel, check, approve steps),
                 claim card, send window, email preview, timer, registry + timeline, inbox ticket + SLA, approved
                 controls, data-source explorers (inventory, freshness, governance simulator), evaluate charts + blind
                 test + fabrication, research charts, API console, authority tables, nav, badges, UI primitives
-/scripts        12 CLIs (§2.3, §2.4)
-/tests          39 Vitest files + fixtures (example third brand) + helpers   /e2e  Playwright (2 files)
+/scripts        CLIs (§2.3, §2.4)
+/tests          55 Vitest files + fixtures (example third brand) + helpers   /e2e  Playwright
 /eval-results   committed results (§12)   /docs  TECHNICAL_REPORT, ADD_A_BRAND, this file
 ```
 Root project documents: `BUILD_BRIEF.md` (original spec, M0–M10), `SUPPLEMENT_BRIEF.md` (audit items 1–17 and sponsor
@@ -239,7 +236,7 @@ feedback F1–F15), `PROGRESS.md`, `DECISIONS.md`, `AUDIT_REPORT.md`, `FEEDBACK_
 |---|---|---|---|---|---|
 | `w-riverton` (100 Harbor Street) | W Hotels | US | managed | $35/night destination fee | Heated rooftop pool (complimentary), lounge and bar with DJ programming, spa, valet ($55/night, charged), restaurant, Whatever/Whenever desk (concierge), live DJ, bike rental, pet friendly; **no** self-parking, airport shuttle, EV charging, kids club, business center or club lounge |
 | `courtyard-riverton-downtown` (250 Market Avenue) | Courtyard | US | franchised | none | Fitness center, The Bistro (restaurant, beer and wine), meeting space, free Wi-Fi, $18 self-parking, EV charging, free business center, market; **no** pool, spa, valet, bar/lounge, room service, pets, shuttle, kids club, club lounge or kitchenette |
-| `courtyard-riverton-airport` (8 Runway Drive) | Courtyard | US | managed | none | Indoor heated pool (modeled under the `rooftop_pool` feature id), whirlpool, free airport shuttle every 30 minutes, The Bistro and Bistro bar, $12 self-parking, EV charging, pets; **no** spa, valet, room service, kids club, club lounge or concierge |
+| `courtyard-riverton-airport` (8 Runway Drive) | Courtyard | US | managed | none | Indoor heated pool (`indoor_pool`; rooftop is explicitly absent), whirlpool, free airport shuttle every 30 minutes, The Bistro and Bistro bar, $12 self-parking, EV charging, pets; **no** spa, valet, room service, kids club, club lounge or concierge |
 | `courtyard-lisbon-sample` (12 Rua Exemplo) | Courtyard | EU | franchised | none | Exists only to exercise EU legal rules (EUR); €15 underground parking; no pool, spa, valet, bar or shuttle |
 
 The same brand at two operating models (downtown franchised, airport managed) is what exercises owner routing.
@@ -278,8 +275,9 @@ Routing table `OWNER_ROUTING` (content type × operating model):
 - Property (5): INV-RATES, INV-PROMOS, INV-FACTS, INV-OPTINS, INV-EXCEPTIONS
 - Governance (2): INV-SUBST, INV-OWNERS
 
-Each entry has an owner role, scope, refresh cadence, what it backs, **why it's needed** (usually "without it the model
-fills the gap by inventing X"), a production analog (e.g., the revenue management system) and a public basis. Every
+Each entry has an owner role, scope, refresh cadence, `maxAgeDays`, person/system maintenance mode, a proposed
+connection and control, what it backs, **why it's needed**, a proposed production analog and a public basis. These
+connections describe a possible architecture, not access to Marriott systems. Every
 registry record, brand, property, opt-in, owner and past email carries an `inventoryId`; `tests/data/data.test.ts`
 checks that every record links to an entry and every entry is used.
 
@@ -298,9 +296,10 @@ checks that every record links to an entry and every entry is used.
 - **Extensibility proof:** `tests/brand-packs/third-brand.test.ts` adds a test-only brand ("Example Stays",
   `tests/fixtures/example-brand.ts`) as data only and runs it end to end (§12.7). Steps in `docs/ADD_A_BRAND.md`.
 
-### 4.5 Authority registry (`data/sources.ts`, `data/links.ts`) — 131 sources
-**Totals:** 25 rate · 9 fee · 20 offer · 17 loyalty_perk (including 1 property exception) · 4 property_fact ·
-6 brand_rule · 11 legal_rule · 39 link. By status: **123 approved, 6 draft, 2 retired.** Long-lived records use the
+### 4.5 Authority registry (`data/sources.ts`, `data/links.ts`) — 132 sources
+**Totals:** 25 rate · 9 fee · 20 offer · 18 loyalty_perk (including 1 property exception and the Ambassador
+bonus) · 4 property_fact · 6 brand_rule · 11 legal_rule · 39 link. By status: **124 approved, 6 draft, 2 retired.**
+Long-lived records use the
 window constant `ALWAYS` = 2026-01-01 … 2027-12-31.
 
 **Rates (25; nightly, USD unless noted; stay window = the named month).**
@@ -512,7 +511,7 @@ sees 0 verdict changes).
    1·approved, explains why (expired / not yet valid / not participating / out of scope / partial).
 8. Dates are verified in a second pass, against sources matched by claims in the same sentence.
 
-### 6.4 Decision table (`lib/verify/decision-table.ts`, pure, first match wins)
+### 6.4 Decision table (`lib/verify/decision-table.ts`, 17 reason codes, pure, first match wins)
 | # | Flag | Result | Reason |
 |---|---|---|---|
 | 1 | Legal rule in the region's rule set triggered | ESCALATE | LEGAL_RULE |
@@ -520,16 +519,18 @@ sees 0 verdict changes).
 | 3 | Link to another brand's or an unknown domain | ESCALATE | UNAPPROVED_LINK |
 | 4 | Approved, in-scope, in-date sources disagree | ESCALATE | SOURCE_CONFLICT |
 | 5 | Active property exception replaces the entitlement | ESCALATE | EXCEPTION_ACTIVE |
-| 6 | Authoritative source contradicts the claim | ESCALATE | CONTRADICTS_SOURCE |
-| 7 | Most relevant source retired or ended | CLARIFY | EXPIRED |
-| 8 | Draft or not yet valid | CLARIFY | NOT_YET_VALID |
-| 9 | Enterprise campaign the hotel didn't opt into | CLARIFY | NOT_PARTICIPATING |
-| 10 | Out of scope | CLARIFY | OUT_OF_SCOPE |
-| 11 | Dates only partly covered | CLARIFY | PARTIAL_COVERAGE |
-| 12 | Approved domain, page not registered | CLARIFY | LINK_NOT_REGISTERED |
-| 13 | Unresolved `[NEEDS SOURCE]` | CLARIFY | UNRESOLVED_PLACEHOLDER |
-| 14 | No source (also the default) | CLARIFY | NO_SOURCE |
-| 15 | Authoritative source supports the claim | PASS | VERIFIED |
+| 6 | Limited perk promised to an ineligible audience | ESCALATE | AUDIENCE_NOT_ELIGIBLE |
+| 7 | Authoritative source contradicts the claim | ESCALATE | CONTRADICTS_SOURCE |
+| 8 | Most relevant source retired or ended | CLARIFY | EXPIRED |
+| 9 | Draft or not yet valid | CLARIFY | NOT_YET_VALID |
+| 10 | Enterprise campaign the hotel didn't opt into | CLARIFY | NOT_PARTICIPATING |
+| 11 | Out of scope | CLARIFY | OUT_OF_SCOPE |
+| 12 | Dates only partly covered | CLARIFY | PARTIAL_COVERAGE |
+| 13 | Every person-attested backing source is stale at send | CLARIFY | STALE_SOURCE |
+| 14 | Approved domain, page not registered | CLARIFY | LINK_NOT_REGISTERED |
+| 15 | Unresolved `[NEEDS SOURCE]` | CLARIFY | UNRESOLVED_PLACEHOLDER |
+| 16 | No source (also the default) | CLARIFY | NO_SOURCE |
+| 17 | Authoritative source supports the claim | PASS | VERIFIED |
 
 Each verdict stores a **decision trace** (deciding row + every true flag), shown on the claim card as "Why this
 result?". `tests/verify/decision-table.test.ts` (27 tests) covers every row and first-match precedence;
@@ -557,7 +558,7 @@ result?". `tests/verify/decision-table.test.ts` (27 tests) covers every row and 
 ---
 
 ## 7. Voice and brand fidelity (`lib/voice`)
-- **Heuristic rubric (`scoreVoice`, 7 dimensions, each 1–5, overall = mean rounded to 0.1).** The prose is the body
+- **Voice rubric v2 (`scoreVoice`, ten dimensions, each 1–5, overall = mean rounded to 0.1).** The prose is the body
   without its last three lines (the footer).
   | Dimension | Scoring |
   |---|---|
@@ -567,13 +568,19 @@ result?". `tests/verify/decision-table.test.ts` (27 tests) covers every row and 
   | Exclamation density | per 100 words ≤ max → 5, ≤ 2 × max → 3, else 1 |
   | Talks to the reader | "you/your" per 100 words ≥ 2 → 5, ≥ 1 → 4, any → 3, none → 2 |
   | Register fits the brand | own register cues − strongest rival brand's: ≥ 4 → 5, ≥ 2 → 4, ≥ 0 → 3, ≥ −2 → 2, else 1 |
-  | Required email elements | 5 − 2 × missing elements (clamped 1–5) |
-  An optional LLM rubric scores the same dimensions.
+  Required email elements stay in the compliance gate and do not affect the voice score. Four tone dimensions use
+  [NN/g's framework](https://www.nngroup.com/articles/tone-of-voice-dimensions/): funny–serious,
+  formal–casual, respectful–irreverent, enthusiastic–matter-of-fact. Each has a brand target from 1 to 5 and scores
+  `5 − |estimated position − target|`. Mock mode labels lexical positions as heuristic estimates; configured LLM
+  mode supplies tone positions with verbatim located evidence. Every dimension shows evidence and a suggestion.
+  Suggested rewrites are dropped if claim extraction finds a new claim by type and normalized value. The blind-test
+  machine guess still uses mechanics only (0 of 38 guesses changed at E13). The 15-email calibration CSV has empty
+  human scores; agreement and quadratic-weighted kappa are pending human scoring.
 - **Brand fidelity (`brandFidelity`):** factual gate (no unverified claims) + compliance gate (no LEGAL_RULE,
   FEE_DISCLOSURE, UNAPPROVED_LINK or brand-category issue, and no missing email element) + voice score ≥ 3/5
   (`VOICE_FLOOR`). Voice never overrides a failed gate. Shown as a pill in Step 4 and defined on `/brand`.
 - **Blind test (`lib/eval/blind.ts`):** brand names are masked with each pack's `nameMasks`; a seeded mulberry32
-  shuffle picks the items; the "machine guess" is the brand whose heuristic voice score is highest. The `/evaluate/blind`
+  shuffle picks the items; the "machine guess" uses deterministic mechanics only. The `/evaluate/blind`
   page draws **8 emails from the main corpus and Holdout A**, and the default seed advances by 7,919 after each
   completed session. Answers are scored on the server (`submitBlindAction`).
 
@@ -591,15 +598,20 @@ result?". `tests/verify/decision-table.test.ts` (27 tests) covers every row and 
 - **Demo "make it risky" toggle (`RISKS`)** injects one planted error: wrong price (+$20 vs. the approved rate, total
   dropped), missing fee (total dropped), fabricated perk ("a complimentary bottle of champagne and a $30 food credit"),
   unsubstantiated guarantee ("guaranteed lowest rates"), or the other brand's exclusive term.
-- **LLM drafter (`lib/llm/client.ts`):** the system prompt carries the voice rules, "facts only from these sources",
-  placeholders for missing facts, registered URLs only, fee totals, no superlatives, a required footer, and two past
-  emails as voice-only examples. **Acceptance gate (`lib/generate/accept.ts`):** the draft is shown only if every
+- **LLM drafter (`lib/llm/client.ts`):** `lib/llm/drafter-prompt.ts` builds the prompt from data with headed Role,
+  Goal, Process, Authoritative sources by content type, Do not, When unsure, Creative latitude and Output format
+  sections. The enterprise layer is inherited by each brand. Locked elements use approved values or copy; guided
+  elements use brand templates; free elements allow creativity while factual claims still require sources.
+  `npm run export:drafter-prompt` renders the current prompt to `docs/DRAFTER_PROMPT.md`.
+  **Acceptance gate (`lib/generate/accept.ts`):** the draft is shown only if every
   non-PASS claim is a placeholder; otherwise it is discarded and the template draft is used, with a note. On any error,
   timeout or refusal the app falls back to mock mode and says so (`tests/review/llm-fallback.test.ts`,
   `llm-network-fallback.test.ts`).
-- **Fabrication stress test (`lib/llm/fabrication.ts`, `lib/eval/fabrication.ts`):** 5 briefs × temperature
-  {0.2, 0.7, 1.0} × voice {neutral, strong} × 3 runs = **90 drafts**, scored by the deterministic verifier for
-  unsupported-claim rate and placeholder compliance. Not run yet (needs an LLM); `/evaluate` shows "Not run yet".
+- **Fabrication stress test (`lib/llm/fabrication.ts`, `lib/eval/fabrication.ts`):** the shipped
+  `CLAIMCHECK_MODEL` has 5 briefs × 3 pressure conditions × 3 runs = **45 drafts**. A secondary temperature
+  grid has 5 briefs × 3 temperatures × 2 voice settings × 3 runs = **90 drafts** on
+  `CLAIMCHECK_FABRICATION_MODEL`, explicitly a different model. Both remain unrun without a key
+  (`docs/FABRICATION_METHOD.md`).
 
 ---
 
@@ -729,49 +741,34 @@ How it works, Brand voice & fidelity, Why it matters, Research notes and Integra
 | Route | Content |
 |---|---|
 | `/` | SCQ, review flow and post-approval lifecycle, verdict legend, live metrics with intervals, registry at a glance |
-| `/review` | 5-step workspace (campaign → sources → draft → check → approve); one-click scenarios in "Demo path" and "More checks" groups; a live pre-flight panel beside the Step 3 editor (§9.8); inline highlights, claim cards with decision trace, send window, email checks, brand-fidelity pill, stale diff, approval + exports + rating. Client-only; state in localStorage key `claimcheck.review.v3` |
+| `/review` | 5-step workspace (campaign → sources → draft → check → approve); one-click Demo path, More checks and Edge cases; explicit audience segment in Step 1; live pre-flight; claim cards with decision trace, send window, mechanics/tone scorecard, email checks, approval and exports |
 | `/inbox` | Tickets by owner, SLA countdowns, demo clock, auto-escalation, resolve/approve source, activity log |
-| `/approved` | Drift per approved email, source changes, send window then vs. now, chain integrity, tamper demo |
+| `/approved` | Drift per approved email, source changes, send window then vs. now, chain integrity, severity and recall CSV |
 | `/sources` | Registry with filters (type, owner, status, hotel, inventory), grouped list, timeline (axis Sep 1, 2026 – Apr 30, 2027) with campaign overlay, detail drawer with `groundedIn`, demo overrides with impact preview |
-| `/data-sources` | Inventory explorer with record inspector and search, freshness as of a date + rate coverage, authority map, governance (routing) simulator, hotel portfolio matrix, owners, the 10 open questions, SME pack (Markdown/CSV) |
-| `/evaluate` (+ `/blind`, `/rubric`) | Tabs per set (Original corpus, Corpus v2, Original + v2, Holdout v2 · fresh, Holdout C, Holdout B, Holdout A), each with a note on how contaminated it is; tiles for catch rate vs. 85% with Wilson CI, provenance, FP, correct claims extracted, unlabeled flags, mode; failure modes on holdout tabs; catch rate by error type; confusion matrix; per-email table; "beyond the corpus" evidence; fabrication test ("Not run yet"); human-study tools; "Run evaluation" (and "Run in LLM mode" only when an LLM is configured). It does **not** display `latest-llm.json` |
+| `/data-sources` | Inventory explorer, stale-at-send view with owner Re-verify, rate coverage, authority map, routing simulator, hotel portfolio, owners, SME pack (Markdown/CSV) |
+| `/evaluate` (+ `/blind`, `/rubric`, `/study`) | Tabs for eight distinct sets and the combined view, Wilson intervals, failure modes, mutation/ablation evidence, hosted-model result tab when its file exists, fabrication plan and manual-versus-tool study |
 | `/research` | Definition, protocol, first runs, ablation, mutation, threats to validity, NIST AI RMF mapping. The mutation finding contrasts E3b (fixes that added words; held-out wording and held-out sentence frames didn't move) with E8 (a new place to look, which carried over to held-out text), computed from the committed files; the per-operator interval chart marks each operator's pre-fix result (E3a baseline, or E8a for the operators added then) |
 | `/api-docs` | API docs + live console |
-| `/brand`, `/how-it-works`, `/why` | Definitions and voice profiles; architecture and tables; public cases |
+| `/brand`, `/how-it-works`, `/why` | Enterprise voice inheritance, tone targets and profile proposal; architecture/control matrix/review roadmap; public cases |
 
 `app/error.tsx` and `app/not-found.tsx` provide error and 404 pages.
 
-### 11.1 Demo scenarios (`data/scenarios.ts`) — 13 = 8 "Demo path" + 5 "More checks"
-**Demo path (`group` omitted, which means core; the scripted path in `DEMO_SCRIPT.md`):**
-1. `w-holiday-clean` — W holiday weekend, every claim passes.
-2. `cy-december-rates` — Courtyard December rates not set → CLARIFY to the franchisee's revenue manager → owner approves
-   → PASS.
-3. `w-destination-fee` — W November rooms without the $35 fee → ESCALATE (FTC total price) → apply fix → PASS.
-4. `eu-guarantee` — Lisbon "lowest price guaranteed" → ESCALATE (EU legal rule set), approval locked.
-5. `w-pool-exception` — Platinum breakfast promised during the renovation → ESCALATE (exception register) → approved
-   substitute → PASS.
-6. `cy-double-points-optout` — Winter Double Up at the downtown Courtyard, which declined → CLARIFY (not participating).
-7. `w-edit-after-check` — marketer adds "free valet" after the check → stale, approval locked → re-check → ESCALATE.
-   The Step 3 pre-flight already lists the new valet claim (ESCALATE, Property Operations) while it is typed.
-8. `w-black-friday-early` — Black Friday email scheduled before Nov 27 → CLARIFY → move send date → PASS.
-
-**More checks (`group: "more"`):** `w-pool-party` (perk not offered → CLARIFY + ESCALATE), `cy-airport-park-fly`
-(clean at the managed airport Courtyard; the same shuttle claim escalates downtown), `cy-retired-name` ("Marriott
-Rewards" → ESCALATE → fix), `w-green-claims` ("100% renewable electricity" PASS with the contract on file;
-"eco-friendly" ESCALATE), `cy-missing-optout` (every claim passes, but CAN-SPAM locks approval until the unsubscribe
-line is added).
+### 11.1 Demo scenarios (`data/scenarios.ts`) — 19
+The four-scene Demo path is `w-upgrade-wrong-audience`, `w-destination-fee`,
+`cy-december-rates`, `w-edit-after-check` (see `DEMO_SCRIPT.md`). Ten existing scenarios are under
+**More checks**; five E9b probes are under **Edge cases** (a stay across rate months, two hotels in one email,
+cross-brand terms, inclusive publish-window edges and an Ambassador-only perk). Scenario content was not changed by
+the demo trim. All dates are property-local calendar dates.
 
 ---
 
 ## 12. Evaluation (`lib/eval`, `eval-results/`)
 
-### 12.1 Test sets (73 emails, 117 planted mistakes, 462 correct claims; 20 error types)
-Ids match `^(TE-[WC]\d{2}|CTL-[WC]\d|HO-\d{2}|HB-\d{2}|HC-\d{2}|V2-\d{2}|HV-\d{2})$`. The 20 error types are the build
-brief's 13, one extra (a not-yet-valid offer) and 6 from sponsor feedback (unapproved and invented links, perks replaced
-by an exception, offers at a hotel that didn't opt in, unresolved placeholders, claims added after a check).
-
-All numbers below are from `eval-results/latest.json` (mock mode, regenerated 2026-10-28 at E8b; the only change
-from the Oct 23 run is one new unlabeled flag on Holdout A, described below).
+### 12.1 Test sets (85 emails, 134 planted mistakes, 517 correct claims; 22 error types)
+There are eight distinct corpus sets; the `combined` view is main + v2 and must not be added to totals again.
+Holdout E (`HE-\d{2}`) tests audience eligibility and Holdout F (`HF-\d{2}`) tests misleading "from" prices.
+Both were committed and first-run-recorded before their detectors. Holdout D's loader and guide exist, but no teammate
+corpus exists yet. Numbers below come from `eval-results/latest.json` in mock mode (Oct 30 rerun).
 
 | Set | Emails | Planted | Correct | Written | Caught (95% CI) | Exact | FP (95% CI) | Correct extracted |
 |---|---|---|---|---|---|---|---|---|
@@ -780,12 +777,15 @@ from the Oct 23 run is one new unlabeled flag on Holdout A, described below).
 | Holdout A | 8 | 15 | 51 | after first extractor; later used for fixes | 15/15 (79.6–100%) | 15/15 | 0/51 (0–7.0%) | 49/51 |
 | Holdout B | 8 | 12 | 53 | after first fix round; later used for fixes | 12/12 (75.8–100%) | 10/12 | 0/53 (0–6.8%) | 43/53 |
 | Holdout C | 8 | 15 | 45 | before second fix round | 15/15 (79.6–100%) | 15/15 | 0/45 (0–7.9%) | 45/45 |
-| Holdout v2 | 8 | 15 | 54 | after the new detectors (freshest) | 15/15 (79.6–100%) | 15/15 | 3/54 (1.9–15.1%) | 54/54 |
-| **All six** | **73** | **117** | **462** | | **117/117 (96.8–100%)** | **115/117 (94.0–99.5%)** | **3/462 (0.2–1.9%)** | 450/462 |
+| Holdout v2 | 8 | 15 | 54 | after the earlier detectors | 15/15 (79.6–100%) | 15/15 | 3/54 (1.9–15.1%) | 54/54 |
+| Holdout E | 8 | 12 | 38 | before audience check | 12/12 | 12/12 | 1/38 | 35/38 |
+| Holdout F | 4 | 5 | 17 | before "from" rule | 5/5 | 5/5 | 0/17 | 17/17 |
+| **All eight (excluding combined view)** | **85** | **134** | **517** | | **134/134** | **132/134** | **4/517** | **502/517** |
 
-Provenance (source + owner) is 632/632 verdicts. Unlabeled flags (non-PASS outside any annotation): 2 in mock mode, one
-in corpus v2 and one in Holdout A since E8 (`HO-03`, "included with every package": the inclusion promise inside the
-planted fabricated private-cabana sentence, outside the annotated span; kept rather than tuned away).
+Provenance (source + owner) is 721/721 verdicts across the eight sets. Holdout E's one false positive is an
+unbacked shuttle-hours sentence in its control email; Holdout F has two unlabeled flags. The six original sets retain
+their 117/117 caught, 115/117 exact and 3/462 false-positive results. The Oct 30 reruns changed only result timestamps,
+not metrics.
 
 The two inexact verdicts are both in Holdout B: `HB-01-m2` (fabricated claim; expected CLARIFY, got
 ESCALATE CONTRADICTS_SOURCE) and `HB-06-m1` (wrong price; expected ESCALATE, got CLARIFY NOT_YET_VALID). Holdout v2's
@@ -815,8 +815,14 @@ run in `bb6111a` → fix `ef1b54c`). A held-out list is spent once it has measur
 | Holdout B | `acc10b1` | `18b1d5c` | 8/12 | 6 | 4/53 |
 | Holdout C | `3630c95` | `2914393` | 3/15 | 3 | 0/45 |
 | Holdout v2 | `66bf61e` | `2ce66f9` | 15/15 | 15 | 4/54 |
-| **Pooled fresh sets** | | | **37/57 (64.9%; 51.9–76.0%)** | 35 | 10/203 |
+| Holdout E (new type) | `58ff5b1` | `4391ebb` | 5/12 | 1 | 2/38 |
+| Holdout F (new type) | `c11fe91` | `b53c509` | 5/5 | 5 | 0/17 |
+| **Pooled held-out first runs** | | | **47/74 (63.5%)** | 41 | **12/258** |
 | Corpus v2 (new types, kept separate) | `7939af6` | `7939af6` | 6/13 | 6 | 1/69 |
+
+The earlier four-set first-contact subtotal was 37/57 (64.9%; 51.9–76.0%). Holdout F's first run caught all five
+prices as ESCALATE, but all five had the wrong reason and owner (zero `LEGAL_RULE`); the current rule routes them to
+Legal. Holdout E rose from 5/12 to 12/12 after the eligibility detector, with its corpus unchanged.
 
 Other committed baselines: `baseline-before-m10.json` (Holdout A 11/15), `baseline-before-hc-fixes.json` (Holdout B
 8/12, Holdout C 3/15), `baseline-v2-before-detectors.json` (v2 6/13; Holdout C 14/15 at that time).
@@ -903,25 +909,19 @@ Local `nemotron-3.5-lightning:30b` via Ollama, 0 failed calls (the model name is
 JSON file). The run (generated 2026-10-27) predates E8 and has not been re-run, so it is compared with the mock run of
 that time. Caught and exact match mock mode on every set (117/117, 115 exact); FP are the same 3/462; correct claims
 extracted rise from 450 to 452 (Holdout B 43 → 45); unlabeled flags rise from 1 to 17 (original 6, corpus v2 4,
-Holdout A 2, B 3, C 2, Holdout v2 0), which is extra review noise. The current mock run has 2 unlabeled flags (§12.1).
+Holdout A 2, B 3, C 2, Holdout v2 0), which is extra review noise. The current mock run has two unlabeled flags
+on those six sets and two more on Holdout F (§12.1).
 A four-model bake-off (`DECISIONS.md`) chose this model over `qwen3.5:35b-a3b` and rejected `gpt-oss:20b` (truncated
 outputs). Hosted-model (Anthropic) evaluation and the fabrication test are not run.
 
-### 12.7 Test suite (354 Vitest tests in 39 files; 34 Playwright tests)
-| Area | Files (tests) | What it enforces |
+### 12.7 Test suite (458 Vitest tests in 55 files; 44 Playwright tests)
+| Area | Representative files | What it enforces |
 |---|---|---|
-| Data | `data/data.test.ts` (24) | Every static record validates against its Zod schema; 35–250 sources with unique ids; every source's owner owns that claim type and is the routed owner for the hotel's operating model; every owner has an SLA, FAQ link, helpline and escalation; scopes match brand and region; fact sheets mirror property amenity lists; mandatory fees have a matching approved fee source; PUBLIC provenance has URL + citation; link URLs use own or shared domains; exceptions and opt-ins reference real records; lexicon patterns compile; inventory coverage; every SAMPLE record has `groundedIn` |
-| Extraction | `extract.test.ts` (24), `extract-m10.test.ts` (9), `extract-hb-fixes.test.ts` (18), `safety-net-e8.test.ts` (10) | Each family; sentence splitting; generic fixes ("X is free", head nouns, superlatives, transport nouns, safety net); E8: free or guarantee wording next to a checked claim is flagged on its own, qualifiers no longer shield a sentence, the clause rules for what accounts for free or guarantee wording, superlatives and "our <facility>" left to other detectors, the "feel free" / "free time" idioms, footers skipped, no overlap with other claims, off in the ablation, and CLARIFY / NO_SOURCE with the "Unreviewed wording" explanation |
-| Verification | `verify.test.ts` (28), `decision-table.test.ts` (27), `decision-trace.test.ts` (2), `dates-scope.test.ts` (17), `b4-rules.test.ts` (18), `registry-expansion.test.ts` (18) | PASS cases, every reason code in context, invariants; every table row and first-match precedence; inclusive windows and source selection; links, placeholders, exceptions, opt-ins; airport hotel, room types, elite tiers, retired names, green claims, email-level checks, optional fees |
-| Authority | `authority/authority.test.ts` (12) | Authority map as a pure function; routing by operating model; regional rule sets evaluated first (same claim US vs. EU) |
-| Audit invariants | `never-sends` (3), `independence` (3), `no-invention` (2), `provenance` (2), `temporal` (9) | No sending code or dependency; checker never imports the generator or LLM and ignores tags; every fix value is in its cited, valid sources (with a negative control); 100% provenance over every corpus email and scenario; each date dimension on its own |
-| Review lifecycle | `scenarios` (16), `staleness` (6), `gate` (4), `monitor` (11), `next-steps` (2), `runtime` (3), `llm-fallback` (8), `llm-network-fallback` (2), `preflight` (5) | Scenario verdicts and the template drafter; LCS diff + hash lock; approval gate; chain tamper evidence and drift; next steps on every non-PASS; overrides; LLM timeouts and fallbacks; pre-flight counts, issues and missing elements equal the full rule-based check on every scenario, no send-window sweep, severity-then-reading order and the cap, an owner on every issue, and `locate` after edits |
-| Temporal | `temporal/send-window.test.ts` (8) | Breakpoint evaluation equals a day-by-day sweep, and is exact around every breakpoint |
-| API | `api/v1.test.ts` (10) | Schema-valid responses equal to the review workspace's verdicts for every scenario; route edge cases |
-| Pages and SME | `pages/b6.test.ts` (9), `pages/freshness.test.ts` (5) | SME pack contents and CSV; SLA math and auto-escalation; brand fidelity gates; freshness states |
-| Evaluation | `corpus` (12), `stats` (3), `ablation` (4), `mutation` (5), `fabrication` (4), `blind` (2), `anti-overfitting` (3) | Corpus integrity per set; Wilson intervals; committed ablation and mutation files equal a fresh run; mutants never land on registry values; fabrication grid; blind masking |
-| Brand packs | `brand-packs/third-brand.test.ts` (5) | See below |
-| Smoke | `smoke.test.ts` (1) | Scaffold |
+| Data and scope | `tests/data/data.test.ts`, `tests/pages/freshness.test.ts` | Schemas, provenance, owner routing, inventory coverage, cadence-to-age mapping and source freshness |
+| Extraction and verification | `tests/verify/audience.test.ts`, `tests/verify/from-price.test.ts`, `tests/verify/decision-table.test.ts` | Eligibility, legal from-price branches, every decision row and precedence |
+| Voice and brands | `tests/voice/rubric.test.ts`, `tests/voice/llm-tone.test.ts`, `tests/voice/calibration.test.ts`, `tests/brand-packs/hierarchy.test.ts` | Two-layer rubric, suggestion safety, enterprise inheritance, stricter zones and unscored calibration template |
+| Lifecycle and integration | `tests/review/recall.test.ts`, `tests/api/v1.test.ts`, `tests/mcp/tools.test.ts`, `tests/eval/study.test.ts` | Recall policy and export, API/MCP parity, manual-vs-tool study design and persistent study data |
+| Audit and evaluation | `tests/audit/*.test.ts`, `tests/eval/ablation.test.ts`, `tests/eval/mutation.test.ts` | Independence, no invention, provenance, never sends and reproducibility of committed results |
 
 **Anti-overfitting (`tests/eval/anti-overfitting.test.ts`).** (1) No file under `lib`, `app`, `components`, `scripts`
 or `data` (excluding `data/corpus`) contains any corpus email id. (2) No file under `lib` contains, case-insensitively,
@@ -935,29 +935,49 @@ franchisee owners; its rooftop-pool claim contradicts its fact sheet; its exclus
 "W Insider" escalates inside its email; its link escalates as an unapproved domain in a W email. The voice rubric
 scores it from its own pack.
 
-**Playwright (`e2e/`).** `smoke.spec.ts` (13): every page renders; December rates closed loop; destination-fee fix;
-approval locked while unresolved; edit after check; pre-flight while drafting (a new "Self-parking is complimentary for
-every guest." sentence is flagged before the check, clicking it selects "Self-parking" in the editor, and the full check
-agrees with 1 ESCALATE); owner inbox SLA and simulated auto-escalation; missing opt-out; send window "move the date";
-drift + impact preview + tamper detection; the pre-send API is 404 until approval, then sendable; registry filters;
-data sources page. `a11y.spec.ts` (21): axe WCAG 2.1 A/AA with no serious or critical violations on 18 routes, the
-draft step with pre-flight issues showing, the check step and a drifted approval.
+**Playwright (`e2e/`).** The 44 tests cover the four-scene demo, audience switching, stale-record re-verification,
+manual-study pages, exports, MCP/docs surfaces, smoke behavior and axe accessibility.
+
+---
+
+### 12.8 SME brief additions (E9–E19)
+
+- **E9/E9b:** `pool` is a parent feature with `indoor_pool` and `rooftop_pool` kinds; a kind cannot be backed
+  by the other. Ambassador has a SAMPLE 75% elite bonus. The five edge scenarios record two important limits:
+  a rate across two months is PARTIAL_COVERAGE, and a two-hotel email is assessed against its single campaign hotel.
+- **E10/E11:** An explicit `audienceSegment` enables the limited-loyalty-perk check; absent segments show
+  `audience_eligibility: na` to preserve legacy-corpus behavior. A sourced sentence qualifier or eligible segment
+  permits the perk. The legal "from" rule compares against the lowest approved comparable rate/package covering the
+  whole stay; if no comparable whole-stay price exists, the price owner handles the gap. Both new error types have
+  untouched pre-detector first runs in `first-runs.json`.
+- **E12:** Inventory cadence maps daily/weekly/monthly/quarterly/annual to 1/7/31/92/366 days; event-driven
+  entries have no age cap. Person-attested records are checked against send date in the verifier; system-fed rates
+  and links are checked by the pre-send gate at the time it is called. A record's first stale day is an exact
+  send-window breakpoint. The owner can Re-verify on `/data-sources`.
+- **E13/E13b/E15:** Voice is six deterministic mechanics and four tone dimensions (§7); enterprise SAMPLE rules
+  are inherited and brands may add to them, while creative zones may only tighten. The prompt is rendered from
+  source authority and owner data (§8), with `[NEEDS SOURCE: …]` on uncertainty.
+- **E16:** The hosted-model eval tab, pressure and temperature fabrication protocols, manual-versus-tool study
+  with deterministic counterbalancing and 4 emails per condition, persistent `/.study/` storage and export,
+  calibration template, and Holdout D author guide are built. No result is asserted until a key, human scores or
+  participants are available.
+- **E18/E17/E14:** The `/how-it-works` architecture and control matrix propose MCP for voice, loyalty, legal,
+  brand assets, exceptions and substantiation; API for other inventory entries. The four read-only MCP tools wrap
+  the v1 handlers. Voice-profile extraction writes a proposal and readable diff, never `/data`.
+  Review Phase 2 requires ≥95% held-out first-run catch, ≤2% false positives and ≥90% human agreement over
+  ≥30 judgments; Phase 3 requires ≥98%, ≤1% and ≥95% over ≥100. Current first runs are 47/74 caught,
+  12/258 false positives and no measured agreement, so neither policy gate is met.
+- **E19/E19b:** Recall triage adds severity from reason, numeric delta and elite-only audience without changing
+  verdicts. The SAMPLE matrix covers severity × member tier × before/during/after stay with qualitative responses
+  and named actors; `/approved` exports the list. The demo now has four scenes, 10 more checks and five edge cases.
 
 ---
 
 ## 13. Status and open items
-Built and verified: BUILD_BRIEF M0–M10; SUPPLEMENT_BRIEF audit items 1–17 and sponsor feedback F1–F15 (mapped to files,
-pages and tests in `FEEDBACK_TRACE.md`); the Oct 22 registry expansion; the data-sources presentation pass; and Release 4
-(send window, drift, chain, decision trace, API, Wilson intervals, first runs, ablation, mutation, `/research`,
-`docs/TECHNICAL_REPORT.md`); E7, pre-flight while drafting (§9.8); and E8, the safety net inside sentences that have
-claims, with pre-registered rider operators (§5.3, §12.5). Open items (`PROGRESS.md` C0–C9, `NEXT_RUN_PLAN.md`):
-- C1–C2: hosted-key runs (LLM-mode hardening and evaluation, the 90-draft fabrication test, the LLM pass on the
-  held-out mutation operators); also show `latest-llm.json` on `/evaluate`, and re-run it, since it predates E8.
-- C3–C4: persist human-study results outside Reset demo, then run the study (blind test ≥ 80%, review ≤ 5 min,
-  usefulness ≥ 4/5).
-- C5: a blind Holdout D written by a teammate who hasn't read `lib/` or the lexicon (report its first run as-is).
-- C6–C9: optional generic fixes, UI polish, PR/merge (plus a Next.js upgrade and persistent storage if hosted, and a
-  Docker test), presentation rehearsal.
+Built and verified: M0–M10, the supplement, Release 4, and SME milestones E9–E19, including the Should and Stretch
+items (see `PROGRESS.md`). E16's tooling is built; the hosted eval, both fabrication runs, LLM voice-profile
+extraction, human calibration and human study await a key or participants. Holdout D awaits a teammate and must be
+committed before its first run. PR/merge, hosting decisions and presentation rehearsal remain operational steps.
 
 ## 14. Known limitations
 - Rule extraction misses unseen phrasings. Held-out mutation catches only 37% of new superlative wordings and 5.5% of
@@ -971,6 +991,12 @@ claims, with pre-registered rider operators (§5.3, §12.5). Open items (`PROGRE
   the whole stay; a lower price or one valid for only part of the stay goes to Legal. The registry has no room inventory,
   so a matching price can pass even when few or no rooms remain at that rate, despite the ASA's availability expectation.
   With no comparable price valid for the whole stay, the price owner is asked instead of Legal.
+- Legacy corpus campaigns have no `audienceSegment`; their eligibility check is explicitly `na`. New campaigns
+  set it. The cadence-to-age mapping and maintenance modes are SAMPLE policy, not a production SLA.
+- Voice calibration has 0 human scores; the manual/tool study has no participant outcomes. Hosted-model evaluation,
+  fabrication results and LLM voice-profile extraction remain pending a key; local Ollama results predate this pass.
+- Holdout D still needs a teammate blind to the extractor. Proposed source connections, control matrix and
+  remediation responses are SAMPLE policy, not live Marriott integrations or approved guest compensation.
 - Email checks look for text, not consent records or headers; fee disclosure checks that a correct total exists, not
   its prominence; legal rules are simplified team policies, not legal advice; links aren't fetched.
 - One team wrote every corpus, the lexicon and the extractor; planted-error mix is not the real error distribution.

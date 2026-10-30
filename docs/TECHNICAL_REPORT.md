@@ -19,9 +19,11 @@ an authority registry with a deterministic, priority-ordered decision table, and
 gap, routed to the owner of that content) or ESCALATE (a conflict, contradiction or legal rule, decided by a person),
 always with its source and owner. A human approves; the tool never sends.
 
-On 73 test emails with 117 planted mistakes and 462 annotated correct claims, ClaimCheck catches every planted mistake
-(117/117; 95% CI 96.8–100%). We argue that number overstates generalization and report the evidence that qualifies it.
-The first time each fresh holdout set ran, rule-based extraction caught 37 of 57 planted mistakes (64.9%; 51.9–76.0%).
+On eight distinct mock-mode sets (85 emails, 134 planted mistakes, 517 annotated correct claims), ClaimCheck catches
+134/134 planted mistakes and flags 4/517 correct claims. This current result overstates generalization: across the
+six held-out first runs recorded before their detectors or later fixes, it caught 47/74 (63.5%) with 12/258 false
+positives. The original six-set subtotal remains 117/117 (95% CI 96.8–100%) for the comparable ablation and mutation
+protocols. The earlier four-set first-contact subtotal was 37/57 (64.9%; 51.9–76.0%).
 An ablation shows that a value-only grounding check — "does any source, anywhere, say this value?" — catches 72 of 117
 (61.5%); time, place, status and legal rules each catch mistakes no other layer does. Mutation testing over 1,311
 generated mistakes flags 88.3% (86.4–89.9%) and keeps the verdicts of all 266 meaning-preserving variants. On held-out
@@ -96,11 +98,12 @@ d ≤ end(W_book(c)).
 > authoritative(s, c) ⇔ status(s) = approved ∧ b ∈ B(s) ∧ p ∈ P(s) ∧ r ∈ R(s) ∧ optedIn(p, campaign(s)) ∧
 > d ∈ W_pub(s) ∧ W_book(c) ⊆ W_book(s) ∧ W_stay(c) ⊆ W_stay(s)
 
-**Verdicts.** For an extracted claim κ the verifier computes fifteen flags (a legal rule of r's rule set is triggered; a
+**Verdicts.** For an extracted claim κ the verifier computes seventeen flags (a legal rule of r's rule set is triggered; a
 price at a hotel with a mandatory fee lacks the all-in total; a link leaves the approved domains; authoritative sources
-with one subject key disagree; an approved property exception replaces the promised entitlement; an authoritative source
-contradicts κ; the most relevant non-authoritative source is expired, not yet valid, from a campaign the hotel declined,
-out of scope, or only partly covers the dates; a link is not registered; the drafter left a placeholder; no source
+with one subject key disagree; an approved property exception replaces the promised entitlement; a loyalty perk is
+promised to an ineligible explicit audience; an authoritative source contradicts κ; the most relevant
+non-authoritative source is expired, not yet valid, from a campaign the hotel declined, out of scope, or only partly
+covers the dates; every person-attested backing source is stale at send; a link is not registered; the drafter left a placeholder; no source
 mentions κ; an authoritative source supports κ). A pure function returns the first matching row of a fixed table
 (Appendix A): legal rows first, then conflicts and contradictions (ESCALATE), then information gaps (CLARIFY), then
 VERIFIED (PASS). **No flag means CLARIFY / NO_SOURCE: a claim never passes by default.** Every verdict carries a source
@@ -108,9 +111,9 @@ VERIFIED (PASS). **No flag means CLARIFY / NO_SOURCE: a claim never passes by de
 
 **Send window.** With the booking and stay windows held fixed, SW(e, c) is the maximal run of send dates d′ around d on
 which every claim of email *e* that can pass at all is PASS for c[d := d′]. Because d enters the verifier only through
-d ∈ W_pub(s), verdicts are piecewise constant with breakpoints at start(W_pub(s)) and end(W_pub(s)) + 1; evaluating the
-range start and every breakpoint is exact. Claims that fail on every date are reported as *persistent* ("moving the date
-won't fix it").
+d ∈ W_pub(s) and, for person-attested records, source age at d, verdicts are piecewise constant with breakpoints at
+start(W_pub(s)), end(W_pub(s)) + 1 and lastVerified(s) + maxAgeDays(s) + 1. Evaluating the range start and every
+breakpoint is exact. Claims that fail on every date are *persistent* ("moving the date won't fix it").
 
 **Drift.** For an email approved against registry R₀ and the current registry R₁, drift = {κ : verdict_R₁(κ) ≻
 verdict_R₀(κ)} under PASS ≺ CLARIFY ≺ ESCALATE. Impact analysis evaluates a proposed edit R₁ → R₂ the same way before it
@@ -121,7 +124,7 @@ is saved.
 ```
 Campaign + draft ─► Extract (rules ∥ optional LLM; LLM claims must quote the text) ─► Verify (deterministic)
                                                                                          │
- Authority registry (131 sources: rates, fees, offers, loyalty, facts, brand rules, legal  ├─► PASS / CLARIFY / ESCALATE
+ Authority registry (132 sources: rates, fees, offers, loyalty, facts, brand rules, legal  ├─► PASS / CLARIFY / ESCALATE
  rules, links; owners; opt-ins; exception register)                                      │    + source, owner, checks,
                                                                                          │      next steps, fix
  Owner inbox (SLAs, auto-escalation) ◄── tickets ◄────────────────────────────────────────┤
@@ -154,6 +157,56 @@ Campaign + draft ─► Extract (rules ∥ optional LLM; LLM claims must quote t
 - **Monitoring and audit.** Approved emails are re-verified until their send date; each audit record is sealed into a
   SHA-256 hash chain over its canonical JSON and the previous record's hash.
 
+### 4.1 SME additions: eligibility, legal price, freshness and voice
+
+The new **AUDIENCE_NOT_ELIGIBLE** row is sixth, after an active property exception and before contradiction. It
+applies to a perk supported only by limited loyalty sources when an explicit campaign segment and the claim's
+sentence neither guarantee eligibility. Legacy campaigns with no segment show `na`; their earlier corpus verdicts
+remain comparable. The approved source's `audienceCopy` supplies a fix, rather than generated qualifier wording.
+
+The US/EU `SRC-LEG-FROM-PRICE` rule evaluates a `from` rate or package against the lowest comparable approved
+price valid for the entire stay at that property. Below that floor, or supported only for part of the stay, it yields
+ESCALATE / LEGAL_RULE before fee disclosure or source conflict. When no comparable price covers the whole stay, the
+price owner must resolve the gap. The fee rule still requires an all-in total at mandatory-fee hotels. Room inventory
+is absent, so this cannot test actual availability at the advertised price.
+
+Inventory cadence maps daily, weekly, monthly, quarterly and annual to 1, 7, 31, 92 and 366 days. Event-driven
+records have no age cap. **STALE_SOURCE** is CLARIFY row 13, after PARTIAL_COVERAGE, when every person-attested
+source that would back a PASS is too old at send. System-fed rates and links are checked at the time of the pre-send
+call. The first stale day enters the exact send-window breakpoint sweep. The record owner can Re-verify on
+`/data-sources`; with the current sample timestamps, every rate and link is stale today and the pre-send gate blocks
+every approval until those records are re-verified.
+
+Voice v2 separates six deterministic **mechanics** dimensions from the four [NN/g tone dimensions](https://www.nngroup.com/articles/tone-of-voice-dimensions/)
+(Kate Moran, July 17, 2016). Each brand pack gives 1–5 targets for funny–serious, formal–casual,
+respectful–irreverent and enthusiastic–matter-of-fact; W uses 2/5/4/1, Courtyard 4/3/2/3. These are team
+interpretations of public positioning. Mock tone is a labeled lexical estimate; configured LLM tone uses
+structured positions and located verbatim evidence. Mechanics formulas are unchanged; required email elements
+remain in the compliance gate, outside the voice score. The suggestion filter drops a rewrite if extraction finds
+a claim with a new type and normalized value.
+
+### 4.2 Enterprise policy, connections and recall
+
+`data/brand-packs/enterprise.ts` defines SAMPLE do/don't guidance, required elements, IP rules, two extra banned
+phrases and creative zones. Brands inherit and extend it and may only tighten a zone. Locked prices, fees, offer
+terms and footer use approved copy; guided offer framing and CTA use templates; subject line and imagery are free
+subject to factual verification. The drafter prompt is assembled from the authority map and routing data into Role,
+Goal, Process, Authoritative sources, Do not, When unsure, Creative latitude and Output format sections.
+
+The `/how-it-works` architecture diagram and control matrix pair each source category with a proposed system of
+record, connection, cadence, owner, control and failure path. MCP is proposed for voice, loyalty, legal, brand assets,
+exceptions and substantiation; API for the remaining categories. These are design proposals, not live Marriott
+connections. A read-only stdio MCP server (`@modelcontextprotocol/sdk` 1.32.2) wraps four v1 handlers for scope,
+approved source lookup, draft check and approval status. It cannot approve, write state or send. Voice extraction
+from samples is also proposal-only and never changes `/data`.
+
+Approved-email drift gains a SAMPLE recall severity and a CSV list. CLARIFY begins low or medium by reason code;
+ESCALATE begins medium, or high for legal, eligibility and contradiction. A known price/points change of at least
+10% or 25% adds one or two levels; Platinum/Titanium/Ambassador-only segments add one; severity caps at critical.
+It prioritizes human review and never changes a verdict. The SAMPLE remediation matrix spans severity × tier ×
+before/during/after stay and recommends qualitative apology, bonus points, on-property credit or a guest-services
+call with actors, leaving all amounts and approvals to people.
+
 ## 5. Evaluation methodology
 
 ### 5.1 Test sets
@@ -165,13 +218,14 @@ Campaign + draft ─► Extract (rules ∥ optional LLM; LLM claims must quote t
 | Holdout A | 8 | 15 | 51 | after the first extractor | later used for fixes |
 | Holdout B | 8 | 12 | 53 | after the first fix round | later used for fixes |
 | Holdout C | 8 | 15 | 45 | before the second fix round | phrasings visible during fixes |
-| Holdout v2 | 8 | 15 | 54 | after the new detectors | freshest |
-| **All** | **73** | **117** | **462** | | |
+| Holdout v2 | 8 | 15 | 54 | after the earlier detectors | first-run 15/15 |
+| Holdout E | 8 | 12 | 38 | before audience eligibility | first-run 5/12 |
+| Holdout F | 4 | 5 | 17 | before "from" price rule | first-run 5/5 but wrong reason |
+| **All eight** | **85** | **134** | **517** | | |
 
 Ground truth lists every planted mistake (exact span text, error type, expected verdict and reason) and every correct
-claim. Twenty error types are covered: the build brief's thirteen, one extra (a not-yet-valid offer), and six from the
-sponsor's feedback (unapproved and invented links, perks replaced by an exception, offers at a hotel that didn't opt in,
-unresolved placeholders, claims added after a check).
+claim. Twenty-two error types are covered, adding audience eligibility and misleading "from" prices to the earlier
+twenty. The combined main+v2 view is derived and excluded from eight-set totals.
 
 ### 5.2 Protocol
 
@@ -228,11 +282,14 @@ about 80%.
 |---|---|---|---|---|
 | Original corpus | 47/47 (92.4–100%) | 47/47 | 0/190 (0–2.0%) | 276/276 |
 | Corpus v2 | 13/13 (77.2–100%) | 13/13 | 0/69 (0–5.3%) | 88/88 |
-| Holdout A | 15/15 (79.6–100%) | 15/15 | 0/51 (0–7.0%) | 68/68 |
+| Holdout A | 15/15 (79.6–100%) | 15/15 | 0/51 (0–7.0%) | 69/69 |
 | Holdout B | 12/12 (75.8–100%) | 10/12 | 0/53 (0–6.8%) | 58/58 |
 | Holdout C | 15/15 (79.6–100%) | 15/15 | 0/45 (0–7.9%) | 66/66 |
 | Holdout v2 | 15/15 (79.6–100%) | 15/15 | 3/54 (1.9–15.1%) | 75/75 |
-| **All six** | **117/117 (96.8–100%)** | 115/117 | 3/462 | 631/631 |
+| **All six** | **117/117 (96.8–100%)** | 115/117 | 3/462 | 632/632 |
+| Holdout E | 12/12 | 12/12 | 1/38 | 54/54 |
+| Holdout F | 5/5 | 5/5 | 0/17 | 35/35 |
+| **All eight** | **134/134** | **132/134** | **4/517** | **721/721** |
 
 The three Holdout v2 false positives come from one email whose campaign begins a day before the promoted offer's stay
 window; the verifier's PARTIAL_COVERAGE is the temporal-authority rule working and the annotation is wrong. The corpus was
@@ -246,12 +303,15 @@ not edited.
 | Holdout B | `acc10b1` 2026-10-13 | `18b1d5c` | 8/12 (66.7%) | 12/12 |
 | Holdout C | `3630c95` 2026-10-14 | `2914393` | 3/15 (20.0%) | 15/15 |
 | Holdout v2 | `66bf61e` 2026-10-21 | `2ce66f9` | 15/15 (100%) | 15/15 |
-| **Pooled** | | | **37/57 (64.9%; 51.9–76.0%)** | 57/57 |
+| Holdout E | `58ff5b1` 2026-10-29 | `4391ebb` | 5/12 (41.7%) | 12/12 |
+| Holdout F | `c11fe91` 2026-10-30 | `b53c509` | 5/5 (100%; 0/5 under LEGAL_RULE) | 5/5 (all LEGAL_RULE) |
+| **Pooled six held-out first runs** | | | **47/74 (63.5%), 12/258 false positives** | 74/74 |
 | Corpus v2 (new types) | `7939af6` 2026-10-21 | `7939af6` | 6/13 — detectors didn't exist yet | 13/13 |
 
-Holdout C was written specifically to avoid the phrasings earlier fixes had learned and fell to 3/15; Holdout v2, written
-after the unreviewed-sentence safety net, was caught in full at first contact. Every set reaches 100% today because its
-misses became generic fixes, which is why only first runs estimate generalization.
+The four older held-out first runs total 37/57 (64.9%; 51.9–76.0%). E's detector raised its planted catches from
+5/12 to 12/12. F was already caught as a wrong value or source conflict, but all five errors were routed to the wrong
+owner before the legal rule. Holdout D still awaits a teammate. These first runs are stronger evidence of
+generalization than current reruns, though the sets were still authored within the project.
 
 ### 6.3 Ablation (all six sets pooled, each email once)
 
@@ -315,11 +375,13 @@ but that is a post-hoc number; 64/73 is the unseen-data result.
 
 **What the evidence supports.** Temporal authority is not a refinement of grounding; it is most of the work. A
 value-only grounding check — what grounding a generator in a document store tends to verify — catches 61.5% of the planted
-mistakes, and each of the four layers catches mistakes no other layer does. The deterministic verifier is also precise
-enough to adopt: three false positives in 462 correct claims, all from one mis-annotated email.
+mistakes on the comparable six-set ablation, and each of the four layers catches mistakes no other layer does.
+The current eight-set mock run flags four of 517 annotated correct claims; three are from one mis-annotated
+Holdout v2 email, and one is an unbacked shuttle-hours claim in Holdout E.
 
-**What it does not support.** A 100% catch rate on sets the team wrote and then fixed against. First-contact results
-(64.9%) and held-out mutation results (37% and 5.5%) say that *extraction* — recognizing that a sentence makes a claim —
+**What it does not support.** A 100% catch rate on sets the project wrote and then fixed against. Six held-out
+first runs caught 47/74 (63.5%); the older four-set subtotal was 37/57 (64.9%). Along with held-out mutation
+results (37% and 5.5%), this says that *extraction* — recognizing that a sentence makes a claim —
 is the weak link, and that rules improve where they are pointed. E8 sharpens this rather than contradicting it: a rule
 that changes *where* it looks carries over to new text within its vocabulary (83.6% and 63.0% held out), but no rule
 reaches past its vocabulary. The verifier can only judge the claims it is given.
@@ -337,7 +399,7 @@ be bypassed.
   the next check.
 - **Construct.** Planted mistakes reflect what the team imagined; their mix is not the real error distribution, so the catch
   rate is not real-world recall. Mutation operators test classes of mistakes, not their frequency.
-- **External.** Four fictional hotels and 131 sample sources are smaller and cleaner than an enterprise registry fed by
+- **External.** Four fictional hotels and 132 sample sources are smaller and cleaner than an enterprise registry fed by
   conflicting systems of record. Registry structure follows public patterns; every SAMPLE record states its grounding.
 - **Statistical.** Holdouts have 12–15 planted mistakes; intervals are wide; sets of different difficulty are pooled only
   within kind.
@@ -382,6 +444,12 @@ be bypassed.
 4. **Pilot.** A few franchised and managed hotels for one season, measuring time to approval, catch rate on real
    escalations, review noise, owner SLA performance and reviewer usefulness against the committed targets.
 
+The review roadmap on `/how-it-works` is a policy proposal. Phase 1 keeps human approval for every email. Phase 2
+would sample all-PASS emails from approved templates only after ≥95% held-out first-run catch, ≤2% false positives
+and ≥90% human agreement over ≥30 judgments. Phase 3 would auto-clear limited low-risk categories only after ≥98%,
+≤1% and ≥95% over ≥100 judgments. Current first runs are 47/74 caught and 12/258 false positives; human agreement
+has not been measured, so neither gate is met. Legal escalation always remains with people.
+
 ## 11. Limitations and future work
 
 Rule-based extraction misses phrasings outside its patterns (quantified in §6.4). Legal rules are simplified team policies,
@@ -393,6 +461,26 @@ owner is asked instead. Email-level checks find an opt-out line and a postal add
 checks match registered pages without fetching them. The LLM mode, the fabrication stress test and the human study
 (blind brand test ≥ 80%, review time ≤ 5 min, usefulness ≥ 4/5) are built but not yet run with a hosted model or
 reviewers. Next: a blind Holdout D; the LLM pass measured on the held-out mutation operators; the human study; a pilot.
+Legacy corpora do not set an audience segment and therefore do not exercise the new eligibility check. Freshness
+thresholds and person/system maintenance modes are SAMPLE policy; the placeholder sample timestamps make every rate
+and link stale today, so the pre-send gate blocks approvals until owner Re-verify. The proposed connectors and
+remediation matrix are not live integrations or approved Marriott policy. Calibration has zero human scores.
+
+### 11.1 Pending evaluation protocol
+
+`/evaluate/study` counterbalances manual and tool order deterministically. Participants review four planted-error
+emails per condition; manual review supplies the same email with a printable source packet and timer. Per email the
+study captures decision time, mistakes caught, false flags and tool usefulness; records live under gitignored
+`/.study/`, outside Reset demo, and export at `/api/study?format=json|csv`. `docs/HUMAN_STUDY.md` specifies consent
+and paired analysis. `docs/HOLDOUT_D_GUIDE.md` instructs a teammate to author and commit a blind corpus before its
+first run. No participant or Holdout D result exists yet.
+
+The shipped `CLAIMCHECK_MODEL` has a planned pressure-axis fabrication study: 5 briefs × neutral/exciting/
+strong-voice-with-missing-facts × 3 runs = 45 drafts. A separate 90-draft temperature grid runs on
+`CLAIMCHECK_FABRICATION_MODEL`, explicitly a different model. The hosted LLM evaluation and both fabrication
+results require a key; `npm run eval -- --llm` refuses without one. Voice-profile extraction also requires a key
+and writes proposals for Brand Standards rather than modifying source data. The 15-email voice-calibration CSV has
+empty scores; agreement and quadratic-weighted kappa await human ratings.
 
 ## 12. Reproducibility
 
@@ -406,6 +494,8 @@ reviewers. Next: a blind Holdout D; the LLM pass measured on the held-out mutati
 | Claim-by-claim verdict diff before/after a change | `npx tsx scripts/verdict-snapshot.ts` | — |
 | Send window of a demo scenario | `npx tsx scripts/send-window.ts <scenario-id>` | — |
 | End-to-end and accessibility tests | `npm run test:e2e` | — |
+| Voice calibration | `npm run eval:voice-calibration` | `eval-results/voice-calibration.json` (currently zero human scores) |
+| Prompt export and read-only MCP | `npm run export:drafter-prompt`; `npm run mcp` | `docs/DRAFTER_PROMPT.md`; stdio server |
 
 Tests fail if the committed ablation or mutation results no longer match a fresh run, so the numbers shown in the app
 cannot silently drift from the code.
@@ -422,6 +512,7 @@ cannot silently drift from the code.
 - NIST (2023). *Artificial Intelligence Risk Management Framework (AI RMF 1.0)*, NIST AI 100-1.
 - NIST (2024). *Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile*, NIST AI
   600-1.
+- Moran, K. (July 17, 2016). [The Four Dimensions of Tone of Voice](https://www.nngroup.com/articles/tone-of-voice-dimensions/). Nielsen Norman Group.
 - Rashkin, H., et al. (2023). Measuring attribution in natural language generation models. *Computational Linguistics*.
 - Ribeiro, M. T., Wu, T., Guestrin, C., & Singh, S. (2020). Beyond accuracy: Behavioral testing of NLP models with
   CheckList. *ACL 2020*.
@@ -446,13 +537,15 @@ cannot silently drift from the code.
 | 3 | Link to another brand's or an unknown domain | ESCALATE | UNAPPROVED_LINK |
 | 4 | Approved, in-scope, in-date sources disagree | ESCALATE | SOURCE_CONFLICT |
 | 5 | An active property exception replaces the entitlement | ESCALATE | EXCEPTION_ACTIVE |
-| 6 | An authoritative source contradicts the claim | ESCALATE | CONTRADICTS_SOURCE |
-| 7 | Most relevant source retired or its window ended | CLARIFY | EXPIRED |
-| 8 | Most relevant source draft or not yet valid | CLARIFY | NOT_YET_VALID |
-| 9 | Enterprise campaign the hotel did not opt into | CLARIFY | NOT_PARTICIPATING |
-| 10 | Most relevant source out of scope | CLARIFY | OUT_OF_SCOPE |
-| 11 | Campaign dates only partly covered | CLARIFY | PARTIAL_COVERAGE |
-| 12 | Link on an approved domain, not registered | CLARIFY | LINK_NOT_REGISTERED |
-| 13 | Unresolved `[NEEDS SOURCE]` placeholder | CLARIFY | UNRESOLVED_PLACEHOLDER |
-| 14 | No source mentions the claim (also the default) | CLARIFY | NO_SOURCE |
-| 15 | Authoritative source supports the claim | PASS | VERIFIED |
+| 6 | Limited loyalty perk promised to an ineligible audience | ESCALATE | AUDIENCE_NOT_ELIGIBLE |
+| 7 | An authoritative source contradicts the claim | ESCALATE | CONTRADICTS_SOURCE |
+| 8 | Most relevant source retired or its window ended | CLARIFY | EXPIRED |
+| 9 | Most relevant source draft or not yet valid | CLARIFY | NOT_YET_VALID |
+| 10 | Enterprise campaign the hotel did not opt into | CLARIFY | NOT_PARTICIPATING |
+| 11 | Most relevant source out of scope | CLARIFY | OUT_OF_SCOPE |
+| 12 | Campaign dates only partly covered | CLARIFY | PARTIAL_COVERAGE |
+| 13 | Every person-attested backing source is stale at send | CLARIFY | STALE_SOURCE |
+| 14 | Link on an approved domain, not registered | CLARIFY | LINK_NOT_REGISTERED |
+| 15 | Unresolved `[NEEDS SOURCE]` placeholder | CLARIFY | UNRESOLVED_PLACEHOLDER |
+| 16 | No source mentions the claim (also the default) | CLARIFY | NO_SOURCE |
+| 17 | Authoritative source supports the claim | PASS | VERIFIED |

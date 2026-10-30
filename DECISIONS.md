@@ -751,3 +751,74 @@ date in the registry and in a campaign is a property-local calendar date**, and 
   One unit test changed: `registry-expansion.test.ts` checks the Spring Getaway Bonus at the downtown Courtyard with a
   send date of 2027-02-20; the quarterly-attested campaign calendar record is too old from 2027-01-02, so the
   expectation moved from PASS to CLARIFY / STALE_SOURCE (the opt-in point the test makes is unchanged).
+
+**E13 — voice rubric v2 (S1, S2)**
+- Required email elements left the voice score; the compliance gate still enforces them. The six mechanics formulas
+  stayed deterministic and unchanged. Tone follows Kate Moran, [“The Four Dimensions of Tone of Voice”](https://www.nngroup.com/articles/tone-of-voice-dimensions/),
+  Nielsen Norman Group, July 17, 2016 (citation verified by the orchestrator): funny↔serious,
+  formal↔casual, respectful↔irreverent, enthusiastic↔matter-of-fact. One is the first pole. W's targets are
+  2/5/4/1 and Courtyard's 4/3/2/3, each with rationale and public-material `groundedIn`; these are team
+  interpretations, not official Marriott standards. An LLM supplies tone positions and located quotes only;
+  mechanics remain deterministic. Mock tone is labeled heuristic.
+- `lib/voice/suggestion.ts` extracts original and proposed sentences and drops any rewrite with an additional
+  claim type plus normalized value. The blind-test machine guess uses mechanics only; 0 of 38 guesses changed.
+  `eval-results/voice-human-scores.csv` lists 15 emails with blank scores; calibration reports zero human scores
+  until people rate them. Snapshot: 0 claim-level differences.
+
+**E19 — recall severity and SAMPLE remediation (S14)**
+- `lib/review/severity.ts` ranks CLARIFY low or medium by reason; ESCALATE medium, or high for legal,
+  eligibility and source contradictions. A known numeric price/points delta of ≥10% adds one level and ≥25%
+  adds two; Platinum/Titanium/Ambassador-only segments add one. Cap at critical. This affects triage only and
+  never changes the verdict. General audiences use the base Member row of the SAMPLE matrix.
+- `data/remediation.ts` spans severity × member tier × timing (before, during, after stay). Responses are
+  qualitative, with amounts left to Loyalty or property staff; no invented compensation values. `/approved`
+  and `GET /api/recall` expose the list. API exports use plain `<a download>` anchors: Next `Link`
+  prefetching of route handlers previously kept `/approved` from reaching network idle in the accessibility e2e
+  test. Snapshot: 0 claim-level differences.
+
+**E18 — proposed enterprise connections and review roadmap (S4, S5, S13)**
+- The 14 inventory entries propose MCP for voice, loyalty, legal, brand assets, exceptions and substantiation; API
+  for the rest, with system analogs, cadence/age, owner, control and failure behavior. These are proposals, not
+  claims of live Marriott access. The diagram keeps human approval and the never-sends boundary visible.
+- Phase 2 policy gate: ≥95% catch on held-out first runs, ≤2% false positives, ≥90% human agreement over ≥30
+  judgments. Phase 3: ≥98%, ≤1%, ≥95% over ≥100. From committed first runs, catch is 47/74 and false positives
+  12/258; human agreement is unmeasured. Neither gate is met. Phase 1 remains human approval of every email,
+  legal escalation always reaches a person. Snapshot: 0 claim-level differences.
+
+**E15 + E13b — data-built prompt and enterprise brand layer (S7, S11)**
+- One combined commit because both change the prompt builder. `lib/llm/drafter-prompt.ts` renders Role, Goal,
+  Process, Authoritative sources by content type, Do not, When unsure, Creative latitude and Output format from
+  data. `data/brand-packs/enterprise.ts` adds SAMPLE do/don't rules, required elements, IP rules and two banned
+  phrases (“guaranteed best price”, “unlimited complimentary upgrades”) that affect the voice score only.
+  Retired names remain in the registry source, preserving verifier authority.
+- Zones are locked (prices, fees, offer terms, footer), guided (offer framing, CTA) or free (subject line,
+  imagery). Brands inherit and extend enterprise rules and can only tighten zones. Snapshot: 0 claim-level differences.
+
+**E16 — evaluation and human-study tooling (S8, S9, G4, G5)**
+- The shipped `CLAIMCHECK_MODEL` uses a pressure axis: five briefs × three pressures × three runs = 45 drafts.
+  The secondary 90-run temperature grid uses `CLAIMCHECK_FABRICATION_MODEL`, explicitly a different model.
+  Neither has run without a hosted key. `/evaluate` shows a hosted result only if a result file exists.
+- The manual/tool study uses the same planted-error emails, four per condition, a printable in-scope source
+  packet and timer, and deterministic order counterbalancing. It records time, catches, false flags and
+  usefulness. Study data lives in gitignored `/.study/`, outside Reset demo, and exports via `/api/study`.
+  No participant outcomes are claimed. Holdout D is reserved for a teammate; its guide requires a commit
+  before first run. Snapshot: 0 claim-level differences.
+
+**E19b — four-scene demo**
+- `w-upgrade-wrong-audience`, `w-destination-fee`, `cy-december-rates`, then
+  `w-edit-after-check` form the Demo path. Ten other scenarios are More checks and five are Edge cases.
+  Scenario content and expected verdicts are unchanged; the script is about six minutes. Snapshot: 0 changes.
+
+**E14 + E17 — proposal-only voice extraction and read-only MCP (S3, S6)**
+- Voice extraction requires a key, produces a proposal and readable diff with evidence, and never writes
+  `/data`. The in-app Brand form previews only. The stdio MCP server uses
+  `@modelcontextprotocol/sdk` 1.32.2 with four read-only, Zod-validated tools, each reusing the v1 API handler.
+  Independence and never-sends audits cover `mcp/`. Snapshot: 0 claim-level differences.
+
+**Process and open team decision.** GPT-6 Sol (Codex) implemented delegated chores one at a time or in parallel
+only on disjoint files. Each milestone's staged tree was checked alone in a clean worktree with typecheck, lint,
+Vitest, verdict snapshot against the E12 baseline, build and Playwright before commit; every such snapshot showed
+zero claim-level changes after E12. No fallback model was needed. With the SAMPLE data every rate and link is stale
+today, so the pre-send gate blocks approved email until its record owner presses Re-verify on `/data-sources`.
+This remains visible in the demo; the team still needs to decide whether to refresh the sample timestamps for
+presentation or keep the present state as the freshness-control example.
