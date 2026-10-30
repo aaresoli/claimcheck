@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-10-30T03:02:52.061Z",
+  "generatedAt": "2026-10-30T03:03:26.729Z",
   "mode": "mock",
   "main": {
     "set": "main",
     "mode": "mock",
-    "generatedAt": "2026-10-30T03:02:52.061Z",
+    "generatedAt": "2026-10-30T03:03:26.729Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -3566,7 +3566,7 @@
   "v2": {
     "set": "v2",
     "mode": "mock",
-    "generatedAt": "2026-10-30T03:02:52.135Z",
+    "generatedAt": "2026-10-30T03:03:26.796Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -4770,7 +4770,7 @@
   "combined": {
     "set": "combined",
     "mode": "mock",
-    "generatedAt": "2026-10-30T03:02:52.212Z",
+    "generatedAt": "2026-10-30T03:03:26.871Z",
     "metrics": {
       "emails": 41,
       "plantedTotal": 60,
@@ -9491,7 +9491,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "mock",
-    "generatedAt": "2026-10-30T03:02:52.077Z",
+    "generatedAt": "2026-10-30T03:03:26.743Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -10549,7 +10549,7 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "mock",
-    "generatedAt": "2026-10-30T03:02:52.097Z",
+    "generatedAt": "2026-10-30T03:03:26.757Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -11511,7 +11511,7 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "mock",
-    "generatedAt": "2026-10-30T03:02:52.110Z",
+    "generatedAt": "2026-10-30T03:03:26.771Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -12442,7 +12442,7 @@
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "mock",
-    "generatedAt": "2026-10-30T03:02:52.228Z",
+    "generatedAt": "2026-10-30T03:03:26.889Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -13500,7 +13500,7 @@
   "holdoutE": {
     "set": "holdout-e",
     "mode": "mock",
-    "generatedAt": "2026-10-30T03:02:52.244Z",
+    "generatedAt": "2026-10-30T03:03:26.903Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -14268,6 +14268,399 @@
       }
     ]
   },
-  "holdoutF": null,
+  "holdoutF": {
+    "set": "holdout-f",
+    "mode": "mock",
+    "generatedAt": "2026-10-30T03:03:26.910Z",
+    "metrics": {
+      "emails": 4,
+      "plantedTotal": 5,
+      "caught": 5,
+      "catchRate": 1,
+      "caughtCorrectVerdict": 5,
+      "strictRate": 1,
+      "correctTotal": 17,
+      "correctExtracted": 17,
+      "falsePositives": 0,
+      "falsePositiveRate": 0,
+      "verdictsTotal": 35,
+      "provenanceComplete": 35,
+      "provenanceCoverage": 1,
+      "unlabeledFlags": 2,
+      "byErrorType": [
+        {
+          "errorType": "misleading_from_price",
+          "label": "Misleading \"from\" price",
+          "total": 5,
+          "caught": 5,
+          "correctVerdict": 5
+        }
+      ],
+      "confusion": {
+        "PASS": {
+          "PASS": 17,
+          "CLARIFY": 0,
+          "ESCALATE": 0,
+          "MISSED": 0
+        },
+        "CLARIFY": {
+          "PASS": 0,
+          "CLARIFY": 0,
+          "ESCALATE": 0,
+          "MISSED": 0
+        },
+        "ESCALATE": {
+          "PASS": 0,
+          "CLARIFY": 0,
+          "ESCALATE": 5,
+          "MISSED": 0
+        }
+      }
+    },
+    "emails": [
+      {
+        "id": "HF-01",
+        "kind": "holdout",
+        "brandId": "w-hotels",
+        "subject": "A few more nights in Riverton",
+        "planted": [
+          {
+            "id": "HF-01-m1",
+            "errorType": "misleading_from_price",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "LEGAL_RULE",
+            "note": "The lowest valid nightly rate is $289 for a Wonderful King (SRC-RATE-WRV-STD-2611).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "$279",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
+          },
+          {
+            "id": "HF-01-m2",
+            "errorType": "misleading_from_price",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "LEGAL_RULE",
+            "note": "The lowest valid Spectacular Suite rate is $649 per night (SRC-RATE-WRV-STE-2611).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "$629",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
+          }
+        ],
+        "correct": [
+          {
+            "text": "heated rooftop pool",
+            "part": "preheader",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "$339 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "heated rooftop pool",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://w-hotels.example/riverton/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 12,
+        "verdictCounts": {
+          "PASS": 8,
+          "CLARIFY": 0,
+          "ESCALATE": 4
+        },
+        "unlabeledFlags": [
+          {
+            "text": "$314 per night total",
+            "part": "body",
+            "result": "ESCALATE",
+            "reasonCode": "CONTRADICTS_SOURCE"
+          },
+          {
+            "text": "$664 per night total",
+            "part": "body",
+            "result": "ESCALATE",
+            "reasonCode": "CONTRADICTS_SOURCE"
+          }
+        ],
+        "provenanceComplete": 12
+      },
+      {
+        "id": "HF-02",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "Bring the family downtown for the holidays",
+        "planted": [
+          {
+            "id": "HF-02-m1",
+            "errorType": "misleading_from_price",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "LEGAL_RULE",
+            "note": "The lowest valid Holiday Family Getaway two-night package is $399 (SRC-OFF-CYR-HOLFAM-A); SRC-OFF-CYR-HOLFAM-B is $429.",
+            "spans": [
+              {
+                "part": "body",
+                "text": "$389",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "SOURCE_CONFLICT"
+            ]
+          }
+        ],
+        "correct": [
+          {
+            "text": "daily breakfast for two at The Bistro",
+            "part": "body",
+            "claimType": "offer",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "complimentary Wi-Fi",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/riverton-downtown/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 8,
+        "verdictCounts": {
+          "PASS": 7,
+          "CLARIFY": 0,
+          "ESCALATE": 1
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 8
+      },
+      {
+        "id": "HF-03",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "An easier start to your Riverton flight",
+        "planted": [
+          {
+            "id": "HF-03-m1",
+            "errorType": "misleading_from_price",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "LEGAL_RULE",
+            "note": "The lowest valid King nightly rate is $134 (SRC-RATE-CYA-KING-2611).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "$129",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
+          },
+          {
+            "id": "HF-03-m2",
+            "errorType": "misleading_from_price",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "LEGAL_RULE",
+            "note": "The lowest valid Park, Sleep & Fly one-night package is $199 (SRC-OFF-CYA-PSF).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "$189",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
+          }
+        ],
+        "correct": [
+          {
+            "text": "$144 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "self-parking for up to seven days and the airport shuttle",
+            "part": "body",
+            "claimType": "offer",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "complimentary airport shuttle runs every 30 minutes from 4:30 am to midnight",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/riverton-airport/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 8,
+        "verdictCounts": {
+          "PASS": 6,
+          "CLARIFY": 0,
+          "ESCALATE": 2
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 8
+      },
+      {
+        "id": "HF-04",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "A December base for your Lisbon plans",
+        "planted": [],
+        "correct": [
+          {
+            "text": "€129 per night",
+            "part": "preheader",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "€129 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "€145 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "complimentary Wi-Fi",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "Breakfast is available to purchase at The Bistro",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/lisbon-sample/reserve",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 7,
+        "verdictCounts": {
+          "PASS": 7,
+          "CLARIFY": 0,
+          "ESCALATE": 0
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 7
+      }
+    ]
+  },
   "holdoutD": null
 }
