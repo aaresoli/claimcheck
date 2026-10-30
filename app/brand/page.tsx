@@ -9,6 +9,7 @@ import { enterprise } from "@/data/brand-packs/enterprise";
 import { pastEmails } from "@/data/past-emails";
 import { VOICE_FLOOR } from "@/lib/voice/fidelity";
 import { TONE_CITATION, TONE_DIMENSIONS } from "@/lib/voice/tone";
+import { VoiceProfileForm } from "@/components/brand/voice-profile-form";
 
 export const metadata: Metadata = { title: "Brand voice & fidelity" };
 
@@ -189,6 +190,8 @@ export default function BrandPage() {
           })}
         </div>
       </section>
+
+      <VoiceProfileForm brands={brands.map((brand) => ({ id: brand.id, name: brand.name }))} />
 
       <section aria-labelledby="design-h" className="mt-10">
         <h2 id="design-h" className="mb-3 text-lg font-semibold text-ink">

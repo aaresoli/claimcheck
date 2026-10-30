@@ -13,6 +13,8 @@ import { filterSuggestion } from "@/lib/voice/suggestion";
 import { TONE_DIMENSIONS, toneScore } from "@/lib/voice/tone";
 import { llmModel, llmProvider, ollamaUrl } from "./config";
 import { buildDrafterPrompt, drafterSourceBrief } from "./drafter-prompt";
+import { VoiceProfileResponse, buildVoiceProfilePrompt, type VoiceSample } from "@/lib/voice/profile-proposal";
+import type { Brand } from "@/lib/domain/schemas";
 
 /**
  * Optional LLM features (drafting, an extra extraction pass, rubric voice scoring), served by Anthropic or a local
@@ -41,6 +43,12 @@ async function structured<S extends z.ZodType>(schema: S, system: string, user: 
   const provider = llmProvider();
   if (provider === null) return { ok: false, error: "no LLM configured" };
   return provider === "ollama" ? ollamaStructured(schema, system, user, maxTokens, opts) : anthropicStructured(schema, system, user, maxTokens, opts);
+}
+
+/** E14: extract candidate voice settings. Callers must independently locate every evidence quote before display or output. */
+export async function llmProposeVoiceProfile(brand: Brand, samples: VoiceSample[]): Promise<LlmResult<z.infer<typeof VoiceProfileResponse>>> {
+  const { system, user } = buildVoiceProfilePrompt(brand, samples);
+  return structured(VoiceProfileResponse, system, user, 6000);
 }
 
 /**

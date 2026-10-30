@@ -18,6 +18,7 @@
     "eval:mutation": "tsx scripts/mutation.ts",
     "eval:first-runs": "tsx scripts/first-runs.ts",
     "eval:voice-calibration": "tsx scripts/voice-calibration.ts",
+    "voice:extract": "tsx scripts/extract-voice.ts",
     "test:e2e": "next build && playwright test"
   },
   "dependencies": {
