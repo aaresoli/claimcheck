@@ -1137,6 +1137,8 @@ export const sources: Source[] = [
       ["GOLD", "Gold", 25],
       ["PLAT", "Platinum", 50],
       ["TITANIUM", "Titanium", 75],
+      // E9 (G3): Ambassador is the top tier; in the public program terms its earning bonus equals Titanium's.
+      ["AMBASSADOR", "Ambassador", 75],
     ] as const
   ).map(
     ([code, tier, percent]): Source => ({

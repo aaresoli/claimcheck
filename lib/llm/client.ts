@@ -192,8 +192,11 @@ const ExtractOut = z.object({ claims: z.array(LlmClaim) });
 function featureIdFor(name: string | null): string | null {
   if (!name) return null;
   const n = name.toLowerCase();
-  const hit = features.find((f) => f.synonyms.some((s) => n.includes(s)));
-  return hit?.id ?? null;
+  // Longest synonym wins, as in the rule extractor ("rooftop pool" is the rooftop pool, not the generic pool).
+  const hit = features
+    .flatMap((f) => f.synonyms.filter((s) => n.includes(s)).map((s) => ({ f, s })))
+    .sort((a, b) => b.s.length - a.s.length)[0];
+  return hit?.f.id ?? null;
 }
 
 function toValue(c: z.infer<typeof LlmClaim>): NormalizedValue | null {

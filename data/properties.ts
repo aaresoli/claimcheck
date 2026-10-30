@@ -14,6 +14,7 @@ const a = (featureId: string, available: boolean, complimentary: boolean, detail
 
 const wAmenities: AmenityFact[] = [
   a("rooftop_pool", true, true, "WET Deck-style heated rooftop pool, open year-round to hotel guests."),
+  a("indoor_pool", false, false, "No indoor pool; the hotel's pool is the heated rooftop pool."),
   a("bar_lounge", true, false, "Lobby lounge and bar with DJ programming; drinks charged."),
   a("spa", true, false, "Full-service spa; treatments charged separately."),
   a("valet", true, false, "Valet parking, $55 per night (not included in the room rate)."),
@@ -46,7 +47,7 @@ const courtyardAmenities: AmenityFact[] = [
   a("wifi", true, true, "Complimentary Wi-Fi throughout the hotel."),
   a("self_parking", true, false, "Self-parking garage, $18 per night."),
   a("ev_charging", true, false, "Four EV charging stations in the garage; charged by usage."),
-  a("rooftop_pool", false, false, "No pool on property."),
+  a("pool", false, false, "No pool on property."),
   a("spa", false, false, "No spa on property."),
   a("valet", false, false, "No valet service."),
   a("bar_lounge", false, false, "No separate bar or lounge; The Bistro serves beer and wine in the evening."),
@@ -65,7 +66,8 @@ const courtyardAmenities: AmenityFact[] = [
 
 /** Airport hotel: the same brand as Downtown, but managed by Marriott, with a pool and a free airport shuttle. */
 const airportAmenities: AmenityFact[] = [
-  a("rooftop_pool", true, true, "Indoor heated pool, 6 am–10 pm."),
+  a("indoor_pool", true, true, "Indoor heated pool, 6 am–10 pm."),
+  a("rooftop_pool", false, false, "No rooftop pool; the hotel's pool is indoors."),
   a("hot_tub", true, true, "Indoor whirlpool next to the pool."),
   a("airport_shuttle", true, true, "Complimentary shuttle to and from Riverton International Airport every 30 minutes, 4:30 am–midnight."),
   a("fitness_center", true, true, "24-hour fitness center."),
@@ -97,7 +99,7 @@ const lisbonAmenities: AmenityFact[] = [
   a("meeting_space", true, false, "Two meeting rooms."),
   a("wifi", true, true, "Complimentary Wi-Fi throughout the hotel."),
   a("self_parking", true, false, "Underground parking, €15 per night."),
-  a("rooftop_pool", false, false, "No pool on property."),
+  a("pool", false, false, "No pool on property."),
   a("spa", false, false, "No spa on property."),
   a("valet", false, false, "No valet service."),
   a("bar_lounge", false, false, "No separate bar or lounge."),

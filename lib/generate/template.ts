@@ -44,6 +44,7 @@ const PHRASE: Record<string, string> = {
   breakfast: "daily breakfast",
   room_upgrade: "a room upgrade",
   rooftop_pool: "the heated rooftop pool",
+  indoor_pool: "the indoor heated pool",
   bar_lounge: "the lounge",
   spa: "the spa",
   fitness_center: "a 24-hour fitness center",

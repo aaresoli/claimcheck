@@ -546,3 +546,45 @@ Before any logic change, every corpus verdict was snapshotted (`scripts/verdict-
   general knowledge alone; no test text contains it. Corpora, scenarios and every other operator are unchanged (DIR
   1157/1311, INV 266/266). Idioms are an open-ended vocabulary problem; the LLM extraction pass is the intended remedy,
   and the next fix needs a fresh held-out list.
+
+## SME brief (Oct 29, 2026) — E9–E19 (`SME_BRIEF.md`)
+
+Baseline verified before any change: `0a0f08d`, Vitest 354/354 (39 files), Playwright 34/34, typecheck and lint clean.
+Every change below was snapshotted with `scripts/verdict-snapshot.ts` before and after.
+
+**Planning decisions (taken with the project owner before E9).**
+- **E12 freshness: sources a person re-attests are judged at the send date; sources a system keeps current are judged at
+  send time by the pre-send gate.** A read-only probe of the brief's literal rule (`sendDate − lastVerified > maxAgeDays`
+  for every source) turned 97 of 465 corpus PASS claims (94 rate-backed, 21 link-backed; every set) and 25 PASS claims in
+  9 of 13 scenarios into STALE_SOURCE. Cause: 128 of 131 sample sources share the placeholder `lastVerified` 2026-10-01,
+  while rates refresh daily and links get a weekly automated check. The deeper problem holds with perfect data: under the
+  literal rule a daily feed can never back an email scheduled more than a day ahead. Details in E12 below.
+- **E11 "from" prices: the legal test runs only when the hotel has at least one valid rate or package for the stay.**
+  Taken literally ("no valid source at X → LEGAL_RULE"), five planted not-yet-valid "from" prices (TE-C01, TE-C11,
+  TE-W05, HO-06, HB-08) would move from CLARIFY NOT_YET_VALID, routed to the rate owner who can approve the rate, to
+  ESCALATE LEGAL_RULE, routed to Legal, who can't. Details in E11 below.
+- **Delegation.** Implementation chores go to GPT-6 Sol (Codex), one task at a time; it never commits, and every diff is
+  reviewed here. The blind holdouts (E, F) are written by GPT-6 Sol started from a folder outside the repository that
+  holds only the corpus format, a registry digest (a plain dump of properties, sources, links and opt-ins), the rule
+  text and the error types — never `lib/`, the lexicon, the feature synonyms or the extractor.
+
+**E9 — data fixes (G2, G3)**
+- **Pools are a feature family (G2).** `rooftop_pool` was labelled "Pool" and listed "indoor pool" and bare "pool" as
+  synonyms, so the airport Courtyard's indoor pool (filed under `rooftop_pool`) backed "rooftop pool". Now a generic
+  `pool` ("pool", "swimming pool", "heated pool", "pool deck", "outdoor pool") has two kinds, `rooftop_pool` and
+  `indoor_pool` (`Feature.parent = "pool"`). Matching (`lib/verify/candidates.ts`): a claim about the general feature is
+  backed by any of its kinds; a claim about a kind is backed only by that kind, and is also contradicted when the fact
+  sheet says the hotel has no pool at all. Extraction is unchanged (longest synonym wins, so "rooftop pool" is never read
+  as the generic pool); the LLM pass's feature mapping now also prefers the longest synonym.
+- **Fact sheets.** Airport: `indoor_pool` available (the old entry's detail, unchanged) and an explicit "no rooftop pool;
+  the pool is indoors". W: an explicit "no indoor pool; the pool is the heated rooftop pool". Downtown and Lisbon: their
+  "No pool on property" entry moved from `rooftop_pool` to the generic `pool`. So "rooftop pool" at the airport and "indoor
+  pool" at W are ESCALATE / CONTRADICTS_SOURCE, like any amenity a fact sheet rules out.
+- **"Outdoor pool" stays generic**: no sheet says whether a pool is outdoors, so it is backed by either kind. Known
+  limitation, logged rather than modeled.
+- **Ambassador (G3).** The tier was already in `MEMBER_TIERS`, `TIER_MENTION` and `tierCovers()` (highest rank). Only its
+  elite earning bonus was missing: `SRC-LOY-ELITE-BONUS-AMBASSADOR`, 75% (equal to Titanium in the public program terms),
+  SAMPLE with the same `groundedIn` as the other tiers. No corpus claim uses 75% or names Ambassador or Titanium, so the
+  new value can't coincide with a corpus amount.
+- **Snapshot: 0 claim-level differences** on all six sets (TE-C05's "Pool" and "indoor pool" at the downtown Courtyard
+  stay CONTRADICTS through the generic "no pool"; HO-01's "pool" at W still passes through the rooftop pool).

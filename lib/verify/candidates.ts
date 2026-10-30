@@ -1,9 +1,9 @@
 import { windowContains } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
-import { featureById } from "@/data/features";
+import { featureById, relatedFeatureIds } from "@/data/features";
 import { tierCovers } from "@/data/lexicon";
 import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
-import type { Campaign, Claim, DateWindow, Source, SourceOf } from "@/lib/domain/schemas";
+import type { AmenityFact, Campaign, Claim, DateWindow, Source, SourceOf } from "@/lib/domain/schemas";
 import type { Registry } from "@/lib/domain/registry";
 import { formatWindow } from "@/lib/dates";
 import { roomTypeKey } from "@/lib/extract/rules";
@@ -256,15 +256,23 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       const label = featureById.get(fid)?.label ?? v.name;
       const out: Draft[] = [];
       // A fact sheet describes only its own hotel: another property's sheet says nothing about this one.
+      // Related entries (E9): a general claim ("pool") is answered by any of its kinds (rooftop or indoor pool); a claim
+      // about a kind ("rooftop pool") is also contradicted when the sheet says the hotel has none of the general feature.
+      const { kinds, parent } = relatedFeatureIds(fid, ctx.registry.features);
+      const fits = (a: AmenityFact) => a.available && (!v.complimentary || a.complimentary);
       for (const s of ofType(ctx, "property_fact")) {
         if (s.scope.propertyIds.length && !s.scope.propertyIds.includes(ctx.campaign.propertyId)) continue;
-        const entry = s.value.amenities.find((a) => a.featureId === fid);
-        if (!entry) continue;
-        const ok = entry.available && (!v.complimentary || entry.complimentary);
+        const related = s.value.amenities.filter(
+          (a) => a.featureId === fid || kinds.includes(a.featureId) || (parent !== undefined && a.featureId === parent && !a.available),
+        );
+        if (!related.length) continue;
+        const entry = related.find(fits) ?? related.find((a) => a.featureId === fid) ?? related[0];
+        const ok = fits(entry);
+        const entryLabel = ctx.registry.features.find((f) => f.id === entry.featureId)?.label ?? label;
         out.push({
           source: s,
           relation: ok ? "match" : "mismatch",
-          sourceValue: `${label}: ${entry.available ? (entry.complimentary ? "available, complimentary" : "available, not complimentary") : "not available"} — ${entry.detail}`,
+          sourceValue: `${entryLabel}: ${entry.available ? (entry.complimentary ? "available, complimentary" : "available, not complimentary") : "not available"} — ${entry.detail}`,
           compareKey: `${entry.available}:${entry.complimentary}`,
         });
       }

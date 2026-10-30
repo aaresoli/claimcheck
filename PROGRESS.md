@@ -90,3 +90,12 @@ e2e, verdict snapshot diff, commit. Decisions in DECISIONS.md ("Release 4").
 - [x] E7 Pre-flight while drafting: the same rule-based check after each pause in typing (through the dry-run API, stale requests aborted), issues with owners, click to select in the editor; records nothing. Checks: typecheck, lint, vitest 344/344 (38 files), build, Playwright 34/34 (incl. axe on the draft step)
 - [x] E8 Safety net inside sentences that have claims (found while testing E7): pre-registered rider operators and the pre-fix run committed first (E8a); fix designed on the development list only (E8b — held-out wording 24 → 61/73, wording that opens the sentence 0 → 46/73; one unlabeled flag on Holdout A, catch rates and false positives unchanged); "feel free"/"free time" exclusion added afterwards and reported as post-hoc (E8c). `/research`, README, technical report, audit report and demo script updated
 
+
+## SME brief (SME_BRIEF.md, Oct 29, 2026) — E9–E19, code freeze Nov 13
+
+Baseline verified at `0a0f08d`: Vitest 354/354 (39 files), Playwright 34/34, typecheck and lint clean. Planning decisions
+(E12 freshness by maintenance mode, E11 "from" test only when a valid rate exists, GPT-6 Sol delegation and blind
+holdouts) are at the top of the DECISIONS.md "SME brief" section. Implementation chores are delegated to GPT-6 Sol
+(Codex) one task at a time; it never commits, and every diff is reviewed before a commit.
+
+- [x] E9 Data fixes: pool feature family (generic pool, rooftop pool, indoor pool; the airport's pool is indoor), Ambassador 75% elite bonus. Snapshot: 0 corpus changes

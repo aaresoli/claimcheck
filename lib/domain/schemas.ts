@@ -164,6 +164,11 @@ export const Feature = z.object({
   kind: z.enum(["amenity", "perk"]),
   /** Lower-case phrases that refer to this feature in email copy. */
   synonyms: z.array(z.string().min(1)).min(1),
+  /**
+   * A more general feature this one is a kind of (an indoor pool is a pool). A claim about the general feature is backed
+   * by any of its kinds; a claim about a kind is contradicted when the hotel has none of the general feature at all.
+   */
+  parent: z.string().regex(/^[a-z_]+$/).optional(),
 });
 export type Feature = z.infer<typeof Feature>;
 
