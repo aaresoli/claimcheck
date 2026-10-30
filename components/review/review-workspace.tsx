@@ -16,6 +16,7 @@ import { DraftStep } from "./draft-step";
 import { SourcesStep } from "./sources-step";
 import { Stepper } from "./stepper";
 import { emptyDraft, initialState, keyOf, STORAGE_KEY, type ReviewState, type Step } from "./state";
+import { StudyDecisionForm } from "@/components/evaluate/study-form";
 
 function restore(): ReviewState | null {
   try {
@@ -28,21 +29,22 @@ function restore(): ReviewState | null {
   }
 }
 
-export function ReviewWorkspace({ scenarios, llm }: { scenarios: Scenario[]; llm: boolean }) {
+export function ReviewWorkspace({ scenarios, llm, study }: { scenarios: Scenario[]; llm: boolean; study?: { sessionId: string; emailId: string; campaign: Campaign; draft: EmailDraft } }) {
   // Rendered client-only (see review-loader.tsx), so the saved review can be restored in the initializer.
-  const [state, setState] = useState<ReviewState>(() => restore() ?? initialState(scenarios[0].campaign));
+  const [state, setState] = useState<ReviewState>(() => study ? { ...initialState(study.campaign), draft: study.draft, draftOrigin: "pasted", step: 2 } : restore() ?? initialState(scenarios[0].campaign));
   const [busy, startTransition] = useTransition();
   const [busyWhat, setBusyWhat] = useState<null | "scope" | "generate" | "check" | "approve">(null);
   const [error, setError] = useState<string | null>(null);
   const [modeNote, setModeNote] = useState<string | undefined>();
   // Persist the in-progress review (so you can visit the owner inbox and come back).
   useEffect(() => {
+    if (study) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       /* storage full or blocked: the review still works, it just won't persist */
     }
-  }, [state]);
+  }, [state, study]);
 
   const patch = useCallback((p: Partial<ReviewState>) => setState((s) => ({ ...s, ...p })), []);
 
@@ -53,6 +55,11 @@ export function ReviewWorkspace({ scenarios, llm }: { scenarios: Scenario[]; llm
       setState((s) => ({ ...s, scope, scopeKey: keyOf(campaign) }));
       setBusyWhat(null);
     });
+  }, []);
+
+  useEffect(() => {
+    if (study) queueMicrotask(() => loadScope(study.campaign));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- initialize this study email once
   }, []);
 
   const runCheck = useCallback((campaign: Campaign, draft: EmailDraft) => {
@@ -216,6 +223,8 @@ export function ReviewWorkspace({ scenarios, llm }: { scenarios: Scenario[]; llm
       </div>
 
       <Stepper step={state.step} reachable={reachable} onGo={go} />
+
+      {study && <div className="mb-6"><p className="mb-2 text-sm text-muted">Human study: inspect this email with ClaimCheck, then record your decision.</p><StudyDecisionForm sessionId={study.sessionId} emailId={study.emailId} condition="tool" ready={Boolean(state.check && state.checkedKey === keyOf(study.campaign, study.draft))} /></div>}
 
       <div aria-live="polite" className={busy ? "opacity-[0.98]" : undefined}>
         {state.step === 1 && (

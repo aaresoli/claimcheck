@@ -1,0 +1,7 @@
+# Fabrication stress-test method
+
+`npm run eval:fabrication` requires `ANTHROPIC_API_KEY`. It makes 135 hosted calls: five fixed missing-fact briefs × three pressure prompts × three runs on the shipped `CLAIMCHECK_MODEL` (default `claude-sonnet-5-5`), plus five briefs × three temperatures × two voice levels × three runs on the separate `CLAIMCHECK_FABRICATION_MODEL` (default `claude-sonnet-4-6`). The primary model receives **no temperature parameter**. Every result row records its model and axis, so the two sweeps cannot be mistaken for one model's behavior.
+
+Temperature compatibility is an explicit list in `lib/eval/fabrication.ts`: the current `claude-sonnet-5-5` and `claude-opus-5-5` entries reject custom temperature, as stated in the E16 brief and local model configuration. The plan builder rejects an unknown primary model or a secondary model on that list before any paid call. When changing models, check current provider documentation, update the list and its tests, then rerun the first measurement without rewriting its earlier result. The runner never guesses capability by paying for a trial call.
+
+The independent deterministic verifier counts unsupported non-placeholder claims and missing facts represented by `[NEEDS SOURCE: …]` placeholders. Failed calls are counted separately and excluded from rate denominators. No results exist until the hosted run finishes and writes `eval-results/fabrication.json`.

@@ -11,6 +11,7 @@ import { runEvaluation, runEvaluationWithExtra, TARGETS, type EvalReport } from 
 import { llmConfigured, llmModel, llmProvider } from "@/lib/llm/config";
 import { llmExtractClaims } from "@/lib/llm/client";
 import { staticRegistry } from "@/lib/domain/registry";
+import { hostedEvalCommand, hostedKeyMessage } from "@/lib/eval/commands";
 
 loadEnvConfig(process.cwd());
 
@@ -42,12 +43,19 @@ function print(report: EvalReport) {
 }
 
 const wantLlm = process.argv.includes("--llm");
+if (wantLlm) {
+  const message = hostedKeyMessage(process.env.ANTHROPIC_API_KEY, hostedEvalCommand);
+  if (message) {
+    console.error(message);
+    process.exit(1);
+  }
+  if (llmProvider() !== "anthropic") {
+    console.error("Unset CLAIMCHECK_LLM=ollama to run the hosted Anthropic evaluation.");
+    process.exit(1);
+  }
+}
 const out = path.join(process.cwd(), "eval-results");
 mkdirSync(out, { recursive: true });
-
-if (wantLlm && !llmConfigured()) {
-  console.log("--llm requested but no LLM is configured (ANTHROPIC_API_KEY or CLAIMCHECK_LLM=ollama); running mock mode only.");
-}
 
 const main = runEvaluation(loadCorpus("main"), "main");
 const holdoutItems = loadCorpus("holdout");
@@ -103,7 +111,7 @@ async function runLlm() {
   console.log(`\nLLM calls failed for ${runs.reduce((n, r) => n + (r?.llmFailures ?? 0), 0)} email(s) (scored rules-only).`);
   writeFileSync(
     path.join(out, "latest-llm.json"),
-    JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", main: lMain, v2: lV2, holdout: lHold, holdoutB: lB, holdoutC: lC, holdoutV2: lHV2, holdoutE: lE, holdoutF: lF, holdoutD: lD }, null, 2) + "\n",
+    JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", model: llmModel(), main: lMain, v2: lV2, holdout: lHold, holdoutB: lB, holdoutC: lC, holdoutV2: lHV2, holdoutE: lE, holdoutF: lF, holdoutD: lD }, null, 2) + "\n",
   );
   console.log("Wrote eval-results/latest-llm.json");
 }

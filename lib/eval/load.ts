@@ -7,6 +7,7 @@ import type { MutationFile } from "./mutation";
 export interface EvalFile {
   generatedAt: string;
   mode: "mock" | "llm";
+  model?: string;
   main: EvalReport;
   holdout: EvalReport | null;
   /** Fresh holdout written after the M10a extractor iteration (absent in older result files). */
@@ -38,6 +39,15 @@ export function loadLatestEval(): { file: EvalFile; origin: "runtime" | "committ
     }
   }
   return null;
+}
+
+/** Hosted-model evaluation is kept separate from the mock/default view. */
+export function loadHostedEval(root = process.cwd()): EvalFile | null {
+  try {
+    return JSON.parse(readFileSync(path.join(root, "eval-results", "latest-llm.json"), "utf8")) as EvalFile;
+  } catch {
+    return null;
+  }
 }
 
 /** One fresh set's first evaluation run, recovered from git history by scripts/first-runs.ts. */

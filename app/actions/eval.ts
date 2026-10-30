@@ -13,6 +13,7 @@ import type { EvalFile } from "@/lib/eval/load";
 import { effectiveRegistry, logActivity, newId, updateState } from "@/lib/runtime/store";
 import { staticRegistry } from "@/lib/domain/registry";
 import { brands } from "@/data/brands";
+import { saveStudyBlind } from "@/lib/eval/study-store";
 
 /**
  * Re-run the evaluation over the committed corpus. Uses the committed registry (not demo overrides), so the
@@ -74,6 +75,7 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
 
 const BlindInput = z.object({
   reviewer: z.string().trim().max(120),
+  studySessionId: z.string().uuid().optional(),
   answers: z.array(z.object({ itemId: z.string(), guess: z.string().refine((g) => brands.some((b) => b.id === g), "Unknown brand") })).min(1).max(30),
 });
 
@@ -90,6 +92,7 @@ export async function submitBlindAction(input: unknown): Promise<{ correct: numb
     state.blindTests.unshift({ id: newId("BLD"), at: new Date().toISOString(), reviewer: b.reviewer || "Anonymous", answers, correct, total: answers.length });
     logActivity(state, "blind-test", `Blind brand test: ${correct}/${answers.length} correct`);
   });
+  if (b.studySessionId) await saveStudyBlind(b.studySessionId, { at: new Date().toISOString(), answers, correct, total: answers.length });
   revalidatePath("/evaluate");
   return { correct, total: answers.length, answers };
 }
@@ -98,7 +101,7 @@ export async function submitBlindAction(input: unknown): Promise<{ correct: numb
 export async function runFabricationAction(): Promise<{ ok: true } | { ok: false; error: string }> {
   const r = await runFabricationTest();
   if (!r.ok) return r;
-  await updateState((state) => logActivity(state, "evaluation", `Fabrication stress test: ${r.file.runs.length} drafts with ${r.file.model}`));
+  await updateState((state) => logActivity(state, "evaluation", `Fabrication stress test: ${r.file.runs.length} drafts with ${r.file.shippedModel} and ${r.file.secondaryModel}`));
   revalidatePath("/evaluate");
   return { ok: true };
 }

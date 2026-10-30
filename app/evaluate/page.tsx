@@ -3,21 +3,25 @@ import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { VerdictChip } from "@/components/verdict";
 import { BrandChip } from "@/components/badges";
 import { RunEvalButton } from "@/components/evaluate/run-eval-button";
 import { ByTypeBars, ConfusionMatrix } from "@/components/evaluate/charts";
-import { loadAblation, loadBaseline, loadBaselineBeforeM10, loadFirstRuns, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
+import { loadAblation, loadBaseline, loadBaselineBeforeM10, loadFirstRuns, loadHostedEval, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
 import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
-import { fabricationModel, FABRICATION_BRIEFS, loadFabrication, RUNS_PER_CELL, TEMPERATURES, VOICES } from "@/lib/eval/fabrication";
+import { fabricationModel, FABRICATION_BRIEFS, loadFabrication, PRESSURES, RUNS_PER_CELL, TEMPERATURES, VOICES } from "@/lib/eval/fabrication";
+import { hostedEvalCommand, fabricationCommand } from "@/lib/eval/commands";
+import { DEFAULT_MODEL } from "@/lib/llm/config";
 import { RunFabricationButton } from "@/components/evaluate/fabrication";
 import { TARGETS, type EvalReport } from "@/lib/eval/harness";
 import { readState } from "@/lib/runtime/store";
 import { llmConfigured } from "@/lib/llm/config";
 import { cn } from "@/lib/cn";
 import type { Verdict } from "@/lib/domain/schemas";
+import { allStudies } from "@/lib/eval/study-store";
+import { pairedBootstrap, studyDifferences } from "@/lib/eval/study";
 
 export const metadata: Metadata = { title: "Evaluation" };
 export const dynamic = "force-dynamic";
@@ -43,9 +47,11 @@ function TargetBadge({ ok }: { ok: boolean }) {
   return ok ? <Badge tone="pass">✓ Meets target</Badge> : <Badge tone="escalate">✗ Below target</Badge>;
 }
 
-export default async function EvaluatePage({ searchParams }: { searchParams: Promise<{ set?: string }> }) {
-  const { set } = await searchParams;
+export default async function EvaluatePage({ searchParams }: { searchParams: Promise<{ set?: string; mode?: string }> }) {
+  const { set, mode } = await searchParams;
   const latest = loadLatestEval();
+  const hosted = loadHostedEval();
+  const committedMock = loadBaseline("latest.json");
   const state = readState();
   const sessions = state.sessions;
   const meanMin = sessions.length ? sessions.reduce((n, s) => n + s.durationMs, 0) / sessions.length / 60000 : null;
@@ -54,16 +60,24 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const meanRating = ratings.length ? ratings.reduce((n, r) => n + r.score, 0) / ratings.length : null;
   const blindAnswers = state.blindTests.flatMap((b) => b.answers);
   const blindAcc = blindAnswers.length ? blindAnswers.filter((a) => a.truth === a.guess).length / blindAnswers.length : null;
+  const studySessions = allStudies();
+  const studyDiff = studyDifferences(studySessions);
 
-  if (!latest) {
+  if (mode === "hosted" && !hosted) {
+    return <><PageHeader eyebrow="Evaluation" title="Hosted-model results" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant="secondary" role="tab" aria-selected={false}>Mock results</ButtonLink><ButtonLink href="/evaluate?mode=hosted" role="tab" aria-selected>Hosted model</ButtonLink></div><EmptyState title="Hosted-model run not recorded yet">Run <code>{hostedEvalCommand}</code> with CLAIMCHECK_MODEL at its default ({DEFAULT_MODEL}). The run will write eval-results/latest-llm.json.</EmptyState></>;
+  }
+  if (!latest && !hosted) {
     return (
       <>
         <PageHeader eyebrow="Evaluation" title="How well does ClaimCheck catch planted mistakes?" actions={<RunEvalButton />} />
         <EmptyState title="No evaluation results yet">Run the evaluation here or with `npm run eval`.</EmptyState>
+        <ButtonLink href="/evaluate?mode=hosted" variant="secondary" className="mt-4">Hosted-model results and run command</ButtonLink>
       </>
     );
   }
-  const { file, origin } = latest;
+  const usingHosted = mode === "hosted" || !latest;
+  const file = usingHosted && hosted ? hosted : latest!.file;
+  const origin = usingHosted ? "committed" : latest!.origin;
   const tabs = evalTabs(file);
   const tab = tabs.find((t) => t.key === set) ?? tabs[0];
   const view = tab.key;
@@ -86,22 +100,24 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
           <>
             The original corpus ({file.main.metrics.emails} emails: {file.main.emails.filter((e) => e.kind !== "control").length} with planted mistakes + {file.main.emails.filter((e) => e.kind === "control").length} clean
             controls), corpus v2 for the sponsor-feedback error types ({file.v2?.metrics.emails ?? 0} emails), both combined, and four holdout sets reported separately. Last run{" "}
-            {new Date(file.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · {file.mode} mode · {origin === "runtime" ? "run from this app" : "committed results (npm run eval)"}.
+            {new Date(file.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · {file.mode} mode{file.model ? ` · model ${file.model}` : ""} · {origin === "runtime" ? "run from this app" : "committed results (npm run eval)"}.
           </>
         }
         actions={
           <>
-            <ButtonLink variant="secondary" href="/api/eval?format=csv">
+            <a className={buttonClass("secondary")} href={`/api/eval?format=csv${usingHosted ? "&mode=hosted" : ""}`} download>
               Export CSV
-            </ButtonLink>
-            <ButtonLink variant="secondary" href="/api/eval?format=json">
+            </a>
+            <a className={buttonClass("secondary")} href={`/api/eval?format=json${usingHosted ? "&mode=hosted" : ""}`} download>
               Export JSON
-            </ButtonLink>
+            </a>
             {llmConfigured() && <RunEvalButton llm />}
             <RunEvalButton />
           </>
         }
       />
+
+      <div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant={usingHosted ? "secondary" : "primary"} role="tab" aria-selected={!usingHosted}>Mock / app run</ButtonLink><ButtonLink href="/evaluate?mode=hosted" variant={usingHosted ? "primary" : "secondary"} role="tab" aria-selected={usingHosted}>Hosted model{hosted ? ` · ${hosted.model ?? "model unrecorded"}` : " · not run"}</ButtonLink></div>
 
       <div role="tablist" aria-label="Test set" className="mb-6 inline-flex flex-wrap rounded-lg bg-paper p-1 text-sm ring-1 ring-line">
         {tabs.map((t) => (
@@ -109,13 +125,14 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             key={t.key}
             role="tab"
             aria-selected={view === t.key}
-            href={t.key === "main" ? "/evaluate" : `/evaluate?set=${t.key}`}
+            href={`/evaluate?${usingHosted ? "mode=hosted&" : ""}set=${t.key}`}
             className={cn("rounded-md px-3 py-1.5 font-medium", view === t.key ? "bg-ink text-white" : "text-muted hover:text-ink")}
           >
             {t.label} ({t.report.metrics.emails})
           </Link>
         ))}
       </div>
+      {usingHosted && committedMock && <section aria-labelledby="mode-comparison" className="mb-6 rounded-xl border border-line bg-paper p-4"><h2 id="mode-comparison" className="font-semibold">Mock versus hosted model · {tab.label}</h2><p className="mt-1 text-xs text-muted">Same corpus set; the hosted run adds an LLM extraction pass. Differences are descriptive, not a paired human-study result.</p><table className="mt-3 w-full text-left text-sm"><thead><tr><th>Measure</th><th>Mock</th><th>Hosted</th></tr></thead><tbody>{([ ["Planted caught", "caught", "plantedTotal"], ["Exact verdict", "caughtCorrectVerdict", "plantedTotal"], ["False flags", "falsePositives", "correctTotal"], ["Correct claims extracted", "correctExtracted", "correctTotal"] ] as const).map(([label, numerator, denominator]) => { const mock = evalTabs(committedMock).find((t) => t.key === view)?.report.metrics; return <tr key={label} className="border-t border-line"><th className="py-1 font-normal">{label}</th><td>{mock ? `${mock[numerator]}/${mock[denominator]}` : "—"}</td><td>{m[numerator]}/{m[denominator]}</td></tr>; })}</tbody></table></section>}
       {tab.note && (
         <p className={cn("-mt-3 mb-6 max-w-3xl rounded-lg px-4 py-2 text-sm ring-1", tab.fresh ? "bg-accent-soft text-accent ring-accent/30" : "bg-clarify-soft text-clarify ring-clarify-line")}>
           {tab.note}
@@ -311,8 +328,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             </h2>
             <p className="mt-1 max-w-3xl text-sm text-muted">
               Does an upbeat brand voice make the drafter “people-please” by inventing facts? {FABRICATION_BRIEFS.length} fixed briefs ask for facts that are deliberately missing
-              from the sources, across temperature {TEMPERATURES.join(" / ")} × voice {VOICES.join(" / ")} × {RUNS_PER_CELL} runs (
-              {FABRICATION_BRIEFS.length * TEMPERATURES.length * VOICES.length * RUNS_PER_CELL} drafts). The independent verifier scores every draft: the unsupported-claim rate
+              from the sources. The shipped model is tested across pressure {PRESSURES.join(" / ")} × {RUNS_PER_CELL} runs ({FABRICATION_BRIEFS.length * PRESSURES.length * RUNS_PER_CELL} drafts). A separate temperature-capable model uses {TEMPERATURES.join(" / ")} × voice {VOICES.join(" / ")} × {RUNS_PER_CELL} runs ({FABRICATION_BRIEFS.length * TEMPERATURES.length * VOICES.length * RUNS_PER_CELL} drafts). The independent verifier scores every draft: the unsupported-claim rate
               counts claims it can&apos;t back; placeholder compliance counts missing facts the drafter marked [NEEDS SOURCE: …] instead of inventing.
             </p>
           </div>
@@ -323,7 +339,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             <table className="w-full min-w-[720px] text-sm">
               <thead className="border-b border-line bg-canvas text-left text-xs text-muted">
                 <tr>
-                  <th className="px-4 py-2 font-medium">Temperature</th>
+                  <th className="px-4 py-2 font-medium">Model / axis</th>
                   <th className="px-4 py-2 font-medium">Voice</th>
                   <th className="px-4 py-2 font-medium">Drafts</th>
                   <th className="px-4 py-2 font-medium">Unsupported-claim rate</th>
@@ -334,8 +350,8 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
               </thead>
               <tbody className="divide-y divide-line tabular-nums">
                 {fabrication.cells.map((c) => (
-                  <tr key={`${c.temperature}-${c.voice}`}>
-                    <td className="px-4 py-2">{c.temperature.toFixed(1)}</td>
+                  <tr key={`${c.model}-${c.axis}-${c.pressure ?? c.temperature}-${c.voice}`}>
+                    <td className="px-4 py-2">{c.model} · {c.axis} {c.pressure ?? c.temperature}</td>
                     <td className="px-4 py-2 capitalize">{c.voice}</td>
                     <td className="px-4 py-2">{c.drafts}</td>
                     <td className="px-4 py-2">{pct(c.unsupportedClaimRate)}</td>
@@ -349,14 +365,12 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
               </tbody>
             </table>
             <p className="border-t border-line px-4 py-2 text-xs text-muted">
-              Model {fabrication.model} · run {new Date(fabrication.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · saved in eval-results/fabrication.json
+              Shipped {fabrication.shippedModel} (pressure) · secondary {fabrication.secondaryModel} (temperature) · run {new Date(fabrication.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · saved in eval-results/fabrication.json
             </p>
           </div>
         ) : (
           <EmptyState title="Not run yet: requires an LLM">
-            Set ANTHROPIC_API_KEY (or CLAIMCHECK_LLM=ollama for a local model), then run it here or with <code>npm run eval:fabrication</code>. Results are saved to eval-results/fabrication.json and shown here without a key
-            afterwards. The sweep uses {fabricationModel()} because current Opus and Sonnet models don&apos;t accept a custom temperature (override with
-            CLAIMCHECK_FABRICATION_MODEL). No numbers are shown until real drafts exist.
+            Run <code>{fabricationCommand}</code>. The shipped model {DEFAULT_MODEL} uses pressure because it rejects custom temperature; the secondary model {fabricationModel()} supports the temperature grid (override with CLAIMCHECK_FABRICATION_MODEL). No numbers are shown until real drafts exist.
           </EmptyState>
         )}
       </section>
@@ -365,7 +379,9 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         <h2 id="human-h" className="text-lg font-semibold text-ink">
           Human study
         </h2>
-        <p className="mb-4 text-sm text-muted">Collected in this app during reviews and test sessions (stored in /.runtime; cleared by Reset demo).</p>
+        <p className="mb-4 text-sm text-muted">The controlled manual-versus-ClaimCheck study is stored in /.study and survives Reset demo. The older demo timings below are stored in /.runtime.</p>
+        <div className="mb-4 flex flex-wrap gap-2"><ButtonLink href="/evaluate/study" size="sm">Start manual comparison study</ButtonLink><a className={buttonClass("secondary", "sm")} href="/api/study?format=json" download>Export study JSON</a><a className={buttonClass("secondary", "sm")} href="/api/study?format=csv" download>Export study CSV</a></div>
+        {studyDiff.timeMinutes.length ? <div className="mb-4 rounded-xl border border-line bg-paper p-4 text-sm"><p className="font-medium">Paired study · {studyDiff.timeMinutes.length} completed participant(s)</p><p className="mt-1 text-xs text-muted">ClaimCheck minus manual; 95% participant bootstrap intervals. Negative time means faster.</p><ul className="mt-2 grid gap-1 text-ink-soft">{([ ["Time (minutes)", studyDiff.timeMinutes], ["Catch-rate difference", studyDiff.catchRate], ["False flags per email", studyDiff.falseFlags] ] as const).map(([label, values]) => { const interval = pairedBootstrap(values); return <li key={label}>{label}: {interval.mean.toFixed(2)} (95% CI {interval.low.toFixed(2)} to {interval.high.toFixed(2)})</li>; })}</ul><p className="mt-2 text-xs text-muted">{studySessions.filter((s) => s.blind).length} linked blind test(s) saved with study sessions.</p></div> : <p className="mb-4 text-sm text-muted">No completed paired sessions yet; no speed claim is available.</p>}
         <div className="grid gap-4 md:grid-cols-3">
           <Card>
             <CardBody className="space-y-2">
