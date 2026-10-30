@@ -11,6 +11,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ hash: st
   if (!/^[0-9a-f]{64}$/.test(hash)) return apiError({ error: "invalid_request", message: "textSha256 must be 64 lower-case hex characters." }, 400);
   if (sendDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(sendDate)) return apiError({ error: "invalid_request", message: "sendDate must be YYYY-MM-DD." }, 400);
   const state = readState();
-  const status = approvalStatus(hash, state.audits, effectiveRegistry(state), sendDate);
+  const status = approvalStatus(hash, state.audits, effectiveRegistry(state), sendDate, new Date().toISOString().slice(0, 10));
   return status ? apiOk(status) : apiError({ error: "not_found", message: "No approval on record for this exact text. Check and approve it in ClaimCheck first." }, 404);
 }

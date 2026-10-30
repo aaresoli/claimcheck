@@ -90,6 +90,27 @@ export async function clearOverrideAction(sourceId: unknown): Promise<{ ok: true
   return { ok: true };
 }
 
+/** Demo owner attestation of an existing source. */
+export async function reverifySource(sourceId: unknown): Promise<{ ok: true }> {
+  const id = z.string().parse(sourceId);
+  const base = staticRegistry.sources.find((s) => s.id === id);
+  if (!base) throw new Error("Unknown source");
+  await updateState((state) => {
+    state.overrides[id] = {
+      ...state.overrides[id],
+      lastVerified: new Date().toISOString().slice(0, 10),
+      note: "Re-verified by the record owner",
+      updatedAt: new Date().toISOString(),
+      by: "demo reviewer",
+    };
+    logActivity(state, "override", `demo reviewer re-verified ${id} (${base.title})`);
+  });
+  revalidatePath("/data-sources");
+  revalidatePath("/sources");
+  revalidatePath("/approved");
+  return { ok: true };
+}
+
 const ResolveInput = z.object({
   ticketId: z.string(),
   note: z.string().trim().min(1).max(2000),

@@ -10,6 +10,7 @@ import { findCandidates, type Candidate, type VerifyContext } from "./candidates
 import { decide, NO_FLAGS, type DecisionFlags } from "./decision-table";
 import { suggestFix } from "./fix";
 import { evaluateLegal, type FromPriceReason } from "./legal";
+import { freshnessPolicy, isStaleOn } from "@/lib/temporal/staleness";
 import { classifyDomain, registeredLinks, suggestLink, type DomainVerdict } from "./links";
 import { nextStepsFor } from "./next-steps";
 import { describeAudience, eligibleVia, promisesBenefit, requiredAudience, type EligibleVia } from "./audience";
@@ -194,6 +195,8 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
   /* Rows 6 and 15 */
   if (support.length) flags.verified = true;
   else if (contra.length) flags.contradictsSource = true;
+  /* Row 13 — every source backing the claim was last verified too long before the send date (E12, person-attested). */
+  if (support.length && support.every((c) => isStaleOn(c.source, ctx.campaign.sendDate, "person"))) flags.staleSource = true;
 
   /* Row 5 — loyalty entitlements change only through the exception register: if every source backing the claim is an
      entitlement that an active exception at this hotel replaces, the claim promises something the hotel won't deliver. */
@@ -528,6 +531,8 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
       return `"${s!.title}" applies to ${describeScope(s!, reg)}, not ${property?.name} (${campaign.region}).`;
     case "PARTIAL_COVERAGE":
       return `"${s!.title}" covers only part of the campaign dates: ${temporalProblem(c!.assessment, s!, campaign)}.`;
+    case "STALE_SOURCE":
+      return `Matches "${s!.title}" (${s!.version}), but it was last verified on ${formatDate(s!.lastVerified)}, and its data must be re-verified at least every ${freshnessPolicy(s!)?.maxAgeDays} days — too long ago for a send on ${formatDate(campaign.sendDate)}. Re-verify this record before send.`;
     case "UNAPPROVED_LINK": {
       const L = analysis.link!;
       const brand = reg.brands.find((b) => b.id === campaign.brandId)?.name ?? campaign.brandId;

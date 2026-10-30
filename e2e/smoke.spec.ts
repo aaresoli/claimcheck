@@ -231,7 +231,7 @@ test("approved emails: a registry edit after approval is previewed, flagged as d
   await expect(summary(page)).toContainText(/[1-9]\d*\s*clarify/i);
 });
 
-test("integration API: the pre-send check is 404 until a person approves the exact text, then sendable", async ({ page, request }) => {
+test("integration API: exact-text approval needs stale records re-verified before send", async ({ page, request }) => {
   await page.goto("/api-docs");
   await page.getByLabel("Example request").selectOption({ label: "W holiday weekend — clean" });
   await page.getByRole("button", { name: "Send POST /api/v1/check" }).click();
@@ -241,7 +241,7 @@ test("integration API: the pre-send check is 404 until a person approves the exa
   await expect(page.getByText(/"error": "not_found"/)).toBeVisible();
 
   await page.goto("/review");
-  await page.getByRole("button", { name: /W holiday weekend — clean/ }).click();
+  await page.getByRole("button", { name: /Edit after check: marketer adds 'free valet'/ }).click();
   await page.getByRole("button", { name: "Draft the email →" }).click();
   await page.getByRole("button", { name: "Check every claim →" }).click();
   await page.getByRole("button", { name: "Approval →" }).click();
@@ -249,8 +249,15 @@ test("integration API: the pre-send check is 404 until a person approves the exa
   await expect(page.getByText(/Approved for send by/)).toBeVisible();
 
   const check = await (await request.post("/api/v1/check", { data: JSON.parse(await page.evaluate(() => JSON.stringify({ campaign: JSON.parse(localStorage.getItem("claimcheck.review.v3")!).campaign, draft: JSON.parse(localStorage.getItem("claimcheck.review.v3")!).draft }))) })).json();
-  const status = await (await request.get(`/api/v1/approvals/${check.textSha256}?sendDate=2026-11-20`)).json();
-  expect(status).toMatchObject({ approved: true, sendable: true, blockers: [] });
+  const status = await (await request.get(`/api/v1/approvals/${check.textSha256}?sendDate=2026-10-20`)).json();
+  expect(status).toMatchObject({ approved: true, sendable: false });
+  expect(status.blockers).toEqual(expect.arrayContaining([expect.stringMatching(/must be re-verified/)]));
+
+  await page.goto("/data-sources");
+  await page.getByRole("button", { name: "Re-verify all stale records" }).click();
+  await expect(page.getByRole("button", { name: "Re-verify all stale records" })).toHaveCount(0);
+  const refreshed = await (await request.get(`/api/v1/approvals/${check.textSha256}?sendDate=2026-10-20`)).json();
+  expect(refreshed).toMatchObject({ approved: true, sendable: true, blockers: [] });
 });
 
 test("authority registry: groups expand, and a filter shows matching rows", async ({ page }) => {

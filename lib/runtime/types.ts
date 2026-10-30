@@ -8,6 +8,8 @@ export const SourceOverride = z.object({
   publishWindow: DateWindow.optional(),
   bookingWindow: DateWindow.optional(),
   stayWindow: DateWindow.optional(),
+  /** The owner re-verified the record on this date (E12). */
+  lastVerified: ISODate.optional(),
   note: z.string(),
   updatedAt: z.string(),
   by: z.string(),

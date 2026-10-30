@@ -27,11 +27,11 @@ describe("registry freshness as of a date", () => {
   it("accounts for every source and sorts the attention list most urgent first", () => {
     const r = freshnessReport(staticRegistry, "2026-10-23");
     const { counts } = r;
-    expect(counts.lapsed + counts.expiring + counts.draft + counts.scheduled + counts.live + counts.retired).toBe(counts.total);
+    expect(counts.lapsed + counts.stale + counts.expiring + counts.draft + counts.scheduled + counts.live + counts.retired).toBe(counts.total);
     expect(counts.total).toBe(staticRegistry.sources.length);
     const ranks = r.attention.map((a) => FRESHNESS_META[a.state].rank);
     expect([...ranks].sort((a, b) => a - b)).toEqual(ranks);
-    expect(r.attention.every((a) => a.state === "lapsed" || a.state === "expiring" || a.state === "draft")).toBe(true);
+    expect(r.attention.every((a) => a.state === "lapsed" || a.state === "stale" || a.state === "expiring" || a.state === "draft")).toBe(true);
     expect(r.coverage).toHaveLength(staticRegistry.properties.length);
     expect(r.coverageMonths).toEqual(["2026-11", "2026-12", "2027-01", "2027-02"]);
   });

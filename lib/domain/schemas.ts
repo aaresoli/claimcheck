@@ -50,6 +50,7 @@ export const ReasonCode = z.enum([
   "NOT_PARTICIPATING",
   "OUT_OF_SCOPE",
   "PARTIAL_COVERAGE",
+  "STALE_SOURCE",
   "LINK_NOT_REGISTERED",
   "UNRESOLVED_PLACEHOLDER",
   "NO_SOURCE",
@@ -409,6 +410,13 @@ export const InventoryEntry = z.object({
   ownerRole: z.string().min(1),
   scope: z.string().min(1),
   refreshCadence: z.string().min(1),
+  /**
+   * Machine-readable freshness (E12), derived from `refreshCadence`: how many days after `lastVerified` a record may
+   * still back a claim (null: event-driven, no age limit — its windows govern it), and who keeps it current. Records a
+   * person re-attests are judged on the send date by the verifier; records a system keeps current are judged when the
+   * pre-send gate is asked.
+   */
+  freshness: z.object({ maxAgeDays: z.number().int().positive().nullable(), maintainedBy: z.enum(["person", "system"]) }),
   /** Claim types / content it backs. */
   backs: z.array(z.string().min(1)).min(1),
   /** What goes wrong without it — usually "the model fills the gap by inventing X". */

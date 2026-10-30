@@ -9,6 +9,7 @@ import { textHash } from "@/lib/review/hash";
 import type { AuditRecord } from "@/lib/runtime/types";
 import { exclusionReasons, selectSources } from "@/lib/scope/assess";
 import { sendWindowReport } from "@/lib/temporal/send-window";
+import { freshnessPolicy, isStaleOn } from "@/lib/temporal/staleness";
 
 /**
  * Integration API, version 1: ClaimCheck as a pre-send gate another system can call (an email platform's pre-send hook,
@@ -141,10 +142,28 @@ export function unknownReferences(campaign: z.infer<typeof Campaign>, registry: 
 }
 
 /**
+ * Records behind the approved text's passing claims that are too old to rely on (E12): records a person re-attests, as
+ * of the send date; records a system keeps current (rate feed, link checker), as of `today` — the day the gate is asked.
+ */
+function staleBlockers(audit: AuditRecord, registry: Registry, sendDate: string, today: string | undefined): string[] {
+  const { verdicts } = checkEmail(audit.draft, audit.campaign, registry);
+  const ids = new Set(verdicts.filter((v) => v.result === "PASS").flatMap((v) => v.matchedSourceIds));
+  const out: string[] = [];
+  for (const s of registry.sources.filter((x) => ids.has(x.id))) {
+    const policy = freshnessPolicy(s);
+    const asOf = policy?.maintainedBy === "system" ? today : sendDate;
+    if (!policy || !asOf || !isStaleOn(s, asOf)) continue;
+    const when = policy.maintainedBy === "system" ? "today" : `on ${asOf}`;
+    out.push(`"${s.title}" was last verified on ${s.lastVerified} and must be re-verified every ${policy.maxAgeDays} day(s), so it is too old to rely on ${when}. Ask ${getOwner(s.ownerId, registry).role} to re-verify it before sending.`);
+  }
+  return out;
+}
+
+/**
  * The newest approval of this exact text (by SHA-256), checked against the current registry; null if never approved.
  * With `sendDate`, the date the platform intends to send on must also fall inside the email's send window.
  */
-export function approvalStatus(hash: string, audits: AuditRecord[], registry: Registry, sendDate?: string): ApprovalStatus | null {
+export function approvalStatus(hash: string, audits: AuditRecord[], registry: Registry, sendDate?: string, today?: string): ApprovalStatus | null {
   const audit = audits.find((a) => a.textHash === hash);
   if (!audit) return null;
   const drift = driftReport(audit, registry);
@@ -156,6 +175,7 @@ export function approvalStatus(hash: string, audits: AuditRecord[], registry: Re
     drift.textIntact ? null : "The stored text no longer matches the approved SHA-256.",
     chain.ok ? null : "The audit trail does not verify, so this record can't be trusted.",
     outside ? `${sendDate} is outside the email's send window (${w ? `${w.start} to ${w.end}` : "no workable send date around the planned one"}).` : null,
+    ...staleBlockers(audit, registry, sendDate ?? audit.campaign.sendDate, today),
   ].filter((x): x is string => x !== null);
   return {
     apiVersion: API_VERSION,

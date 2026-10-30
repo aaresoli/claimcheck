@@ -2,6 +2,7 @@ import { addDays } from "@/lib/dates";
 import type { Registry } from "@/lib/domain/registry";
 import type { Campaign, Claim, DateWindow, EmailPart, ReasonCode, Verdict, VerdictRecord } from "@/lib/domain/schemas";
 import { verifyClaims } from "@/lib/verify/verify";
+import { freshnessPolicy, staleFrom } from "./staleness";
 
 /**
  * Send-date sensitivity: temporal authority across send dates.
@@ -11,8 +12,9 @@ import { verifyClaims } from "@/lib/verify/verify";
  * being publishable, a substantiation may lapse. Holding the campaign's booking and stay windows fixed, this re-runs
  * the deterministic verifier for every candidate send date and reports the runs of dates with identical verdicts.
  *
- * Exactness: the send date reaches a verdict only through a source's publish window (`assessSource`), so verdicts can
- * change only on a date where some publish window opens (its start) or has just closed (its end + 1). Evaluating the
+ * Exactness: the send date reaches a verdict only through a source's publish window (`assessSource`) and the age of a
+ * person-attested record (`lastVerified + maxAgeDays`, E12), so verdicts can change only on a date where some publish
+ * window opens (its start), has just closed (its end + 1), or a record first becomes too old. Evaluating the
  * start of the range plus every such breakpoint gives the same answer as a day-by-day sweep (a test checks this on
  * every demo scenario) with a fraction of the verifier runs. Claims are extracted once: the text doesn't change with
  * the send date, only the date it is judged on.
@@ -73,11 +75,15 @@ export interface SendWindowReport {
 
 export { worstOf } from "@/lib/domain/severity";
 
-/** Dates on which verdicts can change: a publish window opening, or the day after one closes, inside (start, end]. */
+/**
+ * Dates on which verdicts can change, inside (start, end]: a publish window opening, the day after one closes, or the
+ * first day a person-attested record is too old to rely on (`lastVerified + maxAgeDays + 1`, E12).
+ */
 export function sendDateBreakpoints(registry: Registry, start: string, end: string): string[] {
   const points = new Set<string>([start]);
   for (const s of registry.sources) {
-    for (const d of [s.publishWindow.start, addDays(s.publishWindow.end, 1)]) if (d > start && d <= end) points.add(d);
+    const stale = freshnessPolicy(s)?.maintainedBy === "person" ? staleFrom(s) : null;
+    for (const d of [s.publishWindow.start, addDays(s.publishWindow.end, 1), ...(stale ? [stale] : [])]) if (d > start && d <= end) points.add(d);
   }
   return [...points].sort();
 }

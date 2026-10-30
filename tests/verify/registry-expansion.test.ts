@@ -52,8 +52,10 @@ describe("second Courtyard (managed, airport)", () => {
   it("an enterprise campaign the airport declined is not advertisable there", () => {
     const spring: Campaign = { ...airportNov, sendDate: "2027-02-20", bookingWindow: { start: "2027-02-20", end: "2027-04-20" }, stayWindow: { start: "2027-03-05", end: "2027-04-25" } };
     expect(verdictFor(body("Register for the Spring Getaway Bonus."), spring, "Spring Getaway Bonus")).toMatchObject({ result: "CLARIFY", reasonCode: "NOT_PARTICIPATING" });
+    // Downtown opted in, so the only gap left is age: the quarterly-attested calendar record is too old by February (E12).
     expect(verdictFor(body("Register for the Spring Getaway Bonus."), { ...spring, propertyId: "courtyard-riverton-downtown" }, "Spring Getaway Bonus")).toMatchObject({
-      result: "PASS",
+      result: "CLARIFY",
+      reasonCode: "STALE_SOURCE",
     });
   });
 });

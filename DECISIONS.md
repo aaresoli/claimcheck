@@ -718,3 +718,36 @@ date in the registry and in a campaign is a property-local calendar date**, and 
   under LEGAL_RULE, 0/17 false positives. All other sets unchanged.
 - **Limitation:** the ASA test that "enough rooms" are actually available at the advertised price needs inventory and
   availability data the registry doesn't model; documented in the write-up, the technical report and on `/research`.
+
+**E12 — source freshness (S5, S12)**
+- **`maxAgeDays` from each entry's stated cadence, by a fixed mapping:** daily → 1, weekly → 7, monthly → 31, quarterly
+  → 92, annual → 366; the shortest periodic cadence named wins ("at every campaign launch; weekly broken-link check" →
+  7). Entries whose cadence is purely event-driven ("per offer", "when evidence is filed; reviewed at expiry", "per
+  campaign enrollment window", "on approval", "when assets change") get **no age limit** (`null`): their records carry
+  their own publish, booking and stay windows, which already decide when they stop being valid. Result: voice and
+  loyalty 366; legal, campaign calendar, facts and owners 92; past emails 31; links 7; rates 1; brand assets, promos,
+  opt-ins, exceptions and substantiation none. A test re-derives each value from the cadence text.
+- **Who keeps it current (`maintainedBy`).** Rates and links are kept current by systems (a rate load, a link
+  checker); everything else is re-attested by a person. This is option B from planning: **person-attested records are
+  judged on the send date by the verifier; system-fed records are judged by the pre-send gate on the day it is asked.**
+  The literal rule on every record turned 97 of 465 corpus PASS claims into STALE_SOURCE (probe before planning) and
+  can never pass a daily feed for an email scheduled more than a day ahead.
+- **Row 13 STALE_SOURCE (CLARIFY), right after PARTIAL_COVERAGE.** The value matches and the record is approved and
+  in scope; the question is only whether it is still trustworthy, which a person (its owner) answers by re-verifying.
+  It sits below every "the source is wrong or doesn't apply" row (expired, not yet valid, not participating, out of
+  scope, partial coverage), since those need a different answer from a different question, and above the link and
+  placeholder rows so the order among existing rows is unchanged. It fires only when **every** source backing the claim
+  is stale; one fresh backing source suffices. Routed to the source's owner (default routing), fix "ask the owner to
+  re-verify, then re-check".
+- **Send window stays exact:** the first stale day (`lastVerified + maxAgeDays + 1`) of every person-attested record is
+  a breakpoint; the existing day-by-day equivalence test passes.
+- **Pre-send gate.** Blockers for records behind the approved text's passing claims that are too old: person-attested
+  as of the send date (the `sendDate` parameter, else the planned one), system-fed as of today. With the sample data —
+  every rate and link was stamped `lastVerified` 2026-10-01 — **every approval is blocked today by stale rate and link
+  records.** That is the rule working on placeholder data, not a defect to tune away. The demo shows the real
+  workflow instead: the record's owner presses **Re-verify** on `/data-sources` (a runtime override of `lastVerified`,
+  stored in `/.runtime`, never in `/data`), and the gate clears.
+- **Snapshot: 0 corpus and 0 scenario verdict changes** (every corpus send date falls within 92 days of 2026-10-01).
+  One unit test changed: `registry-expansion.test.ts` checks the Spring Getaway Bonus at the downtown Courtyard with a
+  send date of 2027-02-20; the quarterly-attested campaign calendar record is too old from 2027-01-02, so the
+  expectation moved from PASS to CLARIFY / STALE_SOURCE (the opt-in point the test makes is unchanged).

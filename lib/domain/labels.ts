@@ -36,6 +36,7 @@ export const REASON_LABEL: Record<ReasonCode, string> = {
   NOT_PARTICIPATING: "Hotel did not opt into this campaign",
   OUT_OF_SCOPE: "Source out of scope",
   PARTIAL_COVERAGE: "Dates only partially covered",
+  STALE_SOURCE: "Source too old to rely on at send",
   LINK_NOT_REGISTERED: "Link not in the approved repository",
   UNRESOLVED_PLACEHOLDER: "Unresolved [NEEDS SOURCE] placeholder",
   NO_SOURCE: "No source found",

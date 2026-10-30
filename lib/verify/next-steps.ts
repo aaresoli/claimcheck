@@ -15,6 +15,7 @@ const ACTION: Record<Exclude<ReasonCode, "VERIFIED">, string> = {
   NOT_PARTICIPATING: "Ask {owner} whether the hotel can still opt in; otherwise remove the offer.",
   OUT_OF_SCOPE: "Ask {owner} whether this hotel offers it; otherwise remove the claim.",
   PARTIAL_COVERAGE: "Narrow the campaign dates to the source's window, or ask {owner} to extend the source.",
+  STALE_SOURCE: "Ask {owner} to re-verify this record before send, or move the send date earlier.",
   LINK_NOT_REGISTERED: "Use the registered page, or ask {owner} to register this page if it is real.",
   UNRESOLVED_PLACEHOLDER: "Ask {owner} for the approved value, replace the placeholder, then re-check.",
   NO_SOURCE: "Ask {owner} to confirm it and record a source, or remove the claim.",

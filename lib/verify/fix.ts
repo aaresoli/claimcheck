@@ -234,6 +234,8 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
     case "EXPIRED":
     case "NOT_YET_VALID":
     case "OUT_OF_SCOPE":
+    case "STALE_SOURCE":
+      return { kind: "none", description: `The value matches; ask ${ownerRole} to re-verify the record before send, then re-check.` };
     case "PARTIAL_COVERAGE":
     case "NO_SOURCE":
       return removal(claim, `No current approved source for these dates — or request clarification from ${ownerRole}.`);

@@ -32,6 +32,11 @@ export interface DecisionFlags {
   outOfScope: boolean;
   /** Campaign dates only partially covered by the source's windows. */
   partialCoverage: boolean;
+  /**
+   * Every source that would back a PASS is older than its data's freshness limit on the send date (E12; records a
+   * person re-attests — system-fed records are judged by the pre-send gate).
+   */
+  staleSource: boolean;
   /** A link on an approved domain that is not in the link repository. */
   linkNotRegistered: boolean;
   /** The draft still contains a [NEEDS SOURCE: …] placeholder. */
@@ -68,10 +73,11 @@ export const DECISION_TABLE: readonly DecisionRow[] = [
   { rule: 10, flag: "notParticipating", result: "CLARIFY", reasonCode: "NOT_PARTICIPATING", group: "gap", condition: "The offer belongs to an enterprise campaign this hotel did not opt into" },
   { rule: 11, flag: "outOfScope", result: "CLARIFY", reasonCode: "OUT_OF_SCOPE", group: "gap", condition: "Matching source exists but is out of scope (other property / region / brand)" },
   { rule: 12, flag: "partialCoverage", result: "CLARIFY", reasonCode: "PARTIAL_COVERAGE", group: "gap", condition: "Campaign dates only partially covered by the source's windows" },
-  { rule: 13, flag: "linkNotRegistered", result: "CLARIFY", reasonCode: "LINK_NOT_REGISTERED", group: "gap", condition: "A link on an approved domain that is not in the link repository" },
-  { rule: 14, flag: "unresolvedPlaceholder", result: "CLARIFY", reasonCode: "UNRESOLVED_PLACEHOLDER", group: "gap", condition: "The draft still contains a [NEEDS SOURCE: …] placeholder the drafter could not fill" },
-  { rule: 15, flag: "noSource", result: "CLARIFY", reasonCode: "NO_SOURCE", group: "gap", condition: "No source of this claim type mentions it at all" },
-  { rule: 16, flag: "verified", result: "PASS", reasonCode: "VERIFIED", group: "pass", condition: "Approved, in scope, all windows cover campaign dates, value matches" },
+  { rule: 13, flag: "staleSource", result: "CLARIFY", reasonCode: "STALE_SOURCE", group: "gap", condition: "The source that would back a PASS was last verified longer ago than its data's freshness limit allows on the send date" },
+  { rule: 14, flag: "linkNotRegistered", result: "CLARIFY", reasonCode: "LINK_NOT_REGISTERED", group: "gap", condition: "A link on an approved domain that is not in the link repository" },
+  { rule: 15, flag: "unresolvedPlaceholder", result: "CLARIFY", reasonCode: "UNRESOLVED_PLACEHOLDER", group: "gap", condition: "The draft still contains a [NEEDS SOURCE: …] placeholder the drafter could not fill" },
+  { rule: 16, flag: "noSource", result: "CLARIFY", reasonCode: "NO_SOURCE", group: "gap", condition: "No source of this claim type mentions it at all" },
+  { rule: 17, flag: "verified", result: "PASS", reasonCode: "VERIFIED", group: "pass", condition: "Approved, in scope, all windows cover campaign dates, value matches" },
 ];
 
 export interface Decision {
@@ -102,6 +108,7 @@ export const NO_FLAGS: DecisionFlags = {
   notParticipating: false,
   outOfScope: false,
   partialCoverage: false,
+  staleSource: false,
   linkNotRegistered: false,
   unresolvedPlaceholder: false,
   noSource: false,

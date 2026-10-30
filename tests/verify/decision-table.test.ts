@@ -17,16 +17,17 @@ describe("decision table — every row", () => {
     ["notParticipating", "CLARIFY", "NOT_PARTICIPATING", 10],
     ["outOfScope", "CLARIFY", "OUT_OF_SCOPE", 11],
     ["partialCoverage", "CLARIFY", "PARTIAL_COVERAGE", 12],
-    ["linkNotRegistered", "CLARIFY", "LINK_NOT_REGISTERED", 13],
-    ["unresolvedPlaceholder", "CLARIFY", "UNRESOLVED_PLACEHOLDER", 14],
-    ["noSource", "CLARIFY", "NO_SOURCE", 15],
-    ["verified", "PASS", "VERIFIED", 16],
+    ["staleSource", "CLARIFY", "STALE_SOURCE", 13],
+    ["linkNotRegistered", "CLARIFY", "LINK_NOT_REGISTERED", 14],
+    ["unresolvedPlaceholder", "CLARIFY", "UNRESOLVED_PLACEHOLDER", 15],
+    ["noSource", "CLARIFY", "NO_SOURCE", 16],
+    ["verified", "PASS", "VERIFIED", 17],
   ];
   it.each(expected)("row for %s → %s / %s", (flag, result, reason, rule) => {
     expect(decide(only(flag))).toEqual({ result, reasonCode: reason, rule });
   });
 
-  it("has exactly 16 rows in the specified order, one per flag", () => {
+  it("has exactly 17 rows in the specified order, one per flag", () => {
     expect(DECISION_TABLE.map((r) => r.rule)).toEqual(expected.map((e) => e[3]));
     expect(DECISION_TABLE.map((r) => r.flag)).toEqual(expected.map((e) => e[0]));
     expect(Object.keys(NO_FLAGS).sort()).toEqual(DECISION_TABLE.map((r) => r.flag).sort());
@@ -88,12 +89,17 @@ describe("decision table — first match wins", () => {
     expect(decide({ ...NO_FLAGS, notParticipating: true, outOfScope: true }).reasonCode).toBe("NOT_PARTICIPATING");
   });
 
+  it("a stale source is a CLARIFY that a partial coverage outranks and that outranks PASS (E12)", () => {
+    expect(decide({ ...NO_FLAGS, staleSource: true, verified: true })).toMatchObject({ result: "CLARIFY", reasonCode: "STALE_SOURCE" });
+    expect(decide({ ...NO_FLAGS, partialCoverage: true, staleSource: true }).reasonCode).toBe("PARTIAL_COVERAGE");
+  });
+
   it("expired outranks out-of-scope (a source that is both)", () => {
     expect(decide({ ...NO_FLAGS, expired: true, outOfScope: true }).reasonCode).toBe("EXPIRED");
   });
 
   it("no flags at all → CLARIFY / NO_SOURCE (never PASS by default)", () => {
-    expect(decide(NO_FLAGS)).toEqual({ result: "CLARIFY", reasonCode: "NO_SOURCE", rule: 15 });
+    expect(decide(NO_FLAGS)).toEqual({ result: "CLARIFY", reasonCode: "NO_SOURCE", rule: 16 });
   });
 
   it("is a pure function (same input, same output, input untouched)", () => {
