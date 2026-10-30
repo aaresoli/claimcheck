@@ -631,3 +631,27 @@ Every change below was snapshotted with `scripts/verdict-snapshot.ts` before and
   HF-02 $389 < $399; HF-03 King $129 < $134 and Park, Sleep & Fly $189 < $199). HF-02 is a hard case on purpose: the
   Holiday Family Getaway's two approved packages conflict ($399 vs $429), so a legal row must outrank SOURCE_CONFLICT.
   No annotation was changed.
+- **E11b, first run on Holdout F (mock, `b53c509`, recorded as-is):** 5/5 caught with the expected verdict (ESCALATE),
+  0/5 false positives on 17 correct claims, but 0/5 under the rule's reason: four came out CONTRADICTS_SOURCE and one
+  (HF-02) SOURCE_CONFLICT, all routed to the rate owner instead of Legal. The harness's "exact" compares verdicts only, so
+  the reason codes are noted in the first-run record.
+
+**E9b — edge-case scenarios (S15), recorded as observed**
+Five scenarios in a new `edge` group (shown collapsed in Step 1, not on the demo path), each pinned by
+`tests/review/edge-scenarios.test.ts`. No genuine bug was found, so no logic changed. Assumption made explicit: **every
+date in the registry and in a campaign is a property-local calendar date**, and every window is inclusive at both ends.
+- **Stay window across two rate months** (Courtyard Downtown, stay Nov 28 – Dec 3, "$159 per night"): CLARIFY /
+  PARTIAL_COVERAGE — the November rate covers only part of the stay. Arguably correct but surprising: a reader may expect
+  the December rate to be consulted too. A per-night rate that changes mid-stay needs a person to decide what to quote,
+  so the gap stays a CLARIFY.
+- **One email naming two hotels** (W campaign also quoting the Courtyard Downtown King rate): W's claims pass; the
+  Courtyard "$159 per night" is ESCALATE / FEE_DISCLOSURE, citing **W's** $35 destination fee. The verdict errs on the
+  safe side but the reason is wrong: a campaign has exactly one property, and every claim is judged against it. Logged
+  as a known limitation (multi-property emails are out of scope); not changed.
+- **Cross-brand terms in a W email** ("breakfast at The Bistro", "Self-parking"): "The Bistro" is ESCALATE /
+  CONTRADICTS_SOURCE via the Courtyard-exclusive vocabulary; self-parking contradicts W's fact sheet (valet only);
+  breakfast passes (available for purchase at W). Correct.
+- **Send date on a publish-window edge** (Black Friday Flash Sale, window Nov 27 – Dec 1): sent Nov 26 → NOT_YET_VALID;
+  Nov 27 and Dec 1 → PASS; Dec 2 → EXPIRED. Bounds are inclusive, as intended.
+- **A perk for Ambassador members only** (no audience segment): "room upgrade" and "late checkout" PASS — the sentence
+  names Ambassador, which `tierCovers` places above the Gold gate of both benefits. Correct.

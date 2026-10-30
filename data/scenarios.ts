@@ -15,8 +15,8 @@ export interface Scenario {
   draft: EmailDraft;
   /** A scripted marketer edit the check step can apply after the first check (edit-after-check demo, F14). */
   edit?: ScenarioEdit;
-  /** "core": the scripted demo path (DEMO_SCRIPT.md); "more": extra checks worth showing. Defaults to core. */
-  group?: "core" | "more";
+  /** "core": scripted demo path; "more": extra checks; "edge": opt-in edge cases. Defaults to core. */
+  group?: "core" | "more" | "edge";
 }
 
 const wFooter = `W ${CITY} · 100 Harbor Street, ${CITY}\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences`;
@@ -304,5 +304,50 @@ export const scenarios: Scenario[] = [
       body: `Back on the road this November? Work Week Ready takes 15% off Sunday–Thursday stays.\n\nKing rooms are $159 per night, and every room has free Wi-Fi.\n\nCourtyard ${CITY} Downtown · 250 Market Avenue, ${CITY}\nOffers subject to availability; terms and conditions apply.`,
     },
     edit: { label: "adds the unsubscribe line to the footer", after: "terms and conditions apply.", insert: "\nUnsubscribe | Manage preferences" },
+  },
+  {
+    id: "edge-two-rate-months", group: "edge", title: "Courtyard rate across two months",
+    summary: "An exact November rate is quoted for a stay continuing into December.", expect: "Record current result",
+    campaign: { brandId: "courtyard", propertyId: "courtyard-riverton-downtown", region: "US", audience: "Business travelers",
+      offerIntent: "Late November business stay", sendDate: "2026-11-10",
+      bookingWindow: { start: "2026-11-10", end: "2026-11-25" }, stayWindow: { start: "2026-11-28", end: "2026-12-03" } },
+    draft: { subject: "Stay downtown as November turns to December", preheader: "A simple home base for your Riverton trip.",
+      body: `Travel plans crossing into December? Stay at Courtyard ${CITY} Downtown.\n\nKing rooms are $159 per night.\n\n${cyFooter}` },
+  },
+  {
+    id: "edge-two-hotels", group: "edge", title: "W email mentions a second hotel",
+    summary: "A W campaign also quotes the downtown Courtyard King rate.", expect: "Record current result",
+    campaign: { brandId: "w-hotels", propertyId: "w-riverton", region: "US", audience: "Riverton weekend travelers",
+      offerIntent: "November weekend rooms", sendDate: "2026-11-10",
+      bookingWindow: { start: "2026-11-10", end: "2026-11-20" }, stayWindow: { start: "2026-11-14", end: "2026-11-22" } },
+    draft: { subject: "Two ways to stay in Riverton", preheader: "Plan your November weekend.",
+      body: `Make your weekend at W ${CITY}.\n\nWonderful King rooms are $289 per night — $324 per night total, including the $35 nightly destination fee.\n\nBudget travelers can choose Courtyard ${CITY} Downtown, where King rooms are $159 per night.\n\n${wFooter}` },
+  },
+  {
+    id: "edge-cross-brand", group: "edge", title: "W email uses Courtyard amenities",
+    summary: "A W draft promises The Bistro and self-parking.", expect: "Record current result",
+    campaign: { brandId: "w-hotels", propertyId: "w-riverton", region: "US", audience: "Riverton weekend travelers",
+      offerIntent: "November weekend rooms", sendDate: "2026-11-10",
+      bookingWindow: { start: "2026-11-10", end: "2026-11-20" }, stayWindow: { start: "2026-11-14", end: "2026-11-22" } },
+    draft: { subject: "Your W Riverton weekend", preheader: "A convenient city stay.",
+      body: `Check in at W ${CITY} for a November weekend.\n\nStart your morning with breakfast at The Bistro. Self-parking is available on site.\n\n${wFooter}` },
+  },
+  {
+    id: "edge-publish-bounds", group: "edge", title: "Black Friday sale on first publish day",
+    summary: "The flash-sale send date falls on the first day of its publish window.", expect: "Record current result",
+    campaign: { brandId: "w-hotels", propertyId: "w-riverton", region: "US", audience: "Marriott Bonvoy members, Riverton metro",
+      offerIntent: "Black Friday Flash Sale — 30% off winter stays", sendDate: "2026-11-27",
+      bookingWindow: { start: "2026-11-27", end: "2026-12-01" }, stayWindow: { start: "2026-12-04", end: "2027-02-28" } },
+    draft: { subject: `Black Friday Flash Sale: 30% off winter at W ${CITY}`, preheader: "Five days only. Book November 27 – December 1.",
+      body: `Five days. That's all you get.\n\nThe Black Friday Flash Sale takes 30% off winter stays from December 4 through February 28 when you book November 27 – December 1.\n\nSpend the afternoon at the heated rooftop pool, then let our Whatever/Whenever team plan the night.\n\nGrab it: https://w-hotels.example/riverton/offers/black-friday\n\n${wFooter}` },
+  },
+  {
+    id: "edge-ambassador-only", group: "edge", title: "Ambassador-only perk without segment",
+    summary: "An Ambassador Elite benefit is promised without an audience segment.", expect: "Record current result",
+    campaign: { brandId: "w-hotels", propertyId: "w-riverton", region: "US", audience: "Marriott Bonvoy members",
+      offerIntent: "November weekend rooms", sendDate: "2026-11-10",
+      bookingWindow: { start: "2026-11-10", end: "2026-11-20" }, stayWindow: { start: "2026-11-14", end: "2026-11-22" } },
+    draft: { subject: "A November stay at W Riverton", preheader: "A special welcome for members.",
+      body: `Make a weekend of it at W ${CITY}.\n\nAmbassador Elite members enjoy a room upgrade and 4 pm late checkout, subject to availability.\n\n${wFooter}` },
   },
 ];
