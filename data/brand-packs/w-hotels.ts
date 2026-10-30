@@ -33,6 +33,12 @@ export const wHotels: Brand = {
   ipRules: ["Text wordmark only — never generate or recreate the W logo.", "Partner and designer names require a rights check before use."],
   style: { maxAvgSentenceWords: 14, maxExclamationsPer100Words: 4, secondPersonExpected: true },
   voiceNote: "Team's interpretation of public W Hotels positioning (sample, not a brand standard).",
+  toneTargets: {
+    funny_serious: { target: 2, rationale: "Playful language leaves room for wit.", groundedIn: "Team's interpretation of public W Hotels website and social copy; not a Marriott standard." },
+    formal_casual: { target: 5, rationale: "Direct, conversational copy favors casual language.", groundedIn: "Team's interpretation of public W Hotels website and social copy; not a Marriott standard." },
+    respectful_irreverent: { target: 4, rationale: "The provocative attitude allows some cheekiness without being crude.", groundedIn: "Team's interpretation of public W Hotels website and social copy; not a Marriott standard." },
+    enthusiastic_matter_of_fact: { target: 1, rationale: "Music and nightlife positioning calls for high energy.", groundedIn: "Team's interpretation of public W Hotels website and social copy; not a Marriott standard." },
+  },
   registerWords: ["night", "nights", "scene", "dj", "music", "playlist", "rooftop", "design", "bold", "late", "party", "turn", "vibe", "glow", "after dark", "louder", "tempo", "show"],
   nameMasks: ["\\bW Hotels\\b", "(?<=\\bthe )W\\b"],
   copy: {

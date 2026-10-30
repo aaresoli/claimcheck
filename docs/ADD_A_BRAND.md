@@ -19,7 +19,8 @@ Copy `data/brand-packs/courtyard.ts` and change every field. The pack is one `Br
 | `theme.accent`, `theme.accentSoft` | Chip colors (text wordmark). Keep text/background contrast ≥ 4.5:1 |
 | `positioning`, `voiceDescriptors`, `voiceDo`, `voiceDont`, `bannedPhrases`, `style` | The voice profile on `/brand`, the heuristic voice rubric and the LLM drafting/voice prompts |
 | `exclusiveTerms` | Signature vocabulary. It is flagged if it appears in another brand's email, and another brand's terms are flagged in this one's |
-| `requiredElements` | Email elements the voice rubric checks (reuse `unsubscribe`, `terms`, `footer` from `shared.ts`) |
+| `requiredElements` | Email elements checked by the compliance gate (reuse `unsubscribe`, `terms`, `footer` from `shared.ts`); they do not affect the voice score |
+| `toneTargets` | Exactly four target positions (1–5), each with a one-line rationale and `groundedIn`: `funny_serious`, `formal_casual`, `respectful_irreverent`, `enthusiastic_matter_of_fact`. These are team interpretations of public positioning, not official brand standards. See [Kate Moran's NN/g tone dimensions](https://www.nngroup.com/articles/tone-of-voice-dimensions/). |
 | `ipRules`, `voiceNote` | Shown on `/brand`; the voice note says whose interpretation the profile is |
 | `registerWords` | Words that signal the brand's register (voice rubric and blind-test machine baseline) |
 | `nameMasks` | Regular expressions that reveal the brand by name, masked in the blind test |

@@ -28,6 +28,12 @@ export const exampleBrand: Brand = {
   ipRules: ["Text wordmark only."],
   style: { maxAvgSentenceWords: 18, maxExclamationsPer100Words: 0.5, secondPersonExpected: true },
   voiceNote: "Test-only stub, not a real brand.",
+  toneTargets: {
+    funny_serious: { target: 4, rationale: "Calm copy is mostly serious.", groundedIn: GROUNDED },
+    formal_casual: { target: 3, rationale: "Warm copy balances both poles.", groundedIn: GROUNDED },
+    respectful_irreverent: { target: 1, rationale: "A calm voice stays respectful.", groundedIn: GROUNDED },
+    enthusiastic_matter_of_fact: { target: 4, rationale: "Uncluttered copy favors plain description.", groundedIn: GROUNDED },
+  },
   registerWords: ["calm", "quiet", "space", "unwind", "routine", "settle", "studio"],
   nameMasks: ["\\bExample Stays\\b"],
   copy: {

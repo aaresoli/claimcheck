@@ -71,9 +71,9 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
   let extra: Claim[] = [];
   let mode: "mock" | "llm" = "mock";
   let modeNote: string | undefined;
-  let voice = scoreVoice(draft, campaign.brandId);
+  let voice = scoreVoice(draft, campaign.brandId, registry);
   if (useLlm && llmConfigured()) {
-    const [ex, vs] = await Promise.all([llmExtractClaims(draft, campaign, registry), llmScoreVoice(draft, campaign.brandId)]);
+    const [ex, vs] = await Promise.all([llmExtractClaims(draft, campaign, registry), llmScoreVoice(draft, campaign.brandId, registry)]);
     if (ex.ok) {
       extra = ex.value;
       mode = "llm";

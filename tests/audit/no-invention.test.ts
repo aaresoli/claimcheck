@@ -6,6 +6,7 @@ import { generateDraft, RISKS, type RiskKind } from "@/lib/generate/template";
 import { checkEmail } from "@/lib/pipeline";
 import { assessSource } from "@/lib/scope/assess";
 import { allCorpusItems } from "../helpers";
+import { filterSuggestion } from "@/lib/voice/suggestion";
 
 /**
  * Audit item 6 (no invention): every value in a suggested fix must come from the approved, in-scope, date-valid
@@ -103,6 +104,12 @@ function cases(): Array<{ label: string; draft: EmailDraft; campaign: Campaign }
 }
 
 describe("no invention — suggested fixes use only registry values", () => {
+  it("drops a tone rewrite that invents a price or free breakfast, but keeps the same facts", () => {
+    const original = "Stay at our hotel for $149 per night.";
+    expect(filterSuggestion(original, "Stay at our hotel for $199 per night.")).toBeUndefined();
+    expect(filterSuggestion(original, "Stay at our hotel for $149 per night with free breakfast.")).toBeUndefined();
+    expect(filterSuggestion(original, "Your stay is $149 per night at our hotel.")).toBe("Your stay is $149 per night at our hotel.");
+  });
   it("every replacement across the corpus, the demo scenarios and injected errors is grounded in the sources it cites", () => {
     let replacements = 0;
     let sentenceFixes = 0;

@@ -33,6 +33,17 @@ test("every page renders", async ({ page }) => {
   }
 });
 
+test("check step shows mechanics and tone with labeled heuristic estimates", async ({ page }) => {
+  await page.getByRole("button", { name: /W holiday weekend — clean/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.locator("summary").filter({ hasText: "Brand fidelity" }).click();
+  const scorecard = page.getByTestId("voice-scorecard");
+  await expect(scorecard.getByTestId("voice-mechanics")).toBeVisible();
+  await expect(scorecard.getByTestId("voice-tone")).toBeVisible();
+  await expect(scorecard.getByText("heuristic estimate").first()).toBeVisible();
+});
+
 test("December rates: clarify → owner approves → re-check passes → approve with audit", async ({ page }) => {
   await page.goto("/review");
   await page.getByRole("button", { name: /December rates not set/ }).click();

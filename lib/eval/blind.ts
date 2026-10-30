@@ -50,5 +50,5 @@ export function buildBlindSet(items: CorpusItem[], seed: number, n = 10): BlindI
 
 /** Machine baseline: which brand's heuristic voice rubric fits the masked copy best? (ties: first registered brand) */
 export function machineGuess(draft: EmailDraft): string {
-  return brands.map((b) => ({ id: b.id, score: scoreVoice(draft, b.id).overall })).reduce((best, x) => (x.score > best.score ? x : best)).id;
+  return brands.map((b) => ({ id: b.id, score: scoreVoice(draft, b.id).mechanics })).reduce((best, x) => (x.score > best.score ? x : best)).id;
 }

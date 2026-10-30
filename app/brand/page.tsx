@@ -6,6 +6,7 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { brands } from "@/data/brands";
 import { pastEmails } from "@/data/past-emails";
 import { VOICE_FLOOR } from "@/lib/voice/fidelity";
+import { TONE_CITATION, TONE_DIMENSIONS } from "@/lib/voice/tone";
 
 export const metadata: Metadata = { title: "Brand voice & fidelity" };
 
@@ -50,7 +51,7 @@ export default function BrandPage() {
           {[
             ["Factual fidelity", "Gate", "Every claim PASSes against an approved, current, in-scope source."],
             ["+", "", ""],
-            ["Voice fidelity", "Score 1–5", "Tone, vocabulary, rhythm and required elements versus the brand's profile."],
+            ["Voice fidelity", "Score 1–5", "Six deterministic mechanics checks and four tone positions versus the brand's profile. Required elements are checked by the compliance gate."],
             ["+", "", ""],
             ["Compliance", "Gate", "No legal-rule, fee-disclosure, other-brand naming or unapproved-link issue."],
             ["=", "", ""],
@@ -70,6 +71,12 @@ export default function BrandPage() {
             ),
           )}
         </div>
+      </section>
+
+      <section aria-labelledby="rubric-layers-h" className="mt-10 rounded-xl border border-line bg-paper p-5">
+        <h2 id="rubric-layers-h" className="text-lg font-semibold text-ink">Two layers of the voice rubric</h2>
+        <p className="mt-2 text-sm leading-6 text-ink-soft">Mechanics checks brand vocabulary, banned phrases, sentence rhythm, exclamation density, second-person address and register with deterministic rules. Tone locates the copy on four five-point scales. In mock mode, tone positions are lexical heuristic estimates; with a configured LLM, they are model assessments. Every row shows evidence and coaching. The voice score never changes a claim verdict.</p>
+        <p className="mt-2 text-sm text-ink-soft">Tone framework: <a className="text-accent underline" href={TONE_CITATION.url}>{TONE_CITATION.title}</a>, {TONE_CITATION.author}, Nielsen Norman Group ({TONE_CITATION.date}). The targets below are this team&apos;s interpretation of public positioning, not Marriott brand standards.</p>
       </section>
 
       <section aria-labelledby="profiles-h" className="mt-10">
@@ -126,6 +133,15 @@ export default function BrandPage() {
                       {b.style.secondPersonExpected ? " · talks to “you”" : ""}
                     </dd>
                   </dl>
+                  <div>
+                    <h3 className="text-sm font-semibold text-ink">Tone targets</h3>
+                    <ul className="mt-2 space-y-2 text-xs text-ink-soft">
+                      {TONE_DIMENSIONS.map((dim) => {
+                        const setting = b.toneTargets[dim.id];
+                        return <li key={dim.id}><strong>{dim.label}: {setting.target}/5</strong> <span>({dim.first} → {dim.second})</span><br />{setting.rationale}<br /><span className="text-muted">{setting.groundedIn}</span></li>;
+                      })}
+                    </ul>
+                  </div>
                   {example && (
                     <figure className="rounded-lg bg-canvas p-3 ring-1 ring-line">
                       <figcaption className="text-[11px] font-semibold tracking-wide text-muted uppercase">From the approved past emails library (voice example)</figcaption>

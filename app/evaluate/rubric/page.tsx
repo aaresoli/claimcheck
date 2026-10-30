@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { brands } from "@/data/brands";
 import { PrintButton } from "@/components/print-button";
+import { TONE_CITATION, TONE_DIMENSIONS } from "@/lib/voice/tone";
 
 export const metadata: Metadata = { title: "Voice rubric" };
 
@@ -11,7 +12,6 @@ const DIMENSIONS = [
   ["Exclamation density", "Energy through words, not punctuation; within the brand's limit."],
   ["Talks to the reader", "Second person (“you / your”) used naturally."],
   ["Register fits the brand", "W: nightlife, design, music, the scene. Courtyard: work, ease, practical comfort."],
-  ["Required email elements", "Unsubscribe link, terms reference, sender footer."],
 ];
 
 export default function RubricPage() {
@@ -22,8 +22,9 @@ export default function RubricPage() {
           <p className="text-xs font-semibold tracking-wider text-accent uppercase">ClaimCheck · printable</p>
           <h1 className="text-2xl font-semibold text-ink">Brand voice rubric — W Hotels vs. Courtyard</h1>
           <p className="mt-1 text-sm text-muted">
-            The team&apos;s interpretation of public brand positioning (sample, not a Marriott brand standard). Score each dimension 1–5. Voice is secondary: claims are checked separately.
+            The team&apos;s interpretation of public brand positioning (sample, not a Marriott brand standard). Score six mechanics and four tone dimensions 1–5. Required email elements remain a separate compliance gate.
           </p>
+          <p className="mt-2 text-xs text-muted">Tone scales: <a href={TONE_CITATION.url} className="text-accent underline">{TONE_CITATION.title}</a>, {TONE_CITATION.author}, Nielsen Norman Group ({TONE_CITATION.date}).</p>
         </div>
         <PrintButton />
       </header>
@@ -42,6 +43,8 @@ export default function RubricPage() {
             <p className="text-sm text-ink-soft">{b.bannedPhrases.map((p) => `“${p}”`).join(", ")}</p>
             <p className="mt-3 text-xs font-semibold text-muted uppercase">Exclusive terms (never in the other brand&apos;s emails)</p>
             <p className="text-sm text-ink-soft">{b.exclusiveTerms.join(", ")}</p>
+            <p className="mt-3 text-xs font-semibold text-muted uppercase">Tone targets</p>
+            <ul className="text-sm text-ink-soft">{TONE_DIMENSIONS.map((d) => <li key={d.id}>{d.label}: {b.toneTargets[d.id].target}/5</li>)}</ul>
           </section>
         ))}
       </div>
@@ -51,7 +54,7 @@ export default function RubricPage() {
           <thead>
             <tr className="border-b-2 border-ink text-left">
               <th className="py-2 pr-3">Dimension</th>
-              <th className="py-2 pr-3">What a 5 looks like</th>
+              <th className="py-2 pr-3">Scoring guidance</th>
               {[1, 2, 3, 4, 5].map((n) => (
                 <th key={n} className="w-10 py-2 text-center">
                   {n}
@@ -60,7 +63,7 @@ export default function RubricPage() {
             </tr>
           </thead>
           <tbody>
-            {DIMENSIONS.map(([d, desc]) => (
+            {[...DIMENSIONS, ...TONE_DIMENSIONS.map((d) => [d.label, `Position 1 = ${d.first}; position 5 = ${d.second}. Score by distance from the brand target.`])].map(([d, desc]) => (
               <tr key={d} className="border-b border-line">
                 <td className="py-2.5 pr-3 font-medium text-ink">{d}</td>
                 <td className="py-2.5 pr-3 text-ink-soft">{desc}</td>

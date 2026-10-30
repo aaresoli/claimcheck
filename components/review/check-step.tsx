@@ -252,17 +252,24 @@ function FidelityControl({ fidelity: f, voice, stale }: { fidelity: ReturnType<t
       </summary>
       <div className="absolute left-0 z-30 mt-2 w-96 rounded-lg border border-line bg-paper p-3 shadow-lg">
         <p className="text-xs leading-5 text-ink">{f.summary}</p>
-        <p className="mt-2 text-[11px] text-muted">
-          Facts and compliance are gates; the voice score is secondary ({voice.scorer === "llm" ? "LLM rubric" : "heuristic rubric"}) and never blocks approval.
-        </p>
-        <ul className="mt-2 space-y-1.5 border-t border-line pt-2">
-          {voice.dimensions.map((d) => (
-            <li key={d.id}>
-              <span className="font-medium text-ink">{d.label}</span> <span className="tabular-nums text-ink-soft">{d.score}/5</span>
-              <span className="block text-[11px] text-muted">{d.explanation}</span>
-            </li>
+        <p className="mt-2 text-[11px] text-muted">Facts and compliance are gates; the voice score is secondary and never blocks approval.</p>
+        <div data-testid="voice-scorecard" className="mt-2 max-h-96 space-y-3 overflow-y-auto border-t border-line pt-2">
+          {(["mechanics", "tone"] as const).map((layer) => (
+            <section key={layer} aria-label={layer === "mechanics" ? "Mechanics" : "Tone"} data-testid={`voice-${layer}`}>
+              <h3 className="font-semibold text-ink">{layer === "mechanics" ? "Mechanics" : "Tone"} · {voice[layer].toFixed(1)}/5</h3>
+              <ul className="mt-1 space-y-2">
+                {voice.dimensions.filter((d) => d.layer === layer).map((d) => (
+                  <li key={d.id} data-testid={`voice-dimension-${d.id}`}>
+                    <p><span className="font-medium text-ink">{d.label}</span>: <span className="tabular-nums">{d.score}/5</span> — {d.explanation}</p>
+                    {layer === "tone" && <p className="text-muted">Position {d.position}/5, target {d.target}/5{d.estimate === "heuristic" ? " · heuristic estimate" : " · LLM assessment"}</p>}
+                    {d.evidence.length > 0 && <p className="text-muted">Evidence: {d.evidence.map((e) => `“${e.text}”`).join("; ")}</p>}
+                    {d.suggestion && <p className="text-ink-soft">Suggestion: {d.suggestion}</p>}
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       </div>
     </details>
   );

@@ -125,6 +125,18 @@ export const BrandCopy = z.object({
 });
 export type BrandCopy = z.infer<typeof BrandCopy>;
 
+const ToneTarget = z.object({
+  target: z.number().int().min(1).max(5),
+  rationale: z.string().min(1).refine((s) => !/[\r\n]/.test(s)),
+  groundedIn: GroundedIn,
+});
+export const ToneTargets = z.strictObject({
+  funny_serious: ToneTarget,
+  formal_casual: ToneTarget,
+  respectful_irreverent: ToneTarget,
+  enthusiastic_matter_of_fact: ToneTarget,
+});
+
 export const Brand = z.object({
   id: BrandId,
   name: z.string().min(1),
@@ -156,6 +168,7 @@ export const Brand = z.object({
     secondPersonExpected: z.boolean(),
   }),
   voiceNote: z.string().min(1),
+  toneTargets: ToneTargets,
 });
 export type Brand = z.infer<typeof Brand>;
 

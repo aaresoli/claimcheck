@@ -16,6 +16,7 @@
     "eval:ablation": "tsx scripts/ablation.ts",
     "eval:mutation": "tsx scripts/mutation.ts",
     "eval:first-runs": "tsx scripts/first-runs.ts",
+    "eval:voice-calibration": "tsx scripts/voice-calibration.ts",
     "test:e2e": "next build && playwright test"
   },
   "dependencies": {
