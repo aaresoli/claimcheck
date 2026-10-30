@@ -43,6 +43,7 @@ export const ReasonCode = z.enum([
   "UNAPPROVED_LINK",
   "SOURCE_CONFLICT",
   "EXCEPTION_ACTIVE",
+  "AUDIENCE_NOT_ELIGIBLE",
   "CONTRADICTS_SOURCE",
   "EXPIRED",
   "NOT_YET_VALID",
@@ -263,7 +264,7 @@ export const PropertyException = z.object({
     featureId: z.string().min(1),
     amount: z.number().positive(),
     currency: Currency,
-    /** Short wording of the substitute ("a $20 food and beverage credit per night"). */
+    /** Short wording of the substitute, as guests would read it (e.g., a nightly dining credit). */
     description: z.string().min(1),
     /** Guest-facing sentence approved with the exception; suggested fixes use it verbatim. */
     approvedCopy: z.string().min(1),
@@ -273,9 +274,25 @@ export const PropertyException = z.object({
 });
 export type PropertyException = z.infer<typeof PropertyException>;
 
+/** Marriott Bonvoy elite tiers, lowest to highest (public program structure); "Member" is the base, never a gate. */
+export const EliteTier = z.enum(["Silver", "Gold", "Platinum", "Titanium", "Ambassador"]);
+export type EliteTier = z.infer<typeof EliteTier>;
+
+/**
+ * Who a campaign is sent to, or who a loyalty benefit is for (E10, S10): everyone, Marriott Bonvoy members, or members at
+ * a minimum elite tier. `minTier` is required exactly when `kind` is "min_tier".
+ */
+export const AudienceSegment = z
+  .object({ kind: z.enum(["all_guests", "members", "min_tier"]), minTier: EliteTier.optional() })
+  .refine((a) => (a.kind === "min_tier") === (a.minTier !== undefined), {
+    message: "minTier is required for a min_tier segment and not allowed otherwise",
+    path: ["minTier"],
+  });
+export type AudienceSegment = z.infer<typeof AudienceSegment>;
+
 export const LoyaltyValue = z.object({
   perkName: z.string().min(1),
-  /** `elite_bonus`: a tier's bonus on base points (e.g., Platinum Elite earns 50% bonus points), in `percent`. */
+  /** `elite_bonus`: a tier's bonus on base points (e.g., Platinum Elite earns a bonus on base points), in `percent`. */
   kind: z.enum(["points_multiplier", "member_discount", "bonus_points", "elite_bonus", "benefit", "property_exception"]),
   multiplier: z.number().positive().optional(),
   percent: z.number().positive().max(100).optional(),
@@ -285,6 +302,13 @@ export const LoyaltyValue = z.object({
   tier: z.string().optional(),
   exception: PropertyException.optional(),
   conditions: z.string().min(1),
+  /** Who is entitled to this benefit (E10). Checked against the campaign's audience segment when one is set. */
+  eligibility: AudienceSegment.optional(),
+  /**
+   * Approved qualifier wording for copy sent to a wider audience ("for Gold Elite members and above"). Fixes insert it
+   * verbatim; ClaimCheck never composes qualifier wording itself.
+   */
+  audienceCopy: z.string().min(1).optional(),
 });
 export const PropertyFactValue = z.object({ amenities: z.array(AmenityFact).min(1) });
 export const BrandRuleValue = z.discriminatedUnion("ruleKind", [
@@ -432,7 +456,13 @@ export const Campaign = z
     brandId: BrandId,
     propertyId: z.string().min(1),
     region: Region,
+    /** Free-text audience label, for display. */
     audience: z.string(),
+    /**
+     * Who the email goes to, machine-readable (E10). Absent on legacy corpora and old API callers: the audience
+     * eligibility check is then not applied.
+     */
+    audienceSegment: AudienceSegment.optional(),
     offerIntent: z.string(),
     sendDate: ISODate,
     bookingWindow: DateWindow,
@@ -476,9 +506,9 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     kind: z.literal("percent"),
     value: z.number(),
     member: z.boolean(),
-    /** "50% bonus points": a bonus on earned points (an elite benefit), not a price discount. */
+    /** "N% bonus points": a bonus on earned points (an elite benefit), not a price discount. */
     bonusPoints: z.boolean().optional(),
-    /** Member tier the copy ties the percentage to ("Platinum Elite members earn 50% bonus points"). */
+    /** Member tier the copy ties the percentage to ("Platinum Elite members earn N% bonus points"). */
     tier: z.string().optional(),
   }),
   z.object({ kind: z.literal("multiplier"), value: z.number() }),

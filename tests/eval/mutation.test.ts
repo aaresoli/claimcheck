@@ -3,10 +3,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { scenarios } from "@/data/scenarios";
 import { staticRegistry } from "@/lib/domain/registry";
-import { loadCorpus, type CorpusItem, type CorpusSet } from "@/lib/eval/corpus";
+import { loadCorpus, ORIGINAL_SIX_SETS, type CorpusItem } from "@/lib/eval/corpus";
 import { generateMutants, judge, OPERATORS, registryValues, runMutation, type MutationFile } from "@/lib/eval/mutation";
 
-const SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2"];
 /** A scenario wrapped as a corpus item (no ground truth needed to generate mutants). */
 const asItem = (id: string): CorpusItem => {
   const s = scenarios.find((x) => x.id === id)!;
@@ -22,7 +21,7 @@ describe("mutation and metamorphic testing", () => {
   it("value mutants never land on an amount, percentage, multiplier or points value the registry holds", () => {
     const vals = registryValues(staticRegistry);
     const sets: Record<string, Set<number>> = { price: vals.money, percent: vals.percents, multiplier: vals.multipliers, points: vals.points };
-    for (const set of SETS) {
+    for (const set of ORIGINAL_SIX_SETS) {
       loadCorpus(set).forEach((item, i) => {
         for (const m of generateMutants(item, set, i, staticRegistry).filter((x) => x.op in sets)) {
           const numbers = [...m.mutated.matchAll(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g)].map((x) => Number(x[0].replace(/,/g, "")));
@@ -52,7 +51,7 @@ describe("mutation and metamorphic testing", () => {
 
   it("the committed eval-results/mutation.json matches a fresh run (re-run `npm run eval:mutation` after a logic or data change)", () => {
     const fresh = runMutation(
-      SETS.map((set) => ({ set, items: loadCorpus(set) })),
+      ORIGINAL_SIX_SETS.map((set) => ({ set, items: loadCorpus(set) })),
       staticRegistry,
     );
     const committed = JSON.parse(readFileSync(path.join(process.cwd(), "eval-results", "mutation.json"), "utf8")) as MutationFile;

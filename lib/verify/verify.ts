@@ -480,6 +480,8 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
       const replaced = reg.sources.find((r) => r.id === x.replacesSourceId);
       return `"${claim.text}" promises the standard ${replaced?.title ?? "entitlement"}, but ${property?.name} has an approved exception: ${x.reason} ${e.stayWindow ? `For stays ${formatWindow(e.stayWindow)}, ` : ""}${e.value.tier ? `${e.value.tier} Elite ` : ""}members get ${x.substitute.description} instead (approved by ${x.approverRole}).`;
     }
+    case "AUDIENCE_NOT_ELIGIBLE":
+      return `"${claim.text}" is a benefit "${s?.title ?? "a loyalty source"}" limits to eligible members, and neither the sentence nor the audience segment limits it to them.`;
     case "NOT_PARTICIPATING": {
       const rec = participationRecord(s!, campaign, reg);
       return `"${s!.title}" is an enterprise campaign, and ${property?.name} ${rec?.status === "declined" ? `declined it (${rec.decidedByRole}, ${formatDate(rec.decidedOn)}: ${bare(rec.note)})` : "has not opted in"}. It can't be advertised here unless the hotel opts in.`;

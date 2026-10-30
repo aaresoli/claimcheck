@@ -99,3 +99,4 @@ holdouts) are at the top of the DECISIONS.md "SME brief" section. Implementation
 (Codex) one task at a time; it never commits, and every diff is reviewed before a commit.
 
 - [x] E9 Data fixes: pool feature family (generic pool, rooftop pool, indoor pool; the airport's pool is indoor), Ambassador 75% elite bonus. Snapshot: 0 corpus changes
+- [x] E10a Holdout E (8 emails, 12 planted, 2 controls) written blind by GPT-6 Sol and committed before the detector; inert schema/data plumbing; set wiring for Holdouts E, F and D

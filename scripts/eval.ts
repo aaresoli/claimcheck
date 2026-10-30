@@ -61,6 +61,12 @@ const v2 = v2Items.length ? runEvaluation(v2Items, "v2") : null;
 const combined = v2Items.length ? runEvaluation([...loadCorpus("main"), ...v2Items], "combined") : null;
 const hv2Items = loadCorpus("holdout-v2");
 const holdoutV2 = hv2Items.length ? runEvaluation(hv2Items, "holdout-v2") : null;
+const eItems = loadCorpus("holdout-e");
+const holdoutE = eItems.length ? runEvaluation(eItems, "holdout-e") : null;
+const fItems = loadCorpus("holdout-f");
+const holdoutF = fItems.length ? runEvaluation(fItems, "holdout-f") : null;
+const dItems = loadCorpus("holdout-d");
+const holdoutD = dItems.length ? runEvaluation(dItems, "holdout-d") : null;
 print(main);
 if (v2) print(v2);
 if (combined) print(combined);
@@ -68,9 +74,12 @@ if (holdout) print(holdout);
 if (holdoutB) print(holdoutB);
 if (holdoutC) print(holdoutC);
 if (holdoutV2) print(holdoutV2);
+if (holdoutE) print(holdoutE);
+if (holdoutF) print(holdoutF);
+if (holdoutD) print(holdoutD);
 writeFileSync(
   path.join(out, "latest.json"),
-  JSON.stringify({ generatedAt: main.generatedAt, mode: main.mode, main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2 }, null, 2) + "\n",
+  JSON.stringify({ generatedAt: main.generatedAt, mode: main.mode, main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD }, null, 2) + "\n",
 );
 console.log(`\nWrote eval-results/latest.json`);
 
@@ -86,12 +95,15 @@ async function runLlm() {
   const lC = cItems.length ? await runEvaluationWithExtra(cItems, "holdout-c", extract) : null;
   const lV2 = v2Items.length ? await runEvaluationWithExtra(v2Items, "v2", extract) : null;
   const lHV2 = hv2Items.length ? await runEvaluationWithExtra(hv2Items, "holdout-v2", extract) : null;
-  const runs = [lMain, lV2, lHold, lB, lC, lHV2];
+  const lE = eItems.length ? await runEvaluationWithExtra(eItems, "holdout-e", extract) : null;
+  const lF = fItems.length ? await runEvaluationWithExtra(fItems, "holdout-f", extract) : null;
+  const lD = dItems.length ? await runEvaluationWithExtra(dItems, "holdout-d", extract) : null;
+  const runs = [lMain, lV2, lHold, lB, lC, lHV2, lE, lF, lD];
   for (const r of runs) if (r) print(r);
   console.log(`\nLLM calls failed for ${runs.reduce((n, r) => n + (r?.llmFailures ?? 0), 0)} email(s) (scored rules-only).`);
   writeFileSync(
     path.join(out, "latest-llm.json"),
-    JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", main: lMain, v2: lV2, holdout: lHold, holdoutB: lB, holdoutC: lC, holdoutV2: lHV2 }, null, 2) + "\n",
+    JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", main: lMain, v2: lV2, holdout: lHold, holdoutB: lB, holdoutC: lC, holdoutV2: lHV2, holdoutE: lE, holdoutF: lF, holdoutD: lD }, null, 2) + "\n",
   );
   console.log("Wrote eval-results/latest-llm.json");
 }

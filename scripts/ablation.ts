@@ -6,12 +6,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { staticRegistry } from "@/lib/domain/registry";
 import { runAblation } from "@/lib/eval/ablation";
-import { loadCorpus, type CorpusSet } from "@/lib/eval/corpus";
+import { loadCorpus, ORIGINAL_SIX_SETS } from "@/lib/eval/corpus";
 import { wilson, formatInterval } from "@/lib/eval/stats";
 
-const SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2"];
 const result = runAblation(
-  SETS.map((set) => ({ set, items: loadCorpus(set) })),
+  ORIGINAL_SIX_SETS.map((set) => ({ set, items: loadCorpus(set) })),
   staticRegistry,
 );
 

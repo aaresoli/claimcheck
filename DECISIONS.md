@@ -588,3 +588,30 @@ Every change below was snapshotted with `scripts/verdict-snapshot.ts` before and
   new value can't coincide with a corpus amount.
 - **Snapshot: 0 claim-level differences** on all six sets (TE-C05's "Pool" and "indoor pool" at the downtown Courtyard
   stay CONTRADICTS through the generic "no pool"; HO-01's "pool" at W still passes through the rooftop pool).
+
+**E10a — Holdout E pre-registered (S10), committed before the audience-eligibility check**
+- **Holdout E (`HE-01`…`HE-08`)** was written blind by GPT-6 Sol from a folder outside the repository (its log shows no
+  access to the repository). It holds 12 planted `audience_not_eligible` mistakes across six emails and two controls
+  (HE-07: Gold+ segment, upgrade and 2 pm late checkout eligible through the segment; HE-08: all guests, qualifiers named
+  in the sentences). Mixed brands and hotels, including the EU sample. Reviewed here for correctness only: every planted
+  promise is backed solely by a tier-limited or members-only loyalty source that neither the sentence nor the segment
+  covers, every control is genuinely eligible, and every correct claim is backed for its campaign dates. No annotation
+  was changed. The writer's brief (rule text, format, error type) is kept in this log's history: the rule it states is
+  the one below.
+- **Rule as pre-registered.** A promise backed only by a loyalty source whose `eligibility` is `members` or `min_tier X`
+  is eligible iff its sentence states the qualifier (a tier ≥ X; for members-only perks, "members" or any tier) or the
+  campaign's `audienceSegment` guarantees it (`min_tier T` with T ≥ X; for members-only, `members` or any `min_tier`).
+  Otherwise ESCALATE / AUDIENCE_NOT_ELIGIBLE. Something every guest gets (a complimentary fact-sheet entry, or a named
+  offer's inclusions) also backing it makes it eligible.
+- **Inert plumbing in the same commit, so the set loads**: `Campaign.audienceSegment` (optional; `minTier` required
+  exactly for `min_tier`), `EliteTier`, loyalty `eligibility` + approved `audienceCopy` on all 18 loyalty sources, the
+  `AUDIENCE_NOT_ELIGIBLE` reason code (no decision-table row yet, so unreachable), the `HE`/`HF`/`HD` id patterns and
+  set wiring (eval CLI and action, CSV, metrics table, snapshot, evaluate tabs). Mutation and ablation stay on the
+  original six sets so their committed results remain comparable.
+- **Eligibility data, chosen from each record's own conditions text**: member rate, member Wi-Fi, Courtyard business
+  bonus and the points promotions (registration required) → members; late checkout 2 pm, room upgrade and welcome gift →
+  Gold; breakfast, 4 pm checkout and the W breakfast exception's credit → Platinum; elite earning bonuses → their own
+  tier. **Data gap found:** `SRC-LOY-LATE-CO` says "Gold Elite members and above" but has no `tier`, so today any "late
+  checkout" passes for every audience (HO-01, "Members, enjoy … late check-out when available"). It is recorded as Gold+
+  in `eligibility` (enforced only when a segment is set), so legacy corpora keep their verdicts, as the brief intends.
+- **Snapshot:** 0 differences on the six committed sets; the 54 new rows are Holdout E's claims.

@@ -5,14 +5,13 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { staticRegistry } from "@/lib/domain/registry";
-import { loadCorpus, type CorpusSet } from "@/lib/eval/corpus";
+import { loadCorpus, ORIGINAL_SIX_SETS } from "@/lib/eval/corpus";
 import { runMutation } from "@/lib/eval/mutation";
 import { formatInterval, wilson } from "@/lib/eval/stats";
 
-const SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2"];
 const t0 = performance.now();
 const result = runMutation(
-  SETS.map((set) => ({ set, items: loadCorpus(set) })),
+  ORIGINAL_SIX_SETS.map((set) => ({ set, items: loadCorpus(set) })),
   staticRegistry,
 );
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;

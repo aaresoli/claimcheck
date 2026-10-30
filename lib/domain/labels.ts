@@ -29,6 +29,7 @@ export const REASON_LABEL: Record<ReasonCode, string> = {
   UNAPPROVED_LINK: "Link to an unapproved or other-brand domain",
   SOURCE_CONFLICT: "Approved sources conflict",
   EXCEPTION_ACTIVE: "Replaced by an approved property exception",
+  AUDIENCE_NOT_ELIGIBLE: "Perk promised to an audience that isn't eligible",
   CONTRADICTS_SOURCE: "Contradicts an approved source",
   EXPIRED: "Source expired or retired",
   NOT_YET_VALID: "Source not yet valid",

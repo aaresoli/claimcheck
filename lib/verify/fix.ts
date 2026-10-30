@@ -194,6 +194,8 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
         description: `Use the guest-facing wording approved with the exception (${x.substitute.description}).`,
       };
     }
+    case "AUDIENCE_NOT_ELIGIBLE":
+      return { kind: "none", description: `Limit the promise to eligible members with the approved wording, or ask ${ownerRole}.` };
     case "UNRESOLVED_PLACEHOLDER":
       return { kind: "remove_sentence", description: `Ask ${ownerRole} for an approved value and replace the placeholder, then re-check — or remove the sentence containing "${claim.text}".` };
     case "NOT_PARTICIPATING":

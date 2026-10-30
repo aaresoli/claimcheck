@@ -8,6 +8,7 @@ const ACTION: Record<Exclude<ReasonCode, "VERIFIED">, string> = {
   UNAPPROVED_LINK: "Replace the link with the registered page; escalate to {owner} only if this exact link must stay.",
   SOURCE_CONFLICT: "Escalate to {owner}: the approved sources must be reconciled before this claim can be sent.",
   EXCEPTION_ACTIVE: "Use the wording approved with the exception, or escalate to {owner} if the exception should not apply.",
+  AUDIENCE_NOT_ELIGIBLE: "Add the approved qualifier so only eligible members are promised it, send to an eligible segment, or remove it; ask {owner} if you believe this audience qualifies.",
   CONTRADICTS_SOURCE: "Correct the claim to the approved value, or escalate to {owner} if you believe the source is wrong.",
   EXPIRED: "Ask {owner} whether a current source replaces the expired one; otherwise remove the claim.",
   NOT_YET_VALID: "Ask {owner} to approve the source for these dates (for example, set the rates), then re-check.",

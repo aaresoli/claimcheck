@@ -918,6 +918,8 @@ export const sources: Source[] = [
       kind: "member_discount",
       percent: 10,
       conditions: "Book direct while signed in as a Marriott Bonvoy member.",
+      eligibility: { kind: "members" },
+      audienceCopy: "for Marriott Bonvoy members",
     },
   },
   {
@@ -941,6 +943,8 @@ export const sources: Source[] = [
       kind: "points_multiplier",
       multiplier: 2,
       conditions: "Registration required; base points on qualifying room charges.",
+      eligibility: { kind: "members" },
+      audienceCopy: "for Marriott Bonvoy members who register",
     },
   },
   {
@@ -959,7 +963,7 @@ export const sources: Source[] = [
     lastVerified: VERIFIED,
     subjectKey: "loyalty:w-weekend-triple-points",
     matchTerms: ["Weekend Triple Points"],
-    value: { perkName: "W Weekend Triple Points", kind: "points_multiplier", multiplier: 3, conditions: "Weekend stays only." },
+    value: { perkName: "W Weekend Triple Points", kind: "points_multiplier", multiplier: 3, conditions: "Weekend stays only.", eligibility: { kind: "members" }, audienceCopy: "for Marriott Bonvoy members" },
   },
   {
     id: "SRC-LOY-LATE-CO",
@@ -981,6 +985,8 @@ export const sources: Source[] = [
       kind: "benefit",
       featureId: "late_checkout",
       conditions: "Gold Elite members and above; 2 pm; subject to availability.",
+      eligibility: { kind: "min_tier", minTier: "Gold" },
+      audienceCopy: "for Gold Elite members and above",
     },
   },
   {
@@ -998,7 +1004,7 @@ export const sources: Source[] = [
     lastVerified: VERIFIED,
     subjectKey: "loyalty:member-wifi",
     matchTerms: [],
-    value: { perkName: "Member Wi-Fi", kind: "benefit", featureId: "wifi", conditions: "Standard Wi-Fi for members." },
+    value: { perkName: "Member Wi-Fi", kind: "benefit", featureId: "wifi", conditions: "Standard Wi-Fi for members.", eligibility: { kind: "members" }, audienceCopy: "for Marriott Bonvoy members" },
   },
   {
     id: "SRC-LOY-CYR-BONUS",
@@ -1021,6 +1027,8 @@ export const sources: Source[] = [
       kind: "bonus_points",
       points: 1000,
       conditions: "1,000 bonus points per qualifying stay; members only.",
+      eligibility: { kind: "members" },
+      audienceCopy: "for Marriott Bonvoy members",
     },
   },
 
@@ -1045,6 +1053,8 @@ export const sources: Source[] = [
       featureId: "breakfast",
       tier: "Platinum",
       conditions: "Platinum Elite members and above receive complimentary breakfast during their stay.",
+      eligibility: { kind: "min_tier", minTier: "Platinum" },
+      audienceCopy: "for Platinum Elite members and above",
     },
   },
   {
@@ -1080,6 +1090,8 @@ export const sources: Source[] = [
         reason: "Restaurant renovation: breakfast seating is closed, so the Platinum breakfast benefit can't be delivered.",
       },
       conditions: "Platinum Elite members and above, per night, while the renovation exception is active.",
+      eligibility: { kind: "min_tier", minTier: "Platinum" },
+      audienceCopy: "for Platinum Elite members and above",
     },
   },
   {
@@ -1104,6 +1116,8 @@ export const sources: Source[] = [
       kind: "points_multiplier",
       multiplier: 2,
       conditions: "Registration required; 2X base points on stays at participating hotels only.",
+      eligibility: { kind: "members" },
+      audienceCopy: "for Marriott Bonvoy members who register",
     },
   },
   {
@@ -1128,6 +1142,8 @@ export const sources: Source[] = [
       kind: "bonus_points",
       points: 2500,
       conditions: "Registration required; 2,500 bonus points per stay of two nights or more at participating hotels.",
+      eligibility: { kind: "members" },
+      audienceCopy: "for Marriott Bonvoy members who register",
     },
   },
   // Elite tier benefits (public program structure; values simplified for the sample).
@@ -1162,6 +1178,8 @@ export const sources: Source[] = [
         percent,
         tier,
         conditions: `${tier} Elite members earn a ${percent}% bonus on base points from qualifying charges.`,
+        eligibility: { kind: "min_tier", minTier: tier },
+        audienceCopy: `for ${tier} Elite members`,
       },
     }),
   ),
@@ -1186,6 +1204,8 @@ export const sources: Source[] = [
       featureId: "room_upgrade",
       tier: "Gold",
       conditions: "Gold Elite: enhanced room at check-in; Platinum Elite and above: upgrades may include select suites. Subject to availability.",
+      eligibility: { kind: "min_tier", minTier: "Gold" },
+      audienceCopy: "for Gold Elite members and above",
     },
   },
   {
@@ -1209,6 +1229,8 @@ export const sources: Source[] = [
       featureId: "late_checkout",
       tier: "Platinum",
       conditions: "Platinum Elite members and above; 4 pm; subject to availability.",
+      eligibility: { kind: "min_tier", minTier: "Platinum" },
+      audienceCopy: "for Platinum Elite members and above",
     },
   },
   {
@@ -1232,6 +1254,8 @@ export const sources: Source[] = [
       featureId: "welcome_gift",
       tier: "Gold",
       conditions: "Gold Elite: bonus points on arrival; Platinum Elite and above: choice of points, breakfast or a local amenity.",
+      eligibility: { kind: "min_tier", minTier: "Gold" },
+      audienceCopy: "for Gold Elite members and above",
     },
   },
 

@@ -3,10 +3,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { staticRegistry } from "@/lib/domain/registry";
 import { ABLATIONS, placeBlind, runAblation, statusBlind, timeBlind, withoutLegalRules, type AblationFile } from "@/lib/eval/ablation";
-import { loadCorpus, type CorpusSet } from "@/lib/eval/corpus";
+import { loadCorpus, ORIGINAL_SIX_SETS } from "@/lib/eval/corpus";
 import { runEvaluation } from "@/lib/eval/harness";
 
-const SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2"];
 
 describe("ablation study", () => {
   it("each transform removes exactly the information it names, without touching the base registry", () => {
@@ -32,7 +31,7 @@ describe("ablation study", () => {
     expect(JSON.stringify(staticRegistry)).toBe(before);
   });
 
-  const items = SETS.map((set) => ({ set, items: loadCorpus(set) }));
+  const items = ORIGINAL_SIX_SETS.map((set) => ({ set, items: loadCorpus(set) }));
   const fresh = runAblation(items, staticRegistry);
 
   it("the full configuration is the shipped system: it reproduces the normal evaluation of every set", () => {

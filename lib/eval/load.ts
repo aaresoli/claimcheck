@@ -19,6 +19,9 @@ export interface EvalFile {
   combined?: EvalReport | null;
   /** Holdout v2, written after the sponsor-feedback detectors (the freshest unseen set). */
   holdoutV2?: EvalReport | null;
+  holdoutE?: EvalReport | null;
+  holdoutF?: EvalReport | null;
+  holdoutD?: EvalReport | null;
 }
 
 /** Latest evaluation: a run triggered from the UI (/.runtime) if present, else the committed eval-results/latest.json. */

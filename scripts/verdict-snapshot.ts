@@ -5,14 +5,13 @@
  *   npx tsx scripts/verdict-snapshot.ts /tmp/after.json /tmp/before.json   (prints the differences)
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { loadCorpus, type CorpusSet } from "@/lib/eval/corpus";
+import { ALL_CORPUS_SETS, loadCorpus } from "@/lib/eval/corpus";
 import { checkEmail } from "@/lib/pipeline";
 
-const SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2"];
 type Row = { part: string; text: string; type: string; result: string; reason: string };
 
 const snapshot: Record<string, Row[]> = {};
-for (const set of SETS) {
+for (const set of ALL_CORPUS_SETS) {
   for (const item of loadCorpus(set)) {
     const { claims, verdicts } = checkEmail(item.email.email, item.email.campaign);
     snapshot[`${set}/${item.email.id}`] = claims.map((c, i) => ({
