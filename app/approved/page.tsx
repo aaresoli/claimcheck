@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/empty-state";
 import { BrandChip } from "@/components/badges";
 import { VerdictChip } from "@/components/verdict";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { ReopenButton, TamperButton } from "@/components/approved/controls";
 import { SeverityChip } from "@/components/approved/severity-chip";
 import { formatDate } from "@/lib/dates";
@@ -64,7 +64,7 @@ export default function ApprovedPage() {
             audit record — and any claim that no longer passes is flagged before anything goes out. ClaimCheck still never sends email.
           </>
         }
-        actions={<div className="flex flex-wrap gap-2"><ButtonLink href="/api/recall" variant="secondary">Export recall list (CSV)</ButtonLink><ResetDemo /></div>}
+        actions={<div className="flex flex-wrap gap-2"><a className={buttonClass("secondary", "md")} href="/api/recall" download>Export recall list (CSV)</a><ResetDemo /></div>}
       />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -184,9 +184,9 @@ function ApprovedCard({ audit, drift, today }: { audit: ReturnType<typeof readSt
         </div>
         <div className="flex flex-wrap gap-2">
           <ReopenButton campaign={audit.campaign} draft={audit.draft} reviewer={audit.reviewer} label={drift.status === "drifted" ? "Re-check in review" : "Re-open in review"} />
-          <ButtonLink size="sm" variant="secondary" href={`/api/audit/${audit.id}?format=print`} target="_blank">
+          <a className={buttonClass("secondary", "sm")} href={`/api/audit/${audit.id}?format=print`} target="_blank" rel="noreferrer">
             Audit record ↗
-          </ButtonLink>
+          </a>
         </div>
       </div>
 
