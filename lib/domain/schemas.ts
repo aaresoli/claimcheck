@@ -125,6 +125,14 @@ export const BrandCopy = z.object({
 });
 export type BrandCopy = z.infer<typeof BrandCopy>;
 
+/** Creative freedom is ordered: a brand may tighten but never loosen the enterprise baseline. */
+export const CreativeZone = z.enum(["locked", "guided", "free"]);
+export const BrandZones = z.strictObject({
+  prices: CreativeZone, fees: CreativeZone, offerTerms: CreativeZone, footer: CreativeZone,
+  offerFraming: CreativeZone, cta: CreativeZone, subjectLine: CreativeZone, imagery: CreativeZone,
+});
+export type BrandZones = z.infer<typeof BrandZones>;
+
 const ToneTarget = z.object({
   target: z.number().int().min(1).max(5),
   rationale: z.string().min(1).refine((s) => !/[\r\n]/.test(s)),
@@ -145,6 +153,7 @@ export const Brand = z.object({
   /** Chip colors (text wordmark only — never a logo). */
   theme: z.object({ accent: Hex, accentSoft: Hex }),
   copy: BrandCopy,
+  zones: BrandZones,
   /** Words that signal the brand's register, for the heuristic voice scorer. */
   registerWords: z.array(z.string().min(1)).min(3),
   /** Case-sensitive regular expressions that reveal the brand by name (masked in the blind test). */

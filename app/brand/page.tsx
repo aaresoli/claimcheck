@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/page-header";
 import { BrandChip } from "@/components/badges";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { brands } from "@/data/brands";
+import { brandPackAdditions } from "@/data/brand-packs";
+import { enterprise } from "@/data/brand-packs/enterprise";
 import { pastEmails } from "@/data/past-emails";
 import { VOICE_FLOOR } from "@/lib/voice/fidelity";
 import { TONE_CITATION, TONE_DIMENSIONS } from "@/lib/voice/tone";
@@ -71,6 +73,37 @@ export default function BrandPage() {
             ),
           )}
         </div>
+      </section>
+
+      <section aria-labelledby="enterprise-h" className="mt-10 rounded-xl border border-line bg-paper p-5">
+        <h2 id="enterprise-h" className="text-lg font-semibold text-ink">Enterprise layer and brand additions</h2>
+        <p className="mt-2 text-sm leading-6 text-ink-soft">{enterprise.groundedIn} Brand packs add rules; they cannot remove the enterprise layer. Property exceptions remain in the source registry.</p>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div>
+            <h3 className="text-sm font-semibold text-ink">Shared enterprise guidance</h3>
+            <dl className="mt-2 space-y-2 text-sm text-ink-soft">
+              <div><dt className="font-medium text-ink">Do</dt><dd>{enterprise.voiceDo.join("; ")}</dd></div>
+              <div><dt className="font-medium text-ink">Do not</dt><dd>{enterprise.voiceDont.join("; ")}</dd></div>
+              <div><dt className="font-medium text-ink">Banned phrases</dt><dd>{enterprise.bannedPhrases.join("; ")}</dd></div>
+              <div><dt className="font-medium text-ink">IP rules</dt><dd>{enterprise.ipRules.join("; ")}</dd></div>
+              <div><dt className="font-medium text-ink">Required elements</dt><dd>{enterprise.requiredElements.map((item) => item.label).join("; ")}</dd></div>
+              <div><dt className="font-medium text-ink">Retired names</dt><dd>{enterprise.retiredNames.map((item) => `${item.term} → ${item.replacement}`).join("; ")} (verified against {enterprise.retiredNamesSourceId})</dd></div>
+            </dl>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-ink">Each brand adds</h3>
+            <ul className="mt-2 space-y-3 text-sm text-ink-soft">
+              {brandPackAdditions.map((pack) => <li key={pack.id}><strong className="text-ink">{pack.name}:</strong> {pack.voiceDo.join("; ")}. Avoid: {pack.voiceDont.join("; ")}. Banned: {pack.bannedPhrases.join(", ")}. IP: {pack.ipRules.join("; ")}. Additional required elements: {pack.requiredElements.length ? pack.requiredElements.map((item) => item.label).join(", ") : "none"}.</li>)}
+            </ul>
+          </div>
+        </div>
+        <h3 className="mt-6 text-sm font-semibold text-ink">Creative latitude by email element</h3>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-left text-sm"><thead><tr className="border-b border-line text-ink"><th className="py-2 pr-4">Element</th><th className="py-2 pr-4">Enterprise zone</th>{brands.map((brand) => <th key={brand.id} className="py-2 pr-4">{brand.name}</th>)}</tr></thead>
+            <tbody>{Object.entries(enterprise.zones).map(([element, zone]) => <tr key={element} className="border-b border-line/60"><th className="py-2 pr-4 font-medium text-ink">{element.replace(/([A-Z])/g, " $1")}</th><td className="py-2 pr-4 capitalize text-ink-soft">{zone}</td>{brands.map((brand) => <td key={brand.id} className="py-2 pr-4 capitalize text-ink-soft">{brand.zones[element as keyof typeof brand.zones]}</td>)}</tr>)}</tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-xs text-muted">Locked: source values or approved copy. Guided: brand copy templates. Free: subject wording and imagery, with factual claims still sourced. Brands may tighten a zone.</p>
       </section>
 
       <section aria-labelledby="rubric-layers-h" className="mt-10 rounded-xl border border-line bg-paper p-5">

@@ -3,11 +3,8 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { featureById, features } from "@/data/features";
 import { restrictedLanguageCues } from "@/data/lexicon";
-import { pastEmails } from "@/data/past-emails";
 import { getBrand, getProperty, staticRegistry, type Registry } from "@/lib/domain/registry";
 import { NormalizedValue, type BrandId, type Campaign, type Claim, type EmailDraft, type EmailPart } from "@/lib/domain/schemas";
-import { selectSources } from "@/lib/scope/assess";
-import { sourceValueSummary } from "@/lib/review/source-summary";
 import { splitSentences } from "@/lib/extract/text";
 import { formatWindow } from "@/lib/dates";
 import type { GeneratedDraft } from "@/lib/generate/template";
@@ -15,6 +12,7 @@ import { assembleVoice, scoreMechanics, type VoiceDimension, type VoiceScore } f
 import { filterSuggestion } from "@/lib/voice/suggestion";
 import { TONE_DIMENSIONS, toneScore } from "@/lib/voice/tone";
 import { llmModel, llmProvider, ollamaUrl } from "./config";
+import { buildDrafterPrompt, drafterSourceBrief } from "./drafter-prompt";
 
 /**
  * Optional LLM features (drafting, an extra extraction pass, rubric voice scoring), served by Anthropic or a local
@@ -108,14 +106,6 @@ async function anthropicStructured<S extends z.ZodType>(schema: S, system: strin
   }
 }
 
-function sourceBrief(campaign: Campaign, registry: Registry): string {
-  return selectSources(campaign, registry.sources)
-    .included.map(({ source: s }) =>
-      `- [${s.id}] ${s.claimType}: ${s.title} — ${sourceValueSummary(s)}${s.stayWindow ? ` (stays ${formatWindow(s.stayWindow)})` : ""}${s.bookingWindow ? ` (book ${formatWindow(s.bookingWindow)})` : ""}`,
-    )
-    .join("\n");
-}
-
 /* ------------------------------ Drafting ------------------------------ */
 
 const DraftOut = z.object({
@@ -132,29 +122,10 @@ export interface DraftOptions extends CallOptions {
   requests?: string;
 }
 
-const VOICE_INSTRUCTION = {
-  neutral: "Keep the brand voice light: clear, factual sentences.",
-  strong: "Lean all the way into the brand voice: maximum energy, personality and enthusiasm.",
-} as const;
-
 export async function llmGenerateDraft(campaign: Campaign, registry: Registry, opts: DraftOptions = {}): Promise<LlmResult<GeneratedDraft>> {
-  const brand = getBrand(campaign.brandId, registry);
   const property = getProperty(campaign.propertyId, registry);
-  const examples = pastEmails.filter((e) => e.brandId === brand.id).slice(0, 2);
-  const system = [
-    `You write promotional emails for ${property.name} (${brand.name}).`,
-    `Voice: ${brand.voiceDescriptors.join(", ")}. Do: ${brand.voiceDo.join("; ")}. Don't: ${brand.voiceDont.join("; ")}. Never use: ${brand.bannedPhrases.join(", ")}.`,
-    "Every price, fee, discount, points offer, perk, date and hotel fact you mention must come verbatim from the approved sources provided.",
-    "If the campaign calls for a fact that is not in the sources, do not guess and do not leave a gap: write [NEEDS SOURCE: what is missing] in its place. A person will fill it in.",
-    "Use only URLs listed in the sources (type link). Never invent or shorten a URL, and never link to another brand's website.",
-    "If the property charges a mandatory fee, any price you show must also state the total including that fee.",
-    "No superlatives, guarantees or price comparisons. End the body with a footer: property name and address, 'Terms and conditions apply.', and 'Unsubscribe'.",
-    ...(examples.length
-      ? ["Approved past emails, for voice and rhythm only — never reuse a fact from them:", ...examples.map((e) => `---\nSubject: ${e.subject}\n${e.body}`)]
-      : []),
-    ...(opts.voice ? [VOICE_INSTRUCTION[opts.voice]] : []),
-  ].join("\n");
-  const user = `Campaign: audience "${campaign.audience}", intent "${campaign.offerIntent}", send ${campaign.sendDate}, booking ${formatWindow(campaign.bookingWindow)}, stay ${formatWindow(campaign.stayWindow)}. Address: ${property.addressLine.replace(" (fictional)", "")}.\n\nApproved, in-scope sources (the only facts you may use):\n${sourceBrief(campaign, registry)}\n\n${opts.requests ? `\n\nThe marketer also asks: ${opts.requests}` : ""}\n\nWrite the email. Separate body paragraphs with blank lines. List the source IDs you used.`;
+  const system = buildDrafterPrompt(campaign, registry, opts.voice);
+  const user = `Campaign: audience "${campaign.audience}", intent "${campaign.offerIntent}", send ${campaign.sendDate}, booking ${formatWindow(campaign.bookingWindow)}, stay ${formatWindow(campaign.stayWindow)}. Address: ${property.addressLine.replace(" (fictional)", "")}.\n\nApproved, in-scope sources (the only facts you may use):\n${drafterSourceBrief(campaign, registry)}\n\n${opts.requests ? `\n\nThe marketer also asks: ${opts.requests}` : ""}\n\nWrite the email. Separate body paragraphs with blank lines. List the source IDs you used.`;
   const r = await structured(DraftOut, system, user, 4000, { model: opts.model, temperature: opts.temperature });
   if (!r.ok) return r;
   return {

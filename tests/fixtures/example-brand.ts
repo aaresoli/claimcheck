@@ -1,4 +1,5 @@
-import { footer, terms, unsubscribe } from "@/data/brand-packs/shared";
+import { enterprise } from "@/data/brand-packs/enterprise";
+import { resolveBrand, type BrandPack } from "@/lib/domain/brand-resolver";
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Brand, Campaign, Property, Source } from "@/lib/domain/schemas";
 
@@ -10,7 +11,7 @@ import type { Brand, Campaign, Property, Source } from "@/lib/domain/schemas";
 const GROUNDED = "Test-only stub brand used to prove that brand packs need no code changes; not a real brand.";
 const ALWAYS = { start: "2026-01-01", end: "2027-12-31" };
 
-export const exampleBrand: Brand = {
+const examplePack: BrandPack = {
   id: "example-stays",
   name: "Example Stays",
   shortName: "Example",
@@ -24,7 +25,7 @@ export const exampleBrand: Brand = {
   voiceDont: ["Nightlife hype", "Exclamation marks"],
   bannedPhrases: ["epic", "party"],
   exclusiveTerms: ["Stay Studio"],
-  requiredElements: [unsubscribe, terms, footer],
+  requiredElements: [],
   ipRules: ["Text wordmark only."],
   style: { maxAvgSentenceWords: 18, maxExclamationsPer100Words: 0.5, secondPersonExpected: true },
   voiceNote: "Test-only stub, not a real brand.",
@@ -51,6 +52,7 @@ export const exampleBrand: Brand = {
     amenityOrder: ["wifi", "fitness_center"],
   },
 };
+export const exampleBrand: Brand = resolveBrand(enterprise, examplePack);
 
 export const exampleProperty: Property = {
   id: "example-stays-riverton",

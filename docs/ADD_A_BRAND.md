@@ -9,8 +9,11 @@ Everything below is SAMPLE data for the POC. Use role names only, text wordmarks
 
 ## 1. Write the brand pack — `data/brand-packs/<brand-id>.ts`
 
-Copy `data/brand-packs/courtyard.ts` and change every field. The pack is one `Brand` object (schema in
-`lib/domain/schemas.ts`):
+Copy `data/brand-packs/courtyard.ts` and change every brand-specific field. The pack is a `BrandPack` resolved with
+`data/brand-packs/enterprise.ts` into the effective `Brand` used by the registry. The enterprise layer is sample team
+interpretation, not a Marriott standard. A pack adds rules; `resolveBrand` rejects removal or override of enterprise
+rules. Retired names are displayed from the existing approved source in the registry, which remains authoritative for
+verification. Property overrides stay in the registry.
 
 | Field | What it drives |
 |---|---|
@@ -19,7 +22,8 @@ Copy `data/brand-packs/courtyard.ts` and change every field. The pack is one `Br
 | `theme.accent`, `theme.accentSoft` | Chip colors (text wordmark). Keep text/background contrast ≥ 4.5:1 |
 | `positioning`, `voiceDescriptors`, `voiceDo`, `voiceDont`, `bannedPhrases`, `style` | The voice profile on `/brand`, the heuristic voice rubric and the LLM drafting/voice prompts |
 | `exclusiveTerms` | Signature vocabulary. It is flagged if it appears in another brand's email, and another brand's terms are flagged in this one's |
-| `requiredElements` | Email elements checked by the compliance gate (reuse `unsubscribe`, `terms`, `footer` from `shared.ts`); they do not affect the voice score |
+| `requiredElements` | Additional email elements checked by the compliance gate. The enterprise layer already supplies unsubscribe, terms and footer; leave this array empty if the brand adds none |
+| `zones` | Optional tighter creative zones for an element. `locked` allows source values or approved copy, `guided` follows brand copy templates, and `free` allows creative wording or imagery while factual claims still need sources. A brand can tighten `free → guided → locked`, never loosen |
 | `toneTargets` | Exactly four target positions (1–5), each with a one-line rationale and `groundedIn`: `funny_serious`, `formal_casual`, `respectful_irreverent`, `enthusiastic_matter_of_fact`. These are team interpretations of public positioning, not official brand standards. See [Kate Moran's NN/g tone dimensions](https://www.nngroup.com/articles/tone-of-voice-dimensions/). |
 | `ipRules`, `voiceNote` | Shown on `/brand`; the voice note says whose interpretation the profile is |
 | `registerWords` | Words that signal the brand's register (voice rubric and blind-test machine baseline) |

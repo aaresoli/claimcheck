@@ -1,11 +1,10 @@
-import type { Brand } from "@/lib/domain/schemas";
-import { footer, terms, unsubscribe } from "./shared";
+import type { BrandPack } from "@/lib/domain/brand-resolver";
 
 /**
  * Brand pack: W Hotels. Voice data is the TEAM'S INTERPRETATION of public brand positioning, written for this POC —
  * not a Marriott brand standard. Text wordmark only.
  */
-export const wHotels: Brand = {
+export const wHotels: BrandPack = {
   id: "w-hotels",
   name: "W Hotels",
   shortName: "W",
@@ -29,7 +28,7 @@ export const wHotels: Brand = {
   ],
   bannedPhrases: ["cheap", "bargain", "budget-friendly", "no frills", "dear valued guest", "productive", "productivity", "business traveler"],
   exclusiveTerms: ["Whatever/Whenever", "W Insider", "WET Deck", "W Lounge", "WOW Suite", "Extreme WOW Suite"],
-  requiredElements: [unsubscribe, terms, footer],
+  requiredElements: [],
   ipRules: ["Text wordmark only — never generate or recreate the W logo.", "Partner and designer names require a rights check before use."],
   style: { maxAvgSentenceWords: 14, maxExclamationsPer100Words: 4, secondPersonExpected: true },
   voiceNote: "Team's interpretation of public W Hotels positioning (sample, not a brand standard).",

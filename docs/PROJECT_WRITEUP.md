@@ -290,7 +290,7 @@ checks that every record links to an entry and every entry is used.
 - **Courtyard** (`courtyard`): domain `courtyard.example`; exclusive term The Bistro; banned phrases (epic, insane,
   turn up, party all night, lit, wild night, provocative, after-party); style ≤ 20 words per sentence, ≤ 1.5
   exclamations per 100 words.
-- **Shared** (`shared.ts`): required elements unsubscribe, terms and footer (postal address), as regex patterns.
+- **Enterprise** (`enterprise.ts`): shared required elements (unsubscribe, terms and footer), sample enterprise guidance, retired-name source reference and creative zones; brand packs inherit and extend it.
 - Each pack also has drafter copy templates (`subjectWithOffer`, `opener`, `offerLineWithParts`, `includesLine`,
   `amenitiesLine`, `ctaLabel`, `otherBrandRiskLine`, … with `{offer}`, `{stay}`, `{parts}`, `{city}`, `{signature}`
   placeholders filled only from sources), an `amenityOrder`, register words for the voice scorer and name masks for the

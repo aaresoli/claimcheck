@@ -4,7 +4,8 @@ import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Campaign, Claim, EmailDraft, Source, VerdictRecord } from "@/lib/domain/schemas";
 import { generateDraft, RISKS, type RiskKind } from "@/lib/generate/template";
 import { checkEmail } from "@/lib/pipeline";
-import { assessSource } from "@/lib/scope/assess";
+import { assessSource, selectSources } from "@/lib/scope/assess";
+import { drafterSourceBrief } from "@/lib/llm/drafter-prompt";
 import { allCorpusItems } from "../helpers";
 import { filterSuggestion } from "@/lib/voice/suggestion";
 
@@ -149,5 +150,13 @@ describe("no invention — suggested fixes use only registry values", () => {
     expect(problems.some((p) => p.includes("link https://example.com/deal"))).toBe(true);
     const draftSource: VerdictRecord = { ...invented, fix: { kind: "replace", replacement: "$149 per night", sourceIds: ["SRC-RATE-CYR-KING-2612"], description: "" } };
     expect(fixViolations(c, draftSource, nov, staticRegistry).some((p) => p.includes("not approved"))).toBe(true);
+  });
+
+  it("the LLM drafter brief exposes only approved, in-scope source values", () => {
+    const campaign = scenarios[0].campaign;
+    const scoped = selectSources(campaign, staticRegistry.sources);
+    const brief = drafterSourceBrief(campaign, staticRegistry);
+    for (const { source } of scoped.included) expect(brief).toContain(`[${source.id}]`);
+    for (const { source } of scoped.excluded) expect(brief).not.toContain(`[${source.id}]`);
   });
 });

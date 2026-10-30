@@ -19,7 +19,7 @@ function filesUnder(dir: string): string[] {
 
 describe("checker independence from the drafter", () => {
   it("the extractor, verifier and check pipeline never import the generator or the LLM client", () => {
-    const files = [...filesUnder(path.join(process.cwd(), "lib", "extract")), ...filesUnder(path.join(process.cwd(), "lib", "verify")), ...filesUnder(path.join(process.cwd(), "lib", "voice")), path.join(process.cwd(), "lib", "pipeline.ts")];
+    const files = [...filesUnder(path.join(process.cwd(), "lib", "extract")), ...filesUnder(path.join(process.cwd(), "lib", "verify")), ...filesUnder(path.join(process.cwd(), "lib", "voice")), path.join(process.cwd(), "lib", "pipeline.ts"), path.join(process.cwd(), "lib", "domain", "brand-resolver.ts")];
     for (const f of files) {
       const text = readFileSync(f, "utf8");
       expect(text, f).not.toMatch(/from\s+["']@\/lib\/(?:generate|llm)\//);

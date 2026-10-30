@@ -1,11 +1,10 @@
-import type { Brand } from "@/lib/domain/schemas";
-import { footer, terms, unsubscribe } from "./shared";
+import type { BrandPack } from "@/lib/domain/brand-resolver";
 
 /**
  * Brand pack: Courtyard by Marriott. Voice data is the TEAM'S INTERPRETATION of public brand positioning, written for
  * this POC — not a Marriott brand standard. Text wordmark only.
  */
-export const courtyard: Brand = {
+export const courtyard: BrandPack = {
   id: "courtyard",
   name: "Courtyard by Marriott",
   shortName: "Courtyard",
@@ -24,7 +23,7 @@ export const courtyard: Brand = {
   voiceDont: ["Hype and nightlife slang", "Unsupported superlatives", "Heavy exclamation marks", "W vocabulary (e.g., 'Whatever/Whenever', 'W Insider')"],
   bannedPhrases: ["epic", "insane", "turn up", "party all night", "lit", "wild night", "provocative", "after-party"],
   exclusiveTerms: ["The Bistro"],
-  requiredElements: [unsubscribe, terms, footer],
+  requiredElements: [],
   ipRules: ["Text wordmark only — never generate or recreate the Courtyard logo.", "Partner and designer names require a rights check before use."],
   style: { maxAvgSentenceWords: 20, maxExclamationsPer100Words: 1.5, secondPersonExpected: true },
   voiceNote: "Team's interpretation of public Courtyard by Marriott positioning (sample, not a brand standard).",
