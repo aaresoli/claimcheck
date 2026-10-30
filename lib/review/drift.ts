@@ -6,6 +6,8 @@ import { checkEmail } from "@/lib/pipeline";
 import type { AuditRecord } from "@/lib/runtime/types";
 import { sendWindowReport, sendWindowSummary } from "@/lib/temporal/send-window";
 import { textHash } from "./hash";
+import { numericPromise, recallSeverity, type RecallSeverity } from "./severity";
+import type { Claim } from "@/lib/domain/schemas";
 
 /**
  * Post-approval monitoring. An approval is a judgment at one point in time, but the registry keeps changing: a rate is
@@ -35,6 +37,8 @@ export interface ClaimDrift {
   before: { result: Verdict; reasonCode: ReasonCode };
   after: { result: Verdict; reasonCode: ReasonCode; explanation: string } | null;
   change: ClaimChange;
+  /** Recall priority for a claim whose verdict became worse. */
+  severity?: RecallSeverity;
 }
 
 export interface DriftReport {
@@ -56,6 +60,16 @@ export interface DriftReport {
 }
 
 const windowText = (w: DateWindow | undefined) => (w ? formatWindow(w) : "not date-bound");
+
+function currentNumericPromise(claim: Claim, sourceIds: string[], registry: Registry) {
+  for (const id of sourceIds) {
+    const source = registry.sources.find((s) => s.id === id);
+    if (!source) continue;
+    const pair = numericPromise(claim, source);
+    if (pair) return pair;
+  }
+  return null;
+}
 
 function sourceDrift(audit: AuditRecord, registry: Registry): SourceDrift[] {
   const seen = new Map<string, SourceDrift>();
@@ -92,7 +106,7 @@ export function driftReport(audit: AuditRecord, registry: Registry): DriftReport
     const i = now.findIndex((x, j) => !used.has(j) && x.c.part === a.part && x.c.text === a.text);
     if (i < 0) return { part: a.part, text: a.text, claimType: a.claimType, before: { result: a.result, reasonCode: a.reasonCode }, after: null, change: "gone" as const };
     used.add(i);
-    const { v } = now[i];
+    const { v, c } = now[i];
     const change: ClaimChange =
       SEVERITY[v.result] > SEVERITY[a.result] ? "worse" : SEVERITY[v.result] < SEVERITY[a.result] ? "better" : v.reasonCode !== a.reasonCode ? "changed" : "same";
     return {
@@ -102,6 +116,7 @@ export function driftReport(audit: AuditRecord, registry: Registry): DriftReport
       before: { result: a.result, reasonCode: a.reasonCode },
       after: { result: v.result, reasonCode: v.reasonCode, explanation: v.explanation },
       change,
+      ...(change === "worse" ? { severity: recallSeverity({ result: v.result, reasonCode: v.reasonCode, audienceSegment: audit.campaign.audienceSegment, ...currentNumericPromise(c, [...v.matchedSourceIds, ...a.sources.map((s) => s.id)], registry) }) } : {}),
     };
   });
   const newClaims = now.filter((_, j) => !used.has(j)).map(({ c, v }) => ({ part: c.part, text: c.text, result: v.result, reasonCode: v.reasonCode }));
@@ -133,9 +148,11 @@ export function impactOf(audits: AuditRecord[], current: Registry, next: Registr
       const before = checkEmail(a.draft, a.campaign, current);
       const after = checkEmail(a.draft, a.campaign, next);
       const changes = before.claims
-        .map((c, i) => ({ text: c.text, part: c.part, from: before.verdicts[i], to: after.verdicts[i] }))
+        .map((c, i) => ({ claim: c, text: c.text, part: c.part, from: before.verdicts[i], to: after.verdicts[i] }))
         .filter((x) => x.to && (x.from.result !== x.to.result || x.from.reasonCode !== x.to.reasonCode))
-        .map((x) => ({ text: x.text, part: x.part, from: { result: x.from.result, reasonCode: x.from.reasonCode }, to: { result: x.to.result, reasonCode: x.to.reasonCode } }));
+        .map((x) => ({ text: x.text, part: x.part, from: { result: x.from.result, reasonCode: x.from.reasonCode }, to: { result: x.to.result, reasonCode: x.to.reasonCode },
+          ...(SEVERITY[x.to.result] > SEVERITY[x.from.result] ? { severity: recallSeverity({ result: x.to.result, reasonCode: x.to.reasonCode, audienceSegment: a.campaign.audienceSegment, ...currentNumericPromise(x.claim, [...x.to.matchedSourceIds, ...x.from.matchedSourceIds], next) }) } : {}),
+        }));
       const worse = changes.filter((x) => SEVERITY[x.to.result] > SEVERITY[x.from.result]).length;
       const better = changes.filter((x) => SEVERITY[x.to.result] < SEVERITY[x.from.result]).length;
       return { auditId: a.id, subject: a.draft.subject, propertyName: a.propertyName, sendDate: a.campaign.sendDate, worse, better, changes };

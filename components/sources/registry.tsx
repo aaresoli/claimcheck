@@ -16,6 +16,7 @@ import { clearOverrideAction, impactPreviewAction, saveOverrideAction, type Impa
 import { REASON_LABEL } from "@/lib/domain/labels";
 import { ProvenanceBadge, StatusBadge } from "@/components/badges";
 import { Badge } from "@/components/ui/badge";
+import { SeverityChip } from "@/components/approved/severity-chip";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/cn";
@@ -468,9 +469,15 @@ function Drawer({ source: s, override, citedBy, onClose }: { source: Source; ove
                             {r.worse ? `${r.worse} claim(s) would stop passing` : ""}
                             {r.worse && r.better ? " · " : ""}
                             {r.better ? `${r.better} would start passing` : ""}
-                            {": "}
-                            {[...new Set(r.changes.map((c) => `“${c.text}” → ${REASON_LABEL[c.to.reasonCode].toLowerCase()}`))].slice(0, 3).join("; ")}
                           </span>
+                          <ul className="mt-1 space-y-1">
+                            {r.changes.map((c, i) => (
+                              <li key={`${c.part}-${i}`} className="flex flex-wrap items-center gap-1.5 text-ink-soft">
+                                <span>“{c.text}” → {REASON_LABEL[c.to.reasonCode].toLowerCase()}</span>
+                                {c.severity && <SeverityChip severity={c.severity} />}
+                              </li>
+                            ))}
+                          </ul>
                         </li>
                       ))}
                     </ul>

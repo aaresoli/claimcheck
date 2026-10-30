@@ -8,6 +8,7 @@ import { VerdictChip } from "@/components/verdict";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { ReopenButton, TamperButton } from "@/components/approved/controls";
+import { SeverityChip } from "@/components/approved/severity-chip";
 import { formatDate } from "@/lib/dates";
 import { REASON_LABEL } from "@/lib/domain/labels";
 import { effectiveRegistry, readState } from "@/lib/runtime/store";
@@ -63,7 +64,7 @@ export default function ApprovedPage() {
             audit record — and any claim that no longer passes is flagged before anything goes out. ClaimCheck still never sends email.
           </>
         }
-        actions={<ResetDemo />}
+        actions={<div className="flex flex-wrap gap-2"><ButtonLink href="/api/recall" variant="secondary">Export recall list (CSV)</ButtonLink><ResetDemo /></div>}
       />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -209,6 +210,7 @@ function ApprovedCard({ audit, drift, today }: { audit: ReturnType<typeof readSt
                   <VerdictChip verdict={c.before.result} size="sm" /> →
                   {c.after ? <VerdictChip verdict={c.after.result} size="sm" /> : <span className="text-muted">not extracted</span>}
                   <span className="text-ink-soft">{c.after ? REASON_LABEL[c.after.reasonCode] : ""}</span>
+                  {c.severity && <SeverityChip severity={c.severity} />}
                 </li>
               ))}
             </ul>
