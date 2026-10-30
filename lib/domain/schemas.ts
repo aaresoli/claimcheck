@@ -434,6 +434,8 @@ export const InventoryEntry = z.object({
   backs: z.array(z.string().min(1)).min(1),
   /** What goes wrong without it — usually "the model fills the gap by inventing X". */
   whyNeeded: z.string().min(1),
+  /** Proposed integration pattern; no Marriott system connection is implemented. */
+  connection: z.enum(["mcp", "api", "sql", "file", "web", "manual"]),
   productionAnalog: z.string().min(1),
   /** Public basis for the sample data. */
   publicBasis: z.string().min(1),

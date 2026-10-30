@@ -187,6 +187,13 @@ describe("data source inventory (F3) and grounded sample data (F4)", () => {
   const inventoryIds = new Set(inventory.map((e) => e.id));
   const records: Array<{ id: string; inventoryId: string }> = [...sources, ...brands, ...properties, ...owners, ...participation, ...pastEmails];
 
+  it("has a proposed connection and production analog for every entry", () => {
+    for (const entry of inventory) {
+      expect(["mcp", "api", "sql", "file", "web", "manual"], entry.id).toContain(entry.connection);
+      expect(entry.productionAnalog.trim().length, entry.id).toBeGreaterThan(0);
+    }
+  });
+
   it("has the twelve required entries across the enterprise, property and governance levels", () => {
     const names = inventory.map((e) => e.name.toLowerCase());
     for (const n of ["brand voice", "past emails", "bonvoy", "legal", "assets", "link", "campaign calendar", "rate and fee", "property facts", "participation", "exception", "ownership"]) {

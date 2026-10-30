@@ -30,7 +30,7 @@ describe("SME briefing pack (F3)", () => {
 
   it("exports the inventory as CSV with one row per entry and quoted commas", () => {
     const lines = smePackCsv().trim().split("\n");
-    expect(lines[0]).toBe("id,level,name,owner_role,scope,refresh_cadence,backs,why_needed,production_analog,public_basis,records,authority_categories");
+    expect(lines[0]).toBe("id,level,name,owner_role,scope,refresh_cadence,backs,why_needed,connection_proposal,production_analog_proposal,public_basis,records,authority_categories");
     expect(lines).toHaveLength(inventory.length + 1);
     expect(lines.slice(1).every((l) => /^INV-[A-Z-]+,(enterprise|property|governance),/.test(l))).toBe(true);
   });

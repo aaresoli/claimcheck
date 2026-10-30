@@ -12,6 +12,8 @@ import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import { ClaimType, type InventoryLevel, type OperatingModel, type ReasonCode, type Source, type Verdict } from "@/lib/domain/schemas";
 import { sourceValueSummary } from "@/lib/review/source-summary";
 import type { SourceOverride } from "@/lib/runtime/types";
+import { buildControlMatrix, CONNECTION_PROPOSAL_NOTE } from "@/lib/sme/control-matrix";
+import { committedRoadmapMetrics, evaluateRoadmapGate, REVIEW_GATE_POLICY } from "@/lib/sme/review-roadmap";
 
 export const LEVELS_META: Array<{
   level: InventoryLevel;
@@ -644,13 +646,13 @@ export function smePackMarkdown(generatedOn: string, reg: Registry = staticRegis
     ...levels.flatMap((level) => [
       `### ${level[0].toUpperCase()}${level.slice(1)} level`,
       "",
-      "| Source | Owner | Scope | Refresh | Backs | Why it's needed | Production analog | Public basis of the sample | Records |",
-      "|---|---|---|---|---|---|---|---|---|",
+      "| Source | Owner | Scope | Refresh | Backs | Why it's needed | Connection (proposal) | Production analog (proposal) | Public basis of the sample | Records |",
+      "|---|---|---|---|---|---|---|---|---|---|",
       ...inventory
         .filter((e) => e.level === level)
         .map(
           (e) =>
-            `| ${mdCell(e.name)} | ${mdCell(e.ownerRole)} | ${mdCell(e.scope)} | ${mdCell(e.refreshCadence)} | ${mdCell(e.backs.join("; "))} | ${mdCell(e.whyNeeded)} | ${mdCell(e.productionAnalog)} | ${mdCell(e.publicBasis)} | ${counts.get(e.id) ?? 0} |`,
+            `| ${mdCell(e.name)} | ${mdCell(e.ownerRole)} | ${mdCell(e.scope)} | ${mdCell(e.refreshCadence)} | ${mdCell(e.backs.join("; "))} | ${mdCell(e.whyNeeded)} | ${e.connection.toUpperCase()} | ${mdCell(e.productionAnalog)} | ${mdCell(e.publicBasis)} | ${counts.get(e.id) ?? 0} |`,
         ),
       "",
     ]),
@@ -675,7 +677,36 @@ export function smePackMarkdown(generatedOn: string, reg: Registry = staticRegis
     "|---|---|---|---|---|",
     ...reg.owners.map((o) => `| ${mdCell(o.role)} | ${mdCell(o.team)} | ${o.slaHours} business hours | ${mdCell(o.escalatesTo)} | ${mdCell(o.helpline)} |`),
     "",
-    "## 5. Open questions for a data-governance expert",
+    "## 5. Architecture and control matrix",
+    "",
+    CONNECTION_PROPOSAL_NOTE,
+    "",
+    "```text",
+    "Marketer → Drafter (optional LLM) → Registry (proposed connector) → Final draft",
+    "  → Extractor → Deterministic verifier → Human approval gate",
+    "  - - → Email platform (proposed handoff; not built)",
+    "```",
+    "",
+    "ClaimCheck never sends email. The public website shows what is live today; an approved future rate may not yet be published. Use the site as a cross-check for live property facts, and approved dated records for future send, booking, and stay dates.",
+    "",
+    "Rows show a representative failure route for a managed hotel. Franchised property content routes to the corresponding franchisee role; actual verdicts come from the decision table.",
+    "",
+    "| Content type | System of record (proposal) | Connection (proposal) | Refresh / maxAgeDays | Owner | Control | Failure behavior |",
+    "|---|---|---|---|---|---|---|",
+    ...buildControlMatrix().map((r) => `| ${mdCell(r.contentType)} (${r.inventoryId}) | ${mdCell(r.systemOfRecord)} | ${r.connection.toUpperCase()} | ${mdCell(r.refresh)} | ${mdCell(r.owner)} | ${mdCell(r.control)} | ${mdCell(r.failureBehavior)} |`),
+    "",
+    "## 6. Review roadmap (S13) — policy proposal",
+    "",
+    "Phase 1 (today): a person approves every email. Phase 2: sample all-PASS emails from approved templates; ESCALATE always goes to its owner. Phase 3: low-risk categories auto-clear with drift monitoring. Legal escalation always stays with people. ClaimCheck itself never sends.",
+    "",
+    `Held-out first runs (${committedRoadmapMetrics.heldOutSets} sets): catch ${committedRoadmapMetrics.caught}/${committedRoadmapMetrics.plantedTotal} (${committedRoadmapMetrics.catchRate === null ? "not yet measured" : `${(committedRoadmapMetrics.catchRate * 100).toFixed(1)}%`}); false positives ${committedRoadmapMetrics.falsePositives}/${committedRoadmapMetrics.correctTotal} (${committedRoadmapMetrics.falsePositiveRate === null ? "not yet measured" : `${(committedRoadmapMetrics.falsePositiveRate * 100).toFixed(1)}%`}); human-study agreement: ${committedRoadmapMetrics.humanAgreement === null ? "not yet measured" : `${(committedRoadmapMetrics.humanAgreement * 100).toFixed(1)}%` }.`,
+    "",
+    ...(["phase2", "phase3"] as const).map((phase) => {
+      const p = REVIEW_GATE_POLICY[phase];
+      return `- ${phase === "phase2" ? "Phase 2" : "Phase 3"} gate: catch ≥ ${(p.catchRate * 100).toFixed(0)}%, false positives ≤ ${(p.maxFalsePositiveRate * 100).toFixed(0)}%, human agreement ≥ ${(p.humanAgreement * 100).toFixed(0)}% across ≥ ${p.minHumanJudgments} judgments. ${evaluateRoadmapGate(committedRoadmapMetrics, phase) ? "Metrics gate met; policy approval required." : "Metrics gate not met."}`;
+    }),
+    "",
+    "## 7. Open questions for a data-governance expert",
     "",
     ...SME_QUESTIONS.map((q, i) => `${i + 1}. ${q}`),
     "",
@@ -690,7 +721,7 @@ const csvCell = (s: string | number) => {
 /** One CSV of the inventory (one row per entry) — the table SMEs annotate. */
 export function smePackCsv(reg: Registry = staticRegistry): string {
   const counts = inventoryRecordCounts(reg);
-  const header = ["id", "level", "name", "owner_role", "scope", "refresh_cadence", "backs", "why_needed", "production_analog", "public_basis", "records", "authority_categories"];
+  const header = ["id", "level", "name", "owner_role", "scope", "refresh_cadence", "backs", "why_needed", "connection_proposal", "production_analog_proposal", "public_basis", "records", "authority_categories"];
   const rows = inventory.map((e) => [
     e.id,
     e.level,
@@ -700,6 +731,7 @@ export function smePackCsv(reg: Registry = staticRegistry): string {
     e.refreshCadence,
     e.backs.join("; "),
     e.whyNeeded,
+    e.connection,
     e.productionAnalog,
     e.publicBasis,
     counts.get(e.id) ?? 0,

@@ -7,6 +7,9 @@ import { DECISION_TABLE } from "@/lib/verify/decision-table";
 import { sources } from "@/data/sources";
 import { AuthorityMapTable, OwnerRoutingTable, RegionalRuleSets } from "@/components/authority-tables";
 import { cn } from "@/lib/cn";
+import { ArchitectureDiagram } from "@/components/architecture-diagram";
+import { buildControlMatrix, CONNECTION_PROPOSAL_NOTE } from "@/lib/sme/control-matrix";
+import { committedRoadmapMetrics, evaluateRoadmapGate, REVIEW_GATE_POLICY } from "@/lib/sme/review-roadmap";
 
 export const metadata: Metadata = { title: "How it works" };
 
@@ -50,6 +53,7 @@ export default function HowItWorksPage() {
           Architecture
         </h2>
         <div className="space-y-4 rounded-2xl border border-line bg-canvas p-5">
+          <ArchitectureDiagram />
           <div className="grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
             <Box title="1 · Campaign" body="Brand, hotel, region, send date, booking & stay windows." />
             <Arrow />
@@ -82,6 +86,53 @@ export default function HowItWorksPage() {
             <span className="mx-3 inline-block size-2.5 rounded-sm border border-accent/30 bg-accent-soft align-middle" /> data
           </p>
         </div>
+      </section>
+
+      <section aria-labelledby="control-matrix-h" className="space-y-3">
+        <h2 id="control-matrix-h" className="text-lg font-semibold text-ink">Control matrix</h2>
+        <p className="text-sm text-ink-soft">{CONNECTION_PROPOSAL_NOTE} Owners and failure routes shown for a managed hotel; franchised property content routes to the corresponding franchisee role.</p>
+        <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+          <table className="min-w-[1100px] w-full text-left text-xs leading-5">
+            <caption className="sr-only">Proposed source connections, controls, and routed failure behavior</caption>
+            <thead className="bg-canvas text-ink">
+              <tr>
+                {["Content type", "System of record (proposed)", "Connection (proposed)", "Refresh / maxAgeDays", "Owner", "Control", "Failure behavior"].map((heading) => (
+                  <th key={heading} scope="col" className="border-b border-line px-3 py-2 font-semibold">{heading}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {buildControlMatrix().map((row) => (
+                <tr key={`${row.inventoryId}-${row.contentType}`} className="border-b border-line align-top last:border-0">
+                  <th scope="row" className="px-3 py-2 font-medium text-ink">{row.contentType}<span className="block font-normal text-muted">{row.inventoryId}</span></th>
+                  <td className="px-3 py-2">{row.systemOfRecord}</td>
+                  <td className="px-3 py-2 uppercase">{row.connection}</td>
+                  <td className="px-3 py-2">{row.refresh}</td>
+                  <td className="px-3 py-2">{row.owner}</td>
+                  <td className="px-3 py-2">{row.control}</td>
+                  <td className="px-3 py-2">{row.failureBehavior}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-muted">Failure behavior is a representative missing, stale, or conflicting source route. The verifier decides each actual verdict from the full decision table.</p>
+      </section>
+
+      <section aria-labelledby="website-authority-h" className="rounded-xl border border-line bg-paper p-5">
+        <h2 id="website-authority-h" className="text-lg font-semibold text-ink">Why the public website isn’t the authority</h2>
+        <p className="mt-2 text-sm leading-6 text-ink-soft">The public website shows what is live today. Promotional emails can be scheduled weeks ahead, while an approved future rate may not be published yet. The website is a cross-check for live property facts. Approved, dated source records govern future send, booking, and stay dates.</p>
+      </section>
+
+      <section aria-labelledby="roadmap-h" className="space-y-4">
+        <h2 id="roadmap-h" className="text-lg font-semibold text-ink">Review roadmap (S13)</h2>
+        <p className="text-sm text-ink-soft">Policy proposal. Progression requires fresh held-out first-run results and a measured human study. Legal escalation remains mandatory in every phase. ClaimCheck itself never sends email.</p>
+        <div className="grid gap-3 lg:grid-cols-3">
+          <Card><CardHeader><CardTitle>Phase 1 · Today</CardTitle></CardHeader><CardBody className="text-sm text-ink-soft">A person approves every email after deterministic checks. CLARIFY and ESCALATE are resolved with the routed owner.</CardBody></Card>
+          <Card><CardHeader><CardTitle>Phase 2 · Risk-tiered review</CardTitle></CardHeader><CardBody className="space-y-2 text-sm text-ink-soft"><p>Sample all-PASS emails from approved templates. ESCALATE always goes to its owner.</p><p>Gate: catch ≥ {(REVIEW_GATE_POLICY.phase2.catchRate * 100).toFixed(0)}%; false positives ≤ {(REVIEW_GATE_POLICY.phase2.maxFalsePositiveRate * 100).toFixed(0)}%; human agreement ≥ {(REVIEW_GATE_POLICY.phase2.humanAgreement * 100).toFixed(0)}% across ≥ {REVIEW_GATE_POLICY.phase2.minHumanJudgments} judgments.</p><p className="font-semibold text-ink">{evaluateRoadmapGate(committedRoadmapMetrics, "phase2") ? "Metrics gate met; requires policy approval" : "Metrics gate not met"}</p></CardBody></Card>
+          <Card><CardHeader><CardTitle>Phase 3 · Limited auto-clear</CardTitle></CardHeader><CardBody className="space-y-2 text-sm text-ink-soft"><p>Low-risk categories auto-clear with drift monitoring. Legal and all escalations remain with people.</p><p>Gate: catch ≥ {(REVIEW_GATE_POLICY.phase3.catchRate * 100).toFixed(0)}%; false positives ≤ {(REVIEW_GATE_POLICY.phase3.maxFalsePositiveRate * 100).toFixed(0)}%; human agreement ≥ {(REVIEW_GATE_POLICY.phase3.humanAgreement * 100).toFixed(0)}% across ≥ {REVIEW_GATE_POLICY.phase3.minHumanJudgments} judgments.</p><p className="font-semibold text-ink">{evaluateRoadmapGate(committedRoadmapMetrics, "phase3") ? "Metrics gate met; requires policy approval" : "Metrics gate not met"}</p></CardBody></Card>
+        </div>
+        <p className="text-sm text-ink-soft">Held-out first runs ({committedRoadmapMetrics.heldOutSets} sets): catch {committedRoadmapMetrics.caught}/{committedRoadmapMetrics.plantedTotal} ({committedRoadmapMetrics.catchRate === null ? "not yet measured" : `${(committedRoadmapMetrics.catchRate * 100).toFixed(1)}%`}); false positives {committedRoadmapMetrics.falsePositives}/{committedRoadmapMetrics.correctTotal} ({committedRoadmapMetrics.falsePositiveRate === null ? "not yet measured" : `${(committedRoadmapMetrics.falsePositiveRate * 100).toFixed(1)}%`}); human-study agreement: {committedRoadmapMetrics.humanAgreement === null ? "not yet measured" : `${(committedRoadmapMetrics.humanAgreement * 100).toFixed(1)}%`}.</p>
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2" aria-labelledby="ta-h">
