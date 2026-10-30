@@ -615,3 +615,19 @@ Every change below was snapshotted with `scripts/verdict-snapshot.ts` before and
   checkout" passes for every audience (HO-01, "Members, enjoy … late check-out when available"). It is recorded as Gold+
   in `eligibility` (enforced only when a segment is set), so legacy corpora keep their verdicts, as the brief intends.
 - **Snapshot:** 0 differences on the six committed sets; the 54 new rows are Holdout E's claims.
+- **Comment examples reworded (anti-overfitting guard).** The guard failed on the E10a commit before it was finalized:
+  four `/lib` doc comments quoted generic examples ("$20 food and beverage credit per night", "50% bonus points") that
+  now coincide with Holdout E planted spans. The comments were made number-free; no logic or corpus text changed.
+- **E10b, first run on Holdout E (mock, `4391ebb`, recorded as-is):** 5/12 caught (41.7%), 1/12 with the expected
+  verdict, 2/38 false positives, 35/38 correct claims extracted, provenance 54/54. The five catches are incidental (the
+  old tier gate leaves untiered elite perks unbacked, so they come out NO_SOURCE or CONTRADICTS_SOURCE); the one miss
+  shown on the run is HE-01's "2 pm late checkout" (PASS through `SRC-LOY-LATE-CO`, the data gap above).
+
+**E11a — Holdout F pre-registered ("from" prices, G1), committed before the rule**
+- **Holdout F (`HF-01`…`HF-04`)**, written blind by GPT-6 Sol the same way: 5 planted `misleading_from_price` mistakes
+  (a "from" price below the lowest valid rate or package for the named room type or package) and one control (Lisbon,
+  "from" prices equal to the lowest valid rates). Reviewed for correctness only: each planted price is below the lowest
+  approved, in-scope, date-valid rate for its room type or package (HF-01 $279 < $289 and Spectacular Suite $629 < $649;
+  HF-02 $389 < $399; HF-03 King $129 < $134 and Park, Sleep & Fly $189 < $199). HF-02 is a hard case on purpose: the
+  Holiday Family Getaway's two approved packages conflict ($399 vs $429), so a legal row must outrank SOURCE_CONFLICT.
+  No annotation was changed.

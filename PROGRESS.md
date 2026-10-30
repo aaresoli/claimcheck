@@ -100,3 +100,5 @@ holdouts) are at the top of the DECISIONS.md "SME brief" section. Implementation
 
 - [x] E9 Data fixes: pool feature family (generic pool, rooftop pool, indoor pool; the airport's pool is indoor), Ambassador 75% elite bonus. Snapshot: 0 corpus changes
 - [x] E10a Holdout E (8 emails, 12 planted, 2 controls) written blind by GPT-6 Sol and committed before the detector; inert schema/data plumbing; set wiring for Holdouts E, F and D
+- [x] E10b First run on Holdout E recorded as-is: 5/12 caught, 1/12 exact, 2/38 FP
+- [x] E11a Holdout F (4 emails, 5 planted "from" prices, 1 control) written blind by GPT-6 Sol and committed before the rule
