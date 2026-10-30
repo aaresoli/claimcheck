@@ -16,6 +16,14 @@ const results = (id: string, registry = staticRegistry) => {
 };
 
 describe("demo scenarios", () => {
+  it("keeps exactly the four scripted scenes first and groups the remaining checks", () => {
+    const demoIds = ["w-upgrade-wrong-audience", "w-destination-fee", "cy-december-rates", "w-edit-after-check"];
+    expect(scenarios.slice(0, 4).map((s) => s.id)).toEqual(demoIds);
+    expect(scenarios.filter((s) => (s.group ?? "core") === "core").map((s) => s.id)).toEqual(demoIds);
+    expect(scenarios.filter((s) => s.group === "more")).toHaveLength(10);
+    expect(scenarios.filter((s) => s.group === "edge")).toHaveLength(5);
+  });
+
   it("validate against the schemas", () => {
     for (const s of scenarios) {
       expect(() => Campaign.parse(s.campaign)).not.toThrow();

@@ -96,36 +96,16 @@ a unified-memory machine, keep weights + KV cache well under total RAM and cap `
 
 ## Demo
 
-See **[DEMO_SCRIPT.md](DEMO_SCRIPT.md)** (about 9 minutes). One-click scenarios on **Review**:
+See **[DEMO_SCRIPT.md](DEMO_SCRIPT.md)** for the six-minute path. The **Demo path** on Review has exactly four scenes:
 
-1. **W holiday weekend — clean** → every claim passes.
-2. **Courtyard business promo — December rates not set** → CLARIFY, routed to the franchisee's revenue manager →
-   Owner inbox approves → re-check → PASS.
-3. **W November rooms — destination fee missing** → ESCALATE (FTC total-price rule) → *Apply suggested fix* → PASS.
-4. **W pool party — perk not offered** → CLARIFY + ESCALATE.
-5. **EU price guarantee** → ESCALATE (EU legal rule set), approval locked.
-6. **W pool party: perk replaced by exception** → ESCALATE (exception register) → approved substitute → PASS.
-7. **Courtyard double points: hotel didn't opt in** → CLARIFY (not participating) → remove → PASS.
-8. **Edit after check: marketer adds 'free valet'** → PASS → edit → *Stale: re-check needed*, approval locked →
-   re-check → ESCALATE.
-9. **W Black Friday flash sale — scheduled too early** → CLARIFY (the offer may only be advertised Nov 27 – Dec 1) →
-   *Move send date to Nov 27 and re-check* → PASS.
+1. **W elite perks: same email, two audiences** → audience mismatch escalates; Gold Elite eligibility resolves it.
+2. **W November rooms — destination fee missing** → missing total price escalates; the sourced fix passes.
+3. **Courtyard business promo — December rates not set** → draft rate clarifies; the owner approves it.
+4. **Edit after check: marketer adds 'free valet'** → pre-flight is clear, then an edit makes the check stale and re-check escalates.
 
-After approving the December email (scenario 2), set its December rate back to *draft* in the Registry: the impact
-preview names the approved email first, **Approved** then flags the drift, and the pre-send API reports
-`sendable: false`.
-
-More checks (same page, second row):
-
-10. **Courtyard Airport: Park, Sleep & Fly — clean** → all PASS at the *managed* Courtyard (pool, free shuttle, approved
-    December rates); the same shuttle claim escalates at the franchised downtown Courtyard.
-11. **Old template: 'Marriott Rewards'** → ESCALATE (retired program name) → fix to "Marriott Bonvoy" → PASS.
-12. **W: green claims** → "100% renewable electricity" PASS (dated contract on file) + "eco-friendly" ESCALATE (FTC
-    Green Guides rule).
-13. **Franchise template without an opt-out** → every claim passes, but the CAN-SPAM email-level check locks approval
-    until the unsubscribe line is added.
-
-Use **Reset demo** (Owner inbox, Registry or Approved) between runs.
+Other scenarios remain under **More checks** and **Edge cases**. With today's sample data, every rate and link is stale;
+the pre-send gate blocks an approved email until its record owner uses **Re-verify** on Data sources. Use **Reset demo**
+(Owner inbox, Registry or Approved) between runs.
 
 ---
 

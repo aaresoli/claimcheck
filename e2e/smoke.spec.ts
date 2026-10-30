@@ -10,6 +10,36 @@ test.beforeEach(async ({ page }) => {
 
 const summary = (page: Page) => page.getByLabel("Verdict summary");
 
+test("review picker puts the four live-demo scenes first", async ({ page }) => {
+  const demo = page.getByRole("group", { name: /Demo path · 4 scenes/ });
+  await expect(demo.getByRole("button")).toHaveCount(4);
+  expect(await demo.getByRole("button").allTextContents()).toEqual([
+    expect.stringContaining("W elite perks: same email, two audiences"),
+    expect.stringContaining("W November rooms — destination fee missing"),
+    expect.stringContaining("Courtyard business promo — December rates not set"),
+    expect.stringContaining("Edit after check: marketer adds 'free valet'"),
+  ]);
+  await expect(page.getByRole("group", { name: /More checks · 10 checks/ }).getByRole("button")).toHaveCount(10);
+  await expect(page.getByText(/Edge cases · 5/)).toBeVisible();
+});
+
+for (const [title, headline] of [
+  ["W elite perks: same email, two audiences", /[1-9]\d*\s*escalate/i],
+  ["W November rooms — destination fee missing", /2\s*escalate/i],
+  ["Courtyard business promo — December rates not set", /2\s*clarify/i],
+  ["Edit after check: marketer adds 'free valet'", /0\s*clarify.*0\s*escalate/i],
+] as const) {
+  test(`live-demo scene: ${title} shows its expected headline`, async ({ page }) => {
+    await page.getByRole("group", { name: /Demo path/ }).getByRole("button", { name: title }).click();
+    await page.getByRole("button", { name: "Draft the email →" }).click();
+    if (title.startsWith("Edit after check")) {
+      await expect(page.getByRole("region", { name: "Pre-flight" }).getByRole("status")).toContainText(/All \d+ claims pass so far/);
+    }
+    await page.getByRole("button", { name: "Check every claim →" }).click();
+    await expect(summary(page)).toContainText(headline);
+  });
+}
+
 test("every page renders", async ({ page }) => {
   for (const [route, heading] of [
     ["/", "Making AI sound like the brand is easy"],
