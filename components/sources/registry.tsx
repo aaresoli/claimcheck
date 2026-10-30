@@ -12,9 +12,11 @@ import { Campaign as CampaignSchema, ClaimType, type Campaign, type DateWindow, 
 import type { SourceOverride } from "@/lib/runtime/types";
 import { sourceValueSummary } from "@/lib/review/source-summary";
 import { assessSource } from "@/lib/scope/assess";
-import { clearOverrideAction, saveOverrideAction } from "@/app/actions/registry";
+import { clearOverrideAction, impactPreviewAction, saveOverrideAction, type ImpactPreview } from "@/app/actions/registry";
+import { REASON_LABEL } from "@/lib/domain/labels";
 import { ProvenanceBadge, StatusBadge } from "@/components/badges";
 import { Badge } from "@/components/ui/badge";
+import { SeverityChip } from "@/components/approved/severity-chip";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/cn";
@@ -42,7 +44,23 @@ function readActiveCampaign(): Campaign | null {
   }
 }
 
-export function Registry({ sources, overrides, initialInventory = "" }: { sources: Source[]; overrides: Record<string, SourceOverride>; initialInventory?: string }) {
+type CitedBy = Record<string, Array<{ auditId: string; subject: string; sendDate: string }>>;
+
+export function Registry({
+  sources,
+  overrides,
+  initialInventory = "",
+  initialSelected,
+  citedBy = {},
+}: {
+  sources: Source[];
+  overrides: Record<string, SourceOverride>;
+  initialInventory?: string;
+  /** Open this source's panel on arrival (e.g., from the approved-emails monitor). */
+  initialSelected?: string;
+  /** Approved emails whose audit record cites each source. */
+  citedBy?: CitedBy;
+}) {
   const [view, setView] = useState<"table" | "timeline">("table");
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
@@ -50,7 +68,7 @@ export function Registry({ sources, overrides, initialInventory = "" }: { source
   const [status, setStatus] = useState("");
   const [property, setProperty] = useState("");
   const [inv, setInv] = useState(initialInventory);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(initialSelected ?? null);
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [useOverlay, setUseOverlay] = useState(true);
 
@@ -263,7 +281,7 @@ export function Registry({ sources, overrides, initialInventory = "" }: { source
           </table>
         </div>
       )}
-      {sel && <Drawer source={sel} override={overrides[sel.id]} onClose={() => setSelected(null)} />}
+      {sel && <Drawer key={sel.id} source={sel} override={overrides[sel.id]} citedBy={citedBy[sel.id] ?? []} onClose={() => setSelected(null)} />}
     </div>
   );
 }
@@ -280,7 +298,7 @@ function WindowEdit({ label, value, onChange }: { label: string; value: DateWind
   );
 }
 
-function Drawer({ source: s, override, onClose }: { source: Source; override?: SourceOverride; onClose: () => void }) {
+function Drawer({ source: s, override, citedBy, onClose }: { source: Source; override?: SourceOverride; citedBy: CitedBy[string]; onClose: () => void }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [status, setStatus] = useState<SourceStatus>(s.status);
@@ -289,6 +307,10 @@ function Drawer({ source: s, override, onClose }: { source: Source; override?: S
   const [stay, setStay] = useState(s.stayWindow);
   const [note, setNote] = useState("");
   const invalid = [publish, booking, stay].some((w) => w && w.start > w.end);
+  const formKey = JSON.stringify([status, publish, booking, stay]);
+  const unchanged = formKey === JSON.stringify([s.status, s.publishWindow, s.bookingWindow, s.stayWindow]);
+  const [impact, setImpact] = useState<{ key: string; rows: ImpactPreview } | null>(null);
+  const edit = { sourceId: s.id, status, publishWindow: publish, bookingWindow: booking ?? null, stayWindow: stay ?? null, note, by: "Demo editor" };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -379,12 +401,35 @@ function Drawer({ source: s, override, onClose }: { source: Source; override?: S
             </p>
           )}
 
+          <div className="rounded-lg bg-canvas p-3 ring-1 ring-line">
+            <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Relied on by approved emails</p>
+            {citedBy.length ? (
+              <ul className="mt-1 space-y-0.5 text-xs">
+                {citedBy.map((c) => (
+                  <li key={c.auditId} className="text-ink">
+                    “{c.subject}” <span className="text-muted">· send {formatDate(c.sendDate)} · {c.auditId}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-xs text-muted">No approved email cites this source yet.</p>
+            )}
+            <p className="mt-1 text-[11px] text-muted">
+              Changing this source re-checks them on the{" "}
+              <a className="text-accent underline" href="/approved">
+                Approved emails
+              </a>{" "}
+              page.
+            </p>
+          </div>
+
           <form
             className="space-y-3 rounded-xl border border-dashed border-line-strong p-4"
             onSubmit={(e) => {
               e.preventDefault();
               start(async () => {
-                await saveOverrideAction({ sourceId: s.id, status, publishWindow: publish, bookingWindow: booking ?? null, stayWindow: stay ?? null, note, by: "Demo editor" });
+                await saveOverrideAction(edit);
+                setImpact(null);
                 router.refresh();
               });
             }}
@@ -407,7 +452,53 @@ function Drawer({ source: s, override, onClose }: { source: Source; override?: S
               <input className={cn(field, "mt-1")} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why the change?" />
             </label>
             {invalid && <p className="text-xs text-escalate">A window starts after it ends.</p>}
-            <div className="flex gap-2">
+            {impact && impact.key === formKey && (
+              <div className={cn("rounded-lg p-3 text-xs ring-1", impact.rows.some((r) => r.worse) ? "bg-escalate-soft ring-escalate-line" : "bg-pass-soft ring-pass-line")} role="status">
+                {impact.rows.length === 0 ? (
+                  <p className="text-ink">No approved email would change. Saving is safe for everything already approved.</p>
+                ) : (
+                  <>
+                    <p className="font-medium text-ink">
+                      Saving would change {impact.rows.length} approved email(s){impact.rows.some((r) => r.worse) ? " — they would need a re-check before sending" : ""}:
+                    </p>
+                    <ul className="mt-1.5 space-y-1.5">
+                      {impact.rows.map((r) => (
+                        <li key={r.auditId}>
+                          <span className="font-medium text-ink">“{r.subject}”</span> <span className="text-muted">({r.propertyName}, send {formatDate(r.sendDate)})</span>
+                          <span className="block text-ink-soft">
+                            {r.worse ? `${r.worse} claim(s) would stop passing` : ""}
+                            {r.worse && r.better ? " · " : ""}
+                            {r.better ? `${r.better} would start passing` : ""}
+                          </span>
+                          <ul className="mt-1 space-y-1">
+                            {r.changes.map((c, i) => (
+                              <li key={`${c.part}-${i}`} className="flex flex-wrap items-center gap-1.5 text-ink-soft">
+                                <span>“{c.text}” → {REASON_LABEL[c.to.reasonCode].toLowerCase()}</span>
+                                {c.severity && <SeverityChip severity={c.severity} />}
+                              </li>
+                            ))}
+                          </ul>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={pending || invalid || unchanged}
+                title={unchanged ? "Change the status or a window first" : undefined}
+                onClick={() =>
+                  start(async () => {
+                    setImpact({ key: formKey, rows: await impactPreviewAction(edit) });
+                  })
+                }
+              >
+                Preview impact
+              </Button>
               <Button type="submit" size="sm" disabled={pending || invalid}>
                 {pending ? "Saving…" : "Save override"}
               </Button>

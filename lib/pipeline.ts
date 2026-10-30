@@ -16,8 +16,15 @@ export interface CheckResult {
  * the email-level requirements of the region's legal rule set and the brand standard. It never looks at any tags a
  * generator may have attached to the draft (defense in depth).
  */
-export function checkEmail(draft: EmailDraft, campaign: Campaign, registry: Registry = staticRegistry, extraClaims: Claim[] = []): CheckResult {
-  const claims = mergeClaims(extractClaims(draft, { registry, campaign }), extraClaims);
+export function checkEmail(
+  draft: EmailDraft,
+  campaign: Campaign,
+  registry: Registry = staticRegistry,
+  extraClaims: Claim[] = [],
+  /** Extraction switches; only the ablation study changes them. */
+  opts: { safetyNet?: boolean } = {},
+): CheckResult {
+  const claims = mergeClaims(extractClaims(draft, { registry, campaign, safetyNet: opts.safetyNet }), extraClaims);
   const verdicts = verifyClaims(claims, campaign, registry);
   return { claims, verdicts, emailChecks: emailChecks(draft, campaign, registry) };
 }
@@ -27,9 +34,12 @@ export function mergeClaims(base: Claim[], extra: Claim[]): Claim[] {
   const out = [...base];
   for (const c of extra) {
     if (out.some((b) => b.part === c.part && c.start < b.end && b.start < c.end)) continue;
-    // Link to offer names in the same sentence, exactly as rule-based claims are linked.
-    const refs = [...new Set(base.filter((b) => b.sentenceId === c.sentenceId).flatMap((b) => b.subjectRefs))];
-    out.push(c.subjectRefs.length ? c : { ...c, subjectRefs: refs });
+    // Link to offer names in the same sentence, exactly as rule-based claims are linked; take the sentence's audience
+    // from a rule claim there (E10). With no rule claim in its sentence, an LLM claim has no qualifier (stricter).
+    const sameSentence = base.filter((b) => b.sentenceId === c.sentenceId);
+    const refs = [...new Set(sameSentence.flatMap((b) => b.subjectRefs))];
+    const audienceMention = c.audienceMention ?? sameSentence.find((b) => b.audienceMention)?.audienceMention;
+    out.push({ ...c, subjectRefs: c.subjectRefs.length ? c.subjectRefs : refs, ...(audienceMention ? { audienceMention } : {}) });
   }
   const order = { subject: 0, preheader: 1, body: 2 } as const;
   return out.sort((a, b) => order[a.part] - order[b.part] || a.start - b.start);

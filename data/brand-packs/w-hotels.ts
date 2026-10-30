@@ -1,11 +1,10 @@
-import type { Brand } from "@/lib/domain/schemas";
-import { footer, terms, unsubscribe } from "./shared";
+import type { BrandPack } from "@/lib/domain/brand-resolver";
 
 /**
  * Brand pack: W Hotels. Voice data is the TEAM'S INTERPRETATION of public brand positioning, written for this POC —
  * not a Marriott brand standard. Text wordmark only.
  */
-export const wHotels: Brand = {
+export const wHotels: BrandPack = {
   id: "w-hotels",
   name: "W Hotels",
   shortName: "W",
@@ -29,10 +28,16 @@ export const wHotels: Brand = {
   ],
   bannedPhrases: ["cheap", "bargain", "budget-friendly", "no frills", "dear valued guest", "productive", "productivity", "business traveler"],
   exclusiveTerms: ["Whatever/Whenever", "W Insider", "WET Deck", "W Lounge", "WOW Suite", "Extreme WOW Suite"],
-  requiredElements: [unsubscribe, terms, footer],
+  requiredElements: [],
   ipRules: ["Text wordmark only — never generate or recreate the W logo.", "Partner and designer names require a rights check before use."],
   style: { maxAvgSentenceWords: 14, maxExclamationsPer100Words: 4, secondPersonExpected: true },
   voiceNote: "Team's interpretation of public W Hotels positioning (sample, not a brand standard).",
+  toneTargets: {
+    funny_serious: { target: 2, rationale: "Playful language leaves room for wit.", groundedIn: "Team's interpretation of public W Hotels website and social copy; not a Marriott standard." },
+    formal_casual: { target: 5, rationale: "Direct, conversational copy favors casual language.", groundedIn: "Team's interpretation of public W Hotels website and social copy; not a Marriott standard." },
+    respectful_irreverent: { target: 4, rationale: "The provocative attitude allows some cheekiness without being crude.", groundedIn: "Team's interpretation of public W Hotels website and social copy; not a Marriott standard." },
+    enthusiastic_matter_of_fact: { target: 1, rationale: "Music and nightlife positioning calls for high energy.", groundedIn: "Team's interpretation of public W Hotels website and social copy; not a Marriott standard." },
+  },
   registerWords: ["night", "nights", "scene", "dj", "music", "playlist", "rooftop", "design", "bold", "late", "party", "turn", "vibe", "glow", "after dark", "louder", "tempo", "show"],
   nameMasks: ["\\bW Hotels\\b", "(?<=\\bthe )W\\b"],
   copy: {

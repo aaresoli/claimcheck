@@ -1,4 +1,4 @@
-import { TIER_MENTION } from "@/data/lexicon";
+import { MEMBER_MENTION, TIER_MENTION } from "@/data/lexicon";
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Campaign, Claim, EmailDraft, EmailPart } from "@/lib/domain/schemas";
 import {
@@ -26,6 +26,8 @@ export interface ExtractOptions {
   campaign?: Campaign;
   /** Reference date for inferring years in "Dec 18 – Jan 3"; defaults to the campaign send date. */
   referenceDate?: string;
+  /** The unreviewed-sentence safety net (default on). Off only for the ablation study (lib/eval/ablation.ts). */
+  safetyNet?: boolean;
 }
 
 export const PARTS: EmailPart[] = ["subject", "preheader", "body"];
@@ -41,30 +43,121 @@ export function resolveOverlaps<T extends { start: number; end: number; priority
   return kept.sort((a, b) => a.start - b.start);
 }
 
-/* Safety net: claim-like sentences that produced no claim at all go to a person instead of passing silently. */
-const NET_FREE = /\b(?:free|complimentary|included|on us|on the house|at no (?:extra )?(?:charge|cost))\b/i;
+/*
+ * Safety net: claim-like wording that no claim accounts for goes to a person instead of passing silently — a whole
+ * sentence when it produced no claim at all, the uncovered wording when it did (E8).
+ */
+/** "Feel free to…" and "free time" promise nothing (E8c: added after the held-out control showed "feel free"). */
+const NET_FREE = /\b(?:(?<!\bfeel\s+)free(?!\s+time\b)|complimentary|included|on us|on the house|at no (?:extra )?(?:charge|cost))\b/i;
 const NET_SUPERLATIVE = /\b(?:best|lowest|cheapest|finest|greatest|hottest|biggest|largest|most (?:affordable|popular|luxurious|exclusive)|#1|number one|unbeatable|unmatched|unrivall?ed|world[- ]class)\b/i;
 const NET_GUARANTEE = /\bguarantee[ds]?\b|\bmoney back\b/i;
 const NET_PRICE = /[$€]\s?\d|\b\d+(?:[.,]\d+)?\s?(?:USD|EUR|dollars|euros)\b|\b(?:USD|EUR)\s?\d/i;
 const NET_FACILITY = /\bour\s+(?:[\w-]+\s+){0,2}?(?:pool|spa|gym|sauna|tub|lounge|bar|rooftop|restaurant|terrace|garden|beach|marina|golf course|tennis courts?|club|cinema|library|concierge|butler|chef|deck|garage|shuttle|valet|hammam)s?\b/i;
-const NET_BOILERPLATE = /\b(?:taxes|fees|taxes and fees)\s+(?:are\s+)?(?:included|extra)\b|subject to availability|terms (?:and conditions )?apply|unsubscribe|manage preferences|you are receiving/i;
+/**
+ * The noun list above is closed, so "access to our helipad" passed silently. A sentence that offers guests access to
+ * "our <anything>" promises a facility whatever it is called (people, channels and the hotel itself excepted).
+ * Release 4, from a mutation-test survivor; measured on held-out words and sentence frames (DECISIONS.md).
+ */
+const NET_OUR_ACCESS =
+  /\b(?:access to|use of|enjoy|relax (?:in|at|by)|unwind (?:in|at|by)|visit|explore|try)\s+our\s+(?!(?:team|staff|crew|people|guests?|members?|website|site|app|newsletter|emails?|hotels?|city|town|neighbou?rhood|hospitality|welcome)\b)[a-z][\w-]*/i;
+/** A footer line (opt-out, preferences, why you got this email): skipped whole. */
+const NET_FOOTER = /unsubscribe|manage preferences|you are receiving/i;
+/**
+ * Standard qualifiers. Until E8 any of these exempted its whole sentence, so "kids eat free, subject to availability"
+ * was never looked at; now only the qualifier's own words are ignored.
+ */
+const NET_QUALIFIER = /\b(?:taxes|fees|taxes and fees)\s+(?:are\s+)?(?:included|extra)\b|subject to availability|terms (?:and conditions )?apply/gi;
 
-export function unreviewedSentences(sentences: Sentence[], claims: Array<{ start: number; end: number }>): RawClaim[] {
+/**
+ * Promise wording checked inside a sentence that has claims (E8), with positions. Superlatives are left to the legal
+ * rule detector there, which decides which ones make a comparison (an idiom such as "the best part of the trip"
+ * doesn't), and "our <facility>" to the claim-free check: next to a checked claim it usually says where that claim
+ * applies ("breakfast is served on our terrace").
+ */
+const RISK_WORDING = [
+  { re: new RegExp(NET_FREE.source, "gi"), kind: "free" },
+  { re: new RegExp(NET_GUARANTEE.source, "gi"), kind: "guarantee" },
+  { re: new RegExp(NET_PRICE.source, "gi"), kind: "price" },
+] as const;
+/** Clause breaks inside a sentence. */
+const CLAUSE_BREAK = /[,;:()|–—]/;
+/** Words trimmed from the ends of a flagged phrase (never from the risk wording itself). */
+const EDGE_WORDS = new Set(["and", "or", "but", "plus", "so", "also", "then", "with", "at", "the", "a", "an", "of", "for", "to", "in", "on", "is", "are", "be", "it", "that", "which"]);
+
+/**
+ * Which claims account for promise wording in their clause: for free wording, a claim that already says what is free
+ * (a complimentary feature, "no resort fee", a free-night mechanic, or an offer whose approved terms include something);
+ * for a guarantee, a legal-rule claim (the comparison or guarantee is already with a person).
+ */
+function accounts(registry: Registry): Record<(typeof RISK_WORDING)[number]["kind"], (c: RawClaim) => boolean> {
+  const offersWithExtras = new Set(registry.sources.flatMap((s) => (s.claimType === "offer" && (s.value.includes.length || s.value.mechanic) ? [s.id] : [])));
+  return {
+    free: ({ value: v, refs }) =>
+      (v.kind === "feature" && v.complimentary && !v.unreviewed) || v.kind === "no_fee" || v.kind === "mechanic" || Boolean(refs?.some((id) => offersWithExtras.has(id))),
+    guarantee: ({ value: v }) => v.kind === "restricted_phrase",
+    price: () => false,
+  };
+}
+
+const unreviewed = (start: number, end: number, free: boolean, facility: boolean, name: string): RawClaim => ({
+  start,
+  end,
+  claimType: facility ? "property_fact" : "offer",
+  value: { kind: "feature", featureId: null, name, complimentary: free, unreviewed: true },
+  confidence: 0.4,
+  priority: 0,
+});
+
+/**
+ * Promise wording in a sentence that has claims, which none of them accounts for (E8). Before, a sentence was trusted
+ * to its claims: "Kids eat free at the rooftop bar." passed on the rooftop bar, and "Late checkout is guaranteed for
+ * every guest." on the late-checkout benefit. Wording is accounted for when a claim covers it, or when a claim in the
+ * same clause accounts for it (see `accounts`). The flag covers the rest of its clause up to the neighbouring claims,
+ * trimmed of connecting words. Offsets are relative to `s`; `text` is the sentence with qualifiers blanked out.
+ */
+function unaccountedWording(s: Sentence, text: string, claims: RawClaim[], accounted: ReturnType<typeof accounts>): RawClaim[] {
   const out: RawClaim[] = [];
+  const inside = claims.map((c) => ({ ...c, start: c.start - s.start, end: c.end - s.start }));
+  for (const { re, kind } of RISK_WORDING) {
+    for (const m of text.matchAll(re)) {
+      const [from, to] = [m.index!, m.index! + m[0].length];
+      if (inside.some((c) => c.start < to && from < c.end)) continue;
+      let [lo, hi] = [from, to];
+      while (lo > 0 && !CLAUSE_BREAK.test(text[lo - 1])) lo--;
+      while (hi < text.length && !CLAUSE_BREAK.test(text[hi])) hi++;
+      if (inside.some((c) => c.start < hi && lo < c.end && accounted[kind](c))) continue;
+      for (const c of inside) {
+        if (c.end <= from) lo = Math.max(lo, c.end);
+        if (c.start >= to) hi = Math.min(hi, c.start);
+      }
+      const words = [...text.slice(lo, hi).matchAll(/[^\s.,;:!?()|"“”–—]+/g)].map((w) => ({ start: lo + w.index!, end: lo + w.index! + w[0].length, word: w[0].toLowerCase() }));
+      let [i, j] = [0, words.length - 1];
+      while (i < j && words[i].end <= from && EDGE_WORDS.has(words[i].word)) i++;
+      while (j > i && words[j].start >= to && EDGE_WORDS.has(words[j].word)) j--;
+      const start = s.start + Math.min(words[i]?.start ?? from, from);
+      const end = s.start + Math.max(words[j]?.end ?? to, to);
+      if (out.some((o) => o.start < end && start < o.end)) continue;
+      out.push(unreviewed(start, end, kind === "free", false, "unreviewed wording"));
+    }
+  }
+  return out;
+}
+
+export function unreviewedSentences(sentences: Sentence[], claims: RawClaim[], registry: Registry = staticRegistry): RawClaim[] {
+  const out: RawClaim[] = [];
+  const accounted = accounts(registry);
   for (const s of sentences) {
-    if (NET_BOILERPLATE.test(s.text)) continue;
-    if (claims.some((c) => c.start < s.end && s.start < c.end)) continue;
-    const free = NET_FREE.test(s.text);
-    const facility = NET_FACILITY.test(s.text);
-    if (!(free || facility || NET_SUPERLATIVE.test(s.text) || NET_GUARANTEE.test(s.text) || NET_PRICE.test(s.text))) continue;
-    out.push({
-      start: s.start,
-      end: s.end,
-      claimType: facility ? "property_fact" : "offer",
-      value: { kind: "feature", featureId: null, name: "unreviewed sentence", complimentary: free, unreviewed: true },
-      confidence: 0.4,
-      priority: 0,
-    });
+    if (NET_FOOTER.test(s.text)) continue;
+    const text = s.text.replace(NET_QUALIFIER, (q) => " ".repeat(q.length));
+    const inside = claims.filter((c) => c.start < s.end && s.start < c.end);
+    if (inside.length) {
+      out.push(...unaccountedWording(s, text, inside, accounted));
+      continue;
+    }
+    const free = NET_FREE.test(text);
+    const facility = NET_FACILITY.test(text) || NET_OUR_ACCESS.test(text);
+    if (!(free || facility || NET_SUPERLATIVE.test(text) || NET_GUARANTEE.test(text) || NET_PRICE.test(text))) continue;
+    out.push(unreviewed(s.start, s.end, free, facility, "unreviewed sentence"));
   }
   return out;
 }
@@ -121,7 +214,7 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
     ...extractGenericFree(text, registry.features),
   ];
   const kept = resolveOverlaps(raw);
-  kept.push(...unreviewedSentences(sentences, kept));
+  if (opts.safetyNet !== false) kept.push(...unreviewedSentences(sentences, kept, registry));
   kept.sort((a, b) => a.start - b.start);
 
   // Link claims to registry sources named in the same sentence (e.g., "Holiday Weekend Takeover … 20% off").
@@ -170,6 +263,10 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
       }
     }
     const textSlice = text.slice(c.start, c.end);
+    // Who the sentence addresses (E10): a named elite tier, and whether it limits the promise to members at all.
+    const sentenceText = sentences.find((s) => s.index === si)?.text ?? "";
+    const mentionedTier = TIER_MENTION.exec(sentenceText)?.[1];
+    const audienceMention = { ...(mentionedTier ? { tier: mentionedTier } : {}), members: Boolean(mentionedTier) || MEMBER_MENTION.test(sentenceText) };
     return {
       id: `${part}-${c.start}-${c.end}`,
       part,
@@ -180,6 +277,7 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
       claimType,
       value,
       subjectRefs,
+      audienceMention,
       confidence: c.confidence,
       extractor: "rules" as const,
     };

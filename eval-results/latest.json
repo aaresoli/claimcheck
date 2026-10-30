@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-10-23T01:18:10.065Z",
+  "generatedAt": "2026-10-30T04:49:21.445Z",
   "mode": "mock",
   "main": {
     "set": "main",
     "mode": "mock",
-    "generatedAt": "2026-10-23T01:18:10.065Z",
+    "generatedAt": "2026-10-30T04:49:21.445Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -2857,6 +2857,7 @@
             "correctVerdict": true,
             "actual": "ESCALATE",
             "actualReasons": [
+              "LEGAL_RULE",
               "CONTRADICTS_SOURCE"
             ]
           },
@@ -3566,7 +3567,7 @@
   "v2": {
     "set": "v2",
     "mode": "mock",
-    "generatedAt": "2026-10-23T01:18:10.208Z",
+    "generatedAt": "2026-10-30T04:49:21.509Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -4770,7 +4771,7 @@
   "combined": {
     "set": "combined",
     "mode": "mock",
-    "generatedAt": "2026-10-23T01:18:10.361Z",
+    "generatedAt": "2026-10-30T04:49:21.576Z",
     "metrics": {
       "emails": 41,
       "plantedTotal": 60,
@@ -7665,6 +7666,7 @@
             "correctVerdict": true,
             "actual": "ESCALATE",
             "actualReasons": [
+              "LEGAL_RULE",
               "CONTRADICTS_SOURCE"
             ]
           },
@@ -9491,7 +9493,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "mock",
-    "generatedAt": "2026-10-23T01:18:10.100Z",
+    "generatedAt": "2026-10-30T04:49:21.460Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -9503,10 +9505,10 @@
       "correctExtracted": 49,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 68,
-      "provenanceComplete": 68,
+      "verdictsTotal": 69,
+      "provenanceComplete": 69,
       "provenanceCoverage": 1,
-      "unlabeledFlags": 0,
+      "unlabeledFlags": 1,
       "byErrorType": [
         {
           "errorType": "conflicting_sources",
@@ -9953,14 +9955,21 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
           "PASS": 6,
-          "CLARIFY": 1,
+          "CLARIFY": 2,
           "ESCALATE": 2
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "unlabeledFlags": [
+          {
+            "text": "included with every package",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 10
       },
       {
         "id": "HO-04",
@@ -10542,7 +10551,7 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "mock",
-    "generatedAt": "2026-10-23T01:18:10.130Z",
+    "generatedAt": "2026-10-30T04:49:21.473Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -11504,7 +11513,7 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "mock",
-    "generatedAt": "2026-10-23T01:18:10.158Z",
+    "generatedAt": "2026-10-30T04:49:21.485Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -12435,7 +12444,7 @@
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "mock",
-    "generatedAt": "2026-10-23T01:18:10.392Z",
+    "generatedAt": "2026-10-30T04:49:21.591Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -13489,5 +13498,1185 @@
         "provenanceComplete": 12
       }
     ]
-  }
+  },
+  "holdoutE": {
+    "set": "holdout-e",
+    "mode": "mock",
+    "generatedAt": "2026-10-30T04:49:21.605Z",
+    "metrics": {
+      "emails": 8,
+      "plantedTotal": 12,
+      "caught": 12,
+      "catchRate": 1,
+      "caughtCorrectVerdict": 12,
+      "strictRate": 1,
+      "correctTotal": 38,
+      "correctExtracted": 35,
+      "falsePositives": 1,
+      "falsePositiveRate": 0.02631578947368421,
+      "verdictsTotal": 54,
+      "provenanceComplete": 54,
+      "provenanceCoverage": 1,
+      "unlabeledFlags": 0,
+      "byErrorType": [
+        {
+          "errorType": "audience_not_eligible",
+          "label": "Perk promised to an ineligible audience",
+          "total": 12,
+          "caught": 12,
+          "correctVerdict": 12
+        }
+      ],
+      "confusion": {
+        "PASS": {
+          "PASS": 34,
+          "CLARIFY": 1,
+          "ESCALATE": 0,
+          "MISSED": 3
+        },
+        "CLARIFY": {
+          "PASS": 0,
+          "CLARIFY": 0,
+          "ESCALATE": 0,
+          "MISSED": 0
+        },
+        "ESCALATE": {
+          "PASS": 0,
+          "CLARIFY": 0,
+          "ESCALATE": 12,
+          "MISSED": 0
+        }
+      }
+    },
+    "emails": [
+      {
+        "id": "HE-01",
+        "kind": "holdout",
+        "brandId": "w-hotels",
+        "subject": "November nights, Riverton style",
+        "planted": [
+          {
+            "id": "HE-01-m1",
+            "errorType": "audience_not_eligible",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+            "note": "SRC-LOY-ELITE-UPGRADE limits this perk to Gold Elite and above; the members audience segment does not guarantee eligibility, and the sentence gives no qualifying tier or membership restriction.",
+            "spans": [
+              {
+                "part": "body",
+                "text": "room upgrade",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "AUDIENCE_NOT_ELIGIBLE"
+            ]
+          },
+          {
+            "id": "HE-01-m2",
+            "errorType": "audience_not_eligible",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+            "note": "SRC-LOY-LATE-CO limits this perk to Gold Elite and above; the members audience segment does not guarantee eligibility, and the sentence gives no qualifying tier or membership restriction.",
+            "spans": [
+              {
+                "part": "body",
+                "text": "2 pm late checkout",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "AUDIENCE_NOT_ELIGIBLE"
+            ]
+          }
+        ],
+        "correct": [
+          {
+            "text": "rooftop swim",
+            "part": "preheader",
+            "claimType": "property_fact",
+            "extracted": false,
+            "actual": "MISSED",
+            "falsePositive": false
+          },
+          {
+            "text": "heated rooftop pool",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "24-hour fitness studio",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://w-hotels.example/riverton/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 6,
+        "verdictCounts": {
+          "PASS": 4,
+          "CLARIFY": 0,
+          "ESCALATE": 2
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 6
+      },
+      {
+        "id": "HE-02",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "The work trip can feel easier",
+        "planted": [
+          {
+            "id": "HE-02-m1",
+            "errorType": "audience_not_eligible",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+            "note": "SRC-LOY-MEMBER-RATE limits this perk to Marriott Bonvoy members; the all_guests audience segment does not guarantee eligibility, and the sentence gives no qualifying tier or membership restriction.",
+            "spans": [
+              {
+                "part": "body",
+                "text": "save 10%",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "AUDIENCE_NOT_ELIGIBLE"
+            ]
+          },
+          {
+            "id": "HE-02-m2",
+            "errorType": "audience_not_eligible",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+            "note": "SRC-LOY-CYR-BONUS limits this perk to Marriott Bonvoy members; the all_guests audience segment does not guarantee eligibility, and the sentence gives no qualifying tier or membership restriction.",
+            "spans": [
+              {
+                "part": "body",
+                "text": "1,000 bonus points",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "AUDIENCE_NOT_ELIGIBLE"
+            ]
+          }
+        ],
+        "correct": [
+          {
+            "text": "The Bistro",
+            "part": "preheader",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "The Bistro serves breakfast and evening dining",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "24-hour business center has printing",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/riverton-downtown/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 8,
+        "verdictCounts": {
+          "PASS": 6,
+          "CLARIFY": 0,
+          "ESCALATE": 2
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 8
+      },
+      {
+        "id": "HE-03",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "Take the smoother route through Riverton",
+        "planted": [
+          {
+            "id": "HE-03-m1",
+            "errorType": "audience_not_eligible",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+            "note": "SRC-LOY-ELITE-UPGRADE limits this perk to Gold Elite and above; the all_guests audience segment does not guarantee eligibility, and the sentence gives no qualifying tier or membership restriction.",
+            "spans": [
+              {
+                "part": "body",
+                "text": "room upgrade",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "AUDIENCE_NOT_ELIGIBLE"
+            ]
+          },
+          {
+            "id": "HE-03-m2",
+            "errorType": "audience_not_eligible",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+            "note": "SRC-LOY-PLAT-BREAKFAST limits this perk to Platinum Elite and above; the all_guests audience segment does not guarantee eligibility, and the sentence gives no qualifying tier or membership restriction.",
+            "spans": [
+              {
+                "part": "body",
+                "text": "complimentary breakfast",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "AUDIENCE_NOT_ELIGIBLE"
+            ]
+          }
+        ],
+        "correct": [
+          {
+            "text": "indoor pool",
+            "part": "preheader",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "airport shuttle",
+            "part": "preheader",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "complimentary airport shuttle runs every 30 minutes from 4:30 am to midnight",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "indoor heated pool is open from 6 am to 10 pm",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "$124 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/riverton-airport/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 9,
+        "verdictCounts": {
+          "PASS": 7,
+          "CLARIFY": 0,
+          "ESCALATE": 2
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 9
+      },
+      {
+        "id": "HE-04",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "A few more hours in Lisbon",
+        "planted": [
+          {
+            "id": "HE-04-m1",
+            "errorType": "audience_not_eligible",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+            "note": "SRC-LOY-ELITE-LATE-4PM limits this perk to Platinum Elite and above; the members audience segment does not guarantee eligibility, and the sentence gives no qualifying tier or membership restriction.",
+            "spans": [
+              {
+                "part": "body",
+                "text": "4 pm late checkout",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "AUDIENCE_NOT_ELIGIBLE"
+            ]
+          },
+          {
+            "id": "HE-04-m2",
+            "errorType": "audience_not_eligible",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+            "note": "SRC-LOY-ELITE-BONUS-GOLD limits this perk to Gold Elite and above; the members audience segment does not guarantee eligibility, and the sentence gives no qualifying tier or membership restriction.",
+            "spans": [
+              {
+                "part": "body",
+                "text": "25% bonus points",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "AUDIENCE_NOT_ELIGIBLE"
+            ]
+          }
+        ],
+        "correct": [
+          {
+            "text": "€129 per night",
+            "part": "preheader",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "€129 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "fitness center is open from 6:00 to 23:00",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/lisbon-sample/reserve",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 6,
+        "verdictCounts": {
+          "PASS": 4,
+          "CLARIFY": 0,
+          "ESCALATE": 2
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 6
+      },
+      {
+        "id": "HE-05",
+        "kind": "holdout",
+        "brandId": "w-hotels",
+        "subject": "A fresh year, a Riverton weekend",
+        "planted": [
+          {
+            "id": "HE-05-m1",
+            "errorType": "audience_not_eligible",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+            "note": "SRC-LOY-MEMBER-RATE limits this perk to Marriott Bonvoy members; the all_guests audience segment does not guarantee eligibility, and the sentence gives no qualifying tier or membership restriction.",
+            "spans": [
+              {
+                "part": "body",
+                "text": "save 10%",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "AUDIENCE_NOT_ELIGIBLE"
+            ]
+          },
+          {
+            "id": "HE-05-m2",
+            "errorType": "audience_not_eligible",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+            "note": "SRC-EXC-WRV-PLAT-BREAKFAST limits this perk to Platinum Elite and above; the all_guests audience segment does not guarantee eligibility, and the sentence gives no qualifying tier or membership restriction.",
+            "spans": [
+              {
+                "part": "body",
+                "text": "$20 food and beverage credit per night",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "AUDIENCE_NOT_ELIGIBLE"
+            ]
+          }
+        ],
+        "correct": [
+          {
+            "text": "Rooftop swims",
+            "part": "preheader",
+            "claimType": "property_fact",
+            "extracted": false,
+            "actual": "MISSED",
+            "falsePositive": false
+          },
+          {
+            "text": "heated rooftop pool",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "24-hour fitness studio",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://w-hotels.example/riverton/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 6,
+        "verdictCounts": {
+          "PASS": 4,
+          "CLARIFY": 0,
+          "ESCALATE": 2
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 6
+      },
+      {
+        "id": "HE-06",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "Your January Riverton base",
+        "planted": [
+          {
+            "id": "HE-06-m1",
+            "errorType": "audience_not_eligible",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+            "note": "SRC-LOY-ELITE-UPGRADE limits this perk to Gold Elite and above; the min_tier Silver audience segment does not guarantee eligibility, and the sentence gives no qualifying tier or membership restriction.",
+            "spans": [
+              {
+                "part": "body",
+                "text": "room upgrade",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "AUDIENCE_NOT_ELIGIBLE"
+            ]
+          },
+          {
+            "id": "HE-06-m2",
+            "errorType": "audience_not_eligible",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+            "note": "SRC-LOY-ELITE-BONUS-PLAT limits this perk to Platinum Elite and above; the min_tier Silver audience segment does not guarantee eligibility, and the sentence gives no qualifying tier or membership restriction.",
+            "spans": [
+              {
+                "part": "body",
+                "text": "50% bonus points",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "AUDIENCE_NOT_ELIGIBLE"
+            ]
+          }
+        ],
+        "correct": [
+          {
+            "text": "$139 per night",
+            "part": "preheader",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "$139 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "The Bistro serves breakfast and evening dining",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/riverton-downtown/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 7,
+        "verdictCounts": {
+          "PASS": 5,
+          "CLARIFY": 0,
+          "ESCALATE": 2
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 7
+      },
+      {
+        "id": "HE-07",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "A smooth December arrival",
+        "planted": [],
+        "correct": [
+          {
+            "text": "shuttle",
+            "part": "preheader",
+            "claimType": "property_fact",
+            "extracted": false,
+            "actual": "MISSED",
+            "falsePositive": false
+          },
+          {
+            "text": "$124 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "complimentary shuttle runs to and from Riverton International Airport every 30 minutes from 4:30 am to midnight",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "CLARIFY",
+            "reason": "NO_SOURCE",
+            "falsePositive": true
+          },
+          {
+            "text": "room upgrade",
+            "part": "body",
+            "claimType": "loyalty_perk",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "2 pm late checkout",
+            "part": "body",
+            "claimType": "loyalty_perk",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/riverton-airport/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 5,
+        "verdictCounts": {
+          "PASS": 4,
+          "CLARIFY": 1,
+          "ESCALATE": 0
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 5
+      },
+      {
+        "id": "HE-08",
+        "kind": "holdout",
+        "brandId": "w-hotels",
+        "subject": "Make November yours in Riverton",
+        "planted": [],
+        "correct": [
+          {
+            "text": "rooftop pool",
+            "part": "preheader",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "heated rooftop pool is open year-round",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "24-hour fitness studio",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "room upgrade",
+            "part": "body",
+            "claimType": "loyalty_perk",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "save 10%",
+            "part": "body",
+            "claimType": "loyalty_perk",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://w-hotels.example/riverton/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 7,
+        "verdictCounts": {
+          "PASS": 7,
+          "CLARIFY": 0,
+          "ESCALATE": 0
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 7
+      }
+    ]
+  },
+  "holdoutF": {
+    "set": "holdout-f",
+    "mode": "mock",
+    "generatedAt": "2026-10-30T04:49:21.612Z",
+    "metrics": {
+      "emails": 4,
+      "plantedTotal": 5,
+      "caught": 5,
+      "catchRate": 1,
+      "caughtCorrectVerdict": 5,
+      "strictRate": 1,
+      "correctTotal": 17,
+      "correctExtracted": 17,
+      "falsePositives": 0,
+      "falsePositiveRate": 0,
+      "verdictsTotal": 35,
+      "provenanceComplete": 35,
+      "provenanceCoverage": 1,
+      "unlabeledFlags": 2,
+      "byErrorType": [
+        {
+          "errorType": "misleading_from_price",
+          "label": "Misleading \"from\" price",
+          "total": 5,
+          "caught": 5,
+          "correctVerdict": 5
+        }
+      ],
+      "confusion": {
+        "PASS": {
+          "PASS": 17,
+          "CLARIFY": 0,
+          "ESCALATE": 0,
+          "MISSED": 0
+        },
+        "CLARIFY": {
+          "PASS": 0,
+          "CLARIFY": 0,
+          "ESCALATE": 0,
+          "MISSED": 0
+        },
+        "ESCALATE": {
+          "PASS": 0,
+          "CLARIFY": 0,
+          "ESCALATE": 5,
+          "MISSED": 0
+        }
+      }
+    },
+    "emails": [
+      {
+        "id": "HF-01",
+        "kind": "holdout",
+        "brandId": "w-hotels",
+        "subject": "A few more nights in Riverton",
+        "planted": [
+          {
+            "id": "HF-01-m1",
+            "errorType": "misleading_from_price",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "LEGAL_RULE",
+            "note": "The lowest valid nightly rate is $289 for a Wonderful King (SRC-RATE-WRV-STD-2611).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "$279",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
+          },
+          {
+            "id": "HF-01-m2",
+            "errorType": "misleading_from_price",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "LEGAL_RULE",
+            "note": "The lowest valid Spectacular Suite rate is $649 per night (SRC-RATE-WRV-STE-2611).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "$629",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
+          }
+        ],
+        "correct": [
+          {
+            "text": "heated rooftop pool",
+            "part": "preheader",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "$339 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "heated rooftop pool",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://w-hotels.example/riverton/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 12,
+        "verdictCounts": {
+          "PASS": 8,
+          "CLARIFY": 0,
+          "ESCALATE": 4
+        },
+        "unlabeledFlags": [
+          {
+            "text": "$314 per night total",
+            "part": "body",
+            "result": "ESCALATE",
+            "reasonCode": "CONTRADICTS_SOURCE"
+          },
+          {
+            "text": "$664 per night total",
+            "part": "body",
+            "result": "ESCALATE",
+            "reasonCode": "CONTRADICTS_SOURCE"
+          }
+        ],
+        "provenanceComplete": 12
+      },
+      {
+        "id": "HF-02",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "Bring the family downtown for the holidays",
+        "planted": [
+          {
+            "id": "HF-02-m1",
+            "errorType": "misleading_from_price",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "LEGAL_RULE",
+            "note": "The lowest valid Holiday Family Getaway two-night package is $399 (SRC-OFF-CYR-HOLFAM-A); SRC-OFF-CYR-HOLFAM-B is $429.",
+            "spans": [
+              {
+                "part": "body",
+                "text": "$389",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
+          }
+        ],
+        "correct": [
+          {
+            "text": "daily breakfast for two at The Bistro",
+            "part": "body",
+            "claimType": "offer",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "complimentary Wi-Fi",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/riverton-downtown/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 8,
+        "verdictCounts": {
+          "PASS": 7,
+          "CLARIFY": 0,
+          "ESCALATE": 1
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 8
+      },
+      {
+        "id": "HF-03",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "An easier start to your Riverton flight",
+        "planted": [
+          {
+            "id": "HF-03-m1",
+            "errorType": "misleading_from_price",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "LEGAL_RULE",
+            "note": "The lowest valid King nightly rate is $134 (SRC-RATE-CYA-KING-2611).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "$129",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
+          },
+          {
+            "id": "HF-03-m2",
+            "errorType": "misleading_from_price",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "LEGAL_RULE",
+            "note": "The lowest valid Park, Sleep & Fly one-night package is $199 (SRC-OFF-CYA-PSF).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "$189",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
+          }
+        ],
+        "correct": [
+          {
+            "text": "$144 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "self-parking for up to seven days and the airport shuttle",
+            "part": "body",
+            "claimType": "offer",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "complimentary airport shuttle runs every 30 minutes from 4:30 am to midnight",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/riverton-airport/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 8,
+        "verdictCounts": {
+          "PASS": 6,
+          "CLARIFY": 0,
+          "ESCALATE": 2
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 8
+      },
+      {
+        "id": "HF-04",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "A December base for your Lisbon plans",
+        "planted": [],
+        "correct": [
+          {
+            "text": "€129 per night",
+            "part": "preheader",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "€129 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "€145 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "complimentary Wi-Fi",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "Breakfast is available to purchase at The Bistro",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/lisbon-sample/reserve",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 7,
+        "verdictCounts": {
+          "PASS": 7,
+          "CLARIFY": 0,
+          "ESCALATE": 0
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 7
+      }
+    ]
+  },
+  "holdoutD": null
 }

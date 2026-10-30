@@ -2,6 +2,7 @@ import { routeOwner } from "@/data/owners";
 import { overlaps } from "@/lib/dates";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import type { DateWindow, OperatingModel, Owner, Property, Source } from "@/lib/domain/schemas";
+import { freshnessPolicy, isStaleOn, staleFrom } from "@/lib/temporal/staleness";
 
 /**
  * Registry freshness as of a chosen date: the data-sources view of temporal authority. Pure and date-driven so the
@@ -9,14 +10,15 @@ import type { DateWindow, OperatingModel, Owner, Property, Source } from "@/lib/
  * runs out. Works on any registry (static or with demo overrides applied).
  */
 
-export type FreshnessState = "lapsed" | "expiring" | "draft" | "scheduled" | "live";
+export type FreshnessState = "lapsed" | "stale" | "expiring" | "draft" | "scheduled" | "live";
 
 export const FRESHNESS_META: Record<FreshnessState, { label: string; hint: string; rank: number }> = {
   lapsed: { label: "Lapsed", hint: "Publish window has ended but the record is still marked approved; renew or retire it.", rank: 0 },
-  expiring: { label: "Expiring", hint: "Publish window ends within the look-ahead period.", rank: 1 },
-  draft: { label: "Awaiting approval", hint: "Draft record; any claim that depends on it gets CLARIFY until the owner approves it.", rank: 2 },
-  scheduled: { label: "Scheduled", hint: "Approved, but its publish window has not started yet.", rank: 3 },
-  live: { label: "Live", hint: "Approved and inside its publish window.", rank: 4 },
+  stale: { label: "Stale at send", hint: "Last verified longer ago than its data's freshness limit allows on the as-of date; the owner must re-verify it.", rank: 1 },
+  expiring: { label: "Expiring", hint: "Publish window ends within the look-ahead period.", rank: 2 },
+  draft: { label: "Awaiting approval", hint: "Draft record; any claim that depends on it gets CLARIFY until the owner approves it.", rank: 3 },
+  scheduled: { label: "Scheduled", hint: "Approved, but its publish window has not started yet.", rank: 4 },
+  live: { label: "Live", hint: "Approved and inside its publish window.", rank: 5 },
 };
 
 export interface FreshnessItem {
@@ -24,6 +26,10 @@ export interface FreshnessItem {
   title: string;
   claimTypeLabel: string;
   inventoryId: string;
+  lastVerified: string;
+  maxAgeDays: number | null;
+  maintainedBy: "person" | "system";
+  staleFrom: string | null;
   state: FreshnessState;
   publishWindow: DateWindow;
   /** Days from the as-of date to the window end (negative once lapsed). */
@@ -57,7 +63,7 @@ export interface FreshnessReport {
   asOf: string;
   horizonDays: number;
   counts: Record<FreshnessState, number> & { retired: number; total: number };
-  /** Lapsed, expiring and draft records, most urgent first. */
+  /** Lapsed, stale, expiring and draft records, most urgent first. */
   attention: FreshnessItem[];
   coverageMonths: string[];
   coverage: CoverageRow[];
@@ -72,11 +78,12 @@ interface FreshnessInput {
 const DAY_MS = 86_400_000;
 const dayDiff = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 
-export function freshnessState(s: Pick<Source, "status" | "publishWindow">, asOf: string, horizonDays: number): FreshnessState | "retired" {
+export function freshnessState(s: Pick<Source, "status" | "publishWindow"> & Partial<Pick<Source, "inventoryId" | "lastVerified">>, asOf: string, horizonDays: number): FreshnessState | "retired" {
   if (s.status === "retired") return "retired";
   if (s.status === "draft") return "draft";
   if (s.publishWindow.end < asOf) return "lapsed";
   if (s.publishWindow.start > asOf) return "scheduled";
+  if (s.inventoryId && s.lastVerified && isStaleOn({ inventoryId: s.inventoryId, lastVerified: s.lastVerified }, asOf)) return "stale";
   return dayDiff(asOf, s.publishWindow.end) <= horizonDays ? "expiring" : "live";
 }
 
@@ -98,7 +105,7 @@ export function monthsFrom(asOf: string, count: number, offset = 0): string[] {
 
 export function freshnessReport(reg: FreshnessInput, asOf: string, horizonDays = 30, monthCount = 4): FreshnessReport {
   const ownerById = new Map(reg.owners.map((o) => [o.id, o]));
-  const counts: FreshnessReport["counts"] = { lapsed: 0, expiring: 0, draft: 0, scheduled: 0, live: 0, retired: 0, total: reg.sources.length };
+  const counts: FreshnessReport["counts"] = { lapsed: 0, stale: 0, expiring: 0, draft: 0, scheduled: 0, live: 0, retired: 0, total: reg.sources.length };
   const attention: FreshnessItem[] = [];
 
   for (const s of reg.sources) {
@@ -113,6 +120,10 @@ export function freshnessReport(reg: FreshnessInput, asOf: string, horizonDays =
       title: s.title,
       claimTypeLabel: CLAIM_TYPE_LABEL[s.claimType],
       inventoryId: s.inventoryId,
+      lastVerified: s.lastVerified,
+      maxAgeDays: freshnessPolicy(s)?.maxAgeDays ?? null,
+      maintainedBy: freshnessPolicy(s)?.maintainedBy ?? "person",
+      staleFrom: staleFrom(s),
       state,
       publishWindow: s.publishWindow,
       daysToEnd: dayDiff(asOf, s.publishWindow.end),

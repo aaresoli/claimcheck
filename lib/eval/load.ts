@@ -1,10 +1,13 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import type { AblationFile } from "./ablation";
 import type { EvalReport } from "./harness";
+import type { MutationFile } from "./mutation";
 
 export interface EvalFile {
   generatedAt: string;
   mode: "mock" | "llm";
+  model?: string;
   main: EvalReport;
   holdout: EvalReport | null;
   /** Fresh holdout written after the M10a extractor iteration (absent in older result files). */
@@ -17,6 +20,9 @@ export interface EvalFile {
   combined?: EvalReport | null;
   /** Holdout v2, written after the sponsor-feedback detectors (the freshest unseen set). */
   holdoutV2?: EvalReport | null;
+  holdoutE?: EvalReport | null;
+  holdoutF?: EvalReport | null;
+  holdoutD?: EvalReport | null;
 }
 
 /** Latest evaluation: a run triggered from the UI (/.runtime) if present, else the committed eval-results/latest.json. */
@@ -33,6 +39,52 @@ export function loadLatestEval(): { file: EvalFile; origin: "runtime" | "committ
     }
   }
   return null;
+}
+
+/** Hosted-model evaluation is kept separate from the mock/default view. */
+export function loadHostedEval(root = process.cwd()): EvalFile | null {
+  try {
+    return JSON.parse(readFileSync(path.join(root, "eval-results", "latest-llm.json"), "utf8")) as EvalFile;
+  } catch {
+    return null;
+  }
+}
+
+/** One fresh set's first evaluation run, recovered from git history by scripts/first-runs.ts. */
+export interface FirstRun {
+  set: string;
+  label: string;
+  /** "fresh": unseen phrasing of known error types. "new-types": error types whose detectors didn't exist yet. */
+  kind: "fresh" | "new-types";
+  note: string;
+  written: { commit: string; date: string };
+  firstRun: { commit: string; date: string; file: string; key: string };
+  metrics: { emails: number; caught: number; plantedTotal: number; caughtCorrectVerdict: number; falsePositives: number; correctTotal: number; correctExtracted: number };
+}
+
+function readResult<T>(file: string): T | null {
+  try {
+    return JSON.parse(readFileSync(path.join(process.cwd(), "eval-results", file), "utf8")) as T;
+  } catch {
+    return null;
+  }
+}
+
+/** Committed ablation study (npm run eval:ablation), or null if it hasn't been run. */
+export const loadAblation = () => readResult<AblationFile>("ablation.json");
+
+const MUTATION_FILES = { current: "mutation.json", baseline: "mutation-baseline.json", "baseline-e8": "mutation-baseline-e8.json" } as const;
+
+/** Committed mutation-testing results: the current run, or a pre-fix baseline (E3a; E8a for the operators added then). */
+export const loadMutation = (which: keyof typeof MUTATION_FILES = "current") => readResult<MutationFile>(MUTATION_FILES[which]);
+
+/** Committed first-run results (eval-results/first-runs.json), or null if the file is missing. */
+export function loadFirstRuns(): FirstRun[] | null {
+  try {
+    return (JSON.parse(readFileSync(path.join(process.cwd(), "eval-results", "first-runs.json"), "utf8")) as { sets: FirstRun[] }).sets;
+  } catch {
+    return null;
+  }
 }
 
 /** First-run results recorded before the M10a extractor iteration (the uncontaminated holdout baseline). */

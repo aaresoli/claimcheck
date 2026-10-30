@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 type Guess = string;
 type BrandOption = { id: string; name: string; shortName: string };
 
-export function BlindTest({ items, nextSeed, machine, brands }: { items: BlindItem[]; nextSeed: number; machine: Record<string, Guess>; brands: BrandOption[] }) {
+export function BlindTest({ items, nextSeed, machine, brands, studySessionId }: { items: BlindItem[]; nextSeed: number; machine: Record<string, Guess>; brands: BrandOption[]; studySessionId?: string }) {
   const short = (id: string) => brands.find((b) => b.id === id)?.shortName ?? id;
   const [guesses, setGuesses] = useState<Record<string, Guess>>({});
   const [reviewer, setReviewer] = useState("");
@@ -54,7 +54,7 @@ export function BlindTest({ items, nextSeed, machine, brands }: { items: BlindIt
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        start(async () => setResult(await submitBlindAction({ reviewer, answers: items.map((i) => ({ itemId: i.itemId, guess: guesses[i.itemId] })) })));
+        start(async () => setResult(await submitBlindAction({ reviewer, studySessionId, answers: items.map((i) => ({ itemId: i.itemId, guess: guesses[i.itemId] })) })));
       }}
     >
       <ol className="grid gap-4 lg:grid-cols-2">

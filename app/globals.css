@@ -33,6 +33,16 @@
   --color-escalate: #be123c;
   --color-escalate-soft: #fff1f2;
   --color-escalate-line: #fda4af;
+
+  /*
+   * Verdict colors for chart marks (bars without text). The clarify text color is too close to escalate for an
+   * unlabeled mark, so marks use amber-600; this trio passes the dataviz validator in light mode (lightness band,
+   * chroma floor, CVD ΔE 11.0, normal-vision ΔE 20.0, every mark ≥ 3:1 on white). Marks still ship with a legend,
+   * icons and a table view.
+   */
+  --color-mark-pass: #047857;
+  --color-mark-clarify: #d97706;
+  --color-mark-escalate: #be123c;
 }
 
 html {

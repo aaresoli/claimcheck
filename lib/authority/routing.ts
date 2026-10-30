@@ -37,6 +37,8 @@ export function routeVerdictOwner(i: RoutingInput): Routing {
     case "UNAPPROVED_LINK":
     case "LINK_NOT_REGISTERED":
       return { ownerId: routeOwner("link", model), because: "Links are owned by the approved link repository." };
+    case "AUDIENCE_NOT_ELIGIBLE":
+      return { ownerId: routeOwner("loyalty_perk", model), because: "Who is entitled to a loyalty benefit is decided by the loyalty program." };
     default:
       break;
   }

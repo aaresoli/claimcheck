@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { loadCorpus } from "@/lib/eval/corpus";
+import { ALL_CORPUS_SETS, loadCorpus } from "@/lib/eval/corpus";
 import { runEvaluation, runEvaluationWithExtra } from "@/lib/eval/harness";
 import { llmConfigured } from "@/lib/llm/config";
 import { llmExtractClaims } from "@/lib/llm/client";
@@ -13,6 +13,7 @@ import type { EvalFile } from "@/lib/eval/load";
 import { effectiveRegistry, logActivity, newId, updateState } from "@/lib/runtime/store";
 import { staticRegistry } from "@/lib/domain/registry";
 import { brands } from "@/data/brands";
+import { saveStudyBlind } from "@/lib/eval/study-store";
 
 /**
  * Re-run the evaluation over the committed corpus. Uses the committed registry (not demo overrides), so the
@@ -25,6 +26,9 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
   const cItems = loadCorpus("holdout-c");
   const v2Items = loadCorpus("v2");
   const hv2Items = loadCorpus("holdout-v2");
+  const eItems = loadCorpus("holdout-e");
+  const fItems = loadCorpus("holdout-f");
+  const dItems = loadCorpus("holdout-d");
   let file: EvalFile;
   let note: string | undefined;
   if (llm && llmConfigured()) {
@@ -38,10 +42,13 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
     const holdoutC = cItems.length ? await runEvaluationWithExtra(cItems, "holdout-c", extract) : null;
     const v2 = v2Items.length ? await runEvaluationWithExtra(v2Items, "v2", extract) : null;
     const holdoutV2 = hv2Items.length ? await runEvaluationWithExtra(hv2Items, "holdout-v2", extract) : null;
+    const holdoutE = eItems.length ? await runEvaluationWithExtra(eItems, "holdout-e", extract) : null;
+    const holdoutF = fItems.length ? await runEvaluationWithExtra(fItems, "holdout-f", extract) : null;
+    const holdoutD = dItems.length ? await runEvaluationWithExtra(dItems, "holdout-d", extract) : null;
     const combined = v2 ? await runEvaluationWithExtra([...loadCorpus("main"), ...v2Items], "combined", extract) : null;
-    const failures = [main, holdout, holdoutB, holdoutC, v2, holdoutV2].reduce((n, r) => n + (r?.llmFailures ?? 0), 0);
+    const failures = [main, holdout, holdoutB, holdoutC, v2, holdoutV2, holdoutE, holdoutF, holdoutD].reduce((n, r) => n + (r?.llmFailures ?? 0), 0);
     if (failures) note = `LLM extraction failed for ${failures} email(s); those were scored rules-only.`;
-    file = { generatedAt: main.generatedAt, mode: "llm", main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2 };
+    file = { generatedAt: main.generatedAt, mode: "llm", main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD };
   } else {
     const main = runEvaluation(loadCorpus("main"), "main", staticRegistry);
     const holdout = hItems.length ? runEvaluation(hItems, "holdout", staticRegistry) : null;
@@ -50,7 +57,10 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
     const v2 = v2Items.length ? runEvaluation(v2Items, "v2", staticRegistry) : null;
     const combined = v2Items.length ? runEvaluation([...loadCorpus("main"), ...v2Items], "combined", staticRegistry) : null;
     const holdoutV2 = hv2Items.length ? runEvaluation(hv2Items, "holdout-v2", staticRegistry) : null;
-    file = { generatedAt: main.generatedAt, mode: "mock", main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2 };
+    const holdoutE = eItems.length ? runEvaluation(eItems, "holdout-e", staticRegistry) : null;
+    const holdoutF = fItems.length ? runEvaluation(fItems, "holdout-f", staticRegistry) : null;
+    const holdoutD = dItems.length ? runEvaluation(dItems, "holdout-d", staticRegistry) : null;
+    file = { generatedAt: main.generatedAt, mode: "mock", main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD };
   }
   const main = file.main;
   const dir = path.join(process.cwd(), ".runtime");
@@ -65,12 +75,13 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
 
 const BlindInput = z.object({
   reviewer: z.string().trim().max(120),
+  studySessionId: z.string().uuid().optional(),
   answers: z.array(z.object({ itemId: z.string(), guess: z.string().refine((g) => brands.some((b) => b.id === g), "Unknown brand") })).min(1).max(30),
 });
 
 export async function submitBlindAction(input: unknown): Promise<{ correct: number; total: number; answers: Array<{ itemId: string; truth: string; guess: string }> }> {
   const b = BlindInput.parse(input);
-  const all = [...loadCorpus("main"), ...loadCorpus("holdout"), ...loadCorpus("holdout-b"), ...loadCorpus("holdout-c"), ...loadCorpus("v2"), ...loadCorpus("holdout-v2")];
+  const all = ALL_CORPUS_SETS.flatMap((set) => loadCorpus(set));
   const answers = b.answers.map((a) => {
     const truth = all.find((x) => x.email.id === a.itemId)?.email.brandId;
     if (!truth) throw new Error("Unknown item");
@@ -81,6 +92,7 @@ export async function submitBlindAction(input: unknown): Promise<{ correct: numb
     state.blindTests.unshift({ id: newId("BLD"), at: new Date().toISOString(), reviewer: b.reviewer || "Anonymous", answers, correct, total: answers.length });
     logActivity(state, "blind-test", `Blind brand test: ${correct}/${answers.length} correct`);
   });
+  if (b.studySessionId) await saveStudyBlind(b.studySessionId, { at: new Date().toISOString(), answers, correct, total: answers.length });
   revalidatePath("/evaluate");
   return { correct, total: answers.length, answers };
 }
@@ -89,7 +101,7 @@ export async function submitBlindAction(input: unknown): Promise<{ correct: numb
 export async function runFabricationAction(): Promise<{ ok: true } | { ok: false; error: string }> {
   const r = await runFabricationTest();
   if (!r.ok) return r;
-  await updateState((state) => logActivity(state, "evaluation", `Fabrication stress test: ${r.file.runs.length} drafts with ${r.file.model}`));
+  await updateState((state) => logActivity(state, "evaluation", `Fabrication stress test: ${r.file.runs.length} drafts with ${r.file.shippedModel} and ${r.file.secondaryModel}`));
   revalidatePath("/evaluate");
   return { ok: true };
 }

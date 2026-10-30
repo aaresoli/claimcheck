@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { InventoryEntry, InventoryLevel } from "@/lib/domain/schemas";
 import { LEVELS_META, type InspectableRecord, type InventoryBreakdown } from "@/lib/sme/pack";
 import { cn } from "@/lib/cn";
+import { CONNECTION_PROPOSAL_NOTE } from "@/lib/sme/control-matrix";
 
 function statusTone(status: InspectableRecord["status"]) {
   return status === "approved" || status === "opted_in" || status === "active"
@@ -158,7 +159,8 @@ function SourceRow({
                 [
                   ["Scope", entry.scope],
                   ["Refreshed", entry.refreshCadence],
-                  ["In production", entry.productionAnalog],
+                  ["Production analog (proposal)", entry.productionAnalog],
+                  ["Connection (proposal)", entry.connection.toUpperCase()],
                   ["Sample modeled on", entry.publicBasis],
                 ] as const
               ).map(([label, value]) => (
@@ -277,6 +279,7 @@ export function InventoryExplorer({ entries, breakdowns }: { entries: InventoryE
 
   return (
     <div className="space-y-6">
+      <p className="text-sm text-ink-soft">{CONNECTION_PROPOSAL_NOTE}</p>
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex flex-wrap gap-1 rounded-lg bg-canvas p-1 ring-1 ring-line ring-inset" role="group" aria-label="Filter by level">
           {tabs.map(([val, label, count]) => (
@@ -343,7 +346,7 @@ export function InventoryExplorer({ entries, breakdowns }: { entries: InventoryE
                 <th className="px-4 py-3 font-medium">Source</th>
                 <th className="px-3 py-3 font-medium">Owner and refresh</th>
                 <th className="px-3 py-3 font-medium">Without it</th>
-                <th className="px-3 py-3 font-medium">In production</th>
+                <th className="px-3 py-3 font-medium">Production analog and connection (proposal)</th>
                 <th className="px-4 py-3 text-right font-medium">Records</th>
               </tr>
             </thead>
@@ -359,7 +362,7 @@ export function InventoryExplorer({ entries, breakdowns }: { entries: InventoryE
                     <p className="mt-0.5 text-muted">{e.refreshCadence}</p>
                   </td>
                   <td className="max-w-sm px-3 py-3.5 text-[13px] leading-5 text-ink-soft">{e.whyNeeded}</td>
-                  <td className="px-3 py-3.5 text-[13px] leading-5 text-ink-soft">{e.productionAnalog}</td>
+                  <td className="px-3 py-3.5 text-[13px] leading-5 text-ink-soft">{e.productionAnalog}<span className="block font-medium uppercase">{e.connection}</span></td>
                   <td className="px-4 py-3.5 text-right font-semibold text-ink tabular-nums">{breakdowns[e.id].totalRecords}</td>
                 </tr>
               ))}

@@ -10,12 +10,43 @@ test.beforeEach(async ({ page }) => {
 
 const summary = (page: Page) => page.getByLabel("Verdict summary");
 
+test("review picker puts the four live-demo scenes first", async ({ page }) => {
+  const demo = page.getByRole("group", { name: /Demo path · 4 scenes/ });
+  await expect(demo.getByRole("button")).toHaveCount(4);
+  expect(await demo.getByRole("button").allTextContents()).toEqual([
+    expect.stringContaining("W elite perks: same email, two audiences"),
+    expect.stringContaining("W November rooms — destination fee missing"),
+    expect.stringContaining("Courtyard business promo — December rates not set"),
+    expect.stringContaining("Edit after check: marketer adds 'free valet'"),
+  ]);
+  await expect(page.getByRole("group", { name: /More checks · 10 checks/ }).getByRole("button")).toHaveCount(10);
+  await expect(page.getByText(/Edge cases · 5/)).toBeVisible();
+});
+
+for (const [title, headline] of [
+  ["W elite perks: same email, two audiences", /[1-9]\d*\s*escalate/i],
+  ["W November rooms — destination fee missing", /2\s*escalate/i],
+  ["Courtyard business promo — December rates not set", /2\s*clarify/i],
+  ["Edit after check: marketer adds 'free valet'", /0\s*clarify.*0\s*escalate/i],
+] as const) {
+  test(`live-demo scene: ${title} shows its expected headline`, async ({ page }) => {
+    await page.getByRole("group", { name: /Demo path/ }).getByRole("button", { name: title }).click();
+    await page.getByRole("button", { name: "Draft the email →" }).click();
+    if (title.startsWith("Edit after check")) {
+      await expect(page.getByRole("region", { name: "Pre-flight" }).getByRole("status")).toContainText(/All \d+ claims pass so far/);
+    }
+    await page.getByRole("button", { name: "Check every claim →" }).click();
+    await expect(summary(page)).toContainText(headline);
+  });
+}
+
 test("every page renders", async ({ page }) => {
   for (const [route, heading] of [
     ["/", "Making AI sound like the brand is easy"],
     ["/review", "Check a promotional email before it goes out"],
     ["/sources", "Every approved source a claim can rely on"],
     ["/inbox", "Clarifications and escalations"],
+    ["/approved", "Approval is a point in time"],
     ["/evaluate", "How well does ClaimCheck catch planted mistakes?"],
     ["/evaluate/blind?seed=7", "Can you tell W from Courtyard"],
     ["/evaluate/rubric", "Brand voice rubric"],
@@ -23,11 +54,24 @@ test("every page renders", async ({ page }) => {
     ["/why", "Companies answer for what their ads"],
     ["/brand", "Sounding like the brand is not the same as being on brand"],
     ["/data-sources", "What ClaimCheck needs to know"],
+    ["/research", "How strong is the evidence"],
+    ["/api-docs", "ClaimCheck as a pre-send gate"],
   ] as const) {
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(heading);
     await expect(page.getByText("Sample data for a university capstone")).toBeVisible();
   }
+});
+
+test("check step shows mechanics and tone with labeled heuristic estimates", async ({ page }) => {
+  await page.getByRole("button", { name: /W holiday weekend — clean/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.locator("summary").filter({ hasText: "Brand fidelity" }).click();
+  const scorecard = page.getByTestId("voice-scorecard");
+  await expect(scorecard.getByTestId("voice-mechanics")).toBeVisible();
+  await expect(scorecard.getByTestId("voice-tone")).toBeVisible();
+  await expect(scorecard.getByText("heuristic estimate").first()).toBeVisible();
 });
 
 test("December rates: clarify → owner approves → re-check passes → approve with audit", async ({ page }) => {
@@ -66,6 +110,36 @@ test("missing destination fee: escalate → apply suggested fix → everything p
   await expect(summary(page)).toContainText(/0\s*clarify/i);
 });
 
+test("elite perks: audience eligibility changes the verdict and an approved qualifier fixes the member email", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /W elite perks: same email, two audiences/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  const claims = page.getByRole("list", { name: "Claims", exact: true });
+  const upgrade = claims.locator(":scope > li").filter({ hasText: "room upgrade" });
+  const lateCheckout = claims.locator(":scope > li").filter({ hasText: "late checkout" });
+  await expect(upgrade).toContainText("Perk promised to an audience that isn't eligible");
+  await expect(lateCheckout.locator(":scope > button")).toContainText("Escalate");
+
+  await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Campaign/ }).click();
+  await expect(page.getByLabel("Audience segment")).toHaveValue("members");
+  await page.getByLabel("Audience segment").selectOption("min_tier");
+  await expect(page.getByLabel("Minimum elite tier")).toHaveValue("Gold");
+  await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Check/ }).click();
+  await page.getByRole("button", { name: "Re-check now" }).click();
+  await expect(upgrade.locator(":scope > button")).toContainText("Pass");
+  await expect(lateCheckout.locator(":scope > button")).toContainText("Pass");
+
+  await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Campaign/ }).click();
+  await page.getByLabel("Audience segment").selectOption("members");
+  await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Check/ }).click();
+  await page.getByRole("button", { name: "Re-check now" }).click();
+  await expect(upgrade).toContainText("Perk promised to an audience that isn't eligible");
+  await upgrade.getByRole("button", { name: "Apply suggested fix" }).click();
+  await expect(upgrade.locator(":scope > button")).toContainText("Pass");
+  await expect(lateCheckout.locator(":scope > button")).toContainText("Pass");
+});
+
 test("approval is locked while claims are unresolved", async ({ page }) => {
   await page.goto("/review");
   await page.getByRole("button", { name: /EU price guarantee/ }).click();
@@ -95,6 +169,24 @@ test("edit after check: results go stale, approval locks, re-check escalates the
   await page.getByRole("button", { name: "Re-check now" }).click();
   await expect(summary(page)).toContainText(/1\s*escalate/i);
   await expect(page.getByText("What to do next").first()).toBeVisible();
+});
+
+test("pre-flight while drafting: a new claim is flagged before the check, selected in the editor, and the full check agrees", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /Edit after check/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  const preflight = page.getByRole("region", { name: "Pre-flight" });
+  await expect(preflight.getByRole("status")).toContainText(/All \d+ claims pass so far/);
+
+  const body = page.getByLabel("Body");
+  const text = await body.inputValue();
+  await body.fill(text.replace("\n\n", "\n\nSelf-parking is complimentary for every guest.\n\n"));
+  await expect(preflight.getByRole("status")).toContainText(/1 of \d+ claims needs attention/);
+  await preflight.getByRole("button", { name: /Self-parking/ }).click();
+  expect(await body.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe("Self-parking");
+
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await expect(summary(page)).toContainText(/1\s*escalate/i);
 });
 
 test("owner inbox: SLA countdown, then simulated time auto-escalates the unanswered ticket", async ({ page }) => {
@@ -131,6 +223,82 @@ test("missing opt-out: every claim passes but CAN-SPAM locks approval until the 
   await page.getByRole("button", { name: "Approval →" }).click();
   await page.getByRole("button", { name: "Approve for send" }).click();
   await expect(page.getByText(/Approved for send by/)).toBeVisible();
+});
+
+test("send window: an email scheduled before its offer may be published → move the send date → every claim passes", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /scheduled too early/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await expect(summary(page)).toContainText(/[1-9]\d*\s*clarify/i);
+  await expect(page.getByText(/Not sendable on Nov 24/)).toBeVisible();
+  await page.getByRole("button", { name: /Move send date to Nov 27 and re-check/ }).click();
+  await expect(summary(page)).toContainText(/0\s*clarify/i);
+  await expect(summary(page)).toContainText(/0\s*escalate/i);
+  await expect(page.getByText(/Sendable Nov 27 – Dec 1, 2026/)).toBeVisible();
+});
+
+test("approved emails: a registry edit after approval is previewed, flagged as drift, and the audit chain catches tampering", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /W holiday weekend — clean/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Approve for send" }).click();
+  await expect(page.getByText(/Send window: Nov 1 – Dec 15, 2026/)).toBeVisible();
+
+  await page.goto("/approved");
+  await expect(page.getByText("Still valid").first()).toBeVisible();
+  await expect(page.getByText("Chain intact")).toBeVisible();
+
+  await page.goto("/sources?source=SRC-OFF-WRV-HOLIDAY");
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByText("Holidays, turned all the way up")).toBeVisible();
+  await drawer.getByLabel("Status").selectOption("retired");
+  await page.getByRole("button", { name: "Preview impact" }).click();
+  await expect(page.getByText(/Saving would change 1 approved email/)).toBeVisible();
+  await page.getByRole("button", { name: "Save override" }).click();
+  // The saved override's note appears only once the server action has written it.
+  await expect(drawer.getByText(/Override by Demo editor/)).toBeVisible();
+
+  await page.goto("/approved");
+  await expect(page.getByText("Drifted · re-check before sending")).toBeVisible();
+  await expect(page.getByText(/status approved → retired/)).toBeVisible();
+  await page.getByRole("button", { name: "Simulate tampering (demo)" }).click();
+  await expect(page.getByText(/Audit trail broken at/)).toBeVisible();
+  await expect(page.getByText(/stored text no longer matches its approved SHA-256/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Re-check in review" }).click();
+  await expect(summary(page)).toContainText(/[1-9]\d*\s*clarify/i);
+});
+
+test("integration API: exact-text approval needs stale records re-verified before send", async ({ page, request }) => {
+  await page.goto("/api-docs");
+  await page.getByLabel("Example request").selectOption({ label: "W holiday weekend — clean" });
+  await page.getByRole("button", { name: "Send POST /api/v1/check" }).click();
+  // The pre-send button enables only once a check has returned 200 with the text's SHA-256.
+  await expect(page.getByRole("button", { name: "Pre-send check for this text" })).toBeEnabled();
+  await page.getByRole("button", { name: "Pre-send check for this text" }).click();
+  await expect(page.getByText(/"error": "not_found"/)).toBeVisible();
+
+  await page.goto("/review");
+  await page.getByRole("button", { name: /Edit after check: marketer adds 'free valet'/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Approve for send" }).click();
+  await expect(page.getByText(/Approved for send by/)).toBeVisible();
+
+  const check = await (await request.post("/api/v1/check", { data: JSON.parse(await page.evaluate(() => JSON.stringify({ campaign: JSON.parse(localStorage.getItem("claimcheck.review.v3")!).campaign, draft: JSON.parse(localStorage.getItem("claimcheck.review.v3")!).draft }))) })).json();
+  const status = await (await request.get(`/api/v1/approvals/${check.textSha256}?sendDate=2026-10-20`)).json();
+  expect(status).toMatchObject({ approved: true, sendable: false });
+  expect(status.blockers).toEqual(expect.arrayContaining([expect.stringMatching(/must be re-verified/)]));
+
+  await page.goto("/data-sources");
+  await page.getByRole("button", { name: "Re-verify all stale records" }).click();
+  await expect(page.getByRole("button", { name: "Re-verify all stale records" })).toHaveCount(0);
+  const refreshed = await (await request.get(`/api/v1/approvals/${check.textSha256}?sendDate=2026-10-20`)).json();
+  expect(refreshed).toMatchObject({ approved: true, sendable: true, blockers: [] });
 });
 
 test("authority registry: groups expand, and a filter shows matching rows", async ({ page }) => {

@@ -19,7 +19,7 @@ function filesUnder(dir: string): string[] {
 
 describe("checker independence from the drafter", () => {
   it("the extractor, verifier and check pipeline never import the generator or the LLM client", () => {
-    const files = [...filesUnder(path.join(process.cwd(), "lib", "extract")), ...filesUnder(path.join(process.cwd(), "lib", "verify")), path.join(process.cwd(), "lib", "pipeline.ts")];
+    const files = [...filesUnder(path.join(process.cwd(), "lib", "extract")), ...filesUnder(path.join(process.cwd(), "lib", "verify")), ...filesUnder(path.join(process.cwd(), "lib", "voice")), ...filesUnder(path.join(process.cwd(), "mcp")), path.join(process.cwd(), "lib", "pipeline.ts"), path.join(process.cwd(), "lib", "domain", "brand-resolver.ts")];
     for (const f of files) {
       const text = readFileSync(f, "utf8");
       expect(text, f).not.toMatch(/from\s+["']@\/lib\/(?:generate|llm)\//);
@@ -44,6 +44,7 @@ describe("checker independence from the drafter", () => {
     const tampered = { ...g.draft, body: g.draft.body.replace(formatMoney(159, "USD"), formatMoney(129, "USD")) };
     expect(tampered.body).not.toEqual(g.draft.body);
     const after = checkEmail(tampered, nov);
-    expect(after.verdicts.some((v) => v.result === "ESCALATE" && v.reasonCode === "CONTRADICTS_SOURCE")).toBe(true);
+    // The draft says rooms "start at" the price, so a lower one is a "from" price below the lowest bookable rate (E11).
+    expect(after.verdicts.some((v) => v.result === "ESCALATE" && v.reasonCode === "LEGAL_RULE")).toBe(true);
   });
 });

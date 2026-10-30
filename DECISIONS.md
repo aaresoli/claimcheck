@@ -335,3 +335,490 @@ TE-W04 regression exposed), and its first-run numbers stay on record.
 - **Verification after the merge**: `tsc`, eslint, vitest 295/295, `next build`, Playwright 25/25 in mock mode and 25/25 in LLM mode. Mock eval unchanged from the branch. LLM-mode eval (`nemotron-3.5-lightning:30b`, 0 failed calls): Main 47/47, 0/190 FP · V2 13/13, 0/69 FP · Holdout A 15/15, 0/51 FP · Holdout B 12/12 (10/12 exact), 0/53 FP · Holdout C 15/15, 0/45 FP · Holdout V2 15/15, 3/54 FP (same as mock). Unlabeled LLM flags: 6 / 4 / 2 / 3 / 2 / 0. Holdouts B and C were used to drive the branch's fixes, so they are no longer unseen; these numbers show the LLM pass adds no false positives, not generalization.
 - **Demo scenarios in LLM mode**: 11 of 12 give the same verdicts as mock mode; Courtyard Airport adds 1 CLARIFY ("Sleep near the runway", a location claim the rules don't extract).
 
+## Release 4 — temporal authority over time (branch `improvements/temporal-depth-and-rigor`, Oct 28, 2026)
+
+Before any logic change, every corpus verdict was snapshotted (`scripts/verdict-snapshot.ts`); after each step the diff is
+0 claim-level differences unless noted.
+
+**Send-window analysis ("when can this email go out?")** — `lib/temporal/send-window.ts`
+- **The question it answers**: a check judges one planned send date, but marketers also need to know how long an email stays
+  sendable and, if it isn't yet, from when. Holding the campaign's booking and stay windows fixed, the verifier is re-run
+  for every send date from 60 days before the planned date to 90 days after, never past the end of the booking window
+  (sending after booking closes makes no sense). The schema already requires send ≤ booking end.
+- **Exact, not sampled.** Inside the verifier the send date is read in exactly one place: `assessSource` compares it with
+  a source's publish window (a grep confirmed every other use is display text; the extractor uses it only to infer years,
+  so claims are extracted once). Verdicts are therefore constant between dates where some publish window opens (start) or
+  has just closed (end + 1), and the sweep evaluates only those breakpoints (10–15 verifier runs instead of ~150). A test
+  compares this with a brute-force day-by-day sweep on three scenarios and around every breakpoint of every scenario.
+- **Persistent vs. time-sensitive claims.** Most problems don't depend on the date (a missing fee disclosure, restricted
+  wording, a draft rate). A claim that fails on every date in the range is reported as persistent ("moving the date won't
+  fix it"), and the window is computed over the claims that can pass, so the panel can say "fix this one issue; the rest
+  works Oct 15 – Nov 20". Without this split, 9 of 13 scenarios reported "no window", which told a marketer nothing.
+- **"Move send date and re-check"** changes only the send date (booking and stay windows stay as the brief set them) and
+  re-runs the server check, so the result is a normal, hash-recorded check. The audit record stores the window
+  (`sendWindow`), and the approval step shows it.
+- **New demo scenario "W Black Friday flash sale — scheduled too early"**: the flash sale may only be advertised Nov 27 –
+  Dec 1 (registry data that existed before this release); scheduled for Nov 24, 8 of 10 claims are CLARIFY / NOT_YET_VALID;
+  the analysis finds Nov 27 – Dec 1, and moving the date makes all 10 pass.
+- **Chart colors were validated, not eyeballed.** The dataviz validator hard-failed the app's CLARIFY text amber
+  (`#b45309`) against ESCALATE rose for unlabeled marks (normal-vision ΔE 11.5 < 15; deutan 5.7). Marks now use amber-600
+  `#d97706` (CVD ΔE 11.0, normal-vision ΔE 20.0, every mark ≥ 3:1 on white) as separate `--color-mark-*` tokens; chips and
+  text keep their colors. The chart also ships with a legend (icon + label), a keyboard-reachable whole-email row and a
+  table view. The axe pass caught two problems in the first version (an `aria-label` on a plain span; a color-only link);
+  both fixed.
+- **Template drafter fix (found by the new scenario).** For an offer the brief names but no valid source backs, the drafter
+  wrote `Black Friday Flash Sale: [NEEDS SOURCE: …]` — the bare name outside the placeholder is itself an unsupported claim
+  (the fabrication test's own definition), so the "generator never emits a non-PASS claim except placeholders" test failed.
+  The name now stays inside the placeholder. No existing campaign had reached this branch; the verifier is untouched.
+
+**Approved-email monitoring ("approval is a point in time")** — `lib/review/drift.ts`, `/approved`
+- **Why**: hash-locked approval guarantees the *text* didn't change after its check, but the *registry* keeps changing
+  between approval and the send date. Every approved email is re-run through the same deterministic pipeline (exact text
+  and campaign from the audit record) against the current registry, and compared claim by claim: worse (re-check before
+  sending), better (an open question was answered) or unchanged. LLM-found claims at approval are compared by text but not
+  re-extracted (monitoring stays deterministic).
+- **A passed send date never hides an alert.** ClaimCheck doesn't send, so it can't know whether an email went out; and the
+  demo data is fixed in late 2026, so on the presentation date (Dec 11) every scenario's planned date is already past.
+  The card says so in a muted note and keeps monitoring.
+- **Audit records now snapshot each cited source's windows**, so drift can be described precisely ("publish window Nov 1 –
+  Dec 31 → Nov 1 – Nov 5"), and the stored text is re-hashed against the approved SHA-256.
+- **Impact analysis before a change.** The registry's source panel lists the approved emails that cite the source and can
+  preview, before saving, which approved emails an edit would change (`impactOf` compares the email under the current and
+  the edited registry, so it shows that edit's effect alone). Saving an edit logs a "Drift" activity for each affected
+  email.
+- **Tamper-evident audit trail** (`lib/review/chain.ts`): each record is sealed with SHA-256 over its canonical JSON (keys
+  sorted at every level) plus the previous record's hash, inside the same state update as the approval (so two approvals
+  can't link to one head). `verifyChain` reports where an edit, deletion or reordering breaks the chain; records written
+  before sealing count as legacy. A clearly labeled demo button edits the oldest record in place; both the chain check and
+  the text hash catch it. Production would add a write-once store — the chain makes edits detectable, not impossible.
+- **Navigation** now lists the workflow in order (Overview · Review · Owner inbox · Approved · Registry · Data sources ·
+  Evaluate) plus a "More" menu for the explanatory pages; the registry and how-it-works pages previously had no nav entry.
+
+**Evaluation rigor (E3)**
+- **Wilson 95% intervals** (`lib/eval/stats.ts`) on every proportion. With n = 15, "15/15" is compatible with a true rate
+  as low as ~80%; the textbook normal interval collapses to [100%, 100%] there, which is why Wilson is used.
+- **First runs from git, not from memory.** `scripts/first-runs.ts` reads each fresh set's first recorded run with
+  `git show <commit>:<file>` and records both commits (set written, first run), so every number in
+  `eval-results/first-runs.json` can be re-derived. Fresh sets at first contact: Holdout A 11/15, Holdout B 8/12, Holdout C
+  3/15, Holdout v2 15/15 — pooled 37/57 (64.9%, 95% CI 51.9–76.0%). Corpus v2's first run (6/13) is kept separate: it
+  measured error types whose detectors didn't exist yet, not generalization.
+- **Ablation changes information, not code.** Each configuration transforms the registry the verifier reads (windows
+  always open; every source applies everywhere; everything approved; no legal rule sets) or switches off the safety net, so
+  "full" is the shipped system by construction (a test checks it reproduces the normal evaluation of every set). Place-blind
+  keeps legal rule sets in their jurisdiction (that's a separate layer) but makes substantiation evidence global.
+  Pooled over all six corpora (each email once, 117 planted mistakes): full 117 (96.8–100%) · time-blind 108 · place-blind
+  96 with false positives 3 → 23 · status-blind 113 · no legal rule sets 113 (exact verdicts 115 → 94: superlatives still
+  CLARIFY because no claim passes by default) · no safety net 117 · value-only grounding 72 (61.5%, 52.5–69.9%). The
+  safety net adds nothing on the committed corpora — every planted mistake also matches a pattern — so its value had to be
+  measured on unseen text.
+- **Mutation and metamorphic testing** (`lib/eval/mutation.ts`): DIR operators make a passing claim wrong (or add an
+  unbacked one); INV operators reword it without changing its meaning. Oracles need no annotation. Equivalent mutants are
+  excluded by construction (new values avoid every registry amount, including all-in totals and discounted rates) or
+  detected (a campaign change that leaves the claim backed by a *different* valid source). Campaign operators produce one
+  mutant per email and backing source, and a macro score (operators weighted equally) is reported next to the total, so no
+  operator's volume dominates. Operator bugs found during the first runs and fixed before the baseline: "send after the
+  publish window" could never yield a valid campaign (publish windows outlast booking windows) → "send before it opens"; a
+  link-path mutant edited a UTM query string, which link matching correctly ignores (an equivalent mutant, not a miss);
+  an EU-region operator had no applicable seeds and was dropped.
+- **Pre-registered held-out vocabularies.** The first baseline (commit "E3a") included held-out superlative wordings and
+  facility words written before any fix. Because the held-out facility list shared the development sentence frame, a
+  third held-out operator with different frames was added and committed ("E3a.2") — still before any extractor change.
+- **Generic fixes from development survivors only, measured on held-out text (E3b).** (1) Comparison: negated-universal
+  subject + competitive verb + price noun ("nobody … can beat this price"). (2) Safety net: a claim-free sentence offering
+  access to "our <anything>" (people, channels and the hotel itself excepted) — the facility noun list was closed.
+  Corpus verdicts: 0 claim-level differences (no new false positives or unlabeled flags).
+
+  | Operator | Baseline | After the fixes |
+  |---|---|---|
+  | Superlative added — development wording | 64/73 (87.7%) | 73/73 (100%) |
+  | Superlative added — held-out wording | 27/73 (37.0%) | 27/73 (37.0%) |
+  | Unlisted facility — development words | 9/73 (12.3%) | 73/73 (100%) |
+  | Unlisted facility — held-out words, same frame | 9/73 (12.3%) | 73/73 (100%) |
+  | Unlisted facility — held-out sentence frames | 4/73 (5.5%) | 4/73 (5.5%) |
+  | All DIR operators (non-equivalent mutants) | 840/1092 (76.9%) | 977/1092 (89.5%) |
+  | INV operators (preserved) | 193/193 | 193/193 |
+
+  **Reading:** each fix generalized along exactly the axis it was designed on (new nouns in a known frame) and not at all
+  beyond it (new wordings, new frames). This is the quantitative case for the hybrid design: rules for precision and
+  auditability, the LLM extraction pass (verified by the same deterministic verifier) for the long tail, and the
+  unreviewed-sentence net as a floor. The held-out operators are now spent for these two fixes; a later fix needs a fresh
+  held-out list. Baseline kept in `eval-results/mutation-baseline.json`.
+- **Results files are tested for reproducibility.** Tests recompute the ablation and the mutation run and fail if the
+  committed JSON differs (ignoring timestamps), so a number shown in the app can't silently drift from the code. After a
+  logic or data change, re-run `npm run eval:ablation` and `npm run eval:mutation`. The mutation baseline is a historical
+  record and is never regenerated.
+- **`/research`** shows every figure from committed files (nothing typed by hand), including a NIST AI RMF 1.0 mapping
+  labeled as the team's own, for discussion — not a compliance claim — and the Generative AI Profile's "confabulation"
+  risk, which is the failure ClaimCheck is a control for. `docs/TECHNICAL_REPORT.md` is the written version; every
+  interval it quotes was recomputed by script before committing.
+
+**Integration API (E4)** — `lib/api`, `app/api/v1`, `/api-docs`
+- **Dry-run only.** The API never writes state, approves or sends. Approval stays in the review workspace, where the hash
+  lock applies; that keeps "a human makes every send decision" true for integrations too.
+- **Two questions, not one.** `POST /api/v1/check` answers "what in this draft can't be backed?" (same verdicts as the
+  workspace, tested on every scenario), and `GET /api/v1/approvals/{textSha256}?sendDate=` answers the last-mile question
+  an email platform must ask right before sending: did a person approve this exact text, and does it still hold — stored
+  text intact, audit chain verified, no drift against the current registry, send date inside the send window. Blockers
+  come back in plain language. `POST /api/v1/scope` exposes step 2 (which sources apply).
+- **One schema, three uses.** The same Zod schemas validate requests, type responses (a test parses real responses with
+  them) and generate the OpenAPI 3.1 document (`z.toJSONSchema`, JSON Schema 2020-12 = OpenAPI 3.1's dialect), so the
+  documentation can't drift from the implementation. Refinements (e.g., send ≤ booking end) are enforced at runtime but
+  not expressible in the schema; they surface as 400s with issue paths.
+- **Defensive edges.** Bodies over 64 KB → 413; invalid JSON → 400; schema violations → 400 with issue paths; a brand or
+  hotel the registry doesn't know (or a hotel of another brand) → 400 `unknown_reference` instead of a 500. No
+  authentication in the demo, stated on the docs page; production would add service credentials and rate limits.
+
+
+**Pre-flight while drafting (E7)** — `lib/review/preflight.ts`, `components/review/preflight.tsx`
+- **Why.** The problem statement asks for approved content *faster*. Until now, feedback started at Step 4, after the
+  marketer had finished writing. The pre-flight moves it into the editor: whenever typing pauses (600 ms), the same
+  deterministic check runs and the panel lists what wouldn't pass (most severe first, then in reading order) with the
+  owner to ask, plus any missing required element. Clicking an issue selects its text in the editor.
+- **A read, so a Route Handler, not a Server Action.** Next.js dispatches Server Actions one at a time per client
+  (`node_modules/next/dist/docs/01-app/02-guides/server-actions.md`), so a check on every pause would queue ahead of
+  real actions (generate, check, approve). The panel calls the public dry-run `POST /api/v1/check` with the send-window
+  sweep off — the same request an authoring tool or CMS plugin would make — and aborts the request in flight whenever
+  the text changes, so an older answer can never overwrite a newer one.
+- **It can't approve anything.** It records nothing; approval still needs the recorded Step 4 check of the exact text
+  (hash lock). With the LLM on, Step 4 can also find claims the rules miss, and the panel says so. A unit test checks
+  that its counts, listed issues and missing elements equal the full rule-based check on every scenario.
+- **Cost.** Median 3.5 ms per check (p95 5.9 ms) over the 13 scenario drafts × 20 runs on the development machine
+  (WSL2, Node 22): the debounce, not the check, sets the latency.
+- **Found while testing it, not fixed here.** Two misses in the rules, both in sentences whose *other* claim passes:
+  "Kids eat free at the rooftop bar." passes on the rooftop bar, and "Late checkout is guaranteed for every guest." passes
+  on the elite late-checkout benefit. The unreviewed-sentence net only looks at sentences with no claim at all, and skips
+  a whole sentence if it contains boilerplate ("terms apply"). Handled in E8, held-out tests first.
+
+**Risk wording inside backed sentences (E8)** — `lib/extract/rules.ts`, `lib/eval/mutation.ts`
+- **E8a, pre-registration (committed before any extractor change).** Four new operators, all four word lists written
+  in one edit before any fix. A host is a body sentence whose own claim passes (links excepted), one per email in
+  rotation. *Development* (`rider`): free, guarantee or superlative wording appended before the closing punctuation
+  ("…, and kids eat free"), including one shielded by boilerplate ("…, subject to availability"). *Held-out wording*
+  (`rider-heldout`): other words, same position. *Held-out position* (`rider-frames-heldout`): the wording opens the
+  sentence ("Guaranteed: …"). *Held-out control* (`inv-neutral-rider`, INV): wording that promises nothing, including the
+  idioms "feel free" and "best of all"; verdicts must not change. No list names a lexicon feature, so no hotel's real
+  amenities can back a mutant. Fixes may be developed against the development list only.
+- **Pre-fix run** (`eval-results/mutation-baseline-e8.json`, a historical record, never regenerated): development 18/73
+  (24.7%), held-out wording 24/73 (32.9%), held-out position 0/73, neutral control 73/73 kept. Every earlier operator is
+  unchanged.
+- **E8b, the fix (designed on the development list only).** The net now also looks inside sentences that have claims:
+  free/included, guarantee and price wording that no claim accounts for gets its own CLARIFY ("Unreviewed wording"),
+  covering the rest of its clause up to the neighbouring claims, trimmed of connecting words ("Kids eat free" next to a
+  passing "rooftop bar"). *Accounted for* means covered by a claim, or, in the same clause: for free wording, a claim
+  that already says what is free (a complimentary feature, "no resort fee", a free-night mechanic, or a named offer whose
+  approved terms include something); for a guarantee, a legal-rule claim. Standard qualifiers ("subject to
+  availability", "terms apply", "taxes and fees included") no longer exempt their whole sentence; only their own words
+  are ignored. Footer lines (unsubscribe, preferences) are still skipped whole.
+- **Scope, set from the corpora's false positives before the held-out run.** The first version also checked
+  superlatives and "our <facility>" inside backed sentences, and covered free and guarantee wording by overlap only. On
+  the six corpora it added 7 flags: two idiomatic superlatives (CTL-W2 "best seat in the house", TE-W08 "the best view of
+  midnight"), two facility mentions that only say where a checked claim applies (CTL-C2, HO-06 "our garage"), free
+  parking backed by the offer named in the same clause (HB-06 "Park & Stay guests park free…"), and a guarantee already
+  inside a legal-rule clause (HV-04). Hence: superlatives stay with the legal-rule detector (which decides which ones
+  compare), facilities with the claim-free check, and the two clause rules above. The seventh is kept (below).
+- **Results.** Corpora: 1 claim-level difference — a new unlabeled flag on HO-03, "included with every package", the
+  inclusion promise inside the planted fabricated "private cabana" sentence; left as-is, not tuned away. Every catch
+  rate and false-positive count is unchanged, and so are the 13 scenarios. Ablation unchanged. Mutation, first run on the
+  held-out lists:
+
+  | Operator | Before (E8a) | After (E8b) |
+  |---|---|---|
+  | Risk wording in a backed sentence — development | 18/73 (24.7%) | 73/73 (100%) |
+  | — held-out wording | 24/73 (32.9%) | 61/73 (83.6%) |
+  | — held-out position (opens the sentence) | 0/73 | 46/73 (63.0%) |
+  | Neutral wording, held-out control (INV, kept) | 73/73 | 64/73 (87.7%) |
+  | All DIR operators | 1019/1311 (77.7%) | 1157/1311 (88.3%) |
+  | Earlier INV operators | 193/193 | 193/193 |
+
+  **Reading.** Unlike E3b, this fix generalized past its development wording, because it changes *where* the net looks
+  rather than adding words: old vocabulary in new sentences is caught, in both positions. What remains is by design or
+  vocabulary: superlatives inside backed sentences are left to the legal-rule detector, which misses "unmatched anywhere
+  downtown" and openers such as "Best of the season:"; "No extra charge" is not in the free vocabulary (it has "at no
+  extra charge"); and head-noun matching linked "the cocktails are complimentary" to an offer's included welcome
+  cocktail twice and passed it (counted as survivors, not reclassified). The cost shows in the held-out control: "so
+  feel free to bring friends" was flagged all 9 times it appeared. The claim-free net always had that idiom problem; E8
+  extends it into backed sentences.
+- **LLM mode.** The merge drops an LLM claim that overlaps a rule claim, net claims included, so the net can only make
+  LLM mode stricter. `latest-llm.json` predates E8 and was not re-run.
+- **E8c, post-hoc (contaminated).** "Feel free to…" and "free time" no longer count as free wording anywhere, claim-free
+  sentences included. Both are unambiguous idioms, but "feel free" was added *after* the held-out control exposed it, so
+  the control's 73/73 afterwards is not an unseen-data number: 64/73 is the one to quote. "Free time" was added on
+  general knowledge alone; no test text contains it. Corpora, scenarios and every other operator are unchanged (DIR
+  1157/1311, INV 266/266). Idioms are an open-ended vocabulary problem; the LLM extraction pass is the intended remedy,
+  and the next fix needs a fresh held-out list.
+
+## SME brief (Oct 29, 2026) — E9–E19 (`SME_BRIEF.md`)
+
+Baseline verified before any change: `0a0f08d`, Vitest 354/354 (39 files), Playwright 34/34, typecheck and lint clean.
+Every change below was snapshotted with `scripts/verdict-snapshot.ts` before and after.
+
+**Planning decisions (taken with the project owner before E9).**
+- **E12 freshness: sources a person re-attests are judged at the send date; sources a system keeps current are judged at
+  send time by the pre-send gate.** A read-only probe of the brief's literal rule (`sendDate − lastVerified > maxAgeDays`
+  for every source) turned 97 of 465 corpus PASS claims (94 rate-backed, 21 link-backed; every set) and 25 PASS claims in
+  9 of 13 scenarios into STALE_SOURCE. Cause: 128 of 131 sample sources share the placeholder `lastVerified` 2026-10-01,
+  while rates refresh daily and links get a weekly automated check. The deeper problem holds with perfect data: under the
+  literal rule a daily feed can never back an email scheduled more than a day ahead. Details in E12 below.
+- **E11 "from" prices: the legal test runs only when the hotel has at least one valid rate or package for the stay.**
+  Taken literally ("no valid source at X → LEGAL_RULE"), five planted not-yet-valid "from" prices (TE-C01, TE-C11,
+  TE-W05, HO-06, HB-08) would move from CLARIFY NOT_YET_VALID, routed to the rate owner who can approve the rate, to
+  ESCALATE LEGAL_RULE, routed to Legal, who can't. Details in E11 below.
+- **Delegation.** Implementation chores go to GPT-6 Sol (Codex), one task at a time; it never commits, and every diff is
+  reviewed here. The blind holdouts (E, F) are written by GPT-6 Sol started from a folder outside the repository that
+  holds only the corpus format, a registry digest (a plain dump of properties, sources, links and opt-ins), the rule
+  text and the error types — never `lib/`, the lexicon, the feature synonyms or the extractor.
+
+**E9 — data fixes (G2, G3)**
+- **Pools are a feature family (G2).** `rooftop_pool` was labelled "Pool" and listed "indoor pool" and bare "pool" as
+  synonyms, so the airport Courtyard's indoor pool (filed under `rooftop_pool`) backed "rooftop pool". Now a generic
+  `pool` ("pool", "swimming pool", "heated pool", "pool deck", "outdoor pool") has two kinds, `rooftop_pool` and
+  `indoor_pool` (`Feature.parent = "pool"`). Matching (`lib/verify/candidates.ts`): a claim about the general feature is
+  backed by any of its kinds; a claim about a kind is backed only by that kind, and is also contradicted when the fact
+  sheet says the hotel has no pool at all. Extraction is unchanged (longest synonym wins, so "rooftop pool" is never read
+  as the generic pool); the LLM pass's feature mapping now also prefers the longest synonym.
+- **Fact sheets.** Airport: `indoor_pool` available (the old entry's detail, unchanged) and an explicit "no rooftop pool;
+  the pool is indoors". W: an explicit "no indoor pool; the pool is the heated rooftop pool". Downtown and Lisbon: their
+  "No pool on property" entry moved from `rooftop_pool` to the generic `pool`. So "rooftop pool" at the airport and "indoor
+  pool" at W are ESCALATE / CONTRADICTS_SOURCE, like any amenity a fact sheet rules out.
+- **"Outdoor pool" stays generic**: no sheet says whether a pool is outdoors, so it is backed by either kind. Known
+  limitation, logged rather than modeled.
+- **Ambassador (G3).** The tier was already in `MEMBER_TIERS`, `TIER_MENTION` and `tierCovers()` (highest rank). Only its
+  elite earning bonus was missing: `SRC-LOY-ELITE-BONUS-AMBASSADOR`, 75% (equal to Titanium in the public program terms),
+  SAMPLE with the same `groundedIn` as the other tiers. No corpus claim uses 75% or names Ambassador or Titanium, so the
+  new value can't coincide with a corpus amount.
+- **Snapshot: 0 claim-level differences** on all six sets (TE-C05's "Pool" and "indoor pool" at the downtown Courtyard
+  stay CONTRADICTS through the generic "no pool"; HO-01's "pool" at W still passes through the rooftop pool).
+
+**E10a — Holdout E pre-registered (S10), committed before the audience-eligibility check**
+- **Holdout E (`HE-01`…`HE-08`)** was written blind by GPT-6 Sol from a folder outside the repository (its log shows no
+  access to the repository). It holds 12 planted `audience_not_eligible` mistakes across six emails and two controls
+  (HE-07: Gold+ segment, upgrade and 2 pm late checkout eligible through the segment; HE-08: all guests, qualifiers named
+  in the sentences). Mixed brands and hotels, including the EU sample. Reviewed here for correctness only: every planted
+  promise is backed solely by a tier-limited or members-only loyalty source that neither the sentence nor the segment
+  covers, every control is genuinely eligible, and every correct claim is backed for its campaign dates. No annotation
+  was changed. The writer's brief (rule text, format, error type) is kept in this log's history: the rule it states is
+  the one below.
+- **Rule as pre-registered.** A promise backed only by a loyalty source whose `eligibility` is `members` or `min_tier X`
+  is eligible iff its sentence states the qualifier (a tier ≥ X; for members-only perks, "members" or any tier) or the
+  campaign's `audienceSegment` guarantees it (`min_tier T` with T ≥ X; for members-only, `members` or any `min_tier`).
+  Otherwise ESCALATE / AUDIENCE_NOT_ELIGIBLE. Something every guest gets (a complimentary fact-sheet entry, or a named
+  offer's inclusions) also backing it makes it eligible.
+- **Inert plumbing in the same commit, so the set loads**: `Campaign.audienceSegment` (optional; `minTier` required
+  exactly for `min_tier`), `EliteTier`, loyalty `eligibility` + approved `audienceCopy` on all 18 loyalty sources, the
+  `AUDIENCE_NOT_ELIGIBLE` reason code (no decision-table row yet, so unreachable), the `HE`/`HF`/`HD` id patterns and
+  set wiring (eval CLI and action, CSV, metrics table, snapshot, evaluate tabs). Mutation and ablation stay on the
+  original six sets so their committed results remain comparable.
+- **Eligibility data, chosen from each record's own conditions text**: member rate, member Wi-Fi, Courtyard business
+  bonus and the points promotions (registration required) → members; late checkout 2 pm, room upgrade and welcome gift →
+  Gold; breakfast, 4 pm checkout and the W breakfast exception's credit → Platinum; elite earning bonuses → their own
+  tier. **Data gap found:** `SRC-LOY-LATE-CO` says "Gold Elite members and above" but has no `tier`, so today any "late
+  checkout" passes for every audience (HO-01, "Members, enjoy … late check-out when available"). It is recorded as Gold+
+  in `eligibility` (enforced only when a segment is set), so legacy corpora keep their verdicts, as the brief intends.
+- **Snapshot:** 0 differences on the six committed sets; the 54 new rows are Holdout E's claims.
+- **Comment examples reworded (anti-overfitting guard).** The guard failed on the E10a commit before it was finalized:
+  four `/lib` doc comments quoted generic examples ("$20 food and beverage credit per night", "50% bonus points") that
+  now coincide with Holdout E planted spans. The comments were made number-free; no logic or corpus text changed.
+- **E10b, first run on Holdout E (mock, `4391ebb`, recorded as-is):** 5/12 caught (41.7%), 1/12 with the expected
+  verdict, 2/38 false positives, 35/38 correct claims extracted, provenance 54/54. The five catches are incidental (the
+  old tier gate leaves untiered elite perks unbacked, so they come out NO_SOURCE or CONTRADICTS_SOURCE); the one miss
+  shown on the run is HE-01's "2 pm late checkout" (PASS through `SRC-LOY-LATE-CO`, the data gap above).
+
+**E11a — Holdout F pre-registered ("from" prices, G1), committed before the rule**
+- **Holdout F (`HF-01`…`HF-04`)**, written blind by GPT-6 Sol the same way: 5 planted `misleading_from_price` mistakes
+  (a "from" price below the lowest valid rate or package for the named room type or package) and one control (Lisbon,
+  "from" prices equal to the lowest valid rates). Reviewed for correctness only: each planted price is below the lowest
+  approved, in-scope, date-valid rate for its room type or package (HF-01 $279 < $289 and Spectacular Suite $629 < $649;
+  HF-02 $389 < $399; HF-03 King $129 < $134 and Park, Sleep & Fly $189 < $199). HF-02 is a hard case on purpose: the
+  Holiday Family Getaway's two approved packages conflict ($399 vs $429), so a legal row must outrank SOURCE_CONFLICT.
+  No annotation was changed.
+- **E11b, first run on Holdout F (mock, `b53c509`, recorded as-is):** 5/5 caught with the expected verdict (ESCALATE),
+  0/5 false positives on 17 correct claims, but 0/5 under the rule's reason: four came out CONTRADICTS_SOURCE and one
+  (HF-02) SOURCE_CONFLICT, all routed to the rate owner instead of Legal. The harness's "exact" compares verdicts only, so
+  the reason codes are noted in the first-run record.
+
+**E9b — edge-case scenarios (S15), recorded as observed**
+Five scenarios in a new `edge` group (shown collapsed in Step 1, not on the demo path), each pinned by
+`tests/review/edge-scenarios.test.ts`. No genuine bug was found, so no logic changed. Assumption made explicit: **every
+date in the registry and in a campaign is a property-local calendar date**, and every window is inclusive at both ends.
+- **Stay window across two rate months** (Courtyard Downtown, stay Nov 28 – Dec 3, "$159 per night"): CLARIFY /
+  PARTIAL_COVERAGE — the November rate covers only part of the stay. Arguably correct but surprising: a reader may expect
+  the December rate to be consulted too. A per-night rate that changes mid-stay needs a person to decide what to quote,
+  so the gap stays a CLARIFY.
+- **One email naming two hotels** (W campaign also quoting the Courtyard Downtown King rate): W's claims pass; the
+  Courtyard "$159 per night" is ESCALATE / FEE_DISCLOSURE, citing **W's** $35 destination fee. The verdict errs on the
+  safe side but the reason is wrong: a campaign has exactly one property, and every claim is judged against it. Logged
+  as a known limitation (multi-property emails are out of scope); not changed.
+- **Cross-brand terms in a W email** ("breakfast at The Bistro", "Self-parking"): "The Bistro" is ESCALATE /
+  CONTRADICTS_SOURCE via the Courtyard-exclusive vocabulary; self-parking contradicts W's fact sheet (valet only);
+  breakfast passes (available for purchase at W). Correct.
+- **Send date on a publish-window edge** (Black Friday Flash Sale, window Nov 27 – Dec 1): sent Nov 26 → NOT_YET_VALID;
+  Nov 27 and Dec 1 → PASS; Dec 2 → EXPIRED. Bounds are inclusive, as intended.
+- **A perk for Ambassador members only** (no audience segment): "room upgrade" and "late checkout" PASS — the sentence
+  names Ambassador, which `tierCovers` places above the Gold gate of both benefits. Correct.
+
+**E10c — the audience eligibility check (S10)**
+- **Rule, as pre-registered in E10a** (`lib/verify/audience.ts`, applied in `analyzeClaim`). It applies only to claims
+  that promise something a guest receives (a feature, a percent, a multiplier, points or a credit), only when every
+  supporting source is a limited loyalty benefit, and only when the campaign sets `audienceSegment`. A claim is eligible
+  if its sentence states the qualifier or the segment guarantees it. The sentence's audience is read by the extractor
+  (`Claim.audienceMention`: a named elite tier, and whether it says "member(s)"); LLM-found claims take it from a rule
+  claim in the same sentence, or have none, which is the stricter reading.
+- **Row 6, between EXCEPTION_ACTIVE and CONTRADICTS_SOURCE, as the brief proposed.** An active exception is more specific
+  (the benefit itself is replaced, so asking who gets it is moot). A contradiction can only co-occur when one source
+  backs the claim and another contradicts it. There the benefit is real but promised to the wrong people, and the loyalty
+  owner is the one who can resolve both. Rows 7–16 renumbered; tests cover every row and both new precedence pairs.
+- **With a segment set, the old tier gate steps aside.** Before E10 a tier-limited benefit backed only copy that named
+  its tier, so "room upgrade" for everyone came out NO_SOURCE (wrong reason, wrong owner). With a segment, the benefit is a
+  candidate and the eligibility check decides. Without a segment, nothing changes, so the committed corpora keep their
+  verdicts. The check row then shows `na` ("Audience segment not set … eligibility was not checked").
+- **Fix inserts the source's approved `audienceCopy` after the claim** (`replace`); with no approved copy on file the fix
+  is `none` and names the owner. Qualifier wording is never composed in code. Routing: Marriott Bonvoy Loyalty.
+- **Drafter.** The template's loyalty sentence is addressed to members, which covers the members-only perks it uses
+  (points, member rate). It now skips any tier-limited perk unless the segment guarantees that tier.
+- **The approval lock covers the segment.** `campaignKey` includes the segment when it is set, so approving an email for
+  Gold+ doesn't approve it for all members. Keys for campaigns without a segment are unchanged.
+- **Demo scenarios.** Every core scenario now sets a segment read from its audience label ("Marriott Bonvoy members…" →
+  members, the Platinum Elite audience → min_tier Platinum, traveler audiences → all guests): **0 of 143 scenario
+  verdicts changed**. New core scenario `w-upgrade-wrong-audience`: all members → both perks ESCALATE; Gold+ → PASS;
+  approved qualifier applied → PASS. Edge scenarios keep no segment on purpose (they record the unsegmented behavior).
+- **Snapshot (vs E11a): 13 claim-level differences, all in Holdout E.** The 12 planted claims are now ESCALATE /
+  AUDIENCE_NOT_ELIGIBLE (from PASS ×7, NO_SOURCE ×4, CONTRADICTS ×1). The HE-07 control's "room upgrade" goes from NO_SOURCE
+  to PASS (the Gold+ segment covers it). The six committed sets and Holdout F are unchanged.
+- **Mock eval after the check (not tuned on Holdout E):** 12/12 caught, 12/12 with the expected verdict, 1/38 false
+  positive (HE-07's shuttle-hours sentence, CLARIFY / NO_SOURCE: no source states shuttle hours; unrelated to
+  eligibility and left as is).
+
+**E11c — the "from" price rule (G1)**
+- **Current behavior first (E11b, recorded before any code):** a "from" price below the lowest rate was caught only as a
+  wrong value (CONTRADICTS_SOURCE, or SOURCE_CONFLICT when packages disagree), routed to Revenue, with no mention of the
+  rule. A "from" price equal to a rate valid for only part of the stay came out PARTIAL_COVERAGE.
+- **Rule** (`fromPriceTest` in `lib/verify/legal.ts`; legal rules run first, so it outranks fee disclosure and
+  source conflicts). It applies to a money claim with `qualifier: "from"` and role rate or package, when the region's
+  rule set includes `SRC-LEG-FROM-PRICE` (US and EU). The comparison set is the one value matching uses
+  (`priceComparables`): a named package's price, else the nightly rates for the room type the sentence names (all rates
+  when it names none), with a named offer's discount applied. ESCALATE / LEGAL_RULE when the price is below the lowest
+  comparable price valid for the whole stay (`from_below_lowest`), or when it equals only prices whose source covers part
+  of the stay (`from_not_whole_stay`). A "from" price above the lowest is not misleading and stays with value matching.
+- **Precondition, as agreed in planning:** the test runs only when at least one comparable price is valid for the whole
+  stay. Otherwise the gap is the price owner's (NOT_YET_VALID, PARTIAL_COVERAGE), so the five not-yet-valid "from"
+  prices in the corpora (TE-C01, TE-C11, TE-W05, HO-06, HB-08) keep their verdicts and owners.
+- **Fix:** the lowest valid price. Where a mandatory fee applies, it is shown as the all-in total ("$X per night total,
+  including the $F nightly …", or the package equivalent), citing the price and fee sources. If the sentence already states a total, which has
+  its own claim and fix, only the base price is replaced, so the email doesn't end up with two totals.
+- **Snapshot (vs E10c): 7 claim-level differences.** All five Holdout F planted prices are now LEGAL_RULE (from
+  CONTRADICTS_SOURCE ×4, SOURCE_CONFLICT ×1). **TE-W06** (main) "$259 a night" and "$259 per night" go from
+  CONTRADICTS_SOURCE to LEGAL_RULE: the email says Wonderful King rooms are "from $259" / "start at $259", and the lowest
+  approved rate is $289. That is exactly the case the rule targets. The verdict stays ESCALATE and the harness scores verdicts, so main stays
+  47/47. The annotation's `expectedReason` (CONTRADICTS_SOURCE) predates the rule and is left as committed. Its "$294
+  per night total" stays CONTRADICTS_SOURCE. Scenarios: 0 of 148 changed.
+- **Test updated:** `tests/audit/independence.test.ts` tampers a drafted "King rooms start at $159" to $129 and expected
+  CONTRADICTS_SOURCE. It now expects LEGAL_RULE (a "from" price below the lowest bookable rate); the test still shows that edited text is
+  re-checked from the text and escalated.
+- **Mock eval after the rule (not tuned on Holdout F):** Holdout F 5/5 caught, 5/5 with the expected verdict and now 5/5
+  under LEGAL_RULE, 0/17 false positives. All other sets unchanged.
+- **Limitation:** the ASA test that "enough rooms" are actually available at the advertised price needs inventory and
+  availability data the registry doesn't model; documented in the write-up, the technical report and on `/research`.
+
+**E12 — source freshness (S5, S12)**
+- **`maxAgeDays` from each entry's stated cadence, by a fixed mapping:** daily → 1, weekly → 7, monthly → 31, quarterly
+  → 92, annual → 366; the shortest periodic cadence named wins ("at every campaign launch; weekly broken-link check" →
+  7). Entries whose cadence is purely event-driven ("per offer", "when evidence is filed; reviewed at expiry", "per
+  campaign enrollment window", "on approval", "when assets change") get **no age limit** (`null`): their records carry
+  their own publish, booking and stay windows, which already decide when they stop being valid. Result: voice and
+  loyalty 366; legal, campaign calendar, facts and owners 92; past emails 31; links 7; rates 1; brand assets, promos,
+  opt-ins, exceptions and substantiation none. A test re-derives each value from the cadence text.
+- **Who keeps it current (`maintainedBy`).** Rates and links are kept current by systems (a rate load, a link
+  checker); everything else is re-attested by a person. This is option B from planning: **person-attested records are
+  judged on the send date by the verifier; system-fed records are judged by the pre-send gate on the day it is asked.**
+  The literal rule on every record turned 97 of 465 corpus PASS claims into STALE_SOURCE (probe before planning) and
+  can never pass a daily feed for an email scheduled more than a day ahead.
+- **Row 13 STALE_SOURCE (CLARIFY), right after PARTIAL_COVERAGE.** The value matches and the record is approved and
+  in scope; the question is only whether it is still trustworthy, which a person (its owner) answers by re-verifying.
+  It sits below every "the source is wrong or doesn't apply" row (expired, not yet valid, not participating, out of
+  scope, partial coverage), since those need a different answer from a different question, and above the link and
+  placeholder rows so the order among existing rows is unchanged. It fires only when **every** source backing the claim
+  is stale; one fresh backing source suffices. Routed to the source's owner (default routing), fix "ask the owner to
+  re-verify, then re-check".
+- **Send window stays exact:** the first stale day (`lastVerified + maxAgeDays + 1`) of every person-attested record is
+  a breakpoint; the existing day-by-day equivalence test passes.
+- **Pre-send gate.** Blockers for records behind the approved text's passing claims that are too old: person-attested
+  as of the send date (the `sendDate` parameter, else the planned one), system-fed as of today. With the sample data —
+  every rate and link was stamped `lastVerified` 2026-10-01 — **every approval is blocked today by stale rate and link
+  records.** That is the rule working on placeholder data, not a defect to tune away. The demo shows the real
+  workflow instead: the record's owner presses **Re-verify** on `/data-sources` (a runtime override of `lastVerified`,
+  stored in `/.runtime`, never in `/data`), and the gate clears.
+- **Snapshot: 0 corpus and 0 scenario verdict changes** (every corpus send date falls within 92 days of 2026-10-01).
+  One unit test changed: `registry-expansion.test.ts` checks the Spring Getaway Bonus at the downtown Courtyard with a
+  send date of 2027-02-20; the quarterly-attested campaign calendar record is too old from 2027-01-02, so the
+  expectation moved from PASS to CLARIFY / STALE_SOURCE (the opt-in point the test makes is unchanged).
+
+**E13 — voice rubric v2 (S1, S2)**
+- Required email elements left the voice score; the compliance gate still enforces them. The six mechanics formulas
+  stayed deterministic and unchanged. Tone follows Kate Moran, [“The Four Dimensions of Tone of Voice”](https://www.nngroup.com/articles/tone-of-voice-dimensions/),
+  Nielsen Norman Group, July 17, 2016 (citation verified by the orchestrator): funny↔serious,
+  formal↔casual, respectful↔irreverent, enthusiastic↔matter-of-fact. One is the first pole. W's targets are
+  2/5/4/1 and Courtyard's 4/3/2/3, each with rationale and public-material `groundedIn`; these are team
+  interpretations, not official Marriott standards. An LLM supplies tone positions and located quotes only;
+  mechanics remain deterministic. Mock tone is labeled heuristic.
+- `lib/voice/suggestion.ts` extracts original and proposed sentences and drops any rewrite with an additional
+  claim type plus normalized value. The blind-test machine guess uses mechanics only; 0 of 38 guesses changed.
+  `eval-results/voice-human-scores.csv` lists 15 emails with blank scores; calibration reports zero human scores
+  until people rate them. Snapshot: 0 claim-level differences.
+
+**E19 — recall severity and SAMPLE remediation (S14)**
+- `lib/review/severity.ts` ranks CLARIFY low or medium by reason; ESCALATE medium, or high for legal,
+  eligibility and source contradictions. A known numeric price/points delta of ≥10% adds one level and ≥25%
+  adds two; Platinum/Titanium/Ambassador-only segments add one. Cap at critical. This affects triage only and
+  never changes the verdict. General audiences use the base Member row of the SAMPLE matrix.
+- `data/remediation.ts` spans severity × member tier × timing (before, during, after stay). Responses are
+  qualitative, with amounts left to Loyalty or property staff; no invented compensation values. `/approved`
+  and `GET /api/recall` expose the list. API exports use plain `<a download>` anchors: Next `Link`
+  prefetching of route handlers previously kept `/approved` from reaching network idle in the accessibility e2e
+  test. Snapshot: 0 claim-level differences.
+
+**E18 — proposed enterprise connections and review roadmap (S4, S5, S13)**
+- The 14 inventory entries propose MCP for voice, loyalty, legal, brand assets, exceptions and substantiation; API
+  for the rest, with system analogs, cadence/age, owner, control and failure behavior. These are proposals, not
+  claims of live Marriott access. The diagram keeps human approval and the never-sends boundary visible.
+- Phase 2 policy gate: ≥95% catch on held-out first runs, ≤2% false positives, ≥90% human agreement over ≥30
+  judgments. Phase 3: ≥98%, ≤1%, ≥95% over ≥100. From committed first runs, catch is 47/74 and false positives
+  12/258; human agreement is unmeasured. Neither gate is met. Phase 1 remains human approval of every email,
+  legal escalation always reaches a person. Snapshot: 0 claim-level differences.
+
+**E15 + E13b — data-built prompt and enterprise brand layer (S7, S11)**
+- One combined commit because both change the prompt builder. `lib/llm/drafter-prompt.ts` renders Role, Goal,
+  Process, Authoritative sources by content type, Do not, When unsure, Creative latitude and Output format from
+  data. `data/brand-packs/enterprise.ts` adds SAMPLE do/don't rules, required elements, IP rules and two banned
+  phrases (“guaranteed best price”, “unlimited complimentary upgrades”) that affect the voice score only.
+  Retired names remain in the registry source, preserving verifier authority.
+- Zones are locked (prices, fees, offer terms, footer), guided (offer framing, CTA) or free (subject line,
+  imagery). Brands inherit and extend enterprise rules and can only tighten zones. Snapshot: 0 claim-level differences.
+
+**E16 — evaluation and human-study tooling (S8, S9, G4, G5)**
+- The shipped `CLAIMCHECK_MODEL` uses a pressure axis: five briefs × three pressures × three runs = 45 drafts.
+  The secondary 90-run temperature grid uses `CLAIMCHECK_FABRICATION_MODEL`, explicitly a different model.
+  Neither has run without a hosted key. `/evaluate` shows a hosted result only if a result file exists.
+- The manual/tool study uses the same planted-error emails, four per condition, a printable in-scope source
+  packet and timer, and deterministic order counterbalancing. It records time, catches, false flags and
+  usefulness. Study data lives in gitignored `/.study/`, outside Reset demo, and exports via `/api/study`.
+  No participant outcomes are claimed. Holdout D is reserved for a teammate; its guide requires a commit
+  before first run. Snapshot: 0 claim-level differences.
+
+**E19b — four-scene demo**
+- `w-upgrade-wrong-audience`, `w-destination-fee`, `cy-december-rates`, then
+  `w-edit-after-check` form the Demo path. Ten other scenarios are More checks and five are Edge cases.
+  Scenario content and expected verdicts are unchanged; the script is about six minutes. Snapshot: 0 changes.
+
+**E14 + E17 — proposal-only voice extraction and read-only MCP (S3, S6)**
+- Voice extraction requires a key, produces a proposal and readable diff with evidence, and never writes
+  `/data`. The in-app Brand form previews only. The stdio MCP server uses
+  `@modelcontextprotocol/sdk` 1.32.2 with four read-only, Zod-validated tools, each reusing the v1 API handler.
+  Independence and never-sends audits cover `mcp/`. Snapshot: 0 claim-level differences.
+
+**Process and open team decision.** GPT-6 Sol (Codex) implemented delegated chores one at a time or in parallel
+only on disjoint files. Each milestone's staged tree was checked alone in a clean worktree with typecheck, lint,
+Vitest, verdict snapshot against the E12 baseline, build and Playwright before commit; every such snapshot showed
+zero claim-level changes after E12. No fallback model was needed. With the SAMPLE data every rate and link is stale
+today, so the pre-send gate blocks approved email until its record owner presses Re-verify on `/data-sources`.
+This remains visible in the demo; the team still needs to decide whether to refresh the sample timestamps for
+presentation or keep the present state as the freshness-control example.

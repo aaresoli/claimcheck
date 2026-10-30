@@ -61,8 +61,27 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
         kind: "none",
         description: `No automatic fix: approved sources disagree. Escalate so ${ownerRole} can reconcile them, then re-check.`,
       };
-    case "LEGAL_RULE":
-      return removal(claim, "Restricted language without clearance in this region.");
+    case "LEGAL_RULE": {
+      const fp = analysis.fromPrice;
+      if (!fp || v.kind !== "money") return removal(claim, "Restricted language without clearance in this region.");
+      // The lowest approved price valid for the whole stay; where a mandatory fee applies, as the all-in total.
+      const s = fp.lowest.source;
+      const fee = analysis.feeSource;
+      // A total stated in the same sentence is a claim of its own with its own fix; correct only the base price here.
+      const totalNearby = ctx.claims.some((c) => c.id !== claim.id && c.sentenceId === claim.sentenceId && c.value.kind === "money" && c.value.qualifier === "total");
+      if (!fee || totalNearby) {
+        return { kind: "replace", replacement: replaceMoney(claim.text, formatMoney(fp.amount, v.currency)), sourceIds: fee ? [s.id, fee.id] : [s.id], description: `Use the lowest approved price valid for the whole stay ("${s.title}").` };
+      }
+      const f = fee.value;
+      const total = fp.amount + f.amount * fp.nights;
+      const unit = s.claimType === "offer" ? `total for ${fp.nights === 1 ? "one night" : `${fp.nights} nights`}` : "per night total";
+      return {
+        kind: "replace",
+        replacement: `${formatMoney(total, v.currency)} ${unit}, including the ${formatMoney(f.amount, f.currency)} nightly ${f.feeName}`,
+        sourceIds: [s.id, fee.id],
+        description: `Use the lowest approved price valid for the whole stay ("${s.title}"), shown as the all-in total with the mandatory fee.`,
+      };
+    }
     case "FEE_DISCLOSURE": {
       const fee = analysis.feeSource!.value;
       if (v.kind !== "money") return { kind: "none", description: "Show the total price including mandatory fees." };
@@ -194,6 +213,18 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
         description: `Use the guest-facing wording approved with the exception (${x.substitute.description}).`,
       };
     }
+    case "AUDIENCE_NOT_ELIGIBLE": {
+      // The qualifier is the source's approved audienceCopy, inserted after the claim; never composed here (E10).
+      const a = analysis.audience!;
+      const copy = a.source.claimType === "loyalty_perk" ? a.source.value.audienceCopy : undefined;
+      if (!copy) return { kind: "none", description: `No approved qualifier wording is on file: send to an eligible segment, remove the promise, or ask ${ownerRole}.` };
+      return {
+        kind: "replace",
+        replacement: `${claim.text} ${copy}`,
+        sourceIds: [a.source.id],
+        description: `Limit the promise with the qualifier approved for "${a.source.title}".`,
+      };
+    }
     case "UNRESOLVED_PLACEHOLDER":
       return { kind: "remove_sentence", description: `Ask ${ownerRole} for an approved value and replace the placeholder, then re-check — or remove the sentence containing "${claim.text}".` };
     case "NOT_PARTICIPATING":
@@ -203,6 +234,8 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
     case "EXPIRED":
     case "NOT_YET_VALID":
     case "OUT_OF_SCOPE":
+    case "STALE_SOURCE":
+      return { kind: "none", description: `The value matches; ask ${ownerRole} to re-verify the record before send, then re-check.` };
     case "PARTIAL_COVERAGE":
     case "NO_SOURCE":
       return removal(claim, `No current approved source for these dates — or request clarification from ${ownerRole}.`);

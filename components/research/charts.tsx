@@ -1,0 +1,163 @@
+import type { ReactNode } from "react";
+import { formatInterval, wilson } from "@/lib/eval/stats";
+import { cn } from "@/lib/cn";
+
+const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+
+export interface IntervalRow {
+  label: string;
+  k: number;
+  n: number;
+  /** Small text under the label. */
+  note?: ReactNode;
+  /** Drawn darker (e.g., the pooled row or the shipped system). */
+  emphasis?: boolean;
+  /** Optional second mark: a pre-fix value drawn as a tick (needs a legend entry). */
+  before?: { k: number; n: number };
+}
+
+/**
+ * Proportions with their Wilson 95% interval: one series in the accent hue (thin bar to the point estimate), a hairline
+ * whisker for the interval, the value at the tip, an optional target hairline, and an optional "before" tick.
+ */
+export function IntervalBars({ rows, target, caption, beforeLabel, labelWidth = 240 }: { rows: IntervalRow[]; target?: number; caption: ReactNode; beforeLabel?: string; labelWidth?: number }) {
+  const grid = { gridTemplateColumns: `${labelWidth}px 1fr 130px` };
+  return (
+    <figure>
+      <div className="relative">
+        {target !== undefined && (
+          <div className="pointer-events-none absolute inset-y-0" style={{ left: labelWidth, right: 130 }}>
+            <div className="absolute inset-y-0 w-px bg-ink-soft/50" style={{ left: `${target * 100}%` }} />
+            <span className="absolute -top-5 -translate-x-1/2 text-[11px] whitespace-nowrap text-muted" style={{ left: `${target * 100}%` }}>
+              {Math.round(target * 100)}% target
+            </span>
+          </div>
+        )}
+        <ul className={cn("space-y-2", target !== undefined && "pt-5")}>
+          {rows.map((r) => {
+            const i = wilson(r.k, r.n);
+            const b = r.before ? r.before.k / r.before.n : null;
+            const paren = r.label.lastIndexOf(" (");
+            return (
+              <li
+                key={r.label}
+                className="group grid items-center text-xs"
+                style={grid}
+                title={`${r.label}: ${r.k}/${r.n} = ${pct(i.p)} (95% CI ${formatInterval(i)})${r.before ? `; before ${r.before.k}/${r.before.n}` : ""}`}
+              >
+                <span className="pr-3">
+                  {/* Wraps rather than truncates: sibling rows often differ only at the end ("… (held-out wording)" / "… (held-out position)"). */}
+                  <span className={cn("line-clamp-2 leading-4", r.emphasis ? "font-semibold text-ink" : "text-ink-soft")}>
+                    {paren > 0 ? (
+                      <>
+                        {r.label.slice(0, paren)} <span className="whitespace-nowrap">{r.label.slice(paren + 1)}</span>
+                      </>
+                    ) : (
+                      r.label
+                    )}
+                  </span>
+                  {r.note && <span className="block truncate text-[11px] text-muted">{r.note}</span>}
+                </span>
+                <span className="relative h-6 rounded-sm group-hover:bg-canvas">
+                  <span className={cn("absolute top-1/2 left-0 h-2.5 -translate-y-1/2 rounded-r-[4px]", r.emphasis ? "bg-accent" : "bg-accent/70")} style={{ width: `${Math.max(i.p * 100, 0.6)}%` }} />
+                  {/* Wilson 95% interval */}
+                  <span className="absolute top-1/2 h-px -translate-y-1/2 bg-ink" style={{ left: `${i.low * 100}%`, width: `${(i.high - i.low) * 100}%` }} />
+                  <span className="absolute top-1/2 h-2 w-px -translate-y-1/2 bg-ink" style={{ left: `${i.low * 100}%` }} />
+                  <span className="absolute top-1/2 h-2 w-px -translate-y-1/2 bg-ink" style={{ left: `calc(${i.high * 100}% - 1px)` }} />
+                  {b !== null && <span aria-hidden className="absolute top-0.5 bottom-0.5 w-0.5 rounded-full bg-muted" style={{ left: `calc(${b * 100}% - 1px)` }} />}
+                </span>
+                <span className="pl-3 leading-4 tabular-nums">
+                  <span className="block text-ink">
+                    {pct(i.p)} <span className="text-muted">({r.k}/{r.n})</span>
+                  </span>
+                  <span className="block text-[11px] text-muted">CI {formatInterval(i)}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <figcaption className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="h-2 w-4 rounded-r-[3px] bg-accent" /> Point estimate
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="relative h-2 w-5">
+            <span className="absolute top-1/2 h-px w-full bg-ink" />
+            <span className="absolute inset-y-0 left-0 w-px bg-ink" />
+            <span className="absolute inset-y-0 right-0 w-px bg-ink" />
+          </span>
+          Wilson 95% interval
+        </span>
+        {beforeLabel && (
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="h-3 w-0.5 rounded-full bg-muted" /> {beforeLabel}
+          </span>
+        )}
+        <span>{caption}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+const SHADES = ["bg-paper", "bg-blue-50", "bg-blue-100", "bg-blue-200", "bg-blue-300"];
+
+/**
+ * Error type × configuration: caught / total per cell, shaded by the share MISSED (single-hue sequential; darker = more
+ * planted mistakes slipped through). Ink text in every cell (the ramp stops before contrast fails).
+ */
+export function ContributionMatrix({
+  columns,
+  rows,
+}: {
+  columns: Array<{ id: string; label: string }>;
+  rows: Array<{ label: string; total: number; caught: Record<string, number> }>;
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[760px] text-xs">
+        <caption className="sr-only">Planted mistakes caught, by error type (rows) and verifier configuration (columns)</caption>
+        <thead>
+          <tr className="text-[11px] text-muted">
+            <th className="px-2 py-1.5 text-left font-medium">Error type</th>
+            {columns.map((c) => (
+              <th key={c.id} className="px-1 py-1.5 text-center font-medium">
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.label}>
+              <th className="px-2 py-0.5 text-left font-normal text-ink-soft">
+                {r.label} <span className="text-muted">(n={r.total})</span>
+              </th>
+              {columns.map((c) => {
+                const k = r.caught[c.id];
+                const missed = r.total ? 1 - k / r.total : 0;
+                const shade = SHADES[Math.min(SHADES.length - 1, Math.ceil(missed * (SHADES.length - 1)))];
+                return (
+                  <td key={c.id} className="p-0.5">
+                    <div className={cn("rounded-md px-1.5 py-1.5 text-center text-ink tabular-nums", shade, missed > 0 && "font-semibold")} title={`${r.label} · ${c.label}: ${k}/${r.total} caught`}>
+                      {k}/{r.total}
+                    </div>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted">
+        Shading = share missed:
+        {SHADES.map((s, i) => (
+          <span key={s} className="flex items-center gap-1">
+            <span aria-hidden className={cn("size-3 rounded-sm ring-1 ring-line", s)} />
+            {i === 0 ? "none" : i === SHADES.length - 1 ? "most" : ""}
+          </span>
+        ))}
+      </p>
+    </div>
+  );
+}

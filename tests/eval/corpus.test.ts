@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ErrorType, loadCorpus, locateSpan } from "@/lib/eval/corpus";
+import { ALL_CORPUS_SETS, ErrorType, loadCorpus, locateSpan } from "@/lib/eval/corpus";
 import { assessSource } from "@/lib/scope/assess";
 import { sources } from "@/data/sources";
 
@@ -29,7 +29,7 @@ describe("main test corpus", () => {
     const counts = new Map<string, number>();
     for (const { truth } of main) for (const m of truth.planted) counts.set(m.errorType, (counts.get(m.errorType) ?? 0) + 1);
     // The original error types (corpus v2 types are covered by the v2 corpus below).
-    const V2_TYPES = ["unapproved_link", "invented_link", "exception_overridden_perk", "not_participating", "unresolved_placeholder", "added_after_edit"];
+    const V2_TYPES = ["unapproved_link", "invented_link", "exception_overridden_perk", "not_participating", "unresolved_placeholder", "added_after_edit", "audience_not_eligible", "misleading_from_price"];
     for (const t of ErrorType.options.filter((x) => x !== "not_yet_valid_offer" && !V2_TYPES.includes(x))) {
       expect(counts.get(t) ?? 0, t).toBeGreaterThanOrEqual(2);
     }
@@ -52,6 +52,16 @@ describe("main test corpus", () => {
   it("each campaign has at least one in-scope approved source (sanity of campaign contexts)", () => {
     for (const { email } of main) {
       expect(sources.some((s) => assessSource(s, email.campaign).valid), email.id).toBe(true);
+    }
+  });
+});
+
+describe("all corpus sets", () => {
+  it("loads every set and validates the new holdout ID prefixes", () => {
+    const prefixes: Record<string, string> = { "holdout-e": "HE-", "holdout-f": "HF-", "holdout-d": "HD-" };
+    for (const set of ALL_CORPUS_SETS) {
+      const items = loadCorpus(set);
+      if (prefixes[set]) for (const { email } of items) expect(email.id, set).toMatch(new RegExp(`^${prefixes[set]}\\d{2}$`));
     }
   });
 });

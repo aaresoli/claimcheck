@@ -17,8 +17,8 @@ function filesUnder(dir: string): string[] {
 }
 
 const read = (dirs: string[]) => dirs.flatMap((d) => filesUnder(path.join(process.cwd(), d))).map((f) => ({ f, text: readFileSync(f, "utf8") }));
-const libFiles = read(["lib"]);
-const logicFiles = read(["lib", "app", "components", "scripts", "data"]);
+const libFiles = read(["lib", "mcp"]);
+const logicFiles = read(["lib", "app", "components", "scripts", "data", "mcp"]);
 const corpus = allCorpusItems();
 
 describe("anti-overfitting", () => {
@@ -28,14 +28,14 @@ describe("anti-overfitting", () => {
     expect(logicFiles.some((x) => x.f.includes(path.join("data", "corpus")))).toBe(false);
   });
 
-  it("no logic file (lib, app, components, scripts, data outside the corpus) mentions a corpus email ID", () => {
+  it("no logic file (lib, app, components, scripts, data outside the corpus, mcp) mentions a corpus email ID", () => {
     for (const { email } of corpus) {
       const id = new RegExp(`(?<![\\w-])${email.id}(?![\\w])`);
       for (const { f, text } of logicFiles) expect(id.test(text), `${email.id} in ${f}`).toBe(false);
     }
   });
 
-  it("no /lib file quotes a long test-email string (subjects, preheaders, planted spans ≥ 14 chars)", () => {
+  it("no /lib or /mcp file quotes a long test-email string (subjects, preheaders, planted spans ≥ 14 chars)", () => {
     const needles = new Set<string>();
     for (const { email, truth } of corpus) {
       needles.add(email.email.subject);

@@ -16,6 +16,14 @@ const results = (id: string, registry = staticRegistry) => {
 };
 
 describe("demo scenarios", () => {
+  it("keeps exactly the four scripted scenes first and groups the remaining checks", () => {
+    const demoIds = ["w-upgrade-wrong-audience", "w-destination-fee", "cy-december-rates", "w-edit-after-check"];
+    expect(scenarios.slice(0, 4).map((s) => s.id)).toEqual(demoIds);
+    expect(scenarios.filter((s) => (s.group ?? "core") === "core").map((s) => s.id)).toEqual(demoIds);
+    expect(scenarios.filter((s) => s.group === "more")).toHaveLength(10);
+    expect(scenarios.filter((s) => s.group === "edge")).toHaveLength(5);
+  });
+
   it("validate against the schemas", () => {
     for (const s of scenarios) {
       expect(() => Campaign.parse(s.campaign)).not.toThrow();
@@ -79,6 +87,16 @@ describe("template generator", () => {
         .filter((_, i) => r.verdicts[i].result !== "PASS" && r.verdicts[i].reasonCode !== "UNRESOLVED_PLACEHOLDER");
       expect(bad, `${c.propertyId} ${c.sendDate}`).toEqual([]);
     }
+  });
+
+  it("a brief naming an offer that can't be published on the send date gets a placeholder, never the bare offer name", () => {
+    const s = byId("w-black-friday-early");
+    const g = generateDraft(s.campaign);
+    expect(g.draft.body).toContain("[NEEDS SOURCE: Black Friday Flash Sale terms valid for these dates]");
+    const r = checkEmail(g.draft, s.campaign);
+    const flagged = r.verdicts.filter((v) => v.result !== "PASS");
+    expect(flagged.length).toBeGreaterThan(0);
+    expect(flagged.every((v) => v.reasonCode === "UNRESOLVED_PLACEHOLDER")).toBe(true);
   });
 
   it("injected errors are caught by the independent verifier", () => {

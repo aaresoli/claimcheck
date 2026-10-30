@@ -2,16 +2,18 @@ import { formatDate, formatWindow, isValidCoverage, type Coverage } from "@/lib/
 import { formatMoney } from "@/lib/format";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import { defaultOwnerFor, findProperty, getOwner, staticRegistry, type Registry } from "@/lib/domain/registry";
-import type { Campaign, CampaignParticipation, Check, Claim, NormalizedValue, Source, SourceOf, SuggestedFix, VerdictRecord } from "@/lib/domain/schemas";
+import type { AudienceSegment, Campaign, CampaignParticipation, Check, Claim, NormalizedValue, Source, SourceOf, SuggestedFix, VerdictRecord } from "@/lib/domain/schemas";
 import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
 import { authorityFor, categoryOf, type ContentCategory } from "@/lib/authority/map";
 import { routeVerdictOwner } from "@/lib/authority/routing";
 import { findCandidates, type Candidate, type VerifyContext } from "./candidates";
 import { decide, NO_FLAGS, type DecisionFlags } from "./decision-table";
 import { suggestFix } from "./fix";
-import { evaluateLegal } from "./legal";
+import { evaluateLegal, type FromPriceReason } from "./legal";
+import { freshnessPolicy, isStaleOn } from "@/lib/temporal/staleness";
 import { classifyDomain, registeredLinks, suggestLink, type DomainVerdict } from "./links";
 import { nextStepsFor } from "./next-steps";
+import { describeAudience, eligibleVia, promisesBenefit, requiredAudience, type EligibleVia } from "./audience";
 
 export type { VerifyContext } from "./candidates";
 
@@ -27,11 +29,18 @@ export interface Analysis {
   feeSource?: SourceOf<"fee">;
   legalSource?: Source;
   conflictValues?: string[];
-  legalReason?: "requires_review" | "no_substantiation";
+  legalReason?: "requires_review" | "no_substantiation" | FromPriceReason;
+  /** A failed "from" price (E11): the lowest approved price valid for the whole stay, as a guest pays it before fees. */
+  fromPrice?: { lowest: Candidate; amount: number; nights: number };
   /** Link claims: how the domain was classified (F5). */
   link?: DomainVerdict & { registered: boolean };
   /** An approved, active property exception that replaces the entitlement the claim promises (F9). */
   exception?: SourceOf<"loyalty_perk">;
+  /**
+   * Audience eligibility (E10): the limited benefit behind the claim, who it is for, the campaign's segment (absent:
+   * not checked) and how the claim is eligible (null: it isn't).
+   */
+  audience?: { source: Source; required: AudienceSegment; segment?: AudienceSegment; via: EligibleVia | null };
 }
 
 /** Brand, property and region in scope — opt-in is judged separately (NOT_PARTICIPATING is more specific). */
@@ -133,6 +142,20 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
     flags.noSource = true;
     return { flags, category, matched: [] };
   }
+  if (legal.kind === "from_price") {
+    flags.legalRule = true;
+    const c = { source: legal.rule, assessment: assess(legal.rule), relation: "mismatch" as const, sourceValue: legal.rule.title };
+    return {
+      flags,
+      category,
+      matched: [c, legal.lowest.candidate],
+      focus: c,
+      legalSource: legal.rule,
+      legalReason: legal.reason,
+      fromPrice: { lowest: legal.lowest.candidate, amount: legal.lowest.amount, nights: legal.lowest.nights },
+      feeSource: legal.fee,
+    };
+  }
   let feeSource: SourceOf<"fee"> | undefined;
   let legalSource: Source | undefined;
   if (legal.kind === "fee") {
@@ -172,6 +195,8 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
   /* Rows 6 and 15 */
   if (support.length) flags.verified = true;
   else if (contra.length) flags.contradictsSource = true;
+  /* Row 13 — every source backing the claim was last verified too long before the send date (E12, person-attested). */
+  if (support.length && support.every((c) => isStaleOn(c.source, ctx.campaign.sendDate, "person"))) flags.staleSource = true;
 
   /* Row 5 — loyalty entitlements change only through the exception register: if every source backing the claim is an
      entitlement that an active exception at this hotel replaces, the claim promises something the hotel won't deliver. */
@@ -185,9 +210,30 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
     }
   }
 
+  /* Row 6 — audience eligibility (E10). A perk backed only by members-only or tier-limited benefits needs a qualifier
+     in its sentence or a segment that guarantees it. Checked only when the campaign sets a segment; without one the
+     result is recorded as "not checked" (legacy corpora and old API callers). */
+  let audience: Analysis["audience"];
+  if (support.length && promisesBenefit(claim)) {
+    const segment = ctx.campaign.audienceSegment;
+    const limited = support.flatMap((c) => {
+      const required = requiredAudience(c.source);
+      return required ? [{ c, required, via: segment ? eligibleVia(claim, required, segment) : null }] : [];
+    });
+    // Something every guest gets (a fact-sheet entry, a named offer's inclusion) also backing it: nothing to check.
+    const unlimitedSupport = support.some((c) => !requiredAudience(c.source));
+    if (limited.length && !unlimitedSupport) {
+      const eligible = limited.find((x) => x.via !== null);
+      const shown = eligible ?? limited[0];
+      audience = { source: shown.c.source, required: shown.required, segment, via: shown.via };
+      if (segment && !eligible) flags.audienceNotEligible = true;
+    }
+  }
+
   let matched: Candidate[];
   if (conflictGroup) matched = conflictGroup;
   else if (exception) matched = [{ source: exception, assessment: assessSource(exception, ctx.campaign, ctx.registry.participation), relation: "mismatch", sourceValue: `${exception.value.exception!.substitute.description} (approved exception)` }, ...support];
+  else if (flags.audienceNotEligible && audience) matched = [...support.filter((c) => c.source.id === audience.source.id), ...support.filter((c) => c.source.id !== audience.source.id)];
   else if (support.length) matched = support;
   else if (contra.length) matched = contra;
   else if (candidates.length) {
@@ -209,6 +255,7 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
     legalSource,
     conflictValues: conflictGroup?.map((c) => c.sourceValue),
     exception,
+    audience,
   };
 }
 
@@ -375,6 +422,21 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
       detail: `${e.id}: ${x.substitute.description} instead${e.stayWindow ? ` for stays ${formatWindow(e.stayWindow)}` : ""} (approved by ${x.approverRole}).`,
     });
   }
+  if (analysis.audience) {
+    const a = analysis.audience;
+    checks.push({
+      id: "audience_eligibility",
+      label: "Audience is eligible for this benefit",
+      status: !a.segment ? "na" : a.via ? "pass" : "fail",
+      detail: !a.segment
+        ? `Audience segment not set: ${a.source.id} is for ${describeAudience(a.required)}, and eligibility was not checked.`
+        : a.via === "sentence"
+          ? `For ${describeAudience(a.required)} (${a.source.id}); the sentence limits it to them.`
+          : a.via === "segment"
+            ? `For ${describeAudience(a.required)} (${a.source.id}); this email goes to ${describeAudience(a.segment)}.`
+            : `For ${describeAudience(a.required)} (${a.source.id}), but this email goes to ${describeAudience(a.segment)} and the sentence doesn't limit it.`,
+    });
+  }
   if (claim.value.kind === "restricted_phrase") {
     checks.push({
       id: "legal",
@@ -438,6 +500,13 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
     case "LEGAL_RULE": {
       const rule = analysis.legalSource;
       const summary = rule?.claimType === "legal_rule" && "summary" in rule.value ? rule.value.summary : "";
+      if (analysis.fromPrice) {
+        const lo = analysis.fromPrice.lowest;
+        const lowestText = `${bare(lo.sourceValue)} ("${lo.source.title}")`;
+        return analysis.legalReason === "from_below_lowest"
+          ? `"${claim.text}" is a "from" price below the lowest approved price for it valid for stays ${formatWindow(campaign.stayWindow)} at ${property?.name}: ${lowestText}. ${summary} Use the lowest approved price, or ask ${getOwner(rule!.ownerId, reg).role}.`
+          : `"${claim.text}" is a "from" price that matches only an approved price covering part of the stay dates (${formatWindow(campaign.stayWindow)}), so not every advertised date can be booked at it. ${summary} The lowest price valid for the whole stay is ${lowestText}.`;
+      }
       return analysis.legalReason === "requires_review"
         ? `"${claim.text}" is restricted language in ${campaign.region}. ${summary} A person in Legal & Compliance must decide.`
         : `"${claim.text}" needs substantiation in ${campaign.region} and no approved substantiating source exists. ${summary}`;
@@ -462,6 +531,8 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
       return `"${s!.title}" applies to ${describeScope(s!, reg)}, not ${property?.name} (${campaign.region}).`;
     case "PARTIAL_COVERAGE":
       return `"${s!.title}" covers only part of the campaign dates: ${temporalProblem(c!.assessment, s!, campaign)}.`;
+    case "STALE_SOURCE":
+      return `Matches "${s!.title}" (${s!.version}), but it was last verified on ${formatDate(s!.lastVerified)}, and its data must be re-verified at least every ${freshnessPolicy(s!)?.maxAgeDays} days — too long ago for a send on ${formatDate(campaign.sendDate)}. Re-verify this record before send.`;
     case "UNAPPROVED_LINK": {
       const L = analysis.link!;
       const brand = reg.brands.find((b) => b.id === campaign.brandId)?.name ?? campaign.brandId;
@@ -480,6 +551,10 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
       const replaced = reg.sources.find((r) => r.id === x.replacesSourceId);
       return `"${claim.text}" promises the standard ${replaced?.title ?? "entitlement"}, but ${property?.name} has an approved exception: ${x.reason} ${e.stayWindow ? `For stays ${formatWindow(e.stayWindow)}, ` : ""}${e.value.tier ? `${e.value.tier} Elite ` : ""}members get ${x.substitute.description} instead (approved by ${x.approverRole}).`;
     }
+    case "AUDIENCE_NOT_ELIGIBLE": {
+      const a = analysis.audience!;
+      return `"${claim.text}" is backed only by "${a.source.title}", which is for ${describeAudience(a.required)}. This email goes to ${describeAudience(a.segment!)}, and the sentence doesn't limit the promise, so some readers would be promised a benefit they can't receive. Add the approved qualifier, send to an eligible segment, or ask ${getOwner(a.source.ownerId, reg).role}.`;
+    }
     case "NOT_PARTICIPATING": {
       const rec = participationRecord(s!, campaign, reg);
       return `"${s!.title}" is an enterprise campaign, and ${property?.name} ${rec?.status === "declined" ? `declined it (${rec.decidedByRole}, ${formatDate(rec.decidedOn)}: ${bare(rec.note)})` : "has not opted in"}. It can't be advertised here unless the hotel opts in.`;
@@ -489,6 +564,8 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
       return `The draft still contains "${claim.text}": no approved source was found for "${need}", so the drafter left a placeholder instead of guessing. ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must supply an approved value (then re-check), or the sentence must go.`;
     }
     case "NO_SOURCE":
+      if (claim.value.kind === "feature" && claim.value.unreviewed && claim.value.name === "unreviewed wording")
+        return `Unreviewed wording: "${claim.text}" promises something (free or included, a guarantee, a superlative, a price or one of "our" facilities) that none of the checked claims in its sentence covers, so nothing backs it. ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must confirm it or it must be removed.`;
       if (claim.value.kind === "feature" && claim.value.unreviewed)
         return `Unreviewed sentence: it uses claim-like language (a price, "free/included", a superlative, a guarantee or one of "our" facilities) that ClaimCheck could not map to a known claim, so nothing here was checked against the registry. ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must confirm it or it must be removed.`;
       return `No source in the authority registry backs this ${label} claim. ClaimCheck never invents facts — ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must confirm it or it must be removed.`;
@@ -531,6 +608,7 @@ export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
     checks: buildChecks(claim, analysis, ctx.campaign, reg),
     fix,
     ...(nextSteps ? { nextSteps } : {}),
+    decision: { rule: decision.rule, flags: (Object.keys(analysis.flags) as Array<keyof DecisionFlags>).filter((k) => analysis.flags[k]) },
   };
 }
 

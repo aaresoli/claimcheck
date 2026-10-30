@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { DateWindow, SourceStatus } from "@/lib/domain/schemas";
 import { staticRegistry, getOwner } from "@/lib/domain/registry";
-import { logActivity, resetState, updateState } from "@/lib/runtime/store";
+import { effectiveRegistry, logActivity, readState, resetState, updateState } from "@/lib/runtime/store";
 import { addBusinessHours, autoEscalate, demoNow } from "@/lib/runtime/sla";
+import type { RuntimeState, SourceOverride } from "@/lib/runtime/types";
+import { impactOf } from "@/lib/review/drift";
 
 /** Demo editing of the registry. Writes runtime overrides to /.runtime — never to /data. */
 
@@ -18,25 +20,63 @@ const OverrideInput = z.object({
   note: z.string().max(500),
   by: z.string().max(120).default("Demo editor"),
 });
+type OverrideInput = z.infer<typeof OverrideInput>;
+
+function toOverride(o: OverrideInput): SourceOverride {
+  const base = staticRegistry.sources.find((s) => s.id === o.sourceId);
+  if (!base) throw new Error("Unknown source");
+  return {
+    status: o.status,
+    publishWindow: o.publishWindow,
+    bookingWindow: base.bookingWindow ? (o.bookingWindow ?? base.bookingWindow) : undefined,
+    stayWindow: base.stayWindow ? (o.stayWindow ?? base.stayWindow) : undefined,
+    note: o.note || "Edited in the authority registry (demo)",
+    updatedAt: new Date().toISOString(),
+    by: o.by,
+  };
+}
+
+/** Approved emails that the proposed override would change, compared with the registry as it is now. */
+function impactFor(state: RuntimeState, o: OverrideInput) {
+  const next: RuntimeState = { ...state, overrides: { ...state.overrides, [o.sourceId]: toOverride(o) } };
+  return impactOf(state.audits, effectiveRegistry(state), effectiveRegistry(next));
+}
+
+export type ImpactPreview = ReturnType<typeof impactOf>;
+
+/** Preview, before saving: which approved emails would drift if this edit were saved (no state is written). */
+export async function impactPreviewAction(input: unknown): Promise<ImpactPreview> {
+  return impactFor(readState(), OverrideInput.parse(input));
+}
 
 export async function saveOverrideAction(input: unknown): Promise<{ ok: true }> {
   const o = OverrideInput.parse(input);
-  const base = staticRegistry.sources.find((s) => s.id === o.sourceId);
-  if (!base) throw new Error("Unknown source");
   await updateState((state) => {
-    state.overrides[o.sourceId] = {
-      status: o.status,
-      publishWindow: o.publishWindow,
-      bookingWindow: base.bookingWindow ? (o.bookingWindow ?? base.bookingWindow) : undefined,
-      stayWindow: base.stayWindow ? (o.stayWindow ?? base.stayWindow) : undefined,
-      note: o.note || "Edited in the authority registry (demo)",
-      updatedAt: new Date().toISOString(),
-      by: o.by,
-    };
+    const affected = impactFor(state, o).filter((x) => x.worse > 0);
+    state.overrides[o.sourceId] = toOverride(o);
     logActivity(state, "override", `${o.by} edited ${o.sourceId}: status ${o.status}`);
+    for (const x of affected) logActivity(state, "drift", `Drift: "${x.subject}" (approved, send ${x.sendDate}) has ${x.worse} claim(s) that no longer pass after the edit to ${o.sourceId} — re-check before it is sent`);
   });
   revalidatePath("/sources");
+  revalidatePath("/approved");
   return { ok: true };
+}
+
+/**
+ * Demo only: edit the oldest sealed audit record in place without re-sealing it, as a person with file access might.
+ * The approved-emails page then shows the chain breaking at that record. Reset demo restores a clean state.
+ */
+export async function tamperDemoAction(): Promise<{ ok: boolean; id?: string }> {
+  const id = await updateState((state) => {
+    const target = [...state.audits].reverse().find((a) => a.recordHash);
+    if (!target) return undefined;
+    target.reviewer = `${target.reviewer} (edited later)`;
+    target.draft = { ...target.draft, body: target.draft.body.replace(/\n\n/, " Valet parking is free.\n\n") };
+    logActivity(state, "tamper", `Demo: audit record ${target.id} edited in place without re-sealing`);
+    return target.id;
+  });
+  revalidatePath("/approved");
+  return id ? { ok: true, id } : { ok: false };
 }
 
 export async function clearOverrideAction(sourceId: unknown): Promise<{ ok: true }> {
@@ -46,6 +86,28 @@ export async function clearOverrideAction(sourceId: unknown): Promise<{ ok: true
     logActivity(state, "override", `Override cleared for ${id}`);
   });
   revalidatePath("/sources");
+  revalidatePath("/approved");
+  return { ok: true };
+}
+
+/** Demo owner attestation of an existing source. */
+export async function reverifySource(sourceId: unknown): Promise<{ ok: true }> {
+  const id = z.string().parse(sourceId);
+  const base = staticRegistry.sources.find((s) => s.id === id);
+  if (!base) throw new Error("Unknown source");
+  await updateState((state) => {
+    state.overrides[id] = {
+      ...state.overrides[id],
+      lastVerified: new Date().toISOString().slice(0, 10),
+      note: "Re-verified by the record owner",
+      updatedAt: new Date().toISOString(),
+      by: "demo reviewer",
+    };
+    logActivity(state, "override", `demo reviewer re-verified ${id} (${base.title})`);
+  });
+  revalidatePath("/data-sources");
+  revalidatePath("/sources");
+  revalidatePath("/approved");
   return { ok: true };
 }
 
@@ -89,6 +151,7 @@ export async function resolveTicketAction(input: unknown): Promise<{ ok: true }>
   });
   revalidatePath("/inbox");
   revalidatePath("/sources");
+  revalidatePath("/approved");
   return { ok: true };
 }
 

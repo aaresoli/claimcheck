@@ -43,12 +43,14 @@ export const ReasonCode = z.enum([
   "UNAPPROVED_LINK",
   "SOURCE_CONFLICT",
   "EXCEPTION_ACTIVE",
+  "AUDIENCE_NOT_ELIGIBLE",
   "CONTRADICTS_SOURCE",
   "EXPIRED",
   "NOT_YET_VALID",
   "NOT_PARTICIPATING",
   "OUT_OF_SCOPE",
   "PARTIAL_COVERAGE",
+  "STALE_SOURCE",
   "LINK_NOT_REGISTERED",
   "UNRESOLVED_PLACEHOLDER",
   "NO_SOURCE",
@@ -123,6 +125,26 @@ export const BrandCopy = z.object({
 });
 export type BrandCopy = z.infer<typeof BrandCopy>;
 
+/** Creative freedom is ordered: a brand may tighten but never loosen the enterprise baseline. */
+export const CreativeZone = z.enum(["locked", "guided", "free"]);
+export const BrandZones = z.strictObject({
+  prices: CreativeZone, fees: CreativeZone, offerTerms: CreativeZone, footer: CreativeZone,
+  offerFraming: CreativeZone, cta: CreativeZone, subjectLine: CreativeZone, imagery: CreativeZone,
+});
+export type BrandZones = z.infer<typeof BrandZones>;
+
+const ToneTarget = z.object({
+  target: z.number().int().min(1).max(5),
+  rationale: z.string().min(1).refine((s) => !/[\r\n]/.test(s)),
+  groundedIn: GroundedIn,
+});
+export const ToneTargets = z.strictObject({
+  funny_serious: ToneTarget,
+  formal_casual: ToneTarget,
+  respectful_irreverent: ToneTarget,
+  enthusiastic_matter_of_fact: ToneTarget,
+});
+
 export const Brand = z.object({
   id: BrandId,
   name: z.string().min(1),
@@ -131,6 +153,7 @@ export const Brand = z.object({
   /** Chip colors (text wordmark only — never a logo). */
   theme: z.object({ accent: Hex, accentSoft: Hex }),
   copy: BrandCopy,
+  zones: BrandZones,
   /** Words that signal the brand's register, for the heuristic voice scorer. */
   registerWords: z.array(z.string().min(1)).min(3),
   /** Case-sensitive regular expressions that reveal the brand by name (masked in the blind test). */
@@ -154,6 +177,7 @@ export const Brand = z.object({
     secondPersonExpected: z.boolean(),
   }),
   voiceNote: z.string().min(1),
+  toneTargets: ToneTargets,
 });
 export type Brand = z.infer<typeof Brand>;
 
@@ -164,6 +188,11 @@ export const Feature = z.object({
   kind: z.enum(["amenity", "perk"]),
   /** Lower-case phrases that refer to this feature in email copy. */
   synonyms: z.array(z.string().min(1)).min(1),
+  /**
+   * A more general feature this one is a kind of (an indoor pool is a pool). A claim about the general feature is backed
+   * by any of its kinds; a claim about a kind is contradicted when the hotel has none of the general feature at all.
+   */
+  parent: z.string().regex(/^[a-z_]+$/).optional(),
 });
 export type Feature = z.infer<typeof Feature>;
 
@@ -258,7 +287,7 @@ export const PropertyException = z.object({
     featureId: z.string().min(1),
     amount: z.number().positive(),
     currency: Currency,
-    /** Short wording of the substitute ("a $20 food and beverage credit per night"). */
+    /** Short wording of the substitute, as guests would read it (e.g., a nightly dining credit). */
     description: z.string().min(1),
     /** Guest-facing sentence approved with the exception; suggested fixes use it verbatim. */
     approvedCopy: z.string().min(1),
@@ -268,9 +297,25 @@ export const PropertyException = z.object({
 });
 export type PropertyException = z.infer<typeof PropertyException>;
 
+/** Marriott Bonvoy elite tiers, lowest to highest (public program structure); "Member" is the base, never a gate. */
+export const EliteTier = z.enum(["Silver", "Gold", "Platinum", "Titanium", "Ambassador"]);
+export type EliteTier = z.infer<typeof EliteTier>;
+
+/**
+ * Who a campaign is sent to, or who a loyalty benefit is for (E10, S10): everyone, Marriott Bonvoy members, or members at
+ * a minimum elite tier. `minTier` is required exactly when `kind` is "min_tier".
+ */
+export const AudienceSegment = z
+  .object({ kind: z.enum(["all_guests", "members", "min_tier"]), minTier: EliteTier.optional() })
+  .refine((a) => (a.kind === "min_tier") === (a.minTier !== undefined), {
+    message: "minTier is required for a min_tier segment and not allowed otherwise",
+    path: ["minTier"],
+  });
+export type AudienceSegment = z.infer<typeof AudienceSegment>;
+
 export const LoyaltyValue = z.object({
   perkName: z.string().min(1),
-  /** `elite_bonus`: a tier's bonus on base points (e.g., Platinum Elite earns 50% bonus points), in `percent`. */
+  /** `elite_bonus`: a tier's bonus on base points (e.g., Platinum Elite earns a bonus on base points), in `percent`. */
   kind: z.enum(["points_multiplier", "member_discount", "bonus_points", "elite_bonus", "benefit", "property_exception"]),
   multiplier: z.number().positive().optional(),
   percent: z.number().positive().max(100).optional(),
@@ -280,6 +325,13 @@ export const LoyaltyValue = z.object({
   tier: z.string().optional(),
   exception: PropertyException.optional(),
   conditions: z.string().min(1),
+  /** Who is entitled to this benefit (E10). Checked against the campaign's audience segment when one is set. */
+  eligibility: AudienceSegment.optional(),
+  /**
+   * Approved qualifier wording for copy sent to a wider audience ("for Gold Elite members and above"). Fixes insert it
+   * verbatim; ClaimCheck never composes qualifier wording itself.
+   */
+  audienceCopy: z.string().min(1).optional(),
 });
 export const PropertyFactValue = z.object({ amenities: z.array(AmenityFact).min(1) });
 export const BrandRuleValue = z.discriminatedUnion("ruleKind", [
@@ -380,10 +432,19 @@ export const InventoryEntry = z.object({
   ownerRole: z.string().min(1),
   scope: z.string().min(1),
   refreshCadence: z.string().min(1),
+  /**
+   * Machine-readable freshness (E12), derived from `refreshCadence`: how many days after `lastVerified` a record may
+   * still back a claim (null: event-driven, no age limit — its windows govern it), and who keeps it current. Records a
+   * person re-attests are judged on the send date by the verifier; records a system keeps current are judged when the
+   * pre-send gate is asked.
+   */
+  freshness: z.object({ maxAgeDays: z.number().int().positive().nullable(), maintainedBy: z.enum(["person", "system"]) }),
   /** Claim types / content it backs. */
   backs: z.array(z.string().min(1)).min(1),
   /** What goes wrong without it — usually "the model fills the gap by inventing X". */
   whyNeeded: z.string().min(1),
+  /** Proposed integration pattern; no Marriott system connection is implemented. */
+  connection: z.enum(["mcp", "api", "sql", "file", "web", "manual"]),
   productionAnalog: z.string().min(1),
   /** Public basis for the sample data. */
   publicBasis: z.string().min(1),
@@ -427,7 +488,13 @@ export const Campaign = z
     brandId: BrandId,
     propertyId: z.string().min(1),
     region: Region,
+    /** Free-text audience label, for display. */
     audience: z.string(),
+    /**
+     * Who the email goes to, machine-readable (E10). Absent on legacy corpora and old API callers: the audience
+     * eligibility check is then not applied.
+     */
+    audienceSegment: AudienceSegment.optional(),
     offerIntent: z.string(),
     sendDate: ISODate,
     bookingWindow: DateWindow,
@@ -471,9 +538,9 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     kind: z.literal("percent"),
     value: z.number(),
     member: z.boolean(),
-    /** "50% bonus points": a bonus on earned points (an elite benefit), not a price discount. */
+    /** "N% bonus points": a bonus on earned points (an elite benefit), not a price discount. */
     bonusPoints: z.boolean().optional(),
-    /** Member tier the copy ties the percentage to ("Platinum Elite members earn 50% bonus points"). */
+    /** Member tier the copy ties the percentage to ("Platinum Elite members earn N% bonus points"). */
     tier: z.string().optional(),
   }),
   z.object({ kind: z.literal("multiplier"), value: z.number() }),
@@ -522,6 +589,11 @@ export const Claim = z.object({
   value: NormalizedValue,
   /** Registry source ids named in the same sentence (offer/program names), used to narrow matching. */
   subjectRefs: z.array(z.string()),
+  /**
+   * Who the claim's sentence addresses (E10): the elite tier it names ("Gold Elite members…") and whether it limits the
+   * promise to members at all. Used by the audience eligibility check.
+   */
+  audienceMention: z.object({ tier: z.string().optional(), members: z.boolean() }).optional(),
   confidence: z.number().min(0).max(1),
   extractor: z.enum(["rules", "llm"]),
 });
@@ -540,6 +612,7 @@ export const CheckId = z.enum([
   "link_domain",
   "participation",
   "exception",
+  "audience_eligibility",
 ]);
 export type CheckId = z.infer<typeof CheckId>;
 
@@ -590,5 +663,10 @@ export const VerdictRecord = z.object({
   fix: SuggestedFix,
   /** Present on every CLARIFY and ESCALATE. */
   nextSteps: NextSteps.optional(),
+  /**
+   * The decision trace: the decision-table row that decided (first match wins) and every flag that was true, so the
+   * precedence is visible (e.g., a price that matches its source but lacks the all-in total: row 2 outranks row 15).
+   */
+  decision: z.object({ rule: z.number().int(), flags: z.array(z.string()) }).optional(),
 });
 export type VerdictRecord = z.infer<typeof VerdictRecord>;

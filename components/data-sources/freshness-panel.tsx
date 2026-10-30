@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { reverifySource } from "@/app/actions/registry";
 import type { Owner, Property, Source } from "@/lib/domain/schemas";
 import { addDays, formatDate, formatWindow } from "@/lib/dates";
 import { FRESHNESS_META, freshnessReport, monthWindow, type CoverageState, type FreshnessState } from "@/lib/sme/freshness";
@@ -11,6 +13,7 @@ const monthLabel = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slic
 
 const STATE_TONE: Record<FreshnessState, { text: string; dot: string }> = {
   lapsed: { text: "text-escalate", dot: "bg-escalate" },
+  stale: { text: "text-escalate", dot: "bg-escalate" },
   expiring: { text: "text-clarify", dot: "bg-clarify" },
   draft: { text: "text-clarify", dot: "bg-clarify-line" },
   scheduled: { text: "text-ink-soft", dot: "bg-line-strong" },
@@ -40,6 +43,8 @@ export function FreshnessPanel({
 }) {
   const [asOf, setAsOf] = useState(today);
   const [showAll, setShowAll] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
   const report = useMemo(() => freshnessReport({ sources, properties, owners }, asOf), [sources, properties, owners, asOf]);
   const { counts } = report;
 
@@ -52,8 +57,13 @@ export function FreshnessPanel({
 
   const gaps = report.coverage.flatMap((row) => row.cells.filter((c) => c.state !== "covered").map((c) => ({ row, cell: c })));
   const rows = showAll ? report.attention : report.attention.slice(0, VISIBLE_ROWS);
+  const staleItems = report.attention.filter((item) => item.state === "stale");
+  const reverify = (ids: string[]) => startTransition(async () => {
+    for (const id of ids) await reverifySource(id);
+    router.refresh();
+  });
 
-  const tally: Array<{ state: FreshnessState; n: number }> = (["live", "expiring", "lapsed", "draft", "scheduled"] as const).map((state) => ({ state, n: counts[state] }));
+  const tally: Array<{ state: FreshnessState; n: number }> = (["live", "expiring", "stale", "lapsed", "draft", "scheduled"] as const).map((state) => ({ state, n: counts[state] }));
 
   return (
     <div className="space-y-8">
@@ -157,12 +167,11 @@ export function FreshnessPanel({
       <div>
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-lg font-semibold text-ink">Needs an owner&apos;s attention</h3>
-          <p className="text-sm text-ink-soft">
-            Lapsed, expiring within {report.horizonDays} days of {formatDate(asOf)}, or still in draft.
-          </p>
+          <p className="text-sm text-ink-soft">Lapsed, stale, expiring within {report.horizonDays} days of {formatDate(asOf)}, or still in draft.</p>
+          {staleItems.length > 1 && <button type="button" disabled={pending} onClick={() => reverify(staleItems.map((item) => item.id))} className="no-print rounded-md border border-line-strong px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50">Re-verify all stale records</button>}
         </div>
         {report.attention.length === 0 ? (
-          <p className="rounded-xl border border-line bg-paper px-5 py-6 text-sm text-ink-soft">Nothing lapsed, expiring or waiting for approval on this date.</p>
+          <p className="rounded-xl border border-line bg-paper px-5 py-6 text-sm text-ink-soft">Nothing lapsed, stale, expiring or waiting for approval on this date.</p>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-line bg-paper">
             <table className="w-full min-w-[820px] text-left text-sm">
@@ -171,6 +180,7 @@ export function FreshnessPanel({
                   <th className="px-4 py-3 font-medium">Record</th>
                   <th className="px-3 py-3 font-medium">State</th>
                   <th className="px-3 py-3 font-medium">Publish window</th>
+                  <th className="px-3 py-3 font-medium">Verification</th>
                   <th className="px-4 py-3 font-medium">Owner</th>
                 </tr>
               </thead>
@@ -204,6 +214,11 @@ export function FreshnessPanel({
                       </p>
                     </td>
                     <td className="px-3 py-3 text-ink-soft tabular-nums whitespace-nowrap">{formatWindow(item.publishWindow)}</td>
+                    <td className="px-3 py-3 text-ink-soft">
+                      <p>Last verified {formatDate(item.lastVerified)}</p>
+                      <p className="mt-0.5 text-[13px] text-muted">{item.maxAgeDays === null ? "No age limit" : `Re-verify every ${item.maxAgeDays} days`} · {item.maintainedBy === "system" ? "kept current by a system" : "re-attested by a person"}</p>
+                      {item.state === "stale" && <button type="button" disabled={pending} aria-label={`Re-verify ${item.title}`} onClick={() => reverify([item.id])} className="no-print mt-2 rounded-md border border-line-strong px-2 py-1 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50">Re-verify</button>}
+                    </td>
                     <td className="px-4 py-3">
                       <p className="text-ink">{item.ownerRole}</p>
                       <p className="mt-0.5 text-[13px] text-muted">{item.ownerTeam}</p>

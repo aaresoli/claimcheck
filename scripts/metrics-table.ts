@@ -16,6 +16,9 @@ const rows: Array<[string, EvalReport | null | undefined]> = [
   ["Holdout B", file.holdoutB],
   ["Holdout C", file.holdoutC],
   ["Holdout v2", file.holdoutV2],
+  ["Holdout E", file.holdoutE],
+  ["Holdout F", file.holdoutF],
+  ["Holdout D", file.holdoutD],
 ];
 console.log("| Set | Emails | Planted caught (≥ 85%) | Exact verdict | False positives | Provenance (100%) | Correct claims extracted |");
 console.log("|---|---|---|---|---|---|---|");

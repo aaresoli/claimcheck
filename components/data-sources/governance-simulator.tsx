@@ -192,7 +192,7 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
                     <span className="text-sm font-medium text-ink">{e.name}</span>
                     <span className="shrink-0 text-[13px] text-muted tabular-nums">{e.matchingRecords} records</span>
                   </span>
-                  <span className="mt-0.5 block text-[13px] text-muted">In production: {e.productionAnalog}</span>
+                  <span className="mt-0.5 block text-[13px] text-muted">Proposed production analog: {e.productionAnalog}</span>
                 </a>
               </li>
             ))}

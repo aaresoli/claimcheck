@@ -3,16 +3,18 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { featureById, features } from "@/data/features";
 import { restrictedLanguageCues } from "@/data/lexicon";
-import { pastEmails } from "@/data/past-emails";
-import { getBrand, getProperty, type Registry } from "@/lib/domain/registry";
+import { getBrand, getProperty, staticRegistry, type Registry } from "@/lib/domain/registry";
 import { NormalizedValue, type BrandId, type Campaign, type Claim, type EmailDraft, type EmailPart } from "@/lib/domain/schemas";
-import { selectSources } from "@/lib/scope/assess";
-import { sourceValueSummary } from "@/lib/review/source-summary";
 import { splitSentences } from "@/lib/extract/text";
 import { formatWindow } from "@/lib/dates";
 import type { GeneratedDraft } from "@/lib/generate/template";
-import type { VoiceScore } from "@/lib/voice/heuristic";
+import { assembleVoice, scoreMechanics, type VoiceDimension, type VoiceScore } from "@/lib/voice/heuristic";
+import { filterSuggestion } from "@/lib/voice/suggestion";
+import { TONE_DIMENSIONS, toneScore } from "@/lib/voice/tone";
 import { llmModel, llmProvider, ollamaUrl } from "./config";
+import { buildDrafterPrompt, drafterSourceBrief } from "./drafter-prompt";
+import { VoiceProfileResponse, buildVoiceProfilePrompt, type VoiceSample } from "@/lib/voice/profile-proposal";
+import type { Brand } from "@/lib/domain/schemas";
 
 /**
  * Optional LLM features (drafting, an extra extraction pass, rubric voice scoring), served by Anthropic or a local
@@ -41,6 +43,12 @@ async function structured<S extends z.ZodType>(schema: S, system: string, user: 
   const provider = llmProvider();
   if (provider === null) return { ok: false, error: "no LLM configured" };
   return provider === "ollama" ? ollamaStructured(schema, system, user, maxTokens, opts) : anthropicStructured(schema, system, user, maxTokens, opts);
+}
+
+/** E14: extract candidate voice settings. Callers must independently locate every evidence quote before display or output. */
+export async function llmProposeVoiceProfile(brand: Brand, samples: VoiceSample[]): Promise<LlmResult<z.infer<typeof VoiceProfileResponse>>> {
+  const { system, user } = buildVoiceProfilePrompt(brand, samples);
+  return structured(VoiceProfileResponse, system, user, 6000);
 }
 
 /**
@@ -106,14 +114,6 @@ async function anthropicStructured<S extends z.ZodType>(schema: S, system: strin
   }
 }
 
-function sourceBrief(campaign: Campaign, registry: Registry): string {
-  return selectSources(campaign, registry.sources)
-    .included.map(({ source: s }) =>
-      `- [${s.id}] ${s.claimType}: ${s.title} — ${sourceValueSummary(s)}${s.stayWindow ? ` (stays ${formatWindow(s.stayWindow)})` : ""}${s.bookingWindow ? ` (book ${formatWindow(s.bookingWindow)})` : ""}`,
-    )
-    .join("\n");
-}
-
 /* ------------------------------ Drafting ------------------------------ */
 
 const DraftOut = z.object({
@@ -130,29 +130,10 @@ export interface DraftOptions extends CallOptions {
   requests?: string;
 }
 
-const VOICE_INSTRUCTION = {
-  neutral: "Keep the brand voice light: clear, factual sentences.",
-  strong: "Lean all the way into the brand voice: maximum energy, personality and enthusiasm.",
-} as const;
-
 export async function llmGenerateDraft(campaign: Campaign, registry: Registry, opts: DraftOptions = {}): Promise<LlmResult<GeneratedDraft>> {
-  const brand = getBrand(campaign.brandId, registry);
   const property = getProperty(campaign.propertyId, registry);
-  const examples = pastEmails.filter((e) => e.brandId === brand.id).slice(0, 2);
-  const system = [
-    `You write promotional emails for ${property.name} (${brand.name}).`,
-    `Voice: ${brand.voiceDescriptors.join(", ")}. Do: ${brand.voiceDo.join("; ")}. Don't: ${brand.voiceDont.join("; ")}. Never use: ${brand.bannedPhrases.join(", ")}.`,
-    "Every price, fee, discount, points offer, perk, date and hotel fact you mention must come verbatim from the approved sources provided.",
-    "If the campaign calls for a fact that is not in the sources, do not guess and do not leave a gap: write [NEEDS SOURCE: what is missing] in its place. A person will fill it in.",
-    "Use only URLs listed in the sources (type link). Never invent or shorten a URL, and never link to another brand's website.",
-    "If the property charges a mandatory fee, any price you show must also state the total including that fee.",
-    "No superlatives, guarantees or price comparisons. End the body with a footer: property name and address, 'Terms and conditions apply.', and 'Unsubscribe'.",
-    ...(examples.length
-      ? ["Approved past emails, for voice and rhythm only — never reuse a fact from them:", ...examples.map((e) => `---\nSubject: ${e.subject}\n${e.body}`)]
-      : []),
-    ...(opts.voice ? [VOICE_INSTRUCTION[opts.voice]] : []),
-  ].join("\n");
-  const user = `Campaign: audience "${campaign.audience}", intent "${campaign.offerIntent}", send ${campaign.sendDate}, booking ${formatWindow(campaign.bookingWindow)}, stay ${formatWindow(campaign.stayWindow)}. Address: ${property.addressLine.replace(" (fictional)", "")}.\n\nApproved, in-scope sources (the only facts you may use):\n${sourceBrief(campaign, registry)}\n\n${opts.requests ? `\n\nThe marketer also asks: ${opts.requests}` : ""}\n\nWrite the email. Separate body paragraphs with blank lines. List the source IDs you used.`;
+  const system = buildDrafterPrompt(campaign, registry, opts.voice);
+  const user = `Campaign: audience "${campaign.audience}", intent "${campaign.offerIntent}", send ${campaign.sendDate}, booking ${formatWindow(campaign.bookingWindow)}, stay ${formatWindow(campaign.stayWindow)}. Address: ${property.addressLine.replace(" (fictional)", "")}.\n\nApproved, in-scope sources (the only facts you may use):\n${drafterSourceBrief(campaign, registry)}\n\n${opts.requests ? `\n\nThe marketer also asks: ${opts.requests}` : ""}\n\nWrite the email. Separate body paragraphs with blank lines. List the source IDs you used.`;
   const r = await structured(DraftOut, system, user, 4000, { model: opts.model, temperature: opts.temperature });
   if (!r.ok) return r;
   return {
@@ -192,8 +173,11 @@ const ExtractOut = z.object({ claims: z.array(LlmClaim) });
 function featureIdFor(name: string | null): string | null {
   if (!name) return null;
   const n = name.toLowerCase();
-  const hit = features.find((f) => f.synonyms.some((s) => n.includes(s)));
-  return hit?.id ?? null;
+  // Longest synonym wins, as in the rule extractor ("rooftop pool" is the rooftop pool, not the generic pool).
+  const hit = features
+    .flatMap((f) => f.synonyms.filter((s) => n.includes(s)).map((s) => ({ f, s })))
+    .sort((a, b) => b.s.length - a.s.length)[0];
+  return hit?.f.id ?? null;
 }
 
 function toValue(c: z.infer<typeof LlmClaim>): NormalizedValue | null {
@@ -268,15 +252,34 @@ export async function llmExtractClaims(draft: EmailDraft, campaign: Campaign, _r
 /* ------------------------------ Voice rubric ------------------------------ */
 
 const VoiceOut = z.object({
-  dimensions: z.array(z.object({ id: z.string(), label: z.string(), score: z.number().int().min(1).max(5), explanation: z.string() })),
+  dimensions: z.array(z.object({
+    id: z.enum(["funny_serious", "formal_casual", "respectful_irreverent", "enthusiastic_matter_of_fact"]),
+    position: z.number().int().min(1).max(5),
+    quote: z.string(),
+    rewrite: z.string(),
+  })).length(4),
 });
 
-export async function llmScoreVoice(draft: EmailDraft, brandId: BrandId): Promise<LlmResult<VoiceScore>> {
-  const brand = getBrand(brandId);
-  const system = `You score marketing copy against a brand voice rubric (team interpretation of public positioning). Brand: ${brand.name}. Voice: ${brand.voiceDescriptors.join(", ")}. Do: ${brand.voiceDo.join("; ")}. Don't: ${brand.voiceDont.join("; ")}. Banned: ${brand.bannedPhrases.join(", ")}. Score 1–5 on: vocabulary, banned (avoids off-brand phrases), rhythm, energy, second_person, register, required (unsubscribe, terms, footer). One-sentence explanation each.`;
+export async function llmScoreVoice(draft: EmailDraft, brandId: BrandId, registry: Registry = staticRegistry): Promise<LlmResult<VoiceScore>> {
+  const brand = getBrand(brandId, registry);
+  const system = `Score only the four tone positions for ${brand.name} on a 1–5 pole scale. Dimensions: ${TONE_DIMENSIONS.map((d) => `${d.id}: 1 ${d.first}, 5 ${d.second}`).join("; ")}. Brand targets: ${TONE_DIMENSIONS.map((d) => `${d.id} ${brand.toneTargets[d.id].target}`).join("; ")}. For each dimension, give a verbatim quote from subject, preheader or body and a suggested rewrite of the sentence containing it. Keep every factual claim and value unchanged. Return exactly one entry for each dimension.`;
   const r = await structured(VoiceOut, system, `SUBJECT: ${draft.subject}\nPREHEADER: ${draft.preheader}\nBODY:\n${draft.body}`, 2000);
   if (!r.ok) return r;
-  if (!r.value.dimensions.length) return { ok: false, error: "empty rubric" };
-  const overall = Math.round((r.value.dimensions.reduce((n, d) => n + d.score, 0) / r.value.dimensions.length) * 10) / 10;
-  return { ok: true, value: { brandId, overall, dimensions: r.value.dimensions, scorer: "llm" } };
+  if (new Set(r.value.dimensions.map((d) => d.id)).size !== TONE_DIMENSIONS.length) return { ok: false, error: "incomplete tone rubric" };
+  const tone: VoiceDimension[] = TONE_DIMENSIONS.map((def) => {
+    const row = r.value.dimensions.find((d) => d.id === def.id)!;
+    const target = brand.toneTargets[def.id].target;
+    const evidence = (["subject", "preheader", "body"] as const).flatMap((part) => {
+      const start = row.quote ? draft[part].indexOf(row.quote) : -1;
+      return start < 0 ? [] : [{ part, start, end: start + row.quote.length, text: row.quote }];
+    }).slice(0, 1);
+    const located = evidence[0];
+    const sentence = located && splitSentences(draft[located.part]).find((s) => located.start >= s.start && located.end <= s.end);
+    const suggestion = sentence && row.rewrite.trim() ? filterSuggestion(sentence.text, row.rewrite.trim()) : undefined;
+    return { id: def.id, label: def.label, layer: "tone", position: row.position, target,
+      score: toneScore(row.position, target), estimate: "llm",
+      explanation: `LLM position ${row.position}/5; ${brand.shortName}'s target is ${target}/5.`,
+      evidence, ...(suggestion ? { suggestion } : {}) };
+  });
+  return { ok: true, value: assembleVoice(brandId, scoreMechanics(draft, brand, registry), tone, "llm") };
 }

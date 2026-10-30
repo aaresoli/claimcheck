@@ -7,7 +7,11 @@ import type { Feature } from "@/lib/domain/schemas";
  */
 export const features: Feature[] = [
   // Amenities
-  { id: "rooftop_pool", label: "Pool", kind: "amenity", synonyms: ["rooftop pool", "swimming pool", "heated pool", "pool deck", "indoor pool", "outdoor pool", "pool"] },
+  // A pool claim names a kind of pool or just "pool" (E9): either kind backs a bare "pool", but an indoor pool never backs
+  // "rooftop pool". "Outdoor pool" stays generic: no hotel's fact sheet says whether its pool is outdoors.
+  { id: "rooftop_pool", label: "Rooftop pool", kind: "amenity", parent: "pool", synonyms: ["rooftop pool", "rooftop swimming pool", "rooftop pools"] },
+  { id: "indoor_pool", label: "Indoor pool", kind: "amenity", parent: "pool", synonyms: ["indoor pool", "heated indoor pool", "indoor heated pool", "indoor swimming pool"] },
+  { id: "pool", label: "Pool", kind: "amenity", synonyms: ["swimming pool", "heated pool", "pool deck", "outdoor pool", "pool"] },
   { id: "spa", label: "Spa", kind: "amenity", synonyms: ["spa treatments", "spa treatment", "massage", "spa"] },
   { id: "valet", label: "Valet parking", kind: "amenity", synonyms: ["valet parking", "valet"] },
   { id: "self_parking", label: "Self-parking", kind: "amenity", synonyms: ["self-parking", "self parking", "on-site parking", "garage parking", "parking"] },
@@ -50,3 +54,8 @@ export const features: Feature[] = [
 ];
 
 export const featureById = new Map(features.map((f) => [f.id, f]));
+
+/** Feature ids a fact-sheet entry may answer a claim about `featureId` with: itself, its kinds, and its parent. */
+export function relatedFeatureIds(featureId: string, list: Feature[] = features): { kinds: string[]; parent?: string } {
+  return { kinds: list.filter((f) => f.parent === featureId).map((f) => f.id), parent: list.find((f) => f.id === featureId)?.parent };
+}

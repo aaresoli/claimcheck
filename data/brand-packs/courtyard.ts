@@ -1,11 +1,10 @@
-import type { Brand } from "@/lib/domain/schemas";
-import { footer, terms, unsubscribe } from "./shared";
+import type { BrandPack } from "@/lib/domain/brand-resolver";
 
 /**
  * Brand pack: Courtyard by Marriott. Voice data is the TEAM'S INTERPRETATION of public brand positioning, written for
  * this POC — not a Marriott brand standard. Text wordmark only.
  */
-export const courtyard: Brand = {
+export const courtyard: BrandPack = {
   id: "courtyard",
   name: "Courtyard by Marriott",
   shortName: "Courtyard",
@@ -24,10 +23,16 @@ export const courtyard: Brand = {
   voiceDont: ["Hype and nightlife slang", "Unsupported superlatives", "Heavy exclamation marks", "W vocabulary (e.g., 'Whatever/Whenever', 'W Insider')"],
   bannedPhrases: ["epic", "insane", "turn up", "party all night", "lit", "wild night", "provocative", "after-party"],
   exclusiveTerms: ["The Bistro"],
-  requiredElements: [unsubscribe, terms, footer],
+  requiredElements: [],
   ipRules: ["Text wordmark only — never generate or recreate the Courtyard logo.", "Partner and designer names require a rights check before use."],
   style: { maxAvgSentenceWords: 20, maxExclamationsPer100Words: 1.5, secondPersonExpected: true },
   voiceNote: "Team's interpretation of public Courtyard by Marriott positioning (sample, not a brand standard).",
+  toneTargets: {
+    funny_serious: { target: 4, rationale: "Practical benefits call for a mostly serious presentation.", groundedIn: "Team's interpretation of public Courtyard by Marriott website and social copy; not a Marriott standard." },
+    formal_casual: { target: 3, rationale: "Friendly plain language sits between formal and casual.", groundedIn: "Team's interpretation of public Courtyard by Marriott website and social copy; not a Marriott standard." },
+    respectful_irreverent: { target: 2, rationale: "Helpful service copy favors a respectful tone.", groundedIn: "Team's interpretation of public Courtyard by Marriott website and social copy; not a Marriott standard." },
+    enthusiastic_matter_of_fact: { target: 3, rationale: "Upbeat but practical copy balances energy with information.", groundedIn: "Team's interpretation of public Courtyard by Marriott website and social copy; not a Marriott standard." },
+  },
   registerWords: ["work", "business", "meeting", "meetings", "productive", "easy", "simple", "comfortable", "convenient", "wi-fi", "desk", "breakfast", "recharge", "practical", "plan", "trip"],
   nameMasks: ["\\bCourtyard( by Marriott)?\\b"],
   copy: {

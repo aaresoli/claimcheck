@@ -40,6 +40,9 @@ export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern:
   { category: "superlative", pattern: `(?:the|our|${PLACE_OWNER})\\s+(?:(?!guest|interest|request|harvest|forest|contest)[a-z]{2,}est|most\\s+[a-z]{4,})(?:\\s+[\\w'’-]+){1,4}?\\s+in\\s+(?:town|the city|the country|the world|${PLACE})` },
   // "No other hotel in Lisbon offers a lower nightly price"
   { category: "comparison", pattern: "no (?:other )?(?:hotel|property|site|website|booking site|agency|one)\\b[\\w\\s'’-]{0,40}?\\b(?:lower|cheaper|better|lowest|cheapest|best)(?:\\s+[\\w-]+){0,2}?\\s+(?:price|rate|deal|fare)s?" },
+  // Negated-universal subject + competitive verb + price noun: "nobody … can beat this price", "no one matches our rates"
+  // (Release 4, from a mutation-test survivor; see DECISIONS.md).
+  { category: "comparison", pattern: "(?:nobody|no one|no other (?:hotel|property|site|website|booking site)|no (?:hotel|property|site|website))\\b[\\w\\s'’-]{0,40}?\\b(?:beats?|match(?:es)?|tops?|undercuts?)\\b(?:\\s+[\\w'’-]+){0,3}?\\s+(?:price|rate|deal|fare|value)s?" },
   // Comparisons
   { category: "comparison", pattern: "(?:cheaper|lower|less) than (?:(?:on|at|via|through|with) )?(?:any|other|third[- ]party|online|booking|the competition|competitors?)[\\w\\s'.-]{0,30}" },
   { category: "comparison", pattern: "\\d{1,2}\\s?% (?:cheaper|less) than [\\w\\s'.-]{3,30}" },
@@ -106,6 +109,9 @@ export function tierCovers(stated: string | undefined, required: string): boolea
 
 /** A member tier named in copy ("Platinum Elite members…"); the base "Member" tier is never a benefit gate. */
 export const TIER_MENTION = /\b(Silver|Gold|Platinum|Titanium|Ambassador)\b/;
+
+/** Copy that limits a promise to loyalty members ("Members save…", "for Marriott Bonvoy members", "Member Rate"). */
+export const MEMBER_MENTION = /\bmembers?\b/i;
 
 /**
  * What kind of content a [NEEDS SOURCE: …] placeholder asks for, from the words inside it (first match wins), so the

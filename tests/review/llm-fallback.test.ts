@@ -59,6 +59,9 @@ describe("optional LLM mode", () => {
 describe("local Ollama provider", () => {
   const draft = { subject: "s", preheader: "p", body: "Enjoy free Wi-Fi throughout your stay." };
   const reply = (content: string, done_reason = "stop") => new Response(JSON.stringify({ response: content, done_reason }), { status: 200 });
+  const toneReply = (position: number) => ({ dimensions: [
+    "funny_serious", "formal_casual", "respectful_irreverent", "enthusiastic_matter_of_fact",
+  ].map((id) => ({ id, position, quote: "Enjoy free Wi-Fi throughout your stay.", rewrite: "Enjoy free Wi-Fi throughout your stay." })) });
 
   it("is selected by CLAIMCHECK_LLM=ollama, with its own default model, even without an API key", () => {
     vi.stubEnv("CLAIMCHECK_LLM", "ollama");
@@ -74,11 +77,11 @@ describe("local Ollama provider", () => {
     vi.stubEnv("CLAIMCHECK_LLM", "ollama");
     vi.stubEnv("OLLAMA_URL", "http://ollama.test:1234/");
     const fetchMock = vi.fn(async (_url: string, _init: RequestInit) =>
-      reply(JSON.stringify({ dimensions: [{ id: "vocabulary", label: "Vocabulary", score: 4, explanation: "ok" }] })),
+      reply(JSON.stringify(toneReply(4))),
     );
     vi.stubGlobal("fetch", fetchMock);
     const r = await llmScoreVoice(draft, "w-hotels");
-    expect(r.ok && r.value.overall).toBe(4);
+    expect(r.ok && r.value.dimensions.filter((d) => d.layer === "tone").every((d) => d.position === 4)).toBe(true);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("http://ollama.test:1234/api/generate");
     const body = JSON.parse(String(init.body));
@@ -88,10 +91,10 @@ describe("local Ollama provider", () => {
 
   it("accepts JSON wrapped in a markdown fence in case the server ignores the format constraint", async () => {
     vi.stubEnv("CLAIMCHECK_LLM", "ollama");
-    const json = JSON.stringify({ dimensions: [{ id: "energy", label: "Energy", score: 3, explanation: "ok" }] });
+    const json = JSON.stringify(toneReply(3));
     vi.stubGlobal("fetch", vi.fn(async () => reply("```json\n" + json + "\n```")));
     const r = await llmScoreVoice(draft, "w-hotels");
-    expect(r.ok && r.value.overall).toBe(3);
+    expect(r.ok && r.value.dimensions.filter((d) => d.layer === "tone").every((d) => d.position === 3)).toBe(true);
   });
 
   it("drops LLM-labelled restricted language unless the quote actually contains restricted wording", async () => {

@@ -1,5 +1,31 @@
 # ClaimCheck — plan for the next run (written Oct 21, 2026)
 
+> **Status refresh, Oct 30 after E9–E19:** The original C-item text below is historical planning and includes
+> superseded commands and baselines. Use the table here and `SME_BRIEF.md` for current status; the SME code
+> milestones are complete, while measurements needing a key or people remain open.
+
+| Item | Current status | Next action |
+|---|---|---|
+| C0 Prerequisites | Partial: no `ANTHROPIC_API_KEY`; reviewers and Holdout D author not confirmed | Supply key through `.env.local`, book participants, brief a teammate with `docs/HOLDOUT_D_GUIDE.md` |
+| C1 LLM-mode hardening | Partial: hosted-results tab and clean no-key refusal exist; SDK fallback negotiation and low-vs-medium effort smoke check are not evidenced | With a key, verify SDK/model behavior, then `npm run eval -- --llm` and review `eval-results/latest-llm.json` |
+| C2 Fabrication | Protocol complete, no hosted result | With a key, `npm run eval:fabrication` (45 shipped-model pressure drafts + 90 separate-model temperature drafts) |
+| C3 Study persistence | Done: `/.study/` survives Reset demo and `/api/study?format=json\|csv` exports deidentified records | Keep study data outside demo resets |
+| C4 Human study | Pending participants | Run `/evaluate/study` with `docs/HUMAN_STUDY.md`; score the separate blind test and voice-calibration template |
+| C5 Holdout D | Loader and guide done; corpus pending a teammate | Teammate commits `data/corpus/holdout-d/` before first `npm run eval`; record the first run as-is |
+| C6 Generic fixes | Optional, no new round authorized or needed for the SME brief | If later evidence warrants a fix, pre-register a fresh holdout and record verdict diffs |
+| C7 Screenshot polish | Existing R2 polish landed; the particular C7 checklist has not been separately closed | Review those UI items in a later presentation pass |
+| C8 Ship | Pending PR/merge, Docker test, hosting/storage decision | Review and merge after the evidence and hosting choice |
+| C9 Presentation | Pending rehearsal and deck refresh | Refresh numbers, rehearse the four-scene `DEMO_SCRIPT.md`, record backup |
+
+> **Update, Oct 28 (Release 4, branch `improvements/temporal-depth-and-rigor`):** added send-window analysis,
+> approved-email drift monitoring with impact previews, a hash-chained audit trail, decision traces, a dry-run
+> integration API, Wilson intervals, first runs from git, an ablation study, mutation/metamorphic testing with
+> pre-registered held-out wording, `/research` and `docs/TECHNICAL_REPORT.md` (see PROGRESS.md "Release 4" and
+> DECISIONS.md). Corpus verdicts are unchanged. **Still open from this plan:** C1–C2 (a hosted-model key — and now also
+> measuring the LLM extraction pass on the held-out mutation operators, where rules stall at 37% / 5.5%), C3–C4 (persist
+> and run the human study), C5 (blind Holdout D — report its first run as-is; then `npm run eval:first-runs` needs a
+> Holdout D entry), C8 (PR and merge), C9 (rehearse the updated `DEMO_SCRIPT.md`, ~11 min with optional segments).
+
 Everything in `BUILD_BRIEF.md` and `SUPPLEMENT_BRIEF.md` is built and committed. What's left to call the project
 **complete** is mostly *measuring* things that need an API key or people. A little code supports those measurements,
 then come the merge and the presentation (final presentation: **Dec 11, 2026**). The checklist at the end is also in

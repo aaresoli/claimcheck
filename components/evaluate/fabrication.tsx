@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { runFabricationAction } from "@/app/actions/eval";
 import { Button } from "@/components/ui/button";
 
-/** Runs the fabrication stress test (LLM mode only; 90 drafts, several minutes). */
+/** Runs the fabrication stress test (LLM mode only; 135 drafts, several minutes). */
 export function RunFabricationButton() {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -23,7 +23,7 @@ export function RunFabricationButton() {
           })
         }
       >
-        {pending ? "Drafting 90 emails…" : "Run the fabrication stress test"}
+        {pending ? "Drafting 135 emails…" : "Run the fabrication stress test"}
       </Button>
       {note && (
         <span className="text-xs text-ink-soft" role="status">

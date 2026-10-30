@@ -28,8 +28,8 @@ describe("brand packs — a test-only third brand", () => {
     for (const p of brandPacks) expect(() => Brand.parse(p), p.id).not.toThrow();
   });
 
-  it("needs no code change: no file under lib/, app/ or components/ mentions it, or hard-codes a registered brand id", () => {
-    const files = ["lib", "app", "components"].flatMap((d) => filesUnder(path.join(process.cwd(), d)));
+  it("needs no code change: no file under lib/, app/, components/ or mcp/ mentions it, or hard-codes a registered brand id", () => {
+    const files = ["lib", "app", "components", "mcp"].flatMap((d) => filesUnder(path.join(process.cwd(), d)));
     for (const f of files) {
       const text = readFileSync(f, "utf8");
       expect(text.includes("example-stays"), f).toBe(false);

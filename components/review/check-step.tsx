@@ -13,6 +13,7 @@ import { ClaimCard } from "./claim-card";
 import { brandFidelity } from "@/lib/voice/fidelity";
 import { DiffPreview, EmailPreview } from "./email-preview";
 import { ReviewTimer } from "./timer";
+import { SendWindowPanel } from "./send-window";
 import type { ReviewState } from "./state";
 
 type Filter = "attention" | "all" | "pass";
@@ -33,6 +34,7 @@ export function CheckStep({
   onRecheck,
   onApplyFix,
   onTicket,
+  onMoveSendDate,
   onBack,
   onNext,
 }: {
@@ -48,6 +50,8 @@ export function CheckStep({
   onRecheck: () => void;
   onApplyFix: (claimId: string) => void;
   onTicket: (claimId: string, kind: "clarification" | "escalation", note: string) => void;
+  /** Move the campaign's send date (from the send-window analysis) and re-check. */
+  onMoveSendDate: (sendDate: string) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
@@ -154,6 +158,7 @@ export function CheckStep({
             Checked text SHA-256 <code className="text-[11px]">{check.textHash.slice(0, 12)}…</code>
           </p>
           {emailChecks.length > 0 && <EmailChecksPanel checks={emailChecks} owners={check.owners} stale={stale} />}
+          {check.sendWindow && <SendWindowPanel report={check.sendWindow} campaign={check.campaign} stale={stale} busy={checking} onMove={onMoveSendDate} />}
           <div className="flex justify-start">
             <Button variant="secondary" size="sm" onClick={onBack}>
               ← Edit draft
@@ -247,17 +252,24 @@ function FidelityControl({ fidelity: f, voice, stale }: { fidelity: ReturnType<t
       </summary>
       <div className="absolute left-0 z-30 mt-2 w-96 rounded-lg border border-line bg-paper p-3 shadow-lg">
         <p className="text-xs leading-5 text-ink">{f.summary}</p>
-        <p className="mt-2 text-[11px] text-muted">
-          Facts and compliance are gates; the voice score is secondary ({voice.scorer === "llm" ? "LLM rubric" : "heuristic rubric"}) and never blocks approval.
-        </p>
-        <ul className="mt-2 space-y-1.5 border-t border-line pt-2">
-          {voice.dimensions.map((d) => (
-            <li key={d.id}>
-              <span className="font-medium text-ink">{d.label}</span> <span className="tabular-nums text-ink-soft">{d.score}/5</span>
-              <span className="block text-[11px] text-muted">{d.explanation}</span>
-            </li>
+        <p className="mt-2 text-[11px] text-muted">Facts and compliance are gates; the voice score is secondary and never blocks approval.</p>
+        <div data-testid="voice-scorecard" className="mt-2 max-h-96 space-y-3 overflow-y-auto border-t border-line pt-2">
+          {(["mechanics", "tone"] as const).map((layer) => (
+            <section key={layer} aria-label={layer === "mechanics" ? "Mechanics" : "Tone"} data-testid={`voice-${layer}`}>
+              <h3 className="font-semibold text-ink">{layer === "mechanics" ? "Mechanics" : "Tone"} · {voice[layer].toFixed(1)}/5</h3>
+              <ul className="mt-1 space-y-2">
+                {voice.dimensions.filter((d) => d.layer === layer).map((d) => (
+                  <li key={d.id} data-testid={`voice-dimension-${d.id}`}>
+                    <p><span className="font-medium text-ink">{d.label}</span>: <span className="tabular-nums">{d.score}/5</span> — {d.explanation}</p>
+                    {layer === "tone" && <p className="text-muted">Position {d.position}/5, target {d.target}/5{d.estimate === "heuristic" ? " · heuristic estimate" : " · LLM assessment"}</p>}
+                    {d.evidence.length > 0 && <p className="text-muted">Evidence: {d.evidence.map((e) => `“${e.text}”`).join("; ")}</p>}
+                    {d.suggestion && <p className="text-ink-soft">Suggestion: {d.suggestion}</p>}
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       </div>
     </details>
   );

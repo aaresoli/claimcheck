@@ -63,6 +63,7 @@ export function applyOverrides(sources: Source[], state: RuntimeState): Source[]
       publishWindow: o.publishWindow ?? s.publishWindow,
       bookingWindow: o.bookingWindow ?? s.bookingWindow,
       stayWindow: o.stayWindow ?? s.stayWindow,
+      lastVerified: o.lastVerified ?? s.lastVerified,
     } as Source;
   });
 }

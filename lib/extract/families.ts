@@ -256,7 +256,7 @@ export function extractPercent(text: string, sentences: Sentence[]): RawClaim[] 
       if (/^\s*(?:cheaper|less|lower)\s+than\b/i.test(after)) continue; // comparison; handled as restricted phrase
       const before = s.text.slice(Math.max(0, m.index! - 40), m.index!);
       const member = /\bmembers?\b/i.test(before) || /^\s*(?:\w+\s+){0,3}member rates?\b/i.test(after);
-      // "50% bonus points" / "25% more points": a bonus on earned points (elite benefit), not a price discount.
+      // "N% bonus points" / "N% more points": a bonus on earned points (elite benefit), not a price discount.
       const bonusPoints = !m[2] && BONUS_POINTS_AFTER.test(after);
       const start = s.start + m.index!;
       out.push({

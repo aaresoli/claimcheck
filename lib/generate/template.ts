@@ -3,6 +3,7 @@ import { getBrand, getProperty, staticRegistry, type Registry } from "@/lib/doma
 import type { Campaign, EmailDraft, Source, SourceOf } from "@/lib/domain/schemas";
 import { selectSources } from "@/lib/scope/assess";
 import { featureById } from "@/data/features";
+import { tierCovers } from "@/data/lexicon";
 
 /**
  * Template-based draft generator (mock mode). It fills templates ONLY with values from approved, in-scope,
@@ -44,6 +45,7 @@ const PHRASE: Record<string, string> = {
   breakfast: "daily breakfast",
   room_upgrade: "a room upgrade",
   rooftop_pool: "the heated rooftop pool",
+  indoor_pool: "the indoor heated pool",
   bar_lounge: "the lounge",
   spa: "the spa",
   fitness_center: "a 24-hour fitness center",
@@ -110,9 +112,17 @@ export function generateDraft(campaign: Campaign, opts: { risk?: RiskKind | null
   const rate = rates[0];
   const fee = valid.find((s): s is SourceOf<"fee"> => s.claimType === "fee" && s.value.kind === "mandatory");
   const noFee = valid.find((s): s is SourceOf<"fee"> => s.claimType === "fee" && s.value.kind === "none");
-  const multiplier = valid.find((s): s is SourceOf<"loyalty_perk"> => s.claimType === "loyalty_perk" && s.value.kind === "points_multiplier");
-  const bonus = valid.find((s): s is SourceOf<"loyalty_perk"> => s.claimType === "loyalty_perk" && s.value.kind === "bonus_points");
-  const memberRate = valid.find((s): s is SourceOf<"loyalty_perk"> => s.claimType === "loyalty_perk" && s.value.kind === "member_discount");
+  // The loyalty sentence is addressed to members, which covers members-only perks; a tier-limited perk is offered only
+  // when the campaign's segment guarantees that tier (E10).
+  const segment = campaign.audienceSegment;
+  const offerable = (s: SourceOf<"loyalty_perk">) => {
+    const e = s.value.eligibility ?? (s.value.tier ? { kind: "min_tier" as const, minTier: s.value.tier } : undefined);
+    return e?.kind !== "min_tier" || (segment?.kind === "min_tier" && tierCovers(segment.minTier, e.minTier!));
+  };
+  const perk = (kind: string) => valid.find((s): s is SourceOf<"loyalty_perk"> => s.claimType === "loyalty_perk" && s.value.kind === kind && offerable(s));
+  const multiplier = perk("points_multiplier");
+  const bonus = perk("bonus_points");
+  const memberRate = perk("member_discount");
   const sheet = valid.find((s): s is SourceOf<"property_fact"> => s.claimType === "property_fact");
   const amenityOrder = copy.amenityOrder;
   const amenities = (sheet?.value.amenities ?? []).filter((a) => a.available && amenityOrder.includes(a.featureId));
@@ -151,7 +161,8 @@ export function generateDraft(campaign: Campaign, opts: { risk?: RiskKind | null
     notes.push("No approved, in-scope offer covers these dates; the draft sticks to rates and hotel facts.");
   }
   if (namedButUnsourced) {
-    offerLine = [offerLine, `${namedButUnsourced.value.offerName}: ${needsSource(`${namedButUnsourced.value.offerName} terms valid for these dates`)}.`].filter(Boolean).join(" ");
+    // The name stays inside the placeholder: naming the offer outside it would already claim the offer is on.
+    offerLine = [offerLine, `${needsSource(`${namedButUnsourced.value.offerName} terms valid for these dates`)}.`].filter(Boolean).join(" ");
     notes.push(`"${namedButUnsourced.value.offerName}" has no approved source valid for these dates, so the draft leaves a placeholder.`);
   }
 
