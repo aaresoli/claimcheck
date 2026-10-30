@@ -557,6 +557,11 @@ export const Claim = z.object({
   value: NormalizedValue,
   /** Registry source ids named in the same sentence (offer/program names), used to narrow matching. */
   subjectRefs: z.array(z.string()),
+  /**
+   * Who the claim's sentence addresses (E10): the elite tier it names ("Gold Elite members…") and whether it limits the
+   * promise to members at all. Used by the audience eligibility check.
+   */
+  audienceMention: z.object({ tier: z.string().optional(), members: z.boolean() }).optional(),
   confidence: z.number().min(0).max(1),
   extractor: z.enum(["rules", "llm"]),
 });
@@ -575,6 +580,7 @@ export const CheckId = z.enum([
   "link_domain",
   "participation",
   "exception",
+  "audience_eligibility",
 ]);
 export type CheckId = z.infer<typeof CheckId>;
 

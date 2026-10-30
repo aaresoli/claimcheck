@@ -69,6 +69,36 @@ test("missing destination fee: escalate → apply suggested fix → everything p
   await expect(summary(page)).toContainText(/0\s*clarify/i);
 });
 
+test("elite perks: audience eligibility changes the verdict and an approved qualifier fixes the member email", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /W elite perks: same email, two audiences/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  const claims = page.getByRole("list", { name: "Claims", exact: true });
+  const upgrade = claims.locator(":scope > li").filter({ hasText: "room upgrade" });
+  const lateCheckout = claims.locator(":scope > li").filter({ hasText: "late checkout" });
+  await expect(upgrade).toContainText("Perk promised to an audience that isn't eligible");
+  await expect(lateCheckout.locator(":scope > button")).toContainText("Escalate");
+
+  await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Campaign/ }).click();
+  await expect(page.getByLabel("Audience segment")).toHaveValue("members");
+  await page.getByLabel("Audience segment").selectOption("min_tier");
+  await expect(page.getByLabel("Minimum elite tier")).toHaveValue("Gold");
+  await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Check/ }).click();
+  await page.getByRole("button", { name: "Re-check now" }).click();
+  await expect(upgrade.locator(":scope > button")).toContainText("Pass");
+  await expect(lateCheckout.locator(":scope > button")).toContainText("Pass");
+
+  await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Campaign/ }).click();
+  await page.getByLabel("Audience segment").selectOption("members");
+  await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Check/ }).click();
+  await page.getByRole("button", { name: "Re-check now" }).click();
+  await expect(upgrade).toContainText("Perk promised to an audience that isn't eligible");
+  await upgrade.getByRole("button", { name: "Apply suggested fix" }).click();
+  await expect(upgrade.locator(":scope > button")).toContainText("Pass");
+  await expect(lateCheckout.locator(":scope > button")).toContainText("Pass");
+});
+
 test("approval is locked while claims are unresolved", async ({ page }) => {
   await page.goto("/review");
   await page.getByRole("button", { name: /EU price guarantee/ }).click();

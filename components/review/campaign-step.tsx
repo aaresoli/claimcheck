@@ -220,6 +220,50 @@ export function CampaignStep({
             </label>
             <input id="audience" className={input} value={campaign.audience} onChange={(e) => set({ audience: e.target.value })} placeholder="e.g., Marriott Bonvoy members, Riverton metro" />
           </div>
+          <div>
+            <label htmlFor="audience-segment" className={label}>
+              Audience segment
+            </label>
+            <select
+              id="audience-segment"
+              className={input}
+              value={campaign.audienceSegment?.kind ?? "unset"}
+              onChange={(e) => {
+                const kind = e.target.value;
+                if (kind === "unset") {
+                  const withoutSegment = { ...campaign };
+                  delete withoutSegment.audienceSegment;
+                  onChange(withoutSegment);
+                } else if (kind === "min_tier") {
+                  set({ audienceSegment: { kind, minTier: "Gold" } });
+                } else {
+                  set({ audienceSegment: { kind: kind as "all_guests" | "members" } });
+                }
+              }}
+            >
+              <option value="unset">Not set (eligibility not checked)</option>
+              <option value="all_guests">All guests</option>
+              <option value="members">Marriott Bonvoy members</option>
+              <option value="min_tier">Elite tier and above</option>
+            </select>
+            {campaign.audienceSegment?.kind === "min_tier" && (
+              <div className="mt-3">
+                <label htmlFor="minimum-tier" className={label}>
+                  Minimum elite tier
+                </label>
+                <select
+                  id="minimum-tier"
+                  className={input}
+                  value={campaign.audienceSegment.minTier}
+                  onChange={(e) => set({ audienceSegment: { kind: "min_tier", minTier: e.target.value as NonNullable<Campaign["audienceSegment"]>["minTier"] } })}
+                >
+                  {(["Silver", "Gold", "Platinum", "Titanium", "Ambassador"] as const).map((tier) => (
+                    <option key={tier} value={tier}>{tier}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
           <div className="md:col-span-2">
             <label htmlFor="intent" className={label}>
               Offer intent

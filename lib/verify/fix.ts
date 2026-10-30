@@ -194,8 +194,18 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
         description: `Use the guest-facing wording approved with the exception (${x.substitute.description}).`,
       };
     }
-    case "AUDIENCE_NOT_ELIGIBLE":
-      return { kind: "none", description: `Limit the promise to eligible members with the approved wording, or ask ${ownerRole}.` };
+    case "AUDIENCE_NOT_ELIGIBLE": {
+      // The qualifier is the source's approved audienceCopy, inserted after the claim; never composed here (E10).
+      const a = analysis.audience!;
+      const copy = a.source.claimType === "loyalty_perk" ? a.source.value.audienceCopy : undefined;
+      if (!copy) return { kind: "none", description: `No approved qualifier wording is on file: send to an eligible segment, remove the promise, or ask ${ownerRole}.` };
+      return {
+        kind: "replace",
+        replacement: `${claim.text} ${copy}`,
+        sourceIds: [a.source.id],
+        description: `Limit the promise with the qualifier approved for "${a.source.title}".`,
+      };
+    }
     case "UNRESOLVED_PLACEHOLDER":
       return { kind: "remove_sentence", description: `Ask ${ownerRole} for an approved value and replace the placeholder, then re-check — or remove the sentence containing "${claim.text}".` };
     case "NOT_PARTICIPATING":

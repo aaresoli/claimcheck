@@ -11,6 +11,13 @@ function schema(s: z.ZodType, io: "input" | "output") {
   return rest;
 }
 
+function campaignRequestSchema(s: z.ZodType) {
+  const result = schema(s, "input") as { properties: { campaign: { properties: { audienceSegment: { description?: string } } } } };
+  result.properties.campaign.properties.audienceSegment.description =
+    "Optional recipient segment. kind is all_guests, members, or min_tier; minTier is required exactly when kind is min_tier and must be omitted otherwise. minTier is Silver, Gold, Platinum, Titanium, or Ambassador. Omitting audienceSegment skips the audience_eligibility check (backward compatible).";
+  return result;
+}
+
 const json = (ref: string) => ({ "application/json": { schema: { $ref: `#/components/schemas/${ref}` } } });
 const error = (description: string) => ({ description, content: json("ApiError") });
 
@@ -59,9 +66,9 @@ export function openApiDocument(exampleRequest?: unknown) {
     },
     components: {
       schemas: {
-        CheckRequest: schema(CheckRequest, "input"),
+        CheckRequest: campaignRequestSchema(CheckRequest),
         CheckResponse: schema(CheckResponse, "output"),
-        ScopeRequest: schema(ScopeRequest, "input"),
+        ScopeRequest: campaignRequestSchema(ScopeRequest),
         ScopeResponse: schema(ScopeResponse, "output"),
         ApprovalStatus: schema(ApprovalStatus, "output"),
         ApiError: schema(ApiError, "output"),

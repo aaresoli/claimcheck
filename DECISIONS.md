@@ -655,3 +655,35 @@ date in the registry and in a campaign is a property-local calendar date**, and 
   Nov 27 and Dec 1 → PASS; Dec 2 → EXPIRED. Bounds are inclusive, as intended.
 - **A perk for Ambassador members only** (no audience segment): "room upgrade" and "late checkout" PASS — the sentence
   names Ambassador, which `tierCovers` places above the Gold gate of both benefits. Correct.
+
+**E10c — the audience eligibility check (S10)**
+- **Rule, as pre-registered in E10a** (`lib/verify/audience.ts`, applied in `analyzeClaim`). It applies only to claims
+  that promise something a guest receives (a feature, a percent, a multiplier, points or a credit), only when every
+  supporting source is a limited loyalty benefit, and only when the campaign sets `audienceSegment`. A claim is eligible
+  if its sentence states the qualifier or the segment guarantees it. The sentence's audience is read by the extractor
+  (`Claim.audienceMention`: a named elite tier, and whether it says "member(s)"); LLM-found claims take it from a rule
+  claim in the same sentence, or have none, which is the stricter reading.
+- **Row 6, between EXCEPTION_ACTIVE and CONTRADICTS_SOURCE, as the brief proposed.** An active exception is more specific
+  (the benefit itself is replaced, so asking who gets it is moot). A contradiction can only co-occur when one source
+  backs the claim and another contradicts it. There the benefit is real but promised to the wrong people, and the loyalty
+  owner is the one who can resolve both. Rows 7–16 renumbered; tests cover every row and both new precedence pairs.
+- **With a segment set, the old tier gate steps aside.** Before E10 a tier-limited benefit backed only copy that named
+  its tier, so "room upgrade" for everyone came out NO_SOURCE (wrong reason, wrong owner). With a segment, the benefit is a
+  candidate and the eligibility check decides. Without a segment, nothing changes, so the committed corpora keep their
+  verdicts. The check row then shows `na` ("Audience segment not set … eligibility was not checked").
+- **Fix inserts the source's approved `audienceCopy` after the claim** (`replace`); with no approved copy on file the fix
+  is `none` and names the owner. Qualifier wording is never composed in code. Routing: Marriott Bonvoy Loyalty.
+- **Drafter.** The template's loyalty sentence is addressed to members, which covers the members-only perks it uses
+  (points, member rate). It now skips any tier-limited perk unless the segment guarantees that tier.
+- **The approval lock covers the segment.** `campaignKey` includes the segment when it is set, so approving an email for
+  Gold+ doesn't approve it for all members. Keys for campaigns without a segment are unchanged.
+- **Demo scenarios.** Every core scenario now sets a segment read from its audience label ("Marriott Bonvoy members…" →
+  members, the Platinum Elite audience → min_tier Platinum, traveler audiences → all guests): **0 of 143 scenario
+  verdicts changed**. New core scenario `w-upgrade-wrong-audience`: all members → both perks ESCALATE; Gold+ → PASS;
+  approved qualifier applied → PASS. Edge scenarios keep no segment on purpose (they record the unsegmented behavior).
+- **Snapshot (vs E11a): 13 claim-level differences, all in Holdout E.** The 12 planted claims are now ESCALATE /
+  AUDIENCE_NOT_ELIGIBLE (from PASS ×7, NO_SOURCE ×4, CONTRADICTS ×1). The HE-07 control's "room upgrade" goes from NO_SOURCE
+  to PASS (the Gold+ segment covers it). The six committed sets and Holdout F are unchanged.
+- **Mock eval after the check (not tuned on Holdout E):** 12/12 caught, 12/12 with the expected verdict, 1/38 false
+  positive (HE-07's shuttle-hours sentence, CLARIFY / NO_SOURCE: no source states shuttle hours; unrelated to
+  eligibility and left as is).

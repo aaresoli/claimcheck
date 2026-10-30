@@ -1,4 +1,4 @@
-import { TIER_MENTION } from "@/data/lexicon";
+import { MEMBER_MENTION, TIER_MENTION } from "@/data/lexicon";
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Campaign, Claim, EmailDraft, EmailPart } from "@/lib/domain/schemas";
 import {
@@ -263,6 +263,10 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
       }
     }
     const textSlice = text.slice(c.start, c.end);
+    // Who the sentence addresses (E10): a named elite tier, and whether it limits the promise to members at all.
+    const sentenceText = sentences.find((s) => s.index === si)?.text ?? "";
+    const mentionedTier = TIER_MENTION.exec(sentenceText)?.[1];
+    const audienceMention = { ...(mentionedTier ? { tier: mentionedTier } : {}), members: Boolean(mentionedTier) || MEMBER_MENTION.test(sentenceText) };
     return {
       id: `${part}-${c.start}-${c.end}`,
       part,
@@ -273,6 +277,7 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
       claimType,
       value,
       subjectRefs,
+      audienceMention,
       confidence: c.confidence,
       extractor: "rules" as const,
     };

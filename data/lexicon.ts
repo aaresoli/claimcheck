@@ -110,6 +110,9 @@ export function tierCovers(stated: string | undefined, required: string): boolea
 /** A member tier named in copy ("Platinum Elite members…"); the base "Member" tier is never a benefit gate. */
 export const TIER_MENTION = /\b(Silver|Gold|Platinum|Titanium|Ambassador)\b/;
 
+/** Copy that limits a promise to loyalty members ("Members save…", "for Marriott Bonvoy members", "Member Rate"). */
+export const MEMBER_MENTION = /\bmembers?\b/i;
+
 /**
  * What kind of content a [NEEDS SOURCE: …] placeholder asks for, from the words inside it (first match wins), so the
  * question is routed to the right owner. Generic vocabulary; anything else is treated as an offer detail.

@@ -88,11 +88,66 @@ describe("integration API v1 (pure functions)", () => {
     const schemas = doc.components.schemas as Record<string, { properties?: Record<string, unknown> }>;
     expect(Object.keys(schemas.CheckRequest.properties ?? {})).toEqual(expect.arrayContaining(["campaign", "draft", "options"]));
     expect(Object.keys(schemas.CheckResponse.properties ?? {})).toEqual(expect.arrayContaining(["summary", "claims", "emailChecks", "sendWindow", "textSha256"]));
+    for (const name of ["CheckRequest", "ScopeRequest"] as const) {
+      const campaign = (schemas[name].properties?.campaign as { properties: Record<string, { description?: string; properties?: Record<string, { enum?: string[] }> }> });
+      const segment = campaign.properties.audienceSegment;
+      expect(segment.properties?.kind.enum).toEqual(["all_guests", "members", "min_tier"]);
+      expect(segment.properties?.minTier.enum).toEqual(["Silver", "Gold", "Platinum", "Titanium", "Ambassador"]);
+      expect(segment.description).toMatch(/required exactly when kind is min_tier/);
+      expect(segment.description).toMatch(/Omitting audienceSegment skips the audience_eligibility check/);
+    }
+    const claims = schemas.CheckResponse.properties?.claims as { items: { properties: { reason: { enum: string[] } } } };
+    expect(claims.items.properties.reason.enum).toContain("AUDIENCE_NOT_ELIGIBLE");
   });
 });
 
 describe("integration API v1 (routes)", () => {
   const post = (body: string) => checkRoute(new Request("http://test/api/v1/check", { method: "POST", body, headers: { "content-type": "application/json" } }));
+
+  const audienceRequest = (audienceSegment?: unknown) => {
+    const campaign = { ...byId("w-upgrade-wrong-audience").campaign };
+    if (audienceSegment === undefined) delete (campaign as { audienceSegment?: unknown }).audienceSegment;
+    else (campaign as { audienceSegment?: unknown }).audienceSegment = audienceSegment;
+    return {
+      campaign,
+      draft: byId("w-upgrade-wrong-audience").draft,
+    };
+  };
+
+  it("checks both member perks against the declared recipient segment", async () => {
+    for (const [segment, verdict, reason] of [
+      [{ kind: "members" }, "ESCALATE", "AUDIENCE_NOT_ELIGIBLE"],
+      [{ kind: "min_tier", minTier: "Gold" }, "PASS", "VERIFIED"],
+    ] as const) {
+      const response = await post(JSON.stringify(audienceRequest(segment)));
+      expect(response.status).toBe(200);
+      const body = CheckResponse.parse(await response.json());
+      const perks = body.claims.filter((claim) => ["room upgrade", "late checkout"].includes(claim.text));
+      expect(perks).toHaveLength(2);
+      expect(perks.map(({ verdict: actual, reason: actualReason }) => [actual, actualReason])).toEqual([[verdict, reason], [verdict, reason]]);
+      if (verdict === "ESCALATE") expect(perks.map((claim) => claim.owner.id)).toEqual(["own-loyalty", "own-loyalty"]);
+    }
+  });
+
+  it("skips eligibility for a legacy campaign with no segment", async () => {
+    const response = await post(JSON.stringify(audienceRequest()));
+    expect(response.status).toBe(200);
+    const body = CheckResponse.parse(await response.json());
+    expect(body.claims.filter((claim) => ["room upgrade", "late checkout"].includes(claim.text))).toHaveLength(2);
+    const direct = checkEmail(audienceRequest().draft, CheckRequest.parse(audienceRequest()).campaign, staticRegistry);
+    const lateCheckout = direct.verdicts[direct.claims.findIndex((claim) => claim.text === "late checkout")];
+    expect(lateCheckout.checks).toEqual(expect.arrayContaining([expect.objectContaining({ id: "audience_eligibility", status: "na" })]));
+  });
+
+  it("returns normal 400 validation errors for inconsistent audience segments", async () => {
+    for (const segment of [{ kind: "min_tier" }, { kind: "members", minTier: "Gold" }]) {
+      const response = await post(JSON.stringify(audienceRequest(segment)));
+      expect(response.status).toBe(400);
+      const body = await response.json();
+      expect(body.error).toBe("invalid_request");
+      expect(body.issues).toEqual(expect.arrayContaining([expect.objectContaining({ path: "campaign.audienceSegment.minTier" })]));
+    }
+  });
 
   it("answers a valid request with a schema-valid response", async () => {
     const res = await post(JSON.stringify({ campaign: byId("w-holiday-clean").campaign, draft: byId("w-holiday-clean").draft }));

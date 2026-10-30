@@ -84,7 +84,11 @@ const eq = (a: number, b: number) => Math.abs(a - b) < 0.005;
 function exceptionSubstitutes(ctx: VerifyContext, featureId: string | undefined, tier: string | undefined): Array<SourceOf<"loyalty_perk">> {
   if (!featureId) return [];
   return ofType(ctx, "loyalty_perk").filter(
-    (s) => s.value.kind === "property_exception" && s.value.exception?.substitute.featureId === featureId && (!s.value.tier || tierCovers(tier, s.value.tier)),
+    (s) =>
+      s.value.kind === "property_exception" &&
+      s.value.exception?.substitute.featureId === featureId &&
+      // With an audience segment set, the eligibility check decides instead of the tier gate (E10).
+      (!s.value.tier || tierCovers(tier, s.value.tier) || Boolean(ctx.campaign.audienceSegment)),
   );
 }
 
@@ -280,8 +284,10 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       if (v.universal && v.complimentary) return out;
       for (const s of ofType(ctx, "loyalty_perk")) {
         if (s.value.featureId !== fid || s.value.kind === "property_exception") continue;
-        // A tier-limited benefit ("Platinum Elite breakfast") backs only copy that names that tier or a higher one.
-        if (s.value.tier && !tierCovers(v.tier, s.value.tier)) continue;
+        // A tier-limited benefit ("Platinum Elite breakfast") backs only copy that names that tier or a higher one —
+        // unless the campaign says who it goes to: then the benefit is a candidate and the audience eligibility check
+        // decides (E10).
+        if (s.value.tier && !tierCovers(v.tier, s.value.tier) && !ctx.campaign.audienceSegment) continue;
         out.push({ source: s, relation: "match", sourceValue: `${s.value.perkName} — ${s.value.conditions}` });
       }
       for (const s of ofType(ctx, "offer")) {

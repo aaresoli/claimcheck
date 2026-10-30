@@ -10,22 +10,23 @@ describe("decision table — every row", () => {
     ["unapprovedLink", "ESCALATE", "UNAPPROVED_LINK", 3],
     ["sourceConflict", "ESCALATE", "SOURCE_CONFLICT", 4],
     ["exceptionActive", "ESCALATE", "EXCEPTION_ACTIVE", 5],
-    ["contradictsSource", "ESCALATE", "CONTRADICTS_SOURCE", 6],
-    ["expired", "CLARIFY", "EXPIRED", 7],
-    ["notYetValid", "CLARIFY", "NOT_YET_VALID", 8],
-    ["notParticipating", "CLARIFY", "NOT_PARTICIPATING", 9],
-    ["outOfScope", "CLARIFY", "OUT_OF_SCOPE", 10],
-    ["partialCoverage", "CLARIFY", "PARTIAL_COVERAGE", 11],
-    ["linkNotRegistered", "CLARIFY", "LINK_NOT_REGISTERED", 12],
-    ["unresolvedPlaceholder", "CLARIFY", "UNRESOLVED_PLACEHOLDER", 13],
-    ["noSource", "CLARIFY", "NO_SOURCE", 14],
-    ["verified", "PASS", "VERIFIED", 15],
+    ["audienceNotEligible", "ESCALATE", "AUDIENCE_NOT_ELIGIBLE", 6],
+    ["contradictsSource", "ESCALATE", "CONTRADICTS_SOURCE", 7],
+    ["expired", "CLARIFY", "EXPIRED", 8],
+    ["notYetValid", "CLARIFY", "NOT_YET_VALID", 9],
+    ["notParticipating", "CLARIFY", "NOT_PARTICIPATING", 10],
+    ["outOfScope", "CLARIFY", "OUT_OF_SCOPE", 11],
+    ["partialCoverage", "CLARIFY", "PARTIAL_COVERAGE", 12],
+    ["linkNotRegistered", "CLARIFY", "LINK_NOT_REGISTERED", 13],
+    ["unresolvedPlaceholder", "CLARIFY", "UNRESOLVED_PLACEHOLDER", 14],
+    ["noSource", "CLARIFY", "NO_SOURCE", 15],
+    ["verified", "PASS", "VERIFIED", 16],
   ];
   it.each(expected)("row for %s → %s / %s", (flag, result, reason, rule) => {
     expect(decide(only(flag))).toEqual({ result, reasonCode: reason, rule });
   });
 
-  it("has exactly 15 rows in the specified order, one per flag", () => {
+  it("has exactly 16 rows in the specified order, one per flag", () => {
     expect(DECISION_TABLE.map((r) => r.rule)).toEqual(expected.map((e) => e[3]));
     expect(DECISION_TABLE.map((r) => r.flag)).toEqual(expected.map((e) => e[0]));
     expect(Object.keys(NO_FLAGS).sort()).toEqual(DECISION_TABLE.map((r) => r.flag).sort());
@@ -74,6 +75,15 @@ describe("decision table — first match wins", () => {
     expect(decide({ ...NO_FLAGS, exceptionActive: true, verified: true })).toMatchObject({ result: "ESCALATE", reasonCode: "EXCEPTION_ACTIVE" });
   });
 
+  it("an ineligible audience escalates even though the benefit itself is verified (E10)", () => {
+    expect(decide({ ...NO_FLAGS, audienceNotEligible: true, verified: true })).toMatchObject({ result: "ESCALATE", reasonCode: "AUDIENCE_NOT_ELIGIBLE" });
+  });
+
+  it("an active exception outranks audience eligibility, which outranks a contradiction (E10)", () => {
+    expect(decide({ ...NO_FLAGS, exceptionActive: true, audienceNotEligible: true }).reasonCode).toBe("EXCEPTION_ACTIVE");
+    expect(decide({ ...NO_FLAGS, audienceNotEligible: true, contradictsSource: true }).reasonCode).toBe("AUDIENCE_NOT_ELIGIBLE");
+  });
+
   it("not participating is a CLARIFY that outranks a generic out-of-scope", () => {
     expect(decide({ ...NO_FLAGS, notParticipating: true, outOfScope: true }).reasonCode).toBe("NOT_PARTICIPATING");
   });
@@ -83,7 +93,7 @@ describe("decision table — first match wins", () => {
   });
 
   it("no flags at all → CLARIFY / NO_SOURCE (never PASS by default)", () => {
-    expect(decide(NO_FLAGS)).toEqual({ result: "CLARIFY", reasonCode: "NO_SOURCE", rule: 14 });
+    expect(decide(NO_FLAGS)).toEqual({ result: "CLARIFY", reasonCode: "NO_SOURCE", rule: 15 });
   });
 
   it("is a pure function (same input, same output, input untouched)", () => {

@@ -2,7 +2,7 @@ import { formatDate, formatWindow, isValidCoverage, type Coverage } from "@/lib/
 import { formatMoney } from "@/lib/format";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import { defaultOwnerFor, findProperty, getOwner, staticRegistry, type Registry } from "@/lib/domain/registry";
-import type { Campaign, CampaignParticipation, Check, Claim, NormalizedValue, Source, SourceOf, SuggestedFix, VerdictRecord } from "@/lib/domain/schemas";
+import type { AudienceSegment, Campaign, CampaignParticipation, Check, Claim, NormalizedValue, Source, SourceOf, SuggestedFix, VerdictRecord } from "@/lib/domain/schemas";
 import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
 import { authorityFor, categoryOf, type ContentCategory } from "@/lib/authority/map";
 import { routeVerdictOwner } from "@/lib/authority/routing";
@@ -12,6 +12,7 @@ import { suggestFix } from "./fix";
 import { evaluateLegal } from "./legal";
 import { classifyDomain, registeredLinks, suggestLink, type DomainVerdict } from "./links";
 import { nextStepsFor } from "./next-steps";
+import { describeAudience, eligibleVia, promisesBenefit, requiredAudience, type EligibleVia } from "./audience";
 
 export type { VerifyContext } from "./candidates";
 
@@ -32,6 +33,11 @@ export interface Analysis {
   link?: DomainVerdict & { registered: boolean };
   /** An approved, active property exception that replaces the entitlement the claim promises (F9). */
   exception?: SourceOf<"loyalty_perk">;
+  /**
+   * Audience eligibility (E10): the limited benefit behind the claim, who it is for, the campaign's segment (absent:
+   * not checked) and how the claim is eligible (null: it isn't).
+   */
+  audience?: { source: Source; required: AudienceSegment; segment?: AudienceSegment; via: EligibleVia | null };
 }
 
 /** Brand, property and region in scope — opt-in is judged separately (NOT_PARTICIPATING is more specific). */
@@ -185,9 +191,30 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
     }
   }
 
+  /* Row 6 — audience eligibility (E10). A perk backed only by members-only or tier-limited benefits needs a qualifier
+     in its sentence or a segment that guarantees it. Checked only when the campaign sets a segment; without one the
+     result is recorded as "not checked" (legacy corpora and old API callers). */
+  let audience: Analysis["audience"];
+  if (support.length && promisesBenefit(claim)) {
+    const segment = ctx.campaign.audienceSegment;
+    const limited = support.flatMap((c) => {
+      const required = requiredAudience(c.source);
+      return required ? [{ c, required, via: segment ? eligibleVia(claim, required, segment) : null }] : [];
+    });
+    // Something every guest gets (a fact-sheet entry, a named offer's inclusion) also backing it: nothing to check.
+    const unlimitedSupport = support.some((c) => !requiredAudience(c.source));
+    if (limited.length && !unlimitedSupport) {
+      const eligible = limited.find((x) => x.via !== null);
+      const shown = eligible ?? limited[0];
+      audience = { source: shown.c.source, required: shown.required, segment, via: shown.via };
+      if (segment && !eligible) flags.audienceNotEligible = true;
+    }
+  }
+
   let matched: Candidate[];
   if (conflictGroup) matched = conflictGroup;
   else if (exception) matched = [{ source: exception, assessment: assessSource(exception, ctx.campaign, ctx.registry.participation), relation: "mismatch", sourceValue: `${exception.value.exception!.substitute.description} (approved exception)` }, ...support];
+  else if (flags.audienceNotEligible && audience) matched = [...support.filter((c) => c.source.id === audience.source.id), ...support.filter((c) => c.source.id !== audience.source.id)];
   else if (support.length) matched = support;
   else if (contra.length) matched = contra;
   else if (candidates.length) {
@@ -209,6 +236,7 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
     legalSource,
     conflictValues: conflictGroup?.map((c) => c.sourceValue),
     exception,
+    audience,
   };
 }
 
@@ -375,6 +403,21 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
       detail: `${e.id}: ${x.substitute.description} instead${e.stayWindow ? ` for stays ${formatWindow(e.stayWindow)}` : ""} (approved by ${x.approverRole}).`,
     });
   }
+  if (analysis.audience) {
+    const a = analysis.audience;
+    checks.push({
+      id: "audience_eligibility",
+      label: "Audience is eligible for this benefit",
+      status: !a.segment ? "na" : a.via ? "pass" : "fail",
+      detail: !a.segment
+        ? `Audience segment not set: ${a.source.id} is for ${describeAudience(a.required)}, and eligibility was not checked.`
+        : a.via === "sentence"
+          ? `For ${describeAudience(a.required)} (${a.source.id}); the sentence limits it to them.`
+          : a.via === "segment"
+            ? `For ${describeAudience(a.required)} (${a.source.id}); this email goes to ${describeAudience(a.segment)}.`
+            : `For ${describeAudience(a.required)} (${a.source.id}), but this email goes to ${describeAudience(a.segment)} and the sentence doesn't limit it.`,
+    });
+  }
   if (claim.value.kind === "restricted_phrase") {
     checks.push({
       id: "legal",
@@ -480,8 +523,10 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
       const replaced = reg.sources.find((r) => r.id === x.replacesSourceId);
       return `"${claim.text}" promises the standard ${replaced?.title ?? "entitlement"}, but ${property?.name} has an approved exception: ${x.reason} ${e.stayWindow ? `For stays ${formatWindow(e.stayWindow)}, ` : ""}${e.value.tier ? `${e.value.tier} Elite ` : ""}members get ${x.substitute.description} instead (approved by ${x.approverRole}).`;
     }
-    case "AUDIENCE_NOT_ELIGIBLE":
-      return `"${claim.text}" is a benefit "${s?.title ?? "a loyalty source"}" limits to eligible members, and neither the sentence nor the audience segment limits it to them.`;
+    case "AUDIENCE_NOT_ELIGIBLE": {
+      const a = analysis.audience!;
+      return `"${claim.text}" is backed only by "${a.source.title}", which is for ${describeAudience(a.required)}. This email goes to ${describeAudience(a.segment!)}, and the sentence doesn't limit the promise, so some readers would be promised a benefit they can't receive. Add the approved qualifier, send to an eligible segment, or ask ${getOwner(a.source.ownerId, reg).role}.`;
+    }
     case "NOT_PARTICIPATING": {
       const rec = participationRecord(s!, campaign, reg);
       return `"${s!.title}" is an enterprise campaign, and ${property?.name} ${rec?.status === "declined" ? `declined it (${rec.decidedByRole}, ${formatDate(rec.decidedOn)}: ${bare(rec.note)})` : "has not opted in"}. It can't be advertised here unless the hotel opts in.`;
