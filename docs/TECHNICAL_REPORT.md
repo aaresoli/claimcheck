@@ -385,7 +385,11 @@ be bypassed.
 ## 11. Limitations and future work
 
 Rule-based extraction misses phrasings outside its patterns (quantified in §6.4). Legal rules are simplified team policies,
-not legal advice. Email-level checks find an opt-out line and a postal address in the text, not consent records. Link
+not legal advice. The US and EU "from" price rule (`SRC-LEG-FROM-PRICE`) compares a rate or package price with the lowest
+approved comparable price valid for the whole stay; a lower or partly valid price goes to Legal. It cannot check the ASA's
+expectation that enough rooms are available at that price across the advertised dates, because the registry has no room
+inventory: a matching rate can pass with few or no rooms left. If no comparable price covers the whole stay, the price
+owner is asked instead. Email-level checks find an opt-out line and a postal address in the text, not consent records. Link
 checks match registered pages without fetching them. The LLM mode, the fabrication stress test and the human study
 (blind brand test ≥ 80%, review time ≤ 5 min, usefulness ≥ 4/5) are built but not yet run with a hosted model or
 reviewers. Next: a blind Holdout D; the LLM pass measured on the held-out mutation operators; the human study; a pilot.

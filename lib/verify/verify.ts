@@ -9,7 +9,7 @@ import { routeVerdictOwner } from "@/lib/authority/routing";
 import { findCandidates, type Candidate, type VerifyContext } from "./candidates";
 import { decide, NO_FLAGS, type DecisionFlags } from "./decision-table";
 import { suggestFix } from "./fix";
-import { evaluateLegal } from "./legal";
+import { evaluateLegal, type FromPriceReason } from "./legal";
 import { classifyDomain, registeredLinks, suggestLink, type DomainVerdict } from "./links";
 import { nextStepsFor } from "./next-steps";
 import { describeAudience, eligibleVia, promisesBenefit, requiredAudience, type EligibleVia } from "./audience";
@@ -28,7 +28,9 @@ export interface Analysis {
   feeSource?: SourceOf<"fee">;
   legalSource?: Source;
   conflictValues?: string[];
-  legalReason?: "requires_review" | "no_substantiation";
+  legalReason?: "requires_review" | "no_substantiation" | FromPriceReason;
+  /** A failed "from" price (E11): the lowest approved price valid for the whole stay, as a guest pays it before fees. */
+  fromPrice?: { lowest: Candidate; amount: number; nights: number };
   /** Link claims: how the domain was classified (F5). */
   link?: DomainVerdict & { registered: boolean };
   /** An approved, active property exception that replaces the entitlement the claim promises (F9). */
@@ -138,6 +140,20 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
     }
     flags.noSource = true;
     return { flags, category, matched: [] };
+  }
+  if (legal.kind === "from_price") {
+    flags.legalRule = true;
+    const c = { source: legal.rule, assessment: assess(legal.rule), relation: "mismatch" as const, sourceValue: legal.rule.title };
+    return {
+      flags,
+      category,
+      matched: [c, legal.lowest.candidate],
+      focus: c,
+      legalSource: legal.rule,
+      legalReason: legal.reason,
+      fromPrice: { lowest: legal.lowest.candidate, amount: legal.lowest.amount, nights: legal.lowest.nights },
+      feeSource: legal.fee,
+    };
   }
   let feeSource: SourceOf<"fee"> | undefined;
   let legalSource: Source | undefined;
@@ -481,6 +497,13 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
     case "LEGAL_RULE": {
       const rule = analysis.legalSource;
       const summary = rule?.claimType === "legal_rule" && "summary" in rule.value ? rule.value.summary : "";
+      if (analysis.fromPrice) {
+        const lo = analysis.fromPrice.lowest;
+        const lowestText = `${bare(lo.sourceValue)} ("${lo.source.title}")`;
+        return analysis.legalReason === "from_below_lowest"
+          ? `"${claim.text}" is a "from" price below the lowest approved price for it valid for stays ${formatWindow(campaign.stayWindow)} at ${property?.name}: ${lowestText}. ${summary} Use the lowest approved price, or ask ${getOwner(rule!.ownerId, reg).role}.`
+          : `"${claim.text}" is a "from" price that matches only an approved price covering part of the stay dates (${formatWindow(campaign.stayWindow)}), so not every advertised date can be booked at it. ${summary} The lowest price valid for the whole stay is ${lowestText}.`;
+      }
       return analysis.legalReason === "requires_review"
         ? `"${claim.text}" is restricted language in ${campaign.region}. ${summary} A person in Legal & Compliance must decide.`
         : `"${claim.text}" needs substantiation in ${campaign.region} and no approved substantiating source exists. ${summary}`;

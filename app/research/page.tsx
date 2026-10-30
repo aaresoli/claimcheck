@@ -409,6 +409,11 @@ export default function ResearchPage() {
                   "Registry structure follows public Marriott and Bonvoy patterns; every SAMPLE record says what it is grounded in. The SME pack lists what production data must answer.",
                 ],
                 [
+                  "Operational: 'from' price availability",
+                  "For US and EU, SRC-LEG-FROM-PRICE checks that a 'from' room or package price equals the lowest approved comparable price valid for the whole stay. A lower or partly valid price goes to Legal; without a comparable whole-stay price, the price owner is asked.",
+                  "The ASA also expects enough rooms at that price across the advertised dates. The registry has no room inventory, so a matching price can pass even when few or no rooms remain at that rate.",
+                ],
+                [
                   "Statistical: small n",
                   "Holdouts have 12–15 planted mistakes, so intervals are wide and sets of different difficulty are pooled.",
                   "Wilson intervals everywhere; first runs pooled only across sets of the same kind; mutation adds over a thousand generated cases with known answers.",

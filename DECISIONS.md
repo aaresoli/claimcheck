@@ -687,3 +687,34 @@ date in the registry and in a campaign is a property-local calendar date**, and 
 - **Mock eval after the check (not tuned on Holdout E):** 12/12 caught, 12/12 with the expected verdict, 1/38 false
   positive (HE-07's shuttle-hours sentence, CLARIFY / NO_SOURCE: no source states shuttle hours; unrelated to
   eligibility and left as is).
+
+**E11c — the "from" price rule (G1)**
+- **Current behavior first (E11b, recorded before any code):** a "from" price below the lowest rate was caught only as a
+  wrong value (CONTRADICTS_SOURCE, or SOURCE_CONFLICT when packages disagree), routed to Revenue, with no mention of the
+  rule. A "from" price equal to a rate valid for only part of the stay came out PARTIAL_COVERAGE.
+- **Rule** (`fromPriceTest` in `lib/verify/legal.ts`; legal rules run first, so it outranks fee disclosure and
+  source conflicts). It applies to a money claim with `qualifier: "from"` and role rate or package, when the region's
+  rule set includes `SRC-LEG-FROM-PRICE` (US and EU). The comparison set is the one value matching uses
+  (`priceComparables`): a named package's price, else the nightly rates for the room type the sentence names (all rates
+  when it names none), with a named offer's discount applied. ESCALATE / LEGAL_RULE when the price is below the lowest
+  comparable price valid for the whole stay (`from_below_lowest`), or when it equals only prices whose source covers part
+  of the stay (`from_not_whole_stay`). A "from" price above the lowest is not misleading and stays with value matching.
+- **Precondition, as agreed in planning:** the test runs only when at least one comparable price is valid for the whole
+  stay. Otherwise the gap is the price owner's (NOT_YET_VALID, PARTIAL_COVERAGE), so the five not-yet-valid "from"
+  prices in the corpora (TE-C01, TE-C11, TE-W05, HO-06, HB-08) keep their verdicts and owners.
+- **Fix:** the lowest valid price. Where a mandatory fee applies, it is shown as the all-in total ("$X per night total,
+  including the $F nightly …", or the package equivalent), citing the price and fee sources. If the sentence already states a total, which has
+  its own claim and fix, only the base price is replaced, so the email doesn't end up with two totals.
+- **Snapshot (vs E10c): 7 claim-level differences.** All five Holdout F planted prices are now LEGAL_RULE (from
+  CONTRADICTS_SOURCE ×4, SOURCE_CONFLICT ×1). **TE-W06** (main) "$259 a night" and "$259 per night" go from
+  CONTRADICTS_SOURCE to LEGAL_RULE: the email says Wonderful King rooms are "from $259" / "start at $259", and the lowest
+  approved rate is $289. That is exactly the case the rule targets. The verdict stays ESCALATE and the harness scores verdicts, so main stays
+  47/47. The annotation's `expectedReason` (CONTRADICTS_SOURCE) predates the rule and is left as committed. Its "$294
+  per night total" stays CONTRADICTS_SOURCE. Scenarios: 0 of 148 changed.
+- **Test updated:** `tests/audit/independence.test.ts` tampers a drafted "King rooms start at $159" to $129 and expected
+  CONTRADICTS_SOURCE. It now expects LEGAL_RULE (a "from" price below the lowest bookable rate); the test still shows that edited text is
+  re-checked from the text and escalated.
+- **Mock eval after the rule (not tuned on Holdout F):** Holdout F 5/5 caught, 5/5 with the expected verdict and now 5/5
+  under LEGAL_RULE, 0/17 false positives. All other sets unchanged.
+- **Limitation:** the ASA test that "enough rooms" are actually available at the advertised price needs inventory and
+  availability data the registry doesn't model; documented in the write-up, the technical report and on `/research`.

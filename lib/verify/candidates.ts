@@ -97,6 +97,60 @@ export function findCandidates(claim: Claim, ctx: VerifyContext): Candidate[] {
   return drafts.map((d) => ({ ...d, assessment: assessSource(d.source, ctx.campaign, ctx.registry.participation) }));
 }
 
+export interface PriceComparable {
+  source: SourceOf<"rate"> | SourceOf<"offer">;
+  /** The lowest price a guest pays under this source (a named offer's discount applied), before mandatory fees. */
+  amount: number;
+  nights: number;
+  /** Every amount at which this source backs the claim: base, all-in with the mandatory fee, discounted. */
+  prices: number[];
+  sourceValue: string;
+}
+
+/**
+ * The approved prices a rate or package claim is measured against — the same set value matching uses: a named
+ * package's price, else the nightly rates for the room type the sentence names (all rates when it names none).
+ * Not filtered by scope or dates; the caller assesses them.
+ */
+export function priceComparables(claim: Claim, ctx: VerifyContext): PriceComparable[] {
+  const v = claim.value;
+  if (v.kind !== "money" || (v.role !== "rate" && v.role !== "package")) return [];
+  const fee = mandatoryFee(ctx);
+  const feeAmt = fee && fee.value.currency === v.currency ? fee.value.amount : 0;
+  if (v.role === "package") {
+    const pkgs = preferRefs(
+      ofType(ctx, "offer").filter((s) => s.value.packagePrice?.currency === v.currency),
+      claim.subjectRefs,
+    );
+    if (pkgs.length) {
+      return pkgs.map((s) => {
+        const pp = s.value.packagePrice!;
+        return {
+          source: s,
+          amount: pp.amount,
+          nights: pp.nights,
+          prices: [pp.amount, pp.amount + feeAmt * pp.nights],
+          sourceValue: `${formatMoney(pp.amount, pp.currency)} for ${pp.nights === 1 ? "one night" : `${pp.nights} nights`} (${s.value.offerName})`,
+        };
+      });
+    }
+  }
+  const linked = [...claim.subjectRefs, ...emailRefs(ctx)];
+  const allRates = ofType(ctx, "rate").filter((s) => s.value.currency === v.currency);
+  const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
+  return (sameRoom.length ? sameRoom : allRates).map((s) => {
+    const base = s.value.amount;
+    const discounted = discountedAmounts(ctx, linked, base);
+    return {
+      source: s,
+      amount: Math.min(base, ...discounted),
+      nights: 1,
+      prices: [base, base + feeAmt, ...discounted],
+      sourceValue: `${formatMoney(base, s.value.currency)} per night (${s.value.roomType})`,
+    };
+  });
+}
+
 function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
   const v = claim.value;
   const refs = claim.subjectRefs;

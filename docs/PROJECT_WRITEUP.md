@@ -967,8 +967,10 @@ claims, with pre-registered rider operators (§5.3, §12.5). Open items (`PROGRE
 - The safety net trades noise for recall: idioms can trigger it. "Feel free" and "free time" were excluded after the
   held-out control exposed "feel free" (post hoc); idioms are an open-ended vocabulary problem (`DECISIONS.md`, E8c).
 - Each held-out mutation list is now spent for the fix it measured; the next extractor fix needs a fresh one.
-- The ASA "from" price rule is in the registry but not enforced: no check that a "from" price is the lowest approved,
-  available rate.
+- For US and EU "from" prices, `SRC-LEG-FROM-PRICE` requires the lowest approved room-type or package price valid for
+  the whole stay; a lower price or one valid for only part of the stay goes to Legal. The registry has no room inventory,
+  so a matching price can pass even when few or no rooms remain at that rate, despite the ASA's availability expectation.
+  With no comparable price valid for the whole stay, the price owner is asked instead of Legal.
 - Email checks look for text, not consent records or headers; fee disclosure checks that a correct total exists, not
   its prominence; legal rules are simplified team policies, not legal advice; links aren't fetched.
 - One team wrote every corpus, the lexicon and the extractor; planted-error mix is not the real error distribution.

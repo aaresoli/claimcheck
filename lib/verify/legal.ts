@@ -1,7 +1,7 @@
 import type { Campaign, Claim, ClaimCategory, Region, Source, SourceOf } from "@/lib/domain/schemas";
 import type { Registry } from "@/lib/domain/registry";
 import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
-import { mandatoryFee, type VerifyContext } from "./candidates";
+import { mandatoryFee, priceComparables, type PriceComparable, type VerifyContext } from "./candidates";
 
 /**
  * Regional legal rules (sponsor feedback F11). The campaign's region tag selects a legal rule set, and the verifier
@@ -31,9 +31,35 @@ export type LegalOutcome =
       substantiations: Cand[];
     }
   /** A price at a hotel with a mandatory fee, in a region whose rule set requires the total price. */
-  | { kind: "fee"; fee: SourceOf<"fee">; rule: SourceOf<"legal_rule">; disclosed: boolean };
+  | { kind: "fee"; fee: SourceOf<"fee">; rule: SourceOf<"legal_rule">; disclosed: boolean }
+  /** A "from" price no guest can book for the whole stay (E11); `fee` is set where a mandatory fee applies. */
+  | { kind: "from_price"; rule: SourceOf<"legal_rule">; reason: FromPriceReason; lowest: PriceComparable & { candidate: Cand }; fee?: SourceOf<"fee"> };
+
+export type FromPriceReason = "from_below_lowest" | "from_not_whole_stay";
 
 const PRICE_ROLES = new Set(["rate", "package"]);
+const eq = (a: number, b: number) => Math.abs(a - b) < 0.005;
+
+/**
+ * The "from" price test (E11, `from_price_availability`). Runs only when at least one comparable approved price is valid
+ * for the whole stay — otherwise the price owner, not Legal, has to act (NOT_YET_VALID, PARTIAL_COVERAGE…). A "from"
+ * price fails if it is below the lowest such price, or if it equals only prices that cover part of the stay. A "from"
+ * price above the lowest is not misleading and is left to value matching.
+ */
+function fromPriceTest(claim: Claim, ctx: VerifyContext): { reason: FromPriceReason; lowest: PriceComparable & { candidate: Cand } } | undefined {
+  const v = claim.value;
+  if (v.kind !== "money") return undefined;
+  const assessed = priceComparables(claim, ctx).map((p) => ({ ...p, assessment: assessSource(p.source, ctx.campaign, ctx.registry.participation) }));
+  const whole = assessed.filter((p) => p.assessment.valid);
+  if (!whole.length) return undefined;
+  const lo = whole.reduce((m, p) => (p.amount < m.amount ? p : m));
+  const lowest = { ...lo, candidate: { source: lo.source, assessment: lo.assessment, relation: "mismatch" as const, sourceValue: lo.sourceValue } };
+  if (v.amount < lo.amount - 0.005) return { reason: "from_below_lowest", lowest };
+  const at = (p: PriceComparable) => p.prices.some((x) => eq(x, v.amount));
+  const partOnly = assessed.some((p) => p.assessment.approved && p.assessment.inScope && p.assessment.partial && at(p));
+  if (partOnly && !whole.some(at)) return { reason: "from_not_whole_stay", lowest };
+  return undefined;
+}
 
 /** Nights a price claim covers: explicit in the claim, else from a linked package, else one night. */
 export function nightsFor(claim: Claim, ctx: VerifyContext): number {
@@ -83,6 +109,9 @@ export function evaluateLegal(claim: Claim, ctx: VerifyContext): LegalOutcome {
   }
   if (v.kind === "money" && PRICE_ROLES.has(v.role)) {
     const fee = mandatoryFee(ctx);
+    const fromRule = v.qualifier === "from" ? ruleSet.find((s) => s.value.ruleKind === "from_price_availability") : undefined;
+    const from = fromRule && fromPriceTest(claim, ctx);
+    if (fromRule && from) return { kind: "from_price", rule: fromRule, ...from, ...(fee && fee.value.currency === v.currency ? { fee } : {}) };
     const rule = ruleSet.find((s) => s.value.ruleKind === "total_price_disclosure");
     if (fee && rule && v.currency === fee.value.currency) return { kind: "fee", fee, rule, disclosed: statesTotal(claim, ctx, fee.value.amount) };
   }

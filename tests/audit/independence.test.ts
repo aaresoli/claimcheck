@@ -44,6 +44,7 @@ describe("checker independence from the drafter", () => {
     const tampered = { ...g.draft, body: g.draft.body.replace(formatMoney(159, "USD"), formatMoney(129, "USD")) };
     expect(tampered.body).not.toEqual(g.draft.body);
     const after = checkEmail(tampered, nov);
-    expect(after.verdicts.some((v) => v.result === "ESCALATE" && v.reasonCode === "CONTRADICTS_SOURCE")).toBe(true);
+    // The draft says rooms "start at" the price, so a lower one is a "from" price below the lowest bookable rate (E11).
+    expect(after.verdicts.some((v) => v.result === "ESCALATE" && v.reasonCode === "LEGAL_RULE")).toBe(true);
   });
 });
