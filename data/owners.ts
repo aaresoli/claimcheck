@@ -151,6 +151,20 @@ export const owners: Owner[] = [
     inventoryId: "INV-OWNERS",
     groundedIn: OWNERS_GROUNDED,
   },
+  {
+    id: "own-ip",
+    role: "Brand Partnerships & IP",
+    team: "Marketing Legal — trademarks, licensing and partner agreements",
+    owns: ["partner_mark"],
+    operatingModels: [],
+    description: "Owns partner agreements, trademark licensing, and third-party IP rights across all brands and properties.",
+    slaHours: SLA,
+    faqLinkId: "SRC-LNK-FAQ-IP",
+    helpline: "+1 (800) 555-0111 (sample)",
+    escalatesTo: "Senior Counsel, IP & Brand Partnerships",
+    inventoryId: "INV-OWNERS",
+    groundedIn: OWNERS_GROUNDED,
+  },
 ];
 
 /** The ownership index as a routing table: content type × operating model → owner id. */
@@ -163,6 +177,7 @@ export const OWNER_ROUTING: Record<ClaimType, Record<OperatingModel, string>> = 
   brand_rule: { managed: "own-brand", franchised: "own-brand" },
   legal_rule: { managed: "own-legal", franchised: "own-legal" },
   link: { managed: "own-digital", franchised: "own-digital" },
+  partner_mark: { managed: "own-ip", franchised: "own-ip" },
 };
 
 /** Owner for a content type at a hotel with this operating model (managed when unknown). */

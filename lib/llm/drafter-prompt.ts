@@ -10,14 +10,21 @@ import { selectSources } from "@/lib/scope/assess";
 const CLAIM_TYPE: Record<ContentCategory, ClaimType> = {
   legal: "legal_rule", brand: "brand_rule", loyalty: "loyalty_perk",
   enterprise_campaign: "offer", rates_fees: "rate", property_offers: "offer",
-  amenities_facts: "property_fact", links: "link",
+  amenities_facts: "property_fact", links: "link", partner_marks: "partner_mark",
 };
 
 /** Render only approved, in-scope, date-valid values. The same brief is used by the live drafter and export. */
 export function drafterSourceBrief(campaign: Campaign, registry: Registry): string {
-  return selectSources(campaign, registry.sources).included.map(({ source: s }) =>
-    `- [${s.id}] ${s.claimType}: ${s.title} — ${sourceValueSummary(s)}${s.stayWindow ? ` (stays ${formatWindow(s.stayWindow)})` : ""}${s.bookingWindow ? ` (book ${formatWindow(s.bookingWindow)})` : ""}`,
-  ).join("\n");
+  return selectSources(campaign, registry.sources)
+    .included
+    .map(({ source: s }) => {
+      const summary =
+        s.claimType === "partner_mark" && s.value.kind === "partner_agreement"
+          ? s.value.approvedCopy
+          : sourceValueSummary(s);
+      return `- [${s.id}] ${s.claimType}: ${s.title} — ${summary}${s.stayWindow ? ` (stays ${formatWindow(s.stayWindow)})` : ""}${s.bookingWindow ? ` (book ${formatWindow(s.bookingWindow)})` : ""}`;
+    })
+    .join("\n");
 }
 
 /** Pure, data-rendered system instruction. It never asks the model to decide a verdict. */

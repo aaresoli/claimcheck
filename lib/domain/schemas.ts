@@ -32,7 +32,7 @@ export type Region = z.infer<typeof Region>;
 export const Currency = z.enum(["USD", "EUR"]);
 export type Currency = z.infer<typeof Currency>;
 
-export const ClaimType = z.enum(["rate", "fee", "offer", "loyalty_perk", "property_fact", "brand_rule", "legal_rule", "link"]);
+export const ClaimType = z.enum(["rate", "fee", "offer", "loyalty_perk", "property_fact", "brand_rule", "legal_rule", "link", "partner_mark"]);
 export type ClaimType = z.infer<typeof ClaimType>;
 
 export const SourceStatus = z.enum(["approved", "draft", "retired"]);
@@ -347,8 +347,8 @@ export const BrandRuleValue = z.discriminatedUnion("ruleKind", [
     terms: z.array(z.object({ term: z.string().min(1), replacement: z.string().min(1) })).min(1),
   }),
 ]);
-/** Restricted marketing language: guarantees, superlatives, price comparisons and environmental ("green") claims. */
-export const ClaimCategory = z.enum(["guarantee", "superlative", "comparison", "environmental"]);
+/** Restricted marketing language: guarantees, superlatives, price comparisons and environmental ("green") claims, plus third-party marks and affiliations. */
+export const ClaimCategory = z.enum(["guarantee", "superlative", "comparison", "environmental", "third_party_mark", "affiliation"]);
 export type ClaimCategory = z.infer<typeof ClaimCategory>;
 export const LegalRuleValue = z.discriminatedUnion("ruleKind", [
   /** Prices must be shown as the total including mandatory fees. */
@@ -380,6 +380,44 @@ export const LinkValue = z.object({
   label: z.string().min(1),
   purpose: LinkPurpose,
 });
+
+export const PartnerPermittedUse = z.enum(["name", "product", "event", "affiliation"]);
+export type PartnerPermittedUse = z.infer<typeof PartnerPermittedUse>;
+
+export const ProtectedMarkType = z.enum(["event", "league", "award", "brand"]);
+export type ProtectedMarkType = z.infer<typeof ProtectedMarkType>;
+
+export const ProtectedMarkOnMention = z.enum(["legal_review", "rights_check"]);
+export type ProtectedMarkOnMention = z.infer<typeof ProtectedMarkOnMention>;
+
+export const PartnerAgreementValue = z.object({
+  kind: z.literal("partner_agreement"),
+  partner: z.string().min(1),
+  aliases: z.array(z.string()),
+  permittedUses: z.array(PartnerPermittedUse),
+  /** Protected mark source IDs this agreement licenses. */
+  coversMarkIds: z.array(z.string()),
+  /** Guest-facing wording the agreement allows. */
+  approvedCopy: z.string().min(1),
+  summary: z.string().min(1),
+});
+export type PartnerAgreementValue = z.infer<typeof PartnerAgreementValue>;
+
+export const ProtectedMarkValue = z.object({
+  kind: z.literal("protected_mark"),
+  mark: z.string().min(1),
+  variants: z.array(z.string()),
+  rightsHolder: z.string().min(1),
+  markType: ProtectedMarkType,
+  onMention: ProtectedMarkOnMention,
+  /** Clearly generic wording only. */
+  approvedAlternative: z.string().min(1).optional(),
+  summary: z.string().min(1),
+});
+export type ProtectedMarkValue = z.infer<typeof ProtectedMarkValue>;
+
+export const PartnerMarkValue = z.discriminatedUnion("kind", [PartnerAgreementValue, ProtectedMarkValue]);
+export type PartnerMarkValue = z.infer<typeof PartnerMarkValue>;
 
 const sourceBase = {
   id: z.string().regex(/^SRC-[A-Z0-9-]+$/),
@@ -416,6 +454,7 @@ export const Source = z.discriminatedUnion("claimType", [
   z.object({ ...sourceBase, claimType: z.literal("brand_rule"), value: BrandRuleValue }),
   z.object({ ...sourceBase, claimType: z.literal("legal_rule"), value: LegalRuleValue }),
   z.object({ ...sourceBase, claimType: z.literal("link"), value: LinkValue }),
+  z.object({ ...sourceBase, claimType: z.literal("partner_mark"), value: PartnerMarkValue }),
 ]);
 export type Source = z.infer<typeof Source>;
 export type SourceOf<T extends ClaimType> = Extract<Source, { claimType: T }>;

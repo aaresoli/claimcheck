@@ -998,3 +998,27 @@ delegated to Gemini 3.8 Flash in separate worktrees; each diff is reviewed here 
   night total", "every guest … for Bonvoy members" and "all guests … for Platinum Elite members" fixes are withdrawn.
 - **Test isolation:** Vitest sets `CLAIMCHECK_AUDIT_KEY`, because test files run in parallel and some reset `/.runtime`,
   where a generated key would live (an intermittent chain-test failure).
+
+### R5.6a IP and partner rights: register and policy, before any detector
+- **Why.** The capstone prompt is "Safeguarding Brand Identity & IP in AI", but brand IP rules existed only as display
+  text. A probe on Nov 3 ("Official FIFA World Cup watch party", "a Bvlgari amenity kit", "Super Bowl weekend") produced
+  one claim ("WET deck", PASS); everything else passed silently.
+- **Model.** New claim type `partner_mark` with one owner, Brand Partnerships & IP (Marketing Legal), for managed and
+  franchised hotels alike: rights are negotiated at enterprise level. The rights register (`data/rights.ts`,
+  inventory INV-RIGHTS, SAMPLE) holds partner agreements (partner, aliases, permitted uses, approved guest-facing copy,
+  hotel scope and publish/booking/stay windows, so the existing temporal checks apply to IP unchanged) and protected
+  marks (event, league and award marks: legal review on mention; consumer and luxury brands: rights check). Partners
+  are fictional; the marks are real, listed only as names whose owners restrict commercial use.
+- **Legal rules.** "US — third-party marks and implied endorsement need a license on file" (PUBLIC: 15 U.S.C. § 1125(a);
+  36 U.S.C. § 220506) and "EU — third-party trade marks need the owner's consent" (PUBLIC: Regulation (EU) 2017/1001,
+  Art. 9), both general-level team policy, not legal advice.
+- **Policy before detector** (`docs/IP_POLICY.md`): a protected mark or affiliation wording → ESCALATE under the legal
+  rule unless an approved, in-scope, date-valid agreement covers it; a registered partner → the existing CLARIFY rows by
+  its agreement's status and windows (EXPIRED, NOT_YET_VALID, OUT_OF_SCOPE, PARTIAL_COVERAGE) or PASS; a listed or
+  unregistered third-party brand → CLARIFY / NO_SOURCE to Brand Partnerships & IP. No new decision-table rows.
+- **Drafts never use a mark.** Protected marks and listed brands are always in the Sources step's excluded list with
+  their own reason ("Restricted mark: drafts never use it"); the delegated draft had labelled them "Out of scope",
+  corrected on review. The LLM drafter may name a partner only through an approved agreement's copy.
+- **Holdout I** (`HI-\d{2}`, 7 error types) is wired with an empty folder; it is written blind and committed before the
+  detector, and its first run is recorded as-is. Inventory freshness uses the existing quarterly mapping (92 days).
+- Snapshot: 0 claim-level differences (nothing extracts `partner_mark` yet).

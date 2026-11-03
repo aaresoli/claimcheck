@@ -10,6 +10,7 @@ import { pastEmails } from "@/data/past-emails";
 import { properties } from "@/data/properties";
 import { sources } from "@/data/sources";
 import { restrictedPhrasePatterns } from "@/data/lexicon";
+import { loadCorpus } from "@/lib/eval/corpus";
 import { Brand, CampaignParticipation, ClaimType, Feature, InventoryEntry, OperatingModel, Owner, PastEmail, Property, Source } from "@/lib/domain/schemas";
 
 describe("static data validates against the Zod schemas", () => {
@@ -215,5 +216,22 @@ describe("data source inventory (F3) and grounded sample data (F4)", () => {
     for (const r of [...brands, ...properties, ...owners, ...participation, ...pastEmails]) if (!r.groundedIn?.trim()) missing.push(r.id);
     expect(missing).toEqual([]);
     expect(sources.filter((s) => s.provenance.kind === "SAMPLE").length).toBeGreaterThan(40);
+  });
+
+  it("holdout-i loads empty without throwing", () => {
+    expect(loadCorpus("holdout-i")).toEqual([]);
+  });
+
+  it("rights register has partner agreements and protected marks backed by INV-RIGHTS and owned by own-ip", () => {
+    const rights = sources.filter((s) => s.claimType === "partner_mark");
+    expect(rights.length).toBeGreaterThanOrEqual(20);
+    for (const r of rights) {
+      expect(r.inventoryId).toBe("INV-RIGHTS");
+      expect(r.ownerId).toBe("own-ip");
+      expect(r.provenance.kind).toBe("SAMPLE");
+      if (r.provenance.kind === "SAMPLE") {
+        expect(r.provenance.groundedIn.length).toBeGreaterThanOrEqual(20);
+      }
+    }
   });
 });

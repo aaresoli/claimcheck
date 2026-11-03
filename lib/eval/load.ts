@@ -23,6 +23,7 @@ export interface EvalFile {
   holdoutE?: EvalReport | null;
   holdoutF?: EvalReport | null;
   holdoutD?: EvalReport | null;
+  holdoutI?: EvalReport | null;
 }
 
 /** Latest evaluation: a run triggered from the UI (/.runtime) if present, else the committed eval-results/latest.json. */

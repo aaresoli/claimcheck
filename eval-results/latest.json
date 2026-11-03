@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-03T22:01:20.088Z",
+  "generatedAt": "2026-11-03T22:03:37.802Z",
   "mode": "mock",
   "main": {
     "set": "main",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:01:20.088Z",
+    "generatedAt": "2026-11-03T22:03:37.802Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -3661,7 +3661,7 @@
   "v2": {
     "set": "v2",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:01:20.221Z",
+    "generatedAt": "2026-11-03T22:03:37.936Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -4902,7 +4902,7 @@
   "combined": {
     "set": "combined",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:01:20.373Z",
+    "generatedAt": "2026-11-03T22:03:38.087Z",
     "metrics": {
       "emails": 41,
       "plantedTotal": 60,
@@ -9751,7 +9751,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:01:20.120Z",
+    "generatedAt": "2026-11-03T22:03:37.834Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -10837,7 +10837,7 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:01:20.145Z",
+    "generatedAt": "2026-11-03T22:03:37.861Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -11827,7 +11827,7 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:01:20.176Z",
+    "generatedAt": "2026-11-03T22:03:37.889Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -12786,7 +12786,7 @@
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:01:20.411Z",
+    "generatedAt": "2026-11-03T22:03:38.124Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -13872,7 +13872,7 @@
   "holdoutE": {
     "set": "holdout-e",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:01:20.439Z",
+    "generatedAt": "2026-11-03T22:03:38.150Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -14685,7 +14685,7 @@
   "holdoutF": {
     "set": "holdout-f",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:01:20.455Z",
+    "generatedAt": "2026-11-03T22:03:38.165Z",
     "metrics": {
       "emails": 4,
       "plantedTotal": 5,
@@ -15092,5 +15092,6 @@
       }
     ]
   },
-  "holdoutD": null
+  "holdoutD": null,
+  "holdoutI": null
 }

@@ -18,6 +18,7 @@ describe("content authority map (F8) — a pure function, one row per content ca
     expect(row("rates_fees")).toMatchObject({ authority: "property", backedBy: ["INV-RATES"] });
     expect(row("amenities_facts")).toMatchObject({ authority: "property" });
     expect(row("links")).toMatchObject({ authority: "link_repository", backedBy: ["INV-LINKS"] });
+    expect(row("partner_marks")).toMatchObject({ authority: "enterprise", backedBy: ["INV-RIGHTS"] });
   });
 
   it("is pure and complete: same answer every time; every inventory reference exists; legal is evaluated first", () => {
@@ -82,6 +83,11 @@ describe("owner routing by operating model (F12)", () => {
     expect(routeVerdictOwner(input)).toEqual(routeVerdictOwner(input));
     expect(routeVerdictOwner(input).ownerId).toBe("own-marketing-fr");
     expect(routeVerdictOwner({ ...input, reasonCode: "LINK_NOT_REGISTERED" }).ownerId).toBe("own-digital");
+  });
+
+  it("partner_mark routes to own-ip for both managed and franchised hotels", () => {
+    expect(routeVerdictOwner({ reasonCode: "NO_SOURCE", claimType: "partner_mark", operatingModel: "managed" }).ownerId).toBe("own-ip");
+    expect(routeVerdictOwner({ reasonCode: "NO_SOURCE", claimType: "partner_mark", operatingModel: "franchised" }).ownerId).toBe("own-ip");
   });
 });
 

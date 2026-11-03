@@ -43,5 +43,7 @@ export function sourceValueSummary(s: Source): string {
       return s.value.summary;
     case "link":
       return `${s.value.url} · ${s.value.label}`;
+    case "partner_mark":
+      return s.value.summary;
   }
 }

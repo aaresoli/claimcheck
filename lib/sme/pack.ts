@@ -467,6 +467,7 @@ const CATEGORY_DEFAULT_CLAIM_TYPE: Record<ContentCategory, ClaimType> = {
   property_offers: "offer",
   amenities_facts: "property_fact",
   links: "link",
+  partner_marks: "partner_mark",
 };
 
 /**

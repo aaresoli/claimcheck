@@ -116,6 +116,22 @@ export const inventory: InventoryEntry[] = [
     productionAnalog: "Enterprise marketing calendar / campaign management system",
     publicBasis: "Pattern of public Marriott Bonvoy registration-based points promotions; campaign name and dates invented.",
   },
+  {
+    id: "INV-RIGHTS",
+    name: "Partner & IP rights register",
+    level: "enterprise",
+    ownerRole: "Brand Partnerships & IP",
+    scope: "Enterprise-wide protected marks and property-level partner agreements",
+    refreshCadence: "On agreement change; reviewed quarterly",
+    freshness: { maxAgeDays: 92, maintainedBy: "person" },
+    backs: ["Partner & third-party marks (partner_mark)"],
+    whyNeeded:
+      "Without it the model names partners, designers or event marks it has no rights to — implied sponsorship or ambush marketing — or keeps naming a partner after the agreement ends",
+    connection: "api",
+    productionAnalog: "contract lifecycle management system and trademark docket",
+    publicBasis:
+      "Sample partner agreements modeled on hotel co-marketing; well-known protected event, league, award and brand marks compiled from public trademark records.",
+  },
 
   /* ------------------------------ Property ------------------------------ */
   {

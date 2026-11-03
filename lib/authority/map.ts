@@ -6,7 +6,7 @@ import type { Claim, ClaimType, Source } from "@/lib/domain/schemas";
  * for every claim; the map is also shown as a table on /how-it-works and in the SME briefing pack. Legal sits on top of
  * every claim; the other categories are peers, because each claim falls into exactly one of them.
  */
-export type ContentCategory = "legal" | "brand" | "loyalty" | "enterprise_campaign" | "rates_fees" | "property_offers" | "amenities_facts" | "links";
+export type ContentCategory = "legal" | "brand" | "loyalty" | "enterprise_campaign" | "rates_fees" | "property_offers" | "amenities_facts" | "links" | "partner_marks";
 
 export type AuthorityLevel = "region" | "brand" | "enterprise" | "property" | "link_repository";
 
@@ -120,6 +120,17 @@ export const AUTHORITY_MAP: readonly AuthorityRule[] = [
     precedence: 7,
     rule: "Every URL must be registered for this brand or hotel. Another brand's domain or an unknown domain escalates; an unregistered page on an approved domain needs clarification.",
   },
+  {
+    category: "partner_marks",
+    label: "Partner names & third-party marks",
+    authority: "enterprise",
+    authorityLabel: "Enterprise (rights register)",
+    direction: "Registered agreements only",
+    backedBy: ["INV-RIGHTS"],
+    modifiedBy: [],
+    precedence: 8,
+    rule: "Partner names & third-party marks → the rights register (agreements, scoped and dated); protected marks and implied endorsement → the region's legal rules.",
+  },
 ];
 
 const BY_CATEGORY = new Map(AUTHORITY_MAP.map((r) => [r.category, r]));
@@ -138,6 +149,7 @@ const BY_CLAIM_TYPE: Record<ClaimType, ContentCategory> = {
   offer: "property_offers",
   property_fact: "amenities_facts",
   link: "links",
+  partner_mark: "partner_marks",
 };
 
 /**

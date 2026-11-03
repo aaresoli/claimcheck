@@ -85,4 +85,5 @@ export const linkSources: Source[] = [
   link("SRC-LNK-FAQ-BRAND", "https://brandhub.example/help/brand-voice-and-ip", "FAQ — brand voice, naming and IP", "faq", ALL),
   link("SRC-LNK-FAQ-LEGAL", "https://brandhub.example/help/legal-review", "FAQ — legal review of marketing claims", "faq", ALL),
   link("SRC-LNK-FAQ-LINKS", "https://brandhub.example/help/approved-links", "FAQ — approved links", "faq", ALL),
+  link("SRC-LNK-FAQ-IP", "https://brandhub.example/help/partner-marks-and-ip", "FAQ — partner marks and IP rights", "faq", ALL),
 ];

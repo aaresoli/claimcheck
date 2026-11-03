@@ -1,6 +1,7 @@
 import type { DateWindow, Provenance, Scope, Source } from "@/lib/domain/schemas";
 import { CITY } from "./config";
 import { linkSources } from "./links";
+import { rightsSources } from "./rights";
 import { routeOwner } from "./owners";
 import { properties } from "./properties";
 
@@ -1651,7 +1652,63 @@ export const sources: Source[] = [
       summary: "Utility contract on file: the hotel buys 100% renewable electricity through Dec 31, 2026 (sample). Backs that wording only.",
     },
   },
+  {
+    id: "SRC-LEG-US-MARKS",
+    claimType: "legal_rule",
+    inventoryId: "INV-LEGAL",
+    title: "US — third-party marks and implied endorsement need a license on file",
+    ownerId: "own-legal",
+    scope: scope([], [], ["US"]),
+    publishWindow: ALWAYS,
+    status: "approved",
+    version: "v1",
+    provenance: {
+      kind: "PUBLIC",
+      url: "https://www.law.cornell.edu/uscode/text/15/1125",
+      citation:
+        "15 U.S.C. § 1125(a) (Lanham Act § 43(a), false association/endorsement) and 36 U.S.C. § 220506 (USOPC rights in 'Olympic').",
+    },
+    lastVerified: VERIFIED,
+    subjectKey: "legal:us:third-party-marks",
+    matchTerms: [],
+    value: {
+      ruleKind: "claim_restriction",
+      categories: ["third_party_mark", "affiliation"],
+      requiresLegalReview: false,
+      summary:
+        "An approved, in-scope, date-valid partner agreement covering the party or mark substantiates the mention; otherwise Legal reviews it.",
+    },
+  },
+  {
+    id: "SRC-LEG-EU-MARKS",
+    claimType: "legal_rule",
+    inventoryId: "INV-LEGAL",
+    title: "EU — third-party trade marks need the owner's consent",
+    ownerId: "own-legal",
+    scope: scope([], [], ["EU"]),
+    publishWindow: ALWAYS,
+    status: "approved",
+    version: "v1",
+    provenance: {
+      kind: "PUBLIC",
+      url: "https://eur-lex.europa.eu/eli/reg/2017/1001/oj",
+      citation: "Regulation (EU) 2017/1001 on the European Union trade mark, Article 9.",
+    },
+    lastVerified: VERIFIED,
+    subjectKey: "legal:eu:third-party-marks",
+    matchTerms: [],
+    value: {
+      ruleKind: "claim_restriction",
+      categories: ["third_party_mark", "affiliation"],
+      requiresLegalReview: false,
+      summary:
+        "An approved, in-scope, date-valid partner agreement covering the party or mark substantiates the mention; otherwise Legal reviews it.",
+    },
+  },
 
   /* --------------------- Approved link repository -------------------- */
   ...linkSources,
+
+  /* --------------------- Partner and IP rights register --------------------- */
+  ...rightsSources,
 ];

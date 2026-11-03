@@ -73,9 +73,10 @@ export function assessSource(source: Source, campaign: Campaign, participation: 
   };
 }
 
-export type ExclusionReason = "out_of_scope" | "not_participating" | "retired" | "expired" | "draft" | "not_yet_valid" | "partial_coverage";
+export type ExclusionReason = "restricted_mark" | "out_of_scope" | "not_participating" | "retired" | "expired" | "draft" | "not_yet_valid" | "partial_coverage";
 
 export const EXCLUSION_LABEL: Record<ExclusionReason, string> = {
+  restricted_mark: "Restricted mark: drafts never use it",
   out_of_scope: "Out of scope",
   not_participating: "Hotel did not opt in",
   retired: "Retired",
@@ -87,6 +88,9 @@ export const EXCLUSION_LABEL: Record<ExclusionReason, string> = {
 
 export function exclusionReasons(a: SourceAssessment, source: Source): ExclusionReason[] {
   const reasons: ExclusionReason[] = [];
+  // A protected or third-party mark is a restriction, not a fact a draft may use: it is always listed as excluded, with
+  // its own reason (it applies everywhere, so "out of scope" would be wrong).
+  if (source.claimType === "partner_mark" && source.value.kind === "protected_mark") reasons.push("restricted_mark");
   if (!(a.brandInScope && a.propertyInScope && a.regionInScope)) reasons.push("out_of_scope");
   else if (!a.participating) reasons.push("not_participating");
   if (source.status === "retired") reasons.push("retired");
@@ -109,8 +113,9 @@ export interface ScopedSources {
 export function selectSources(campaign: Campaign, sources: Source[], participation: CampaignParticipation[] = staticParticipation): ScopedSources {
   const out: ScopedSources = { included: [], excluded: [] };
   for (const source of sources) {
+    const isProtectedMark = source.claimType === "partner_mark" && source.value.kind === "protected_mark";
     const assessment = assessSource(source, campaign, participation);
-    if (assessment.valid) out.included.push({ source, assessment });
+    if (assessment.valid && !isProtectedMark) out.included.push({ source, assessment });
     else out.excluded.push({ source, assessment, reasons: exclusionReasons(assessment, source) });
   }
   return out;

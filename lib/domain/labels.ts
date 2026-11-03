@@ -9,6 +9,7 @@ export const CLAIM_TYPE_LABEL: Record<ClaimType, string> = {
   brand_rule: "Brand rule",
   legal_rule: "Legal",
   link: "Link",
+  partner_mark: "Partner & third-party marks",
 };
 
 export const VERDICT_LABEL: Record<Verdict, string> = {
