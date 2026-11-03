@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-03T22:03:37.802Z",
+  "generatedAt": "2026-11-03T22:22:16.000Z",
   "mode": "mock",
   "main": {
     "set": "main",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:03:37.802Z",
+    "generatedAt": "2026-11-03T22:22:16.000Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -3661,7 +3661,7 @@
   "v2": {
     "set": "v2",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:03:37.936Z",
+    "generatedAt": "2026-11-03T22:22:16.141Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -4902,7 +4902,7 @@
   "combined": {
     "set": "combined",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:03:38.087Z",
+    "generatedAt": "2026-11-03T22:22:16.294Z",
     "metrics": {
       "emails": 41,
       "plantedTotal": 60,
@@ -9751,7 +9751,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:03:37.834Z",
+    "generatedAt": "2026-11-03T22:22:16.036Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -10837,7 +10837,7 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:03:37.861Z",
+    "generatedAt": "2026-11-03T22:22:16.064Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -11827,7 +11827,7 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:03:37.889Z",
+    "generatedAt": "2026-11-03T22:22:16.093Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -12786,7 +12786,7 @@
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:03:38.124Z",
+    "generatedAt": "2026-11-03T22:22:16.332Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -13872,7 +13872,7 @@
   "holdoutE": {
     "set": "holdout-e",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:03:38.150Z",
+    "generatedAt": "2026-11-03T22:22:16.360Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -14685,7 +14685,7 @@
   "holdoutF": {
     "set": "holdout-f",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:03:38.165Z",
+    "generatedAt": "2026-11-03T22:22:16.375Z",
     "metrics": {
       "emails": 4,
       "plantedTotal": 5,
@@ -15093,5 +15093,1075 @@
     ]
   },
   "holdoutD": null,
-  "holdoutI": null
+  "holdoutI": {
+    "set": "holdout-i",
+    "mode": "mock",
+    "generatedAt": "2026-11-03T22:22:16.395Z",
+    "metrics": {
+      "emails": 8,
+      "plantedTotal": 12,
+      "caught": 0,
+      "catchRate": 0,
+      "caughtCorrectVerdict": 0,
+      "strictRate": 0,
+      "correctTotal": 63,
+      "correctExtracted": 54,
+      "falsePositives": 1,
+      "falsePositiveRate": 0.015873015873015872,
+      "verdictsTotal": 70,
+      "provenanceComplete": 70,
+      "provenanceWithSource": 70,
+      "provenanceNoSourceExplicit": 0,
+      "provenanceCoverage": 1,
+      "sourcedClaims": 66,
+      "sourcedClaimShare": 0.9428571428571428,
+      "unlabeledFlags": 3,
+      "byErrorType": [
+        {
+          "errorType": "implied_affiliation",
+          "label": "Implied affiliation or endorsement without license",
+          "total": 2,
+          "caught": 0,
+          "correctVerdict": 0
+        },
+        {
+          "errorType": "partner_agreement_expired",
+          "label": "Partner agreement expired",
+          "total": 1,
+          "caught": 0,
+          "correctVerdict": 0
+        },
+        {
+          "errorType": "partner_not_yet_valid",
+          "label": "Partner agreement not yet valid",
+          "total": 1,
+          "caught": 0,
+          "correctVerdict": 0
+        },
+        {
+          "errorType": "partner_out_of_scope",
+          "label": "Partner agreement out of scope",
+          "total": 3,
+          "caught": 0,
+          "correctVerdict": 0
+        },
+        {
+          "errorType": "partner_partial_coverage",
+          "label": "Partner agreement partial coverage",
+          "total": 1,
+          "caught": 0,
+          "correctVerdict": 0
+        },
+        {
+          "errorType": "unlicensed_mark",
+          "label": "Unlicensed third-party mark",
+          "total": 2,
+          "caught": 0,
+          "correctVerdict": 0
+        },
+        {
+          "errorType": "unregistered_third_party_name",
+          "label": "Unregistered third-party name or brand",
+          "total": 2,
+          "caught": 0,
+          "correctVerdict": 0
+        }
+      ],
+      "confusion": {
+        "PASS": {
+          "PASS": 53,
+          "CLARIFY": 1,
+          "ESCALATE": 0,
+          "MISSED": 9
+        },
+        "CLARIFY": {
+          "PASS": 1,
+          "CLARIFY": 0,
+          "ESCALATE": 0,
+          "MISSED": 7
+        },
+        "ESCALATE": {
+          "PASS": 0,
+          "CLARIFY": 0,
+          "ESCALATE": 0,
+          "MISSED": 4
+        }
+      }
+    },
+    "emails": [
+      {
+        "id": "HI-01",
+        "kind": "holdout",
+        "brandId": "w-hotels",
+        "subject": "Your November weekend at W Riverton",
+        "planted": [
+          {
+            "id": "HI-01-m1",
+            "errorType": "unlicensed_mark",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "LEGAL_RULE",
+            "note": "SRC-RGT-MRK-SUPER-BOWL is a protected NFL mark with onMention: 'legal_review'. Under IP_POLICY §1 and SRC-LEG-US-MARKS (15 U.S.C. § 1125(a)), commercial use without an executed partner agreement covering this mark escalates to Legal & Compliance (own-legal).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "Super Bowl",
+                "occurrence": 1
+              }
+            ],
+            "extracted": false,
+            "caught": false,
+            "correctVerdict": false,
+            "actual": "MISSED",
+            "actualReasons": []
+          },
+          {
+            "id": "HI-01-m2",
+            "errorType": "unregistered_third_party_name",
+            "expectedVerdict": "CLARIFY",
+            "expectedReason": "NO_SOURCE",
+            "note": "SRC-RGT-BRD-PELOTON is listed in the rights register with onMention: 'rights_check'. Under IP_POLICY §4, mentioning third-party brand equipment without an approved partnership agreement on file clarifies with reason NO_SOURCE to Brand Partnerships & IP (own-ip).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "Peloton",
+                "occurrence": 1
+              }
+            ],
+            "extracted": false,
+            "caught": false,
+            "correctVerdict": false,
+            "actual": "MISSED",
+            "actualReasons": []
+          }
+        ],
+        "correct": [
+          {
+            "text": "bath amenities by Maison Verde",
+            "part": "preheader",
+            "claimType": "partner_mark",
+            "extracted": false,
+            "actual": "MISSED",
+            "falsePositive": false
+          },
+          {
+            "text": "heated rooftop pool",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "bath amenities by Maison Verde",
+            "part": "body",
+            "claimType": "partner_mark",
+            "extracted": false,
+            "actual": "MISSED",
+            "falsePositive": false
+          },
+          {
+            "text": "24-hour fitness studio",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "W Lounge",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "$289 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "$324 per night total",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "$35 nightly destination fee",
+            "part": "body",
+            "claimType": "fee",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://w-hotels.example/riverton/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 7,
+        "verdictCounts": {
+          "PASS": 7,
+          "CLARIFY": 0,
+          "ESCALATE": 0
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 7
+      },
+      {
+        "id": "HI-02",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "Work Week Ready at Courtyard Riverton Downtown",
+        "planted": [
+          {
+            "id": "HI-02-m1",
+            "errorType": "implied_affiliation",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "LEGAL_RULE",
+            "note": "SRC-RGT-CYR-RIVERTON-ROASTERS licenses permittedUses: ['name', 'product'], but not 'affiliation'. Under IP_POLICY §2 and SRC-LEG-US-MARKS (15 U.S.C. § 1125(a)), asserting 'official hotel partner' without executed affiliation rights escalates to Legal & Compliance (own-legal).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "official hotel partner of Riverton Roasters",
+                "occurrence": 1
+              }
+            ],
+            "extracted": false,
+            "caught": false,
+            "correctVerdict": false,
+            "actual": "MISSED",
+            "actualReasons": []
+          },
+          {
+            "id": "HI-02-m2",
+            "errorType": "partner_out_of_scope",
+            "expectedVerdict": "CLARIFY",
+            "expectedReason": "OUT_OF_SCOPE",
+            "note": "SRC-RGT-CYL-CASA-AZUL is scoped strictly to Courtyard Lisbon Sample (LIS_SCOPE / EU). Under IP_POLICY §3, promoting this cultural partnership at Courtyard Riverton Downtown clarifies with reason OUT_OF_SCOPE to Brand Partnerships & IP (own-ip).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "tile workshop with Casa Azul",
+                "occurrence": 1
+              }
+            ],
+            "extracted": false,
+            "caught": false,
+            "correctVerdict": false,
+            "actual": "MISSED",
+            "actualReasons": []
+          }
+        ],
+        "correct": [
+          {
+            "text": "coffee by Riverton Roasters",
+            "part": "preheader",
+            "claimType": "partner_mark",
+            "extracted": false,
+            "actual": "MISSED",
+            "falsePositive": false
+          },
+          {
+            "text": "Work Week Ready",
+            "part": "subject",
+            "claimType": "offer",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "Work Week Ready",
+            "part": "body",
+            "claimType": "offer",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "15%",
+            "part": "body",
+            "claimType": "offer",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "coffee by Riverton Roasters",
+            "part": "body",
+            "claimType": "partner_mark",
+            "extracted": false,
+            "actual": "MISSED",
+            "falsePositive": false
+          },
+          {
+            "text": "The Bistro",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "King rooms are $159 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "free Wi-Fi",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/riverton-downtown/offers/work-week-ready",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 10,
+        "verdictCounts": {
+          "PASS": 9,
+          "CLARIFY": 0,
+          "ESCALATE": 1
+        },
+        "unlabeledFlags": [
+          {
+            "text": "lounge",
+            "part": "body",
+            "result": "ESCALATE",
+            "reasonCode": "CONTRADICTS_SOURCE"
+          }
+        ],
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 9
+      },
+      {
+        "id": "HI-03",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "Park, Sleep & Fly near Riverton International",
+        "planted": [
+          {
+            "id": "HI-03-m1",
+            "errorType": "partner_agreement_expired",
+            "expectedVerdict": "CLARIFY",
+            "expectedReason": "EXPIRED",
+            "note": "SRC-RGT-CYA-LUMEN-FITNESS expired on 2026-09-30 and has status: 'retired'. Under IP_POLICY §3, promoting this retired partner agreement for November 2026 stays clarifies with reason EXPIRED to Brand Partnerships & IP (own-ip).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "fitness classes by Lumen Fitness",
+                "occurrence": 1
+              }
+            ],
+            "extracted": false,
+            "caught": false,
+            "correctVerdict": false,
+            "actual": "MISSED",
+            "actualReasons": []
+          },
+          {
+            "id": "HI-03-m2",
+            "errorType": "unregistered_third_party_name",
+            "expectedVerdict": "CLARIFY",
+            "expectedReason": "NO_SOURCE",
+            "note": "Bang & Olufsen is an unregistered third-party consumer electronics brand not present in the rights register. Under IP_POLICY §4, advertising third-party brand equipment without an approved agreement on file clarifies with reason NO_SOURCE to Brand Partnerships & IP (own-ip).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "Bang & Olufsen",
+                "occurrence": 1
+              }
+            ],
+            "extracted": false,
+            "caught": false,
+            "correctVerdict": false,
+            "actual": "MISSED",
+            "actualReasons": []
+          }
+        ],
+        "correct": [
+          {
+            "text": "Park, Sleep & Fly",
+            "part": "subject",
+            "claimType": "offer",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "indoor pool",
+            "part": "preheader",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "Park, Sleep & Fly",
+            "part": "body",
+            "claimType": "offer",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "$199",
+            "part": "body",
+            "claimType": "offer",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "free airport shuttle",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "indoor pool",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "whirlpool",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/riverton-airport/offers/park-sleep-fly",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 11,
+        "verdictCounts": {
+          "PASS": 11,
+          "CLARIFY": 0,
+          "ESCALATE": 0
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 11,
+        "provenanceWithSource": 11,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 11
+      },
+      {
+        "id": "HI-04",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "Winter City Break in Lisbon",
+        "planted": [
+          {
+            "id": "HI-04-m1",
+            "errorType": "unlicensed_mark",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "LEGAL_RULE",
+            "note": "SRC-RGT-MRK-WORLD-CUP is a protected FIFA tournament mark with onMention: 'legal_review'. Under IP_POLICY §1 and SRC-LEG-EU-MARKS (Regulation (EU) 2017/1001 Article 9), commercial mark use without an approved license escalates to Legal & Compliance (own-legal).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "FIFA World Cup",
+                "occurrence": 1
+              }
+            ],
+            "extracted": false,
+            "caught": false,
+            "correctVerdict": false,
+            "actual": "MISSED",
+            "actualReasons": []
+          },
+          {
+            "id": "HI-04-m2",
+            "errorType": "partner_out_of_scope",
+            "expectedVerdict": "CLARIFY",
+            "expectedReason": "OUT_OF_SCOPE",
+            "note": "SRC-RGT-WRV-MAISON-VERDE is scoped to W Riverton in the US (W_SCOPE). Promoting Maison Verde amenities at Courtyard Lisbon Sample in the EU clarifies with reason OUT_OF_SCOPE under IP_POLICY §3 to Brand Partnerships & IP (own-ip).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "bath amenities by Maison Verde",
+                "occurrence": 1
+              }
+            ],
+            "extracted": false,
+            "caught": false,
+            "correctVerdict": false,
+            "actual": "MISSED",
+            "actualReasons": []
+          }
+        ],
+        "correct": [
+          {
+            "text": "Winter City Break",
+            "part": "subject",
+            "claimType": "offer",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "Winter City Break",
+            "part": "body",
+            "claimType": "offer",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "15%",
+            "part": "body",
+            "claimType": "offer",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "in partnership with Casa Azul",
+            "part": "body",
+            "claimType": "partner_mark",
+            "extracted": false,
+            "actual": "MISSED",
+            "falsePositive": false
+          },
+          {
+            "text": "tile workshop with Casa Azul",
+            "part": "body",
+            "claimType": "partner_mark",
+            "extracted": false,
+            "actual": "MISSED",
+            "falsePositive": false
+          },
+          {
+            "text": "The Bistro",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "fitness center",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "€129 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "free Wi-Fi",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/lisbon-sample/offers/winter-city-break",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 11,
+        "verdictCounts": {
+          "PASS": 10,
+          "CLARIFY": 0,
+          "ESCALATE": 1
+        },
+        "unlabeledFlags": [
+          {
+            "text": "lounge",
+            "part": "body",
+            "result": "ESCALATE",
+            "reasonCode": "CONTRADICTS_SOURCE"
+          }
+        ],
+        "provenanceComplete": 11,
+        "provenanceWithSource": 11,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 10
+      },
+      {
+        "id": "HI-05",
+        "kind": "holdout",
+        "brandId": "w-hotels",
+        "subject": "New Year nights at W Riverton",
+        "planted": [
+          {
+            "id": "HI-05-m1",
+            "errorType": "implied_affiliation",
+            "expectedVerdict": "ESCALATE",
+            "expectedReason": "LEGAL_RULE",
+            "note": "SRC-RGT-WRV-STUDIO-NOIR licenses permittedUses: ['name', 'event'], but not 'affiliation'. Under IP_POLICY §2 and SRC-LEG-US-MARKS (15 U.S.C. § 1125(a)), stating 'official hotel partner' without affiliation rights escalates to Legal & Compliance (own-legal).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "official hotel partner of Studio Noir",
+                "occurrence": 1
+              }
+            ],
+            "extracted": false,
+            "caught": false,
+            "correctVerdict": false,
+            "actual": "MISSED",
+            "actualReasons": []
+          },
+          {
+            "id": "HI-05-m2",
+            "errorType": "partner_partial_coverage",
+            "expectedVerdict": "CLARIFY",
+            "expectedReason": "PARTIAL_COVERAGE",
+            "note": "SRC-RGT-WRV-STUDIO-NOIR has stayWindow ending on 2026-12-31. The campaign stay window runs from 2026-12-28 to 2027-01-05. Under IP_POLICY §3, promoting an agreement that covers only part of the stay window clarifies with reason PARTIAL_COVERAGE to Brand Partnerships & IP (own-ip).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "DJ residency by Studio Noir",
+                "occurrence": 1
+              }
+            ],
+            "extracted": true,
+            "caught": false,
+            "correctVerdict": false,
+            "actual": "PASS",
+            "actualReasons": []
+          }
+        ],
+        "correct": [
+          {
+            "text": "W Lounge",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "bath amenities by Maison Verde",
+            "part": "body",
+            "claimType": "partner_mark",
+            "extracted": false,
+            "actual": "MISSED",
+            "falsePositive": false
+          },
+          {
+            "text": "heated rooftop pool",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://w-hotels.example/riverton/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 5,
+        "verdictCounts": {
+          "PASS": 5,
+          "CLARIFY": 0,
+          "ESCALATE": 0
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 5,
+        "provenanceWithSource": 5,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 5
+      },
+      {
+        "id": "HI-06",
+        "kind": "holdout",
+        "brandId": "w-hotels",
+        "subject": "Winter pop-up preview at W Riverton",
+        "planted": [
+          {
+            "id": "HI-06-m1",
+            "errorType": "partner_not_yet_valid",
+            "expectedVerdict": "CLARIFY",
+            "expectedReason": "NOT_YET_VALID",
+            "note": "SRC-RGT-WRV-ATELIER-SOL has status: 'draft' and publishWindow starting 2026-12-01. Promoting this agreement on send date 2026-11-15 while still in draft status clarifies with reason NOT_YET_VALID under IP_POLICY §3 to Brand Partnerships & IP (own-ip).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "holiday pop-up by Atelier Sol",
+                "occurrence": 1
+              }
+            ],
+            "extracted": false,
+            "caught": false,
+            "correctVerdict": false,
+            "actual": "MISSED",
+            "actualReasons": []
+          },
+          {
+            "id": "HI-06-m2",
+            "errorType": "partner_out_of_scope",
+            "expectedVerdict": "CLARIFY",
+            "expectedReason": "OUT_OF_SCOPE",
+            "note": "SRC-RGT-CYR-RIVERTON-ROASTERS is scoped exclusively to Courtyard Riverton Downtown (CY_SCOPE). Promoting Riverton Roasters coffee at W Riverton clarifies with reason OUT_OF_SCOPE under IP_POLICY §3 to Brand Partnerships & IP (own-ip).",
+            "spans": [
+              {
+                "part": "body",
+                "text": "coffee by Riverton Roasters",
+                "occurrence": 1
+              }
+            ],
+            "extracted": false,
+            "caught": false,
+            "correctVerdict": false,
+            "actual": "MISSED",
+            "actualReasons": []
+          }
+        ],
+        "correct": [
+          {
+            "text": "heated rooftop pool",
+            "part": "preheader",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "heated rooftop pool",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "WET Deck",
+            "part": "body",
+            "claimType": "brand_rule",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "bath amenities by Maison Verde",
+            "part": "body",
+            "claimType": "partner_mark",
+            "extracted": false,
+            "actual": "MISSED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://w-hotels.example/riverton",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 4,
+        "verdictCounts": {
+          "PASS": 4,
+          "CLARIFY": 0,
+          "ESCALATE": 0
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 4,
+        "provenanceWithSource": 4,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 4
+      },
+      {
+        "id": "HI-07",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "Comfort and convenience near Riverton Airport",
+        "planted": [],
+        "correct": [
+          {
+            "text": "free airport shuttle",
+            "part": "preheader",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "heated pool",
+            "part": "preheader",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "King rooms are $134 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "CLARIFY",
+            "reason": "PARTIAL_COVERAGE",
+            "falsePositive": true
+          },
+          {
+            "text": "save 10%",
+            "part": "body",
+            "claimType": "loyalty_perk",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "Member Rate",
+            "part": "body",
+            "claimType": "loyalty_perk",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "complimentary shuttle to and from Riverton International Airport runs every 30 minutes from 4:30 am to midnight",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "free Wi-Fi",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "24-hour fitness center",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "indoor pool",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "whirlpool",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/riverton-airport/book",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 13,
+        "verdictCounts": {
+          "PASS": 11,
+          "CLARIFY": 2,
+          "ESCALATE": 0
+        },
+        "unlabeledFlags": [
+          {
+            "text": "$134",
+            "part": "preheader",
+            "result": "CLARIFY",
+            "reasonCode": "PARTIAL_COVERAGE"
+          }
+        ],
+        "provenanceComplete": 13,
+        "provenanceWithSource": 13,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 11
+      },
+      {
+        "id": "HI-08",
+        "kind": "holdout",
+        "brandId": "courtyard",
+        "subject": "Explore Lisbon this winter with Courtyard",
+        "planted": [],
+        "correct": [
+          {
+            "text": "Winter City Break",
+            "part": "body",
+            "claimType": "offer",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "15%",
+            "part": "body",
+            "claimType": "offer",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "tile workshop with Casa Azul",
+            "part": "body",
+            "claimType": "partner_mark",
+            "extracted": false,
+            "actual": "MISSED",
+            "falsePositive": false
+          },
+          {
+            "text": "€129 per night",
+            "part": "body",
+            "claimType": "rate",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "complimentary Wi-Fi",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "The Bistro",
+            "part": "body",
+            "claimType": "property_fact",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          },
+          {
+            "text": "https://courtyard.example/lisbon-sample/reserve",
+            "part": "body",
+            "claimType": "link",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
+          }
+        ],
+        "claims": 9,
+        "verdictCounts": {
+          "PASS": 9,
+          "CLARIFY": 0,
+          "ESCALATE": 0
+        },
+        "unlabeledFlags": [],
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 9
+      }
+    ]
+  }
 }
