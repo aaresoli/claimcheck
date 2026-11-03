@@ -152,6 +152,31 @@
       }
     },
     {
+      "set": "holdout-i",
+      "label": "Holdout I",
+      "kind": "new-types",
+      "note": "Partner names and third-party marks (Release 5), written blind by Gemini 3.8 Flash from the IP policy and /data before the detector existed.",
+      "written": {
+        "commit": "993417e",
+        "date": "2026-11-03"
+      },
+      "firstRun": {
+        "commit": "0c31049",
+        "date": "2026-11-03",
+        "file": "eval-results/latest.json",
+        "key": "holdoutI"
+      },
+      "metrics": {
+        "emails": 8,
+        "caught": 0,
+        "plantedTotal": 12,
+        "caughtCorrectVerdict": 0,
+        "falsePositives": 1,
+        "correctTotal": 63,
+        "correctExtracted": 54
+      }
+    },
+    {
       "set": "v2",
       "label": "Corpus v2",
       "kind": "new-types",

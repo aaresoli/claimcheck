@@ -28,6 +28,7 @@ const SPECS: Spec[] = [
   { set: "holdout-v2", label: "Holdout v2", kind: "fresh", commit: "2ce66f9", file: "eval-results/latest.json", key: "holdoutV2", note: "Written after the sponsor-feedback detectors and the unreviewed-sentence safety net." },
   { set: "holdout-e", label: "Holdout E", kind: "new-types", commit: "4391ebb", file: "eval-results/latest.json", key: "holdoutE", note: "Audience eligibility (S10), written blind by a different model (GPT-6 Sol) before the check existed." },
   { set: "holdout-f", label: "Holdout F", kind: "new-types", commit: "b53c509", file: "eval-results/latest.json", key: "holdoutF", note: "\"From\" prices below the lowest valid rate (G1), written blind by GPT-6 Sol before the rule was enforced. Caught as wrong prices; the reason codes were wrong (0/5 LEGAL_RULE)." },
+  { set: "holdout-i", label: "Holdout I", kind: "new-types", commit: "0c31049", file: "eval-results/latest.json", key: "holdoutI", note: "Partner names and third-party marks (Release 5), written blind by Gemini 3.8 Flash from the IP policy and /data before the detector existed." },
   { set: "v2", label: "Corpus v2", kind: "new-types", commit: "7939af6", file: "eval-results/baseline-v2-before-detectors.json", key: "v2", note: "Six new error types (links, exceptions, opt-ins, placeholders, edits after a check) run before their detectors existed." },
 ];
 
