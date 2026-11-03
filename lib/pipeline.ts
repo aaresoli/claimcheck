@@ -25,7 +25,7 @@ export function checkEmail(
   opts: { safetyNet?: boolean } = {},
 ): CheckResult {
   const claims = mergeClaims(extractClaims(draft, { registry, campaign, safetyNet: opts.safetyNet }), extraClaims);
-  const verdicts = verifyClaims(claims, campaign, registry);
+  const verdicts = verifyClaims(claims, campaign, registry, draft);
   return { claims, verdicts, emailChecks: emailChecks(draft, campaign, registry) };
 }
 

@@ -1,8 +1,9 @@
+import { extractClaims } from "@/lib/extract";
 import { formatDate, formatWindow, isValidCoverage, type Coverage } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import { defaultOwnerFor, findProperty, getOwner, staticRegistry, type Registry } from "@/lib/domain/registry";
-import type { AudienceSegment, Campaign, CampaignParticipation, Check, Claim, NormalizedValue, Source, SourceOf, SuggestedFix, VerdictRecord } from "@/lib/domain/schemas";
+import type { AudienceSegment, Campaign, CampaignParticipation, Check, Claim, EmailDraft, NormalizedValue, Source, SourceOf, SuggestedFix, VerdictRecord } from "@/lib/domain/schemas";
 import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
 import { authorityFor, categoryOf, type ContentCategory } from "@/lib/authority/map";
 import { routeVerdictOwner } from "@/lib/authority/routing";
@@ -46,9 +47,10 @@ export interface Analysis {
 /** Brand, property and region in scope — opt-in is judged separately (NOT_PARTICIPATING is more specific). */
 const scopeOk = (a: SourceAssessment) => a.brandInScope && a.propertyInScope && a.regionInScope;
 
-function rankForFallback(c: Candidate): number {
+function rankForFallback(c: Candidate, ctx?: VerifyContext): number {
   const a = c.assessment;
-  return (scopeOk(a) ? 8 : 0) + (a.stayOverlaps ? 4 : 0) + (c.relation === "match" ? 2 : 0) + (a.approved ? 1 : 0);
+  const baseAssess = ctx && c.source ? assessSource(c.source, ctx.campaign, ctx.registry.participation) : a;
+  return (scopeOk(baseAssess) ? 8 : 0) + (baseAssess.stayOverlaps ? 4 : 0) + (c.relation === "match" ? 2 : 0) + (a.approved ? 1 : 0);
 }
 
 /**
@@ -238,7 +240,7 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
   else if (contra.length) matched = contra;
   else if (candidates.length) {
     /* Rows 7–11: the most relevant non-valid source explains why the claim cannot pass yet */
-    const primary = [...candidates].sort((a, b) => rankForFallback(b) - rankForFallback(a))[0];
+    const primary = [...candidates].sort((a, b) => rankForFallback(b, ctx) - rankForFallback(a, ctx))[0];
     matched = [primary];
     fallbackFlags(flags, primary.assessment);
   } else {
@@ -520,14 +522,26 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
     case "CONTRADICTS_SOURCE":
       return `The email says "${claim.text}", but the approved source "${s!.title}" says: ${bare(c!.sourceValue)}.`;
     case "EXPIRED":
+      if (c?.failingInput) {
+        const f = c.failingInput.source;
+        return `"${claim.text}" is derived from "${f.title}", but "${f.title}" is no longer valid: ${temporalProblem(c.failingInput.assessment, f, campaign)}.`;
+      }
       return s!.status === "retired"
         ? `"${s!.title}" was retired (${s!.provenance.kind === "SAMPLE" ? bare(s!.provenance.note) : "no longer approved"}). It can't back this claim.`
         : `"${s!.title}" is no longer valid: ${temporalProblem(c!.assessment, s!, campaign)}.`;
     case "NOT_YET_VALID":
+      if (c?.failingInput) {
+        const f = c.failingInput.source;
+        return `"${claim.text}" is derived from "${f.title}", but "${f.title}" is not valid yet: ${temporalProblem(c.failingInput.assessment, f, campaign)}.`;
+      }
       return s!.status === "draft"
         ? `"${s!.title}" is still a draft and not approved for use${s!.provenance.kind === "SAMPLE" ? ` (${bare(s!.provenance.note)})` : ""}.`
         : `"${s!.title}" is not valid yet: ${temporalProblem(c!.assessment, s!, campaign)}.`;
     case "OUT_OF_SCOPE":
+      if (c?.failingInput) {
+        const f = c.failingInput.source;
+        return `"${claim.text}" is derived from "${f.title}", but "${f.title}" applies to ${describeScope(f, reg)}, not ${property?.name} (${campaign.region}).`;
+      }
       return `"${s!.title}" applies to ${describeScope(s!, reg)}, not ${property?.name} (${campaign.region}).`;
     case "PARTIAL_COVERAGE":
       return `"${s!.title}" covers only part of the campaign dates: ${temporalProblem(c!.assessment, s!, campaign)}.`;
@@ -556,6 +570,10 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
       return `"${claim.text}" is backed only by "${a.source.title}", which is for ${describeAudience(a.required)}. This email goes to ${describeAudience(a.segment!)}, and the sentence doesn't limit the promise, so some readers would be promised a benefit they can't receive. Add the approved qualifier, send to an eligible segment, or ask ${getOwner(a.source.ownerId, reg).role}.`;
     }
     case "NOT_PARTICIPATING": {
+      if (c?.failingInput) {
+        const f = c.failingInput.source;
+        return `"${claim.text}" is derived from "${f.title}", but ${property?.name} has not opted into "${f.title}".`;
+      }
       const rec = participationRecord(s!, campaign, reg);
       return `"${s!.title}" is an enterprise campaign, and ${property?.name} ${rec?.status === "declined" ? `declined it (${rec.decidedByRole}, ${formatDate(rec.decidedOn)}: ${bare(rec.note)})` : "has not opted in"}. It can't be advertised here unless the hotel opts in.`;
     }
@@ -589,7 +607,7 @@ export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
   const ownerId = routing.ownerId;
 
   const matchedSourceIds = [
-    ...analysis.matched.map((m) => m.source.id),
+    ...analysis.matched.flatMap((m) => (m.inputSources?.length ? m.inputSources.map((s) => s.id) : [m.source.id])),
     ...(analysis.feeSource ? [analysis.feeSource.id] : []),
     ...(analysis.legalSource && decision.reasonCode !== "VERIFIED" ? [analysis.legalSource.id] : []),
   ].filter((id, i, arr) => arr.indexOf(id) === i);
@@ -612,12 +630,8 @@ export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
   };
 }
 
-/**
- * Verify every claim of one email. Two passes: dates are verified after the other claims, so a date
- * ("book by Dec 15") is checked against the sources matched by the claims in its own sentence.
- */
-export function verifyClaims(claims: Claim[], campaign: Campaign, registry: Registry = staticRegistry): VerdictRecord[] {
-  const ctx: VerifyContext = { campaign, registry, claims };
+/** One verification pass: dates are verified after the other claims, against the sources matched in their sentence. */
+function verifyPass(claims: Claim[], ctx: VerifyContext): VerdictRecord[] {
   const out = new Map<string, VerdictRecord>();
   const sentenceSources = new Map<string, string[]>();
   for (const c of claims) {
@@ -625,12 +639,37 @@ export function verifyClaims(claims: Claim[], campaign: Campaign, registry: Regi
     const v = verifyClaim(c, ctx);
     out.set(c.id, v);
     const datable = v.matchedSourceIds.filter((id) => {
-      const t = registry.sources.find((s) => s.id === id)?.claimType;
+      const t = ctx.registry.sources.find((s) => s.id === id)?.claimType;
       return t === "offer" || t === "loyalty_perk" || t === "rate";
     });
     sentenceSources.set(c.sentenceId, [...new Set([...(sentenceSources.get(c.sentenceId) ?? []), ...datable])]);
   }
-  const ctx2: VerifyContext = { ...ctx, sentenceSources };
-  for (const c of claims) if (c.value.kind === "date_range") out.set(c.id, verifyClaim(c, ctx2));
+  const dateCtx: VerifyContext = { ...ctx, sentenceSources };
+  for (const c of claims) if (c.value.kind === "date_range") out.set(c.id, verifyClaim(c, dateCtx));
   return claims.map((c) => out.get(c.id)!);
+}
+
+/**
+ * Verify every claim of one email. Dates are verified after the other claims, so a date ("book by Dec 15") is checked
+ * against the sources matched by the claims in its own sentence. When the draft is given, every suggested fix is then
+ * re-checked: it is applied to the text and the edited email is verified again (no fixes computed in that re-check),
+ * and a fix that wouldn't pass, or would create a new problem, is withdrawn (lib/verify/fix.ts).
+ */
+export function verifyClaims(
+  claims: Claim[],
+  campaign: Campaign,
+  registry: Registry = staticRegistry,
+  draft?: EmailDraft,
+  options?: { skipFixVerification?: boolean },
+): VerdictRecord[] {
+  const base: VerifyContext = { campaign, registry, claims, draft, skipFixVerification: true };
+  const raw = verifyPass(claims, base);
+  if (options?.skipFixVerification || !draft) return raw;
+  const recheck = (edited: EmailDraft) => {
+    const editedClaims = extractClaims(edited, { registry, campaign });
+    return { claims: editedClaims, verdicts: verifyClaims(editedClaims, campaign, registry, edited, { skipFixVerification: true }) };
+  };
+  // `verdicts` stays index-aligned with `claims` (every claim, dates included), so the re-check can tell new problems
+  // from ones the email already had.
+  return verifyPass(claims, { ...base, skipFixVerification: false, verdicts: raw, recheck });
 }

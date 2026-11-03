@@ -244,8 +244,8 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
         claimType = "offer";
       }
     }
-    // "Wonderful King rooms are $289": a nightly price is checked against the room type the sentence names.
-    if (value.kind === "money" && value.role === "rate") {
+    // "Wonderful King rooms are $289": a price is checked against the room type the sentence names.
+    if (value.kind === "money" && (value.role === "rate" || value.role === "package")) {
       const roomType = nearestRoomType(text, sentences.find((s) => s.index === si), c.start, roomTypes);
       if (roomType) value = { ...value, roomType };
     }

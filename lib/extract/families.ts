@@ -144,8 +144,14 @@ const FEE_BEFORE = /\b(destination|resort|amenity|facility|urban|service|parking
 const PARKING_BEFORE = /\b(valet|parking)\b[^$€]*$/i;
 const CREDIT_AFTER =
   /^\s*(?:(?:daily|nightly|per night|per stay)\s+)?(?:(dining|food and beverage|f&b|bistro|restaurant|spa|resort|property|hotel|bar)\s+)?credit\b/i;
-const TOTAL_AFTER = /\btotal\b|\ball[- ]in\b|\binclusive\b|\binclud(?:ing|es)\s+(?:the\s+|all\s+)?(?:taxes|fees|mandatory|destination|resort|$)/i;
-const TOTAL_BEFORE = /\b(?:total(?:\s+price|\s+cost)?|all[- ]in(?:\s+price)?)\s*(?:(?:is|of|at|for|:)\s*)?(?:(?:just|only)\s*)?$/i;
+const TOTAL_AFTER =
+  /^\s*(?:total\b|all[- ]in\b|inclusive\b|includ(?:ing|es)\s+(?:the\s+|all\s+)?(?:taxes|fees|mandatory|destination|resort)\b|with\s+(?:the\s+)?[a-z\s]*fee\b)/i;
+const TOTAL_BEFORE =
+  /\b(?:total(?:\s+price|\s+cost)?|all[- ]in(?:\s+price)?|(?:total\s+)?with\s+(?:the\s+)?[a-z\s]*fee|includ(?:ing|es)\s+(?:the\s+|all\s+)?fees)\s*(?:(?:is|of|at|for|:)\s*)?(?:(?:just|only)\s*)?$/i;
+const PRODUCT_AFTER =
+  /^\s*(?:for\s+(?:a\s+|an\s+)?|for\s+)?(spa\s+treatment|dinner(?:\s+package)?|lunch|breakfast|parking|valet|massage|cabana|golf)\b/i;
+const PRODUCT_BEFORE =
+  /\b(spa\s+treatment|dinner(?:\s+package)?|lunch|breakfast|parking|valet|massage|cabana|golf)\s*(?:package\s+)?(?:total\s+)?(?:is|of|at|for|:)\s*$/i;
 const FROM_BEFORE = /\b(?:from|starting at|starts at|start at|as low as|rates from|starting from)\s*(?:(?:just|only)\s*)?$/i;
 const PACKAGE_WORDS = /\bpackage\b/i;
 
@@ -162,16 +168,23 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
       let localEnd = localStart + m[0].replace(/\s+$/, "").length;
       const nextMoney = matches[i + 1]?.index ?? s.text.length;
       const prevMoneyEnd = i > 0 ? matches[i - 1].index! + matches[i - 1][0].length : 0;
-      const before = s.text.slice(Math.max(prevMoneyEnd, localStart - 30), localStart);
+      const before = s.text.slice(Math.max(prevMoneyEnd, localStart - 40), localStart);
       let after = s.text.slice(localEnd, nextMoney);
 
       const fee = FEE_AFTER.exec(after);
       const credit = CREDIT_AFTER.exec(after);
       const feeBefore = FEE_BEFORE.exec(before);
       const parkingBefore = PARKING_BEFORE.exec(before);
+      const prodAfter = PRODUCT_AFTER.exec(after);
+      const prodBefore = PRODUCT_BEFORE.exec(before);
+      const prodName = prodAfter ? prodAfter[1].toLowerCase() : prodBefore ? prodBefore[1].toLowerCase() : undefined;
 
       const suffix = SUFFIX_RE.exec(after)?.[0] ?? "";
       const suffixText = suffix.toLowerCase();
+      const hasTotalSuffix = /\b(?:total|all[- ]in)\b/i.test(suffixText);
+      const hasTotalBefore = TOTAL_BEFORE.test(before);
+      const hasTotalAfter = TOTAL_AFTER.test(after) || (suffix.length > 0 && TOTAL_AFTER.test(after.slice(suffix.length)));
+      const hasTotalWording = hasTotalSuffix || hasTotalBefore || hasTotalAfter;
       let per: "night" | "stay" | "unspecified" = "unspecified";
       let nights: number | undefined;
       if (/night\b|\/nt|nightly/.test(suffixText) && !/nights/.test(suffixText) && !/-night/.test(suffixText)) per = "night";
@@ -181,10 +194,46 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
         nights = parseCount(nightsMatch[1]);
       } else if (/per stay|weekend/.test(suffixText)) per = "stay";
 
+      if (!nights) {
+        const sentenceNights = /(\w+)[- ]nights?(?:\\s+stay)?\b|\bfor\\s+(\w+)\s+nights\b/i.exec(s.text);
+        if (sentenceNights) {
+          const n = parseCount(sentenceNights[1] ?? sentenceNights[2]);
+          if (n) {
+            nights = n;
+            if (per === "unspecified") per = "stay";
+          }
+        }
+      }
+
       let role: "rate" | "package" | "fee" | "credit" = "rate";
       let feeName: string | undefined;
       let featureId: string | undefined;
-      if (fee) {
+
+      if (prodName) {
+        featureId = /spa/.test(prodName)
+          ? "spa"
+          : /dinner|lunch|breakfast/.test(prodName)
+            ? "restaurant"
+            : /parking|valet/.test(prodName)
+              ? "parking"
+              : prodName;
+      }
+
+      if (hasTotalWording) {
+        role = "rate";
+        if (!hasTotalSuffix) {
+          const afterSuffix = suffix.length > 0 ? after.slice(suffix.length) : after;
+          const totalAfterMatch = TOTAL_AFTER.exec(afterSuffix);
+          if (totalAfterMatch) {
+            localEnd += suffix.length + totalAfterMatch[0].replace(/\s+$/, "").length;
+          } else {
+            localEnd += suffix.replace(/\s+$/, "").length;
+          }
+        } else {
+          localEnd += suffix.replace(/\s+$/, "").length;
+        }
+        if (per === "stay" || PACKAGE_WORDS.test(before) || PACKAGE_WORDS.test(after.slice(0, 30))) role = "package";
+      } else if (fee) {
         role = "fee";
         feeName = `${fee[1] ? `${fee[1].toLowerCase()} ` : ""}fee`;
         localEnd += fee[0].length;
@@ -208,7 +257,7 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
       after = s.text.slice(localStart + m[0].length, nextMoney);
 
       let qualifier: "from" | "exact" | "total" = "exact";
-      if (TOTAL_AFTER.test(after.slice(0, 40)) || TOTAL_BEFORE.test(before)) qualifier = "total";
+      if (hasTotalWording) qualifier = "total";
       else if (FROM_BEFORE.test(before)) qualifier = "from";
 
       const start = s.start + localStart;

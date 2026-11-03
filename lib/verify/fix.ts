@@ -5,6 +5,8 @@ import type { Claim, ReasonCode, SuggestedFix } from "@/lib/domain/schemas";
 import type { Candidate, VerifyContext } from "./candidates";
 import { suggestLink } from "./links";
 import type { Analysis } from "./verify";
+import { splitSentences } from "@/lib/extract/text";
+import { applyFix } from "./apply-fix";
 
 /**
  * Suggested fixes only ever use values taken from approved, in-scope, date-valid sources.
@@ -15,8 +17,18 @@ const MONEY_TOKEN =
   /(?:US\$|\$|€|\bUSD\s?|\bEUR\s?)\s?\d[\d,]*(?:\.\d{1,2})?|\b\d[\d,]*(?:\.\d{1,2})?\s?(?:(?:dollars|euros|USD|EUR)\b|€)/i;
 const NUMBER_TOKEN = /\d[\d,]*(?:\.\d+)?/;
 const MULTIPLIER_WORDS: Record<number, string> = { 2: "double", 3: "triple", 4: "quadruple" };
+const UNIVERSAL_QUANTIFIERS = /\b(every\s+guest|all\s+guests|everyone|anyone|each\s+guest)\b/i;
+
+function getSentenceText(claim: Claim, ctx: VerifyContext): string | undefined {
+  if (ctx.draft) {
+    const sentences = splitSentences(ctx.draft[claim.part]);
+    return sentences.find((s) => claim.start >= s.start && claim.start < s.end)?.text;
+  }
+  return undefined;
+}
 
 function amountOf(c: Candidate): number | undefined {
+  if (c.computedApprovedValue !== undefined) return c.computedApprovedValue;
   const s = c.source;
   if (s.claimType === "rate") return s.value.amount;
   if (s.claimType === "offer") return s.value.packagePrice?.amount ?? s.value.discountPercent;
@@ -39,7 +51,7 @@ function removal(claim: Claim, why: string): SuggestedFix {
   return { kind: "remove_sentence", description: `${why} Remove the sentence containing "${claim.text}".` };
 }
 
-export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx: VerifyContext): SuggestedFix {
+function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx: VerifyContext): SuggestedFix {
   const v = claim.value;
   const model = findProperty(ctx.campaign.propertyId, ctx.registry)?.operatingModel;
   const ownerRole = getOwner(analysis.focus?.source.ownerId ?? defaultOwnerFor(claim.claimType, model), ctx.registry).role;
@@ -132,11 +144,14 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
           let amount = amountOf(best)!;
           const currency = s.claimType === "rate" ? s.value.currency : s.claimType === "offer" ? s.value.packagePrice!.currency : v.currency;
           const fee = analysis.feeSource;
-          const ids = [s.id];
-          if (fee && v.qualifier === "total") {
+          const ids = [...(best.inputSources?.map((x) => x.id) ?? [s.id])];
+          if (best.computedApprovedValue !== undefined) {
+            amount = best.computedApprovedValue;
+            if (fee && v.qualifier === "total" && !ids.includes(fee.id)) ids.push(fee.id);
+          } else if (fee && v.qualifier === "total") {
             const nights = s.claimType === "offer" && s.value.packagePrice ? s.value.packagePrice.nights : 1;
             amount += fee.value.amount * nights;
-            ids.push(fee.id);
+            if (!ids.includes(fee.id)) ids.push(fee.id);
           }
           return {
             kind: "replace",
@@ -218,6 +233,16 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
       const a = analysis.audience!;
       const copy = a.source.claimType === "loyalty_perk" ? a.source.value.audienceCopy : undefined;
       if (!copy) return { kind: "none", description: `No approved qualifier wording is on file: send to an eligible segment, remove the promise, or ask ${ownerRole}.` };
+
+      // Universal audience quantifier check (Bug 5):
+      const sent = getSentenceText(claim, ctx);
+      if ((sent && UNIVERSAL_QUANTIFIERS.test(sent)) || UNIVERSAL_QUANTIFIERS.test(claim.text)) {
+        return {
+          kind: "none",
+          description: `Needs a manual rewrite: rewrite for the eligible audience using the approved qualifier copy "${copy}".`,
+        };
+      }
+
       return {
         kind: "replace",
         replacement: `${claim.text} ${copy}`,
@@ -240,4 +265,46 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
     case "NO_SOURCE":
       return removal(claim, `No current approved source for these dates — or request clarification from ${ownerRole}.`);
   }
+}
+
+export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx: VerifyContext): SuggestedFix {
+  const cand = rawSuggestFix(claim, analysis, reason, ctx);
+
+  if (cand.kind === "none" || ctx.skipFixVerification || !ctx.draft) {
+    return cand;
+  }
+
+  // Post-condition (R5.5): apply the candidate fix, re-check the edited email (no fixes computed in the re-check), and
+  // keep the fix only if (1) the text actually changes, (2) every claim touching the edited words passes, and (3) no
+  // claim that passed before stops passing anywhere in the email. Problems the email already had elsewhere don't block
+  // a fix: each has its own. Otherwise the fix is withdrawn and the next step quotes the approved value or copy.
+  const manual = (copy: string): SuggestedFix => ({ kind: "none", description: `Needs a manual rewrite using the approved value/copy "${copy}".` });
+  const approvedCopy = "replacement" in cand ? cand.replacement : cand.description;
+  if (!ctx.recheck) return cand;
+  const editedDraft = applyFix(ctx.draft, claim, cand);
+  const before = ctx.draft[claim.part];
+  const after = editedDraft[claim.part];
+  if (after === before) return manual(approvedCopy);
+
+  // The edited region of this part: everything between the common prefix and the common suffix.
+  let prefix = 0;
+  while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
+  let suffix = 0;
+  while (suffix < before.length - prefix && suffix < after.length - prefix && before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) suffix++;
+  const regionStart = prefix;
+  const regionEnd = after.length - suffix;
+
+  const { claims: editedClaims, verdicts: editedVerdicts } = ctx.recheck(editedDraft);
+  const touched = editedClaims
+    .map((c, i) => ({ c, v: editedVerdicts[i] }))
+    .filter(({ c }) => c.part === claim.part && c.start <= regionEnd && c.end >= regionStart);
+  if (touched.some(({ v }) => v?.result !== "PASS")) return manual(approvedCopy);
+
+  // Claims that were already non-PASS (keyed by part and text) may stay non-PASS; anything else must still pass.
+  const alreadyFlagged = new Set(
+    ctx.claims.flatMap((c, i) => (ctx.verdicts?.[i] && ctx.verdicts[i].result !== "PASS" ? [`${c.part}:${c.text}`] : [])),
+  );
+  const newProblem = editedClaims.some((c, i) => editedVerdicts[i]?.result !== "PASS" && !alreadyFlagged.has(`${c.part}:${c.text}`));
+  if (newProblem) return manual(approvedCopy);
+  return cand;
 }

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-30T04:49:22.858Z",
+  "generatedAt": "2026-11-03T22:00:43.944Z",
   "sets": [
     "main",
     "v2",
@@ -473,8 +473,8 @@
         "caughtCorrectVerdict": 90,
         "strictRate": 0.7692307692307693,
         "correctTotal": 462,
-        "falsePositives": 23,
-        "falsePositiveRate": 0.049783549783549784
+        "falsePositives": 22,
+        "falsePositiveRate": 0.047619047619047616
       },
       "perSet": {
         "main": {
@@ -518,8 +518,8 @@
           "caughtCorrectVerdict": 8,
           "strictRate": 0.6666666666666666,
           "correctTotal": 53,
-          "falsePositives": 3,
-          "falsePositiveRate": 0.05660377358490566
+          "falsePositives": 2,
+          "falsePositiveRate": 0.03773584905660377
         },
         "holdout-c": {
           "emails": 8,
@@ -1377,8 +1377,8 @@
         "caughtCorrectVerdict": 54,
         "strictRate": 0.46153846153846156,
         "correctTotal": 462,
-        "falsePositives": 1,
-        "falsePositiveRate": 0.0021645021645021645
+        "falsePositives": 0,
+        "falsePositiveRate": 0
       },
       "perSet": {
         "main": {
@@ -1422,8 +1422,8 @@
           "caughtCorrectVerdict": 4,
           "strictRate": 0.3333333333333333,
           "correctTotal": 53,
-          "falsePositives": 1,
-          "falsePositiveRate": 0.018867924528301886
+          "falsePositives": 0,
+          "falsePositiveRate": 0
         },
         "holdout-c": {
           "emails": 8,

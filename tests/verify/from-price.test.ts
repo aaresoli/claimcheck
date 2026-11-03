@@ -30,7 +30,7 @@ describe("from price availability", () => {
   });
 
   it("fixes only the base price when the sentence also states a total", () => {
-    const v = price("Reserve a Wonderful King from $279 per night, $314 total including the destination fee.", wNov, "$279");
+    const v = price("Reserve a Wonderful King from $279 per night, $324 total including the destination fee.", wNov, "$279");
     expect(v).toMatchObject({ result: "ESCALATE", reasonCode: "LEGAL_RULE" });
     expect(v.fix).toMatchObject({ kind: "replace", replacement: "$289 per night" });
   });
@@ -82,6 +82,11 @@ describe("from price availability", () => {
     };
     const v = price("Holiday Family Getaway from $389 for two nights.", holiday, "$389");
     expect(v).toMatchObject({ result: "ESCALATE", reasonCode: "LEGAL_RULE", ownerId: "own-legal" });
-    expect(v.fix).toMatchObject({ kind: "replace", replacement: "$399 for two nights" });
+    // Under Bug 5 post-condition, since Holiday Family Getaway has conflicting approved sources ($399 vs $429),
+    // an auto-fix is dropped in favor of a manual rewrite quoting the lowest approved price.
+    expect(v.fix).toMatchObject({
+      kind: "none",
+      description: expect.stringContaining('Needs a manual rewrite using the approved value/copy "$399 for two nights"'),
+    });
   });
 });

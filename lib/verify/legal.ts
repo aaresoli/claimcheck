@@ -77,13 +77,18 @@ export function nightsFor(claim: Claim, ctx: VerifyContext): number {
 function statesTotal(claim: Claim, ctx: VerifyContext, feePerNight: number): boolean {
   if (claim.value.kind !== "money") return true;
   if (claim.value.qualifier === "total") return true;
-  const expected = claim.value.amount + feePerNight * nightsFor(claim, ctx);
+  const claimMoney = claim.value;
+  const expected = claimMoney.amount + feePerNight * nightsFor(claim, ctx);
   return ctx.claims.some(
     (c) =>
       c.id !== claim.id &&
       c.value.kind === "money" &&
       PRICE_ROLES.has(c.value.role) &&
       c.value.qualifier === "total" &&
+      !c.value.featureId &&
+      c.value.currency === claimMoney.currency &&
+      nightsFor(c, ctx) === nightsFor(claim, ctx) &&
+      (c.sentenceId === claim.sentenceId || /\b(room|rooms|night|nightly|stay|destination|resort)\b/i.test(c.text)) &&
       Math.abs(c.value.amount - expected) < 0.005,
   );
 }

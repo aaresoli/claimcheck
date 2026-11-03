@@ -8,6 +8,7 @@ import { assessSource, selectSources } from "@/lib/scope/assess";
 import { drafterSourceBrief } from "@/lib/llm/drafter-prompt";
 import { allCorpusItems } from "../helpers";
 import { filterSuggestion } from "@/lib/voice/suggestion";
+import { applyFix } from "@/lib/review/apply-fix";
 
 /**
  * Audit item 6 (no invention): every value in a suggested fix must come from the approved, in-scope, date-valid
@@ -158,5 +159,43 @@ describe("no invention — suggested fixes use only registry values", () => {
     const brief = drafterSourceBrief(campaign, staticRegistry);
     for (const { source } of scoped.included) expect(brief).toContain(`[${source.id}]`);
     for (const { source } of scoped.excluded) expect(brief).not.toContain(`[${source.id}]`);
+  });
+
+  it("every offered fix, once applied, makes the edited words pass and breaks nothing that passed", () => {
+    let checkedFixes = 0;
+    const failures: Array<{ label: string; claim: string; failingClaim: string; verdict: string; reason?: string; why: string }> = [];
+    const allCases = [
+      ...scenarios.map((s) => ({ label: s.id, draft: s.draft, campaign: s.campaign })),
+      ...allCorpusItems().map((x) => ({ label: x.email.id, draft: x.email.email, campaign: x.email.campaign })),
+    ];
+    for (const { label, draft, campaign } of allCases) {
+      const { claims, verdicts } = checkEmail(draft, campaign, staticRegistry);
+      const flaggedBefore = new Set(claims.flatMap((c, i) => (verdicts[i].result !== "PASS" ? [`${c.part}:${c.text}`] : [])));
+      for (let i = 0; i < claims.length; i++) {
+        const claim = claims[i];
+        const v = verdicts[i];
+        if (v.fix.kind === "none") continue;
+        checkedFixes++;
+        const edited = applyFix(draft, claim, v.fix);
+        const before = draft[claim.part];
+        const after = edited[claim.part];
+        expect(after, `${label}: the fix for "${claim.text}" changes the text`).not.toBe(before);
+        let prefix = 0;
+        while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
+        let suffix = 0;
+        while (suffix < before.length - prefix && suffix < after.length - prefix && before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) suffix++;
+        const [regionStart, regionEnd] = [prefix, after.length - suffix];
+        const recheck = checkEmail(edited, campaign, staticRegistry);
+        recheck.claims.forEach((c, j) => {
+          const r = recheck.verdicts[j];
+          if (r.result === "PASS") return;
+          const touches = c.part === claim.part && c.start <= regionEnd && c.end >= regionStart;
+          if (touches) failures.push({ label, claim: claim.text, failingClaim: c.text, verdict: r.result, reason: r.reasonCode, why: "edited words don't pass" });
+          else if (!flaggedBefore.has(`${c.part}:${c.text}`)) failures.push({ label, claim: claim.text, failingClaim: c.text, verdict: r.result, reason: r.reasonCode, why: "a claim that passed now fails" });
+        });
+      }
+    }
+    expect(failures).toEqual([]);
+    expect(checkedFixes).toBeGreaterThan(100);
   });
 });

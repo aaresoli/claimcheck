@@ -28,8 +28,12 @@ export function nextStepsFor(reason: ReasonCode, ownerId: string, fix: Suggested
   if (!owner) return undefined;
   const faq = registry.sources.find((s) => s.id === owner.faqLinkId);
   const fixHint = fix.kind === "replace" || fix.kind === "replace_sentence" ? " A suggested fix that uses only approved values is ready to apply." : "";
+  let action = ACTION[reason].replace("{owner}", owner.role) + fixHint;
+  if (fix.kind === "none" && fix.description.startsWith("Needs a manual rewrite")) {
+    action = `${fix.description} ${ACTION[reason].replace("{owner}", owner.role)}`;
+  }
   return {
-    action: ACTION[reason].replace("{owner}", owner.role) + fixHint,
+    action,
     ownerRole: owner.role,
     faqUrl: faq?.claimType === "link" ? faq.value.url : "",
     faqLabel: faq?.claimType === "link" ? faq.value.label : "",

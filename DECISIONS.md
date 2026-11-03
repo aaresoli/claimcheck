@@ -958,3 +958,43 @@ delegated to Gemini 3.8 Flash in separate worktrees; each diff is reviewed here 
   condition (added on review: the delegated draft recorded any check, including one of an edited draft).
 - **Validation.** Every study and blind-test server action validates with Zod. The blind test issues its eight items
   server-side and accepts exactly one answer per issued item, once. In-progress answers survive a reload.
+
+### R5.5a Checker fixes, round 1 (red-team findings 1, 2, 3, 7, 8, 11)
+- **Derived values inherit their inputs' authority.** A price computed from several sources (rate × an offer's
+  percentage, rate + mandatory fee) is backed only if every input would pass on its own; otherwise the claim takes the
+  failing input's reason (e.g. CLARIFY OUT_OF_SCOPE or EXPIRED), lists every input source and names the failing one.
+  Before, a W room price discounted by another hotel's offer, or by an expired offer, passed while the offer itself was
+  flagged.
+- **A total must belong to the room rate it totals.** An amount satisfies the fee-disclosure rule only if it is in the
+  rate's sentence or uses room/night/stay wording, isn't attached to another product (spa, dinner, parking, …) and
+  equals rate + mandatory fee in the same unit. "Total: $324 for a spa treatment" no longer clears a $289 W room price.
+- **Total wording is a total.** "Total with destination fee: $323" is read as a total (compared with rate + fee, fixed
+  with the approved total), not as a fee claim fixed with "$35".
+- **Units.** A per-stay price is compared with N × the nightly rate when the sentence states N nights; with no N it is
+  compared only with per-stay sources. "$159 per stay" for two nights now contradicts the $159 nightly rate.
+- **Every suggested fix is re-checked before it is offered.** The fix is applied and the edited email verified again
+  (rules extraction, no fixes computed in the re-check). It is kept only if the text changes, every claim touching the
+  edited words passes, and no claim that passed before stops passing. Problems the email already had elsewhere don't
+  block a fix (each has its own); a fix that fails the re-check becomes "needs a manual rewrite using the approved
+  value". A sentence that promises a limited perk to "every guest" gets no auto-fix: adding a qualifier would contradict it.
+  - On review, the delegated draft's re-check was changed in three ways: it required every claim in the edited
+    sentence to pass (one fix for a sentence with two independent problems was then always withdrawn); its first-pass
+    verdicts lost index alignment with the claims whenever an email had a date claim, and date claims weren't
+    pre-checked, so an already-flagged date counted as a new problem; and it created import cycles (verify ↔ fix,
+    verify → review). The re-check is now injected by `verifyClaims` (`ctx.recheck`) and `applyFix` moved to
+    `lib/verify/apply-fix.ts` (re-exported from `lib/review/apply-fix.ts`).
+  - One test input changed with reason: "from $279 per night, $314 total" now expects no base-price-only fix, because
+    after that fix the $314 total would still be wrong and the base price would fail fee disclosure; the test uses the
+    correct $324 total to keep testing that only the base price is replaced. "Holiday Family Getaway from $389" now gets
+    a manual-rewrite step quoting $399 instead of an auto-fix, because the package's two approved sources conflict
+    ($399 vs $429), so the fixed text would still escalate.
+- **Snapshot:** 3 claim-level changes, all Holdout B HB-04, whose planted mistake is a wrong price spanning "$309 per
+  night" and "$344 with the nightly destination fee": "$309 per night" FEE_DISCLOSURE → CONTRADICTS_SOURCE; "$344 with
+  the nightly destination fee" is now one total claim (CONTRADICTS_SOURCE, fix $324 per night) replacing the bare "$344"
+  (FEE_DISCLOSURE). Both stay ESCALATE; every set's catch, exact-verdict and false-positive counts are unchanged.
+  Ablation re-run: place-blind false positives 23 → 22 and value-only grounding 1 → 0; catches unchanged.
+- **Red-team re-run** (80 probes, dev data, not a held-out measure): the spa-total wrong pass now escalates; derived
+  prices from an out-of-scope or expired offer now CLARIFY; "$159 per stay" for two nights now ESCALATEs; the "$35 per
+  night total", "every guest … for Bonvoy members" and "all guests … for Platinum Elite members" fixes are withdrawn.
+- **Test isolation:** Vitest sets `CLAIMCHECK_AUDIT_KEY`, because test files run in parallel and some reset `/.runtime`,
+  where a generated key would live (an intermittent chain-test failure).

@@ -3,7 +3,7 @@ import { formatMoney } from "@/lib/format";
 import { featureById, relatedFeatureIds } from "@/data/features";
 import { tierCovers } from "@/data/lexicon";
 import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
-import type { AmenityFact, Campaign, Claim, DateWindow, Source, SourceOf } from "@/lib/domain/schemas";
+import type { AmenityFact, Campaign, Claim, DateWindow, EmailDraft, Source, SourceOf, VerdictRecord } from "@/lib/domain/schemas";
 import type { Registry } from "@/lib/domain/registry";
 import { formatWindow } from "@/lib/dates";
 import { roomTypeKey } from "@/lib/extract/rules";
@@ -15,6 +15,14 @@ export interface VerifyContext {
   claims: Claim[];
   /** Sources matched by non-date claims, per sentence (filled by the first verification pass). */
   sentenceSources?: Map<string, string[]>;
+  /** The draft email, if available, used for fix validation. */
+  draft?: EmailDraft;
+  /** Skip recursive fix validation during post-condition check. */
+  skipFixVerification?: boolean;
+  /** First-pass verdicts, index-aligned with `claims`, so the fix re-check can tell new problems from existing ones. */
+  verdicts?: VerdictRecord[];
+  /** Re-verify an edited draft (rules extraction + verification, no fixes); injected by verifyClaims. */
+  recheck?: (draft: EmailDraft) => { claims: Claim[]; verdicts: VerdictRecord[] };
 }
 
 /** A registry source that talks about the same thing as a claim, and whether it supports or contradicts it. */
@@ -26,9 +34,15 @@ export interface Candidate {
   sourceValue: string;
   /** Comparable value used to detect conflicts between sources with the same subject key. */
   compareKey?: string;
+  /** All input sources used to derive this value (for multi-source values: rate × offer, rate + fee, etc.). */
+  inputSources?: Source[];
+  /** When a derived value fails because an input source failed, records that failing input. */
+  failingInput?: { source: Source; assessment: SourceAssessment };
+  /** Computed expected value (for unit mismatches, e.g. 2 * $159 = $318, or wrong totals). */
+  computedApprovedValue?: number;
 }
 
-type Draft = Omit<Candidate, "assessment">;
+type Draft = Omit<Candidate, "assessment"> & { assessment?: SourceAssessment };
 
 const MANDATORY_FEE_WORDS = /(destination|resort|amenity|facility|urban|service|hidden|booking)/i;
 /** Words that never identify which optional fee a claim is about ("pet fee" is about pets, not "fee"). */
@@ -65,10 +79,11 @@ function namesOffer(ctx: VerifyContext, refs: string[], offerId: string): boolea
   return refs.includes(offerId) || emailRefs(ctx).includes(offerId);
 }
 
-function discountedAmounts(ctx: VerifyContext, refs: string[], base: number): number[] {
+function discountedAmounts(ctx: VerifyContext, refs: string[], base: number, validOnly = false): number[] {
   const out: number[] = [];
   for (const s of ofType(ctx, "offer")) {
     if (!refs.includes(s.id) || !s.value.discountPercent) continue;
+    if (validOnly && !assessSource(s, ctx.campaign, ctx.registry.participation).valid) continue;
     const exact = base * (1 - s.value.discountPercent / 100);
     out.push(Math.round(exact), Math.floor(exact), Math.round(exact * 100) / 100);
   }
@@ -94,7 +109,10 @@ function exceptionSubstitutes(ctx: VerifyContext, featureId: string | undefined,
 
 export function findCandidates(claim: Claim, ctx: VerifyContext): Candidate[] {
   const drafts = draftCandidates(claim, ctx);
-  return drafts.map((d) => ({ ...d, assessment: assessSource(d.source, ctx.campaign, ctx.registry.participation) }));
+  return drafts.map((d) => ({
+    ...d,
+    assessment: d.assessment ?? assessSource(d.source, ctx.campaign, ctx.registry.participation),
+  }));
 }
 
 export interface PriceComparable {
@@ -140,7 +158,7 @@ export function priceComparables(claim: Claim, ctx: VerifyContext): PriceCompara
   const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
   return (sameRoom.length ? sameRoom : allRates).map((s) => {
     const base = s.value.amount;
-    const discounted = discountedAmounts(ctx, linked, base);
+    const discounted = discountedAmounts(ctx, linked, base, true);
     return {
       source: s,
       amount: Math.min(base, ...discounted),
@@ -192,44 +210,204 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
         });
         return [...offers, ...substitutes];
       }
+
+      if (v.featureId) {
+        const matchingOffers = ofType(ctx, "offer").filter(
+          (s) => s.value.includes.includes(v.featureId!) && s.value.packagePrice?.amount === v.amount,
+        );
+        return matchingOffers.map((s) => ({
+          source: s,
+          relation: "match" as const,
+          sourceValue: `${s.value.offerName} includes ${featureById.get(v.featureId!)?.label}`,
+        }));
+      }
+
       const fee = mandatoryFee(ctx);
       const feeAmt = fee && fee.value.currency === v.currency ? fee.value.amount : 0;
-      if (v.role === "package") {
-        const pkgs = preferRefs(
-          ofType(ctx, "offer").filter((s) => s.value.packagePrice),
-          refs,
-        ).filter((s) => s.value.packagePrice);
-        if (pkgs.length) {
-          return pkgs.map((s) => {
-            const pp = s.value.packagePrice!;
-            const allIn = pp.amount + feeAmt * pp.nights;
-            const ok =
-              pp.currency === v.currency &&
-              (v.qualifier === "total" && feeAmt ? eq(v.amount, allIn) : eq(v.amount, pp.amount) || eq(v.amount, allIn));
-            return {
-              source: s,
-              relation: ok ? "match" : "mismatch",
-              sourceValue: `${formatMoney(pp.amount, pp.currency)} for ${pp.nights} nights (${s.value.offerName})`,
-              compareKey: `${pp.amount}:${pp.nights}`,
-            };
-          });
-        }
+
+      // Named package offers (Bug 4)
+      const namedPkgs = ofType(ctx, "offer").filter(
+        (s) => s.value.packagePrice && (refs.includes(s.id) || (v.role === "package" && namesOffer(ctx, refs, s.id))),
+      );
+      if (namedPkgs.length) {
+        return namedPkgs.map((s) => {
+          const pp = s.value.packagePrice!;
+          const allIn = pp.amount + feeAmt * pp.nights;
+          const ok =
+            pp.currency === v.currency &&
+            (v.qualifier === "total" && feeAmt ? eq(v.amount, allIn) : eq(v.amount, pp.amount) || eq(v.amount, allIn));
+          const sA = assessSource(s, ctx.campaign, ctx.registry.participation);
+          return {
+            source: s,
+            relation: ok ? ("match" as const) : ("mismatch" as const),
+            assessment: sA,
+            inputSources: [s],
+            sourceValue: `${formatMoney(pp.amount, pp.currency)} for ${pp.nights} nights (${s.value.offerName})`,
+            compareKey: `${pp.amount}:${pp.nights}`,
+          };
+        });
       }
+
+      // Unit comparison (Bug 4):
+      // When the sentence states the number of nights N, compare a per-stay amount with N × nightly (+ N × mandatory fee for totals).
+      // A mismatch is CONTRADICTS_SOURCE with a fix using the computed approved value.
+      if (v.per === "stay" && v.nights && v.nights > 0) {
+        const N = v.nights;
+        const allRates = ofType(ctx, "rate");
+        const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
+        const ratesToCheck = sameRoom.length ? sameRoom : allRates;
+        return ratesToCheck.map((s) => {
+          const base = s.value.amount;
+          const sameCur = s.value.currency === v.currency;
+          let expected = N * base;
+          const inputSources: Source[] = [s];
+          let failingInput: { source: Source; assessment: SourceAssessment } | undefined;
+          if (v.qualifier === "total" && feeAmt > 0) {
+            expected += N * feeAmt;
+            if (fee) {
+              inputSources.push(fee);
+              const fA = assessSource(fee, ctx.campaign, ctx.registry.participation);
+              if (!fA.valid) failingInput = { source: fee, assessment: fA };
+            }
+          }
+          const sA = assessSource(s, ctx.campaign, ctx.registry.participation);
+          if (!sA.valid && !failingInput) failingInput = { source: s, assessment: sA };
+
+          const ok = sameCur && eq(v.amount, expected);
+          return {
+            source: s,
+            relation: ok ? ("match" as const) : ("mismatch" as const),
+            assessment: failingInput ? failingInput.assessment : sA,
+            failingInput,
+            inputSources,
+            computedApprovedValue: expected,
+            sourceValue: `${formatMoney(expected, s.value.currency)} for ${N} nights (${s.value.roomType})`,
+            compareKey: `${s.value.amount}:${N}`,
+          };
+        });
+      }
+
+      // With no stated N, a per-stay amount is only compared with per-stay sources (Bug 4).
+      if (v.per === "stay") {
+        const pkgs = ofType(ctx, "offer").filter((s) => s.value.packagePrice);
+        return pkgs.map((s) => {
+          const pp = s.value.packagePrice!;
+          const allIn = pp.amount + feeAmt * pp.nights;
+          const ok =
+            pp.currency === v.currency &&
+            (v.qualifier === "total" && feeAmt ? eq(v.amount, allIn) : eq(v.amount, pp.amount) || eq(v.amount, allIn));
+          const sA = assessSource(s, ctx.campaign, ctx.registry.participation);
+          return {
+            source: s,
+            relation: ok ? ("match" as const) : ("mismatch" as const),
+            assessment: sA,
+            inputSources: [s],
+            sourceValue: `${formatMoney(pp.amount, pp.currency)} for ${pp.nights} nights (${s.value.offerName})`,
+            compareKey: `${pp.amount}:${pp.nights}`,
+          };
+        });
+      }
+
       // Nightly rate (also the fallback for a package price with no package source). When the sentence names a room
       // type, only that room type's rates count: the King price never backs a "Two Queens" claim.
       const linked = [...refs, ...emailRefs(ctx)];
       const allRates = ofType(ctx, "rate");
       const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
-      return (sameRoom.length ? sameRoom : allRates).map((s) => {
+      const ratesToCheck = sameRoom.length ? sameRoom : allRates;
+      return ratesToCheck.map((s) => {
         const base = s.value.amount;
         const sameCur = s.value.currency === v.currency;
-        let ok: boolean;
-        if (v.qualifier === "total" && feeAmt) ok = eq(v.amount, base + feeAmt);
-        else ok = eq(v.amount, base) || (feeAmt > 0 && eq(v.amount, base + feeAmt));
-        if (!ok) ok = discountedAmounts(ctx, linked, base).some((d) => eq(d, v.amount));
+        const sA = assessSource(s, ctx.campaign, ctx.registry.participation);
+
+        // Check if v.amount matches an all-in total (Bug 1 & Bug 3)
+        if (v.qualifier === "total") {
+          const totalExpected = base + feeAmt;
+          const ok = sameCur && eq(v.amount, totalExpected);
+          const inputSources: Source[] = fee ? [s, fee] : [s];
+          let failingInput: { source: Source; assessment: SourceAssessment } | undefined;
+          if (fee) {
+            const fA = assessSource(fee, ctx.campaign, ctx.registry.participation);
+            if (!fA.valid) failingInput = { source: fee, assessment: fA };
+          }
+          if (!sA.valid && !failingInput) failingInput = { source: s, assessment: sA };
+
+          return {
+            source: s,
+            relation: ok ? ("match" as const) : ("mismatch" as const),
+            assessment: failingInput ? failingInput.assessment : sA,
+            failingInput,
+            inputSources,
+            computedApprovedValue: totalExpected,
+            sourceValue: `${formatMoney(totalExpected, s.value.currency)} per night total (${s.value.roomType})`,
+            compareKey: `${s.value.amount}`,
+          };
+        }
+
+        // Exact rate match
+        if (sameCur && eq(v.amount, base)) {
+          return {
+            source: s,
+            relation: "match" as const,
+            assessment: sA,
+            inputSources: [s],
+            sourceValue: `${formatMoney(base, s.value.currency)} per night (${s.value.roomType})`,
+            compareKey: `${s.value.amount}`,
+          };
+        }
+
+        // All-in rate match without explicit "total" qualifier
+        if (sameCur && feeAmt > 0 && eq(v.amount, base + feeAmt)) {
+          const inputSources: Source[] = fee ? [s, fee] : [s];
+          let failingInput: { source: Source; assessment: SourceAssessment } | undefined;
+          if (fee) {
+            const fA = assessSource(fee, ctx.campaign, ctx.registry.participation);
+            if (!fA.valid) failingInput = { source: fee, assessment: fA };
+          }
+          if (!sA.valid && !failingInput) failingInput = { source: s, assessment: sA };
+
+          return {
+            source: s,
+            relation: "match" as const,
+            assessment: failingInput ? failingInput.assessment : sA,
+            failingInput,
+            inputSources,
+            sourceValue: `${formatMoney(base + feeAmt, s.value.currency)} per night total (${s.value.roomType})`,
+            compareKey: `${s.value.amount}`,
+          };
+        }
+
+        // Discounted rate match (rate × offer, Bug 1)
+        if (sameCur) {
+          for (const o of ofType(ctx, "offer")) {
+            if (!linked.includes(o.id) || !o.value.discountPercent) continue;
+            const exact = base * (1 - o.value.discountPercent / 100);
+            const discounts = [Math.round(exact), Math.floor(exact), Math.round(exact * 100) / 100];
+            if (discounts.some((d) => eq(d, v.amount))) {
+              const oA = assessSource(o, ctx.campaign, ctx.registry.participation);
+              const inputSources = [s, o];
+              let failingInput: { source: Source; assessment: SourceAssessment } | undefined;
+              if (!sA.valid) failingInput = { source: s, assessment: sA };
+              else if (!oA.valid) failingInput = { source: o, assessment: oA };
+
+              return {
+                source: s,
+                relation: "match" as const,
+                assessment: failingInput ? failingInput.assessment : sA,
+                failingInput,
+                inputSources,
+                sourceValue: `${formatMoney(v.amount, s.value.currency)} per night with ${o.value.offerName} (${s.value.roomType})`,
+                compareKey: `${s.value.amount}`,
+              };
+            }
+          }
+        }
+
+        // Mismatch
         return {
           source: s,
-          relation: sameCur && ok ? "match" : "mismatch",
+          relation: "mismatch" as const,
+          assessment: sA,
+          inputSources: [s],
           sourceValue: `${formatMoney(base, s.value.currency)} per night (${s.value.roomType})`,
           compareKey: `${s.value.amount}`,
         };
