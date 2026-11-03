@@ -55,6 +55,11 @@ describe("mutation and metamorphic testing", () => {
       staticRegistry,
     );
     const committed = JSON.parse(readFileSync(path.join(process.cwd(), "eval-results", "mutation.json"), "utf8")) as MutationFile;
+    expect(committed.bySeed.length).toBe(73);
+    const sumVariants = committed.bySeed.reduce((s, x) => s + x.variants, 0);
+    const sumFlagged = committed.bySeed.reduce((s, x) => s + x.flagged, 0);
+    expect(sumVariants).toBe(committed.totals.dirMutants - committed.totals.equivalent);
+    expect(sumFlagged).toBe(committed.totals.killed);
     expect({ ...committed, generatedAt: "" }).toEqual({ ...JSON.parse(JSON.stringify(fresh)), generatedAt: "" });
   }, 60_000);
 });

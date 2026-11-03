@@ -20,13 +20,15 @@ const rows: Array<[string, EvalReport | null | undefined]> = [
   ["Holdout F", file.holdoutF],
   ["Holdout D", file.holdoutD],
 ];
-console.log("| Set | Emails | Planted caught (≥ 85%) | Exact verdict | False positives | Provenance (100%) | Correct claims extracted |");
-console.log("|---|---|---|---|---|---|---|");
+console.log("| Set | Emails | Planted caught (≥ 85%) | Exact verdict | False positives | Provenance (source / no-source) | Sourced claims | Correct claims extracted |");
+console.log("|---|---|---|---|---|---|---|---|");
 for (const [label, r] of rows) {
   if (!r) continue;
   const m = r.metrics;
+  const provSplit = `${m.provenanceComplete} / ${m.verdictsTotal} (${m.provenanceWithSource ?? m.provenanceComplete} src / ${m.provenanceNoSourceExplicit ?? 0} no-src)`;
+  const sourced = `${m.sourcedClaims ?? "—"} / ${m.verdictsTotal} (${pct(m.sourcedClaims ?? 0, m.verdictsTotal)})`;
   console.log(
-    `| ${label} | ${m.emails} | ${m.caught} / ${m.plantedTotal} (${pct(m.caught, m.plantedTotal)}) | ${m.caughtCorrectVerdict} / ${m.plantedTotal} | ${m.falsePositives} / ${m.correctTotal} (${pct(m.falsePositives, m.correctTotal)}) | ${m.provenanceComplete} / ${m.verdictsTotal} (${pct(m.provenanceComplete, m.verdictsTotal)}) | ${m.correctExtracted} / ${m.correctTotal} |`,
+    `| ${label} | ${m.emails} | ${m.caught} / ${m.plantedTotal} (${pct(m.caught, m.plantedTotal)}) | ${m.caughtCorrectVerdict} / ${m.plantedTotal} | ${m.falsePositives} / ${m.correctTotal} (${pct(m.falsePositives, m.correctTotal)}) | ${provSplit} | ${sourced} | ${m.correctExtracted} / ${m.correctTotal} |`,
   );
 }
 console.log(`\n_Generated ${file.generatedAt}, ${file.mode} mode._`);

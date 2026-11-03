@@ -11,6 +11,7 @@ import { RunEvalButton } from "@/components/evaluate/run-eval-button";
 import { ByTypeBars, ConfusionMatrix } from "@/components/evaluate/charts";
 import { loadAblation, loadBaseline, loadBaselineBeforeM10, loadFirstRuns, loadHostedEval, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
 import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
+import { mutationIntervals } from "@/lib/eval/mutation";
 import { fabricationModel, FABRICATION_BRIEFS, loadFabrication, PRESSURES, RUNS_PER_CELL, TEMPERATURES, VOICES } from "@/lib/eval/fabrication";
 import { hostedEvalCommand, fabricationCommand } from "@/lib/eval/commands";
 import { DEFAULT_MODEL } from "@/lib/llm/config";
@@ -104,6 +105,9 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const view = tab.key;
   const showHoldout = view !== "main";
   const report: EvalReport = tab.report;
+  const allReports = tabs.map((t) => t.report);
+  const pooledSourced = allReports.reduce((s, r) => s + (r.metrics.sourcedClaims ?? 0), 0);
+  const pooledVerdicts = allReports.reduce((s, r) => s + r.metrics.verdictsTotal, 0);
   const baseline = view === "holdout" ? loadBaselineBeforeM10()?.holdout?.metrics : null;
   const v2Baseline = view === "v2" ? loadBaseline("baseline-v2-before-detectors.json")?.v2?.metrics : null;
   const fabrication = loadFabrication();
@@ -195,7 +199,12 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             </div>
           </CardBody>
         </Card>
-        <Tile label="Results showing source and owner" value={pct(m.provenanceCoverage)} sub={`${m.provenanceComplete}/${m.verdictsTotal} verdicts · target 100%`} ok={m.provenanceCoverage >= 1} />
+        <Tile
+          label="Results showing source and owner"
+          value={pct(m.provenanceCoverage)}
+          sub={`${m.provenanceComplete}/${m.verdictsTotal} · ${m.provenanceWithSource} cite a source · ${m.provenanceNoSourceExplicit} state 'no source found' · target 100%`}
+          ok={m.provenanceCoverage >= 1}
+        />
         <Tile
           label="False positives on correct claims"
           value={pct(m.falsePositiveRate)}
@@ -205,6 +214,23 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         <Tile label="Unlabeled flags" value={String(m.unlabeledFlags)} sub="Non-PASS claims outside any annotated span" />
         <Tile label="Emails" value={String(m.emails)} sub={`${m.plantedTotal} planted mistakes · ${m.verdictsTotal} claims checked`} />
         <Tile label="Mode" value={file.mode === "mock" ? "Mock" : "LLM"} sub="The verifier is deterministic in every mode" />
+      </div>
+
+      <div className="mt-4 rounded-xl border border-line bg-paper p-4 text-sm">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="font-medium text-ink">
+            Sourced-claim share (review effort proxy): <span className="font-semibold">{pct(m.sourcedClaimShare)}</span>
+            <span className="text-xs font-normal text-muted">
+              {" "}({m.sourcedClaims} of {m.verdictsTotal} claims in this set · {pct(pooledVerdicts ? pooledSourced / pooledVerdicts : 0)} pooled across sets, {pooledSourced}/{pooledVerdicts})
+            </span>
+          </p>
+        </div>
+        <p className="mt-1 text-xs text-ink-soft">
+          Share of all extracted claims that PASS with at least one cited approved source — &ldquo;claims a reviewer confirms rather than researches&rdquo;.
+        </p>
+        <p className="mt-1 text-[11px] text-muted">
+          Caveat: measured on sample emails with deliberately planted mistakes, so it understates a real inbox&apos;s share and is not a time measurement.
+        </p>
       </div>
 
       <BeyondTheCorpus />
@@ -491,12 +517,15 @@ function BeyondTheCorpus() {
         }
       : null,
     mutation
-      ? {
-          href: "/research#robustness",
-          label: "Generated mistakes flagged (mutation)",
-          value: pct(mutation.totals.score),
-          note: `${mutation.totals.killed}/${mutation.totals.dirMutants - mutation.totals.equivalent} systematic variants; on held-out text written before the fixes, ${heldK}/${heldN} (${pct(heldN ? heldK / heldN : 0)}). Rewordings kept: ${mutation.totals.preserved}/${mutation.totals.invMutants}.`,
-        }
+      ? (() => {
+          const mi = mutationIntervals(mutation);
+          return {
+            href: "/research#robustness",
+            label: "Generated mistakes flagged (mutation)",
+            value: pct(mutation.totals.score),
+            note: `${mi.k}/${mi.n} systematic variants (95% CI per variant ${formatInterval(mi.perVariant)}${mi.bySeed ? `; by seed email ${formatInterval(mi.bySeed)}` : ""}${mi.byKind ? `; by kind of change ${formatInterval(mi.byKind)}` : ""}); on held-out text written before the fixes, ${heldK}/${heldN} (${pct(heldN ? heldK / heldN : 0)}). Rewordings kept: ${mutation.totals.preserved}/${mutation.totals.invMutants}. Detection depends on the kind of change far more than on the email, so resampling kinds of change gives the widest interval.`,
+          };
+        })()
       : null,
   ].filter((c): c is NonNullable<typeof c> => c !== null);
   if (!cards.length) return null;

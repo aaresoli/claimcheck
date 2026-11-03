@@ -24,7 +24,8 @@ function print(report: EvalReport) {
   console.log(`\n== ${report.set.toUpperCase()} set (${m.emails} emails, mode: ${report.mode}) ==`);
   line("Planted mistakes caught (primary)", `${m.caught}/${m.plantedTotal} ${pct(m.catchRate)}`, "≥ 85%", m.catchRate >= TARGETS.catchRate);
   line("  …caught with the expected verdict", `${m.caughtCorrectVerdict}/${m.plantedTotal} ${pct(m.strictRate)}`);
-  line("Results showing source and owner", `${m.provenanceComplete}/${m.verdictsTotal} ${pct(m.provenanceCoverage)}`, "100%", m.provenanceCoverage >= 1);
+  line("Results showing source and owner", `${m.provenanceComplete}/${m.verdictsTotal} ${pct(m.provenanceCoverage)} (${m.provenanceWithSource} cite source, ${m.provenanceNoSourceExplicit} explicit no source)`, "100%", m.provenanceCoverage >= 1);
+  line("Sourced claims (confirm vs. research)", `${m.sourcedClaims}/${m.verdictsTotal} ${pct(m.sourcedClaimShare)}`);
   line("False positives on correct claims", `${m.falsePositives}/${m.correctTotal} ${pct(m.falsePositiveRate)}`);
   line("Correct claims extracted", `${m.correctExtracted}/${m.correctTotal}`);
   line("Unlabeled non-PASS flags", `${m.unlabeledFlags}`);

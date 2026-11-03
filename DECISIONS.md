@@ -923,3 +923,20 @@ delegated to Gemini 3.8 Flash in separate worktrees; each diff is reviewed here 
   chain could not detect, now fails as `signature_mismatch`. Records without a MAC count as "unkeyed" (informational).
   If the key file can't be written, the generated key is kept in memory so this process's records still verify.
   Production keeps the key in a key-management service, not on the disk that holds the records.
+
+### R5.4 Evaluation reporting
+- **Mutation intervals, three ways.** The Nov 2 audit noted the 1157/1311 Wilson interval treats variants of 73 seed
+  emails as independent. A deterministic cluster bootstrap (mulberry32, 10,000 draws) now resamples by seed email
+  (86.9–89.6%, design effect 0.59) and by kind of change, the 18 directional operators (72.5–98.5%, design effect 56.8).
+  The seed-resampled interval is narrower than Wilson because every seed gets a similar mix of changes. The
+  operator-resampled one is the widest because detection depends almost entirely on the kind of change: 14 kinds are
+  caught every time, the four held-out wordings 4/73, 27/73, 46/73 and 61/73. The pages and the technical report now
+  say the headline is a result for these kinds of change, not for wording in general. The delegated draft's sentence
+  "the seed-clustered interval is the honest one" implied a wider interval and was replaced.
+- **Provenance split.** 721/721 verdicts have a source and owner; 700 cite at least one registry source and 21 state
+  "no source found" (NO_SOURCE or an unresolved placeholder) with an owner, which the brief counts as complete. Both
+  parts are shown wherever coverage is shown; a test checks every cited id exists and every verdict has an owner.
+- **Sourced-claim share.** 534/721 claims (74.1%) pass with a cited approved source: claims a reviewer confirms rather
+  than researches. Shown on /evaluate with its caveat (sample emails with planted mistakes; not a time measurement).
+- `eval-results/latest.json` and `mutation.json` were regenerated; diff scripts confirmed every pre-existing number is
+  byte-identical apart from timestamps.

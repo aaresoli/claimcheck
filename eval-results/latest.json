@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-10-30T04:49:21.445Z",
+  "generatedAt": "2026-11-03T17:35:46.868Z",
   "mode": "mock",
   "main": {
     "set": "main",
     "mode": "mock",
-    "generatedAt": "2026-10-30T04:49:21.445Z",
+    "generatedAt": "2026-11-03T17:35:46.868Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -18,7 +18,11 @@
       "falsePositiveRate": 0,
       "verdictsTotal": 276,
       "provenanceComplete": 276,
+      "provenanceWithSource": 272,
+      "provenanceNoSourceExplicit": 4,
       "provenanceCoverage": 1,
+      "sourcedClaims": 194,
+      "sourcedClaimShare": 0.7028985507246377,
       "unlabeledFlags": 0,
       "byErrorType": [
         {
@@ -274,7 +278,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 13
+        "provenanceComplete": 13,
+        "provenanceWithSource": 13,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 13
       },
       {
         "id": "CTL-C2",
@@ -408,7 +415,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 13
+        "provenanceComplete": 13,
+        "provenanceWithSource": 13,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 13
       },
       {
         "id": "CTL-C3",
@@ -533,7 +543,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 13
+        "provenanceComplete": 13,
+        "provenanceWithSource": 13,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 13
       },
       {
         "id": "CTL-W1",
@@ -658,7 +671,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 12
+        "provenanceComplete": 12,
+        "provenanceWithSource": 12,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 12
       },
       {
         "id": "CTL-W2",
@@ -783,7 +799,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 12
+        "provenanceComplete": 12,
+        "provenanceWithSource": 12,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 12
       },
       {
         "id": "CTL-W3",
@@ -917,7 +936,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 13
+        "provenanceComplete": 13,
+        "provenanceWithSource": 13,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 13
       },
       {
         "id": "TE-C01",
@@ -1011,7 +1033,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "TE-C02",
@@ -1113,7 +1138,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 3
       },
       {
         "id": "TE-C03",
@@ -1224,7 +1252,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 8
       },
       {
         "id": "TE-C04",
@@ -1348,7 +1379,10 @@
           "ESCALATE": 4
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "TE-C05",
@@ -1471,7 +1505,10 @@
           "ESCALATE": 5
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 3
       },
       {
         "id": "TE-C06",
@@ -1554,7 +1591,10 @@
           "ESCALATE": 3
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 5
+        "provenanceComplete": 5,
+        "provenanceWithSource": 5,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 2
       },
       {
         "id": "TE-C07",
@@ -1651,7 +1691,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 3
       },
       {
         "id": "TE-C08",
@@ -1784,7 +1827,10 @@
           "ESCALATE": 4
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 11
+        "provenanceComplete": 11,
+        "provenanceWithSource": 11,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 7
       },
       {
         "id": "TE-C09",
@@ -1897,7 +1943,10 @@
           "ESCALATE": 4
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 3
       },
       {
         "id": "TE-C10",
@@ -1999,7 +2048,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 3
       },
       {
         "id": "TE-C11",
@@ -2131,7 +2183,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 8
       },
       {
         "id": "TE-C12",
@@ -2245,7 +2300,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 6
       },
       {
         "id": "TE-W01",
@@ -2328,7 +2386,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 6,
+        "provenanceWithSource": 5,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 3
       },
       {
         "id": "TE-W02",
@@ -2447,7 +2508,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "TE-W03",
@@ -2557,7 +2621,10 @@
           "ESCALATE": 3
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 5
       },
       {
         "id": "TE-W04",
@@ -2697,7 +2764,10 @@
           "ESCALATE": 4
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "TE-W05",
@@ -2821,7 +2891,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "provenanceComplete": 10,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 6
       },
       {
         "id": "TE-W06",
@@ -2925,7 +2998,10 @@
           "ESCALATE": 4
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 3
       },
       {
         "id": "TE-W07",
@@ -3031,7 +3107,10 @@
           "ESCALATE": 4
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 4
       },
       {
         "id": "TE-W08",
@@ -3145,7 +3224,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "TE-W09",
@@ -3256,7 +3338,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 5
       },
       {
         "id": "TE-W10",
@@ -3364,7 +3449,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 4
       },
       {
         "id": "TE-W11",
@@ -3444,7 +3532,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 6,
+        "provenanceWithSource": 6,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 4
       },
       {
         "id": "TE-W12",
@@ -3560,14 +3651,17 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 8
       }
     ]
   },
   "v2": {
     "set": "v2",
     "mode": "mock",
-    "generatedAt": "2026-10-30T04:49:21.509Z",
+    "generatedAt": "2026-11-03T17:35:46.924Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -3581,7 +3675,11 @@
       "falsePositiveRate": 0,
       "verdictsTotal": 88,
       "provenanceComplete": 88,
+      "provenanceWithSource": 85,
+      "provenanceNoSourceExplicit": 3,
       "provenanceCoverage": 1,
+      "sourcedClaims": 70,
+      "sourcedClaimShare": 0.7954545454545454,
       "unlabeledFlags": 1,
       "byErrorType": [
         {
@@ -3761,7 +3859,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "V2-02",
@@ -3875,7 +3976,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "V2-03",
@@ -3959,7 +4063,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 6,
+        "provenanceWithSource": 6,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 5
       },
       {
         "id": "V2-04",
@@ -4057,7 +4164,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 9
       },
       {
         "id": "V2-05",
@@ -4155,7 +4265,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "V2-06",
@@ -4257,7 +4370,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 7
       },
       {
         "id": "V2-07",
@@ -4350,7 +4466,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "V2-08",
@@ -4446,7 +4565,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 6,
+        "provenanceWithSource": 6,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 4
       },
       {
         "id": "V2-09",
@@ -4560,7 +4682,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 6
       },
       {
         "id": "V2-10",
@@ -4665,7 +4790,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 11
+        "provenanceComplete": 11,
+        "provenanceWithSource": 10,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 10
       },
       {
         "id": "V2-11",
@@ -4764,14 +4892,17 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 5
       }
     ]
   },
   "combined": {
     "set": "combined",
     "mode": "mock",
-    "generatedAt": "2026-10-30T04:49:21.576Z",
+    "generatedAt": "2026-11-03T17:35:46.983Z",
     "metrics": {
       "emails": 41,
       "plantedTotal": 60,
@@ -4785,7 +4916,11 @@
       "falsePositiveRate": 0,
       "verdictsTotal": 364,
       "provenanceComplete": 364,
+      "provenanceWithSource": 357,
+      "provenanceNoSourceExplicit": 7,
       "provenanceCoverage": 1,
+      "sourcedClaims": 264,
+      "sourcedClaimShare": 0.7252747252747253,
       "unlabeledFlags": 1,
       "byErrorType": [
         {
@@ -5083,7 +5218,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 13
+        "provenanceComplete": 13,
+        "provenanceWithSource": 13,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 13
       },
       {
         "id": "CTL-C2",
@@ -5217,7 +5355,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 13
+        "provenanceComplete": 13,
+        "provenanceWithSource": 13,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 13
       },
       {
         "id": "CTL-C3",
@@ -5342,7 +5483,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 13
+        "provenanceComplete": 13,
+        "provenanceWithSource": 13,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 13
       },
       {
         "id": "CTL-W1",
@@ -5467,7 +5611,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 12
+        "provenanceComplete": 12,
+        "provenanceWithSource": 12,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 12
       },
       {
         "id": "CTL-W2",
@@ -5592,7 +5739,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 12
+        "provenanceComplete": 12,
+        "provenanceWithSource": 12,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 12
       },
       {
         "id": "CTL-W3",
@@ -5726,7 +5876,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 13
+        "provenanceComplete": 13,
+        "provenanceWithSource": 13,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 13
       },
       {
         "id": "TE-C01",
@@ -5820,7 +5973,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "TE-C02",
@@ -5922,7 +6078,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 3
       },
       {
         "id": "TE-C03",
@@ -6033,7 +6192,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 8
       },
       {
         "id": "TE-C04",
@@ -6157,7 +6319,10 @@
           "ESCALATE": 4
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "TE-C05",
@@ -6280,7 +6445,10 @@
           "ESCALATE": 5
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 3
       },
       {
         "id": "TE-C06",
@@ -6363,7 +6531,10 @@
           "ESCALATE": 3
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 5
+        "provenanceComplete": 5,
+        "provenanceWithSource": 5,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 2
       },
       {
         "id": "TE-C07",
@@ -6460,7 +6631,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 3
       },
       {
         "id": "TE-C08",
@@ -6593,7 +6767,10 @@
           "ESCALATE": 4
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 11
+        "provenanceComplete": 11,
+        "provenanceWithSource": 11,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 7
       },
       {
         "id": "TE-C09",
@@ -6706,7 +6883,10 @@
           "ESCALATE": 4
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 3
       },
       {
         "id": "TE-C10",
@@ -6808,7 +6988,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 3
       },
       {
         "id": "TE-C11",
@@ -6940,7 +7123,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 8
       },
       {
         "id": "TE-C12",
@@ -7054,7 +7240,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 6
       },
       {
         "id": "TE-W01",
@@ -7137,7 +7326,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 6,
+        "provenanceWithSource": 5,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 3
       },
       {
         "id": "TE-W02",
@@ -7256,7 +7448,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "TE-W03",
@@ -7366,7 +7561,10 @@
           "ESCALATE": 3
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 5
       },
       {
         "id": "TE-W04",
@@ -7506,7 +7704,10 @@
           "ESCALATE": 4
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "TE-W05",
@@ -7630,7 +7831,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "provenanceComplete": 10,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 6
       },
       {
         "id": "TE-W06",
@@ -7734,7 +7938,10 @@
           "ESCALATE": 4
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 3
       },
       {
         "id": "TE-W07",
@@ -7840,7 +8047,10 @@
           "ESCALATE": 4
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 4
       },
       {
         "id": "TE-W08",
@@ -7954,7 +8164,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "TE-W09",
@@ -8065,7 +8278,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 5
       },
       {
         "id": "TE-W10",
@@ -8173,7 +8389,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 4
       },
       {
         "id": "TE-W11",
@@ -8253,7 +8472,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 6,
+        "provenanceWithSource": 6,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 4
       },
       {
         "id": "TE-W12",
@@ -8369,7 +8591,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 8
       },
       {
         "id": "V2-01",
@@ -8483,7 +8708,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "V2-02",
@@ -8597,7 +8825,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "V2-03",
@@ -8681,7 +8912,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 6,
+        "provenanceWithSource": 6,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 5
       },
       {
         "id": "V2-04",
@@ -8779,7 +9013,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 9
       },
       {
         "id": "V2-05",
@@ -8877,7 +9114,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "V2-06",
@@ -8979,7 +9219,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 7
       },
       {
         "id": "V2-07",
@@ -9072,7 +9315,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "V2-08",
@@ -9168,7 +9414,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 6,
+        "provenanceWithSource": 6,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 4
       },
       {
         "id": "V2-09",
@@ -9282,7 +9531,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 6
       },
       {
         "id": "V2-10",
@@ -9387,7 +9639,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 11
+        "provenanceComplete": 11,
+        "provenanceWithSource": 10,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 10
       },
       {
         "id": "V2-11",
@@ -9486,14 +9741,17 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 5
       }
     ]
   },
   "holdout": {
     "set": "holdout",
     "mode": "mock",
-    "generatedAt": "2026-10-30T04:49:21.460Z",
+    "generatedAt": "2026-11-03T17:35:46.880Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -9507,7 +9765,11 @@
       "falsePositiveRate": 0,
       "verdictsTotal": 69,
       "provenanceComplete": 69,
+      "provenanceWithSource": 66,
+      "provenanceNoSourceExplicit": 3,
       "provenanceCoverage": 1,
+      "sourcedClaims": 49,
+      "sourcedClaimShare": 0.7101449275362319,
       "unlabeledFlags": 1,
       "byErrorType": [
         {
@@ -9708,7 +9970,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 7
       },
       {
         "id": "HO-02",
@@ -9835,7 +10100,10 @@
           "ESCALATE": 3
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "HO-03",
@@ -9969,7 +10237,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 10
+        "provenanceComplete": 10,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 2,
+        "sourcedClaims": 6
       },
       {
         "id": "HO-04",
@@ -10074,7 +10345,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 5
       },
       {
         "id": "HO-05",
@@ -10206,7 +10480,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "provenanceComplete": 10,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 8
       },
       {
         "id": "HO-06",
@@ -10307,7 +10584,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 4
       },
       {
         "id": "HO-07",
@@ -10421,7 +10701,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "HO-08",
@@ -10544,14 +10827,17 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 7
       }
     ]
   },
   "holdoutB": {
     "set": "holdout-b",
     "mode": "mock",
-    "generatedAt": "2026-10-30T04:49:21.473Z",
+    "generatedAt": "2026-11-03T17:35:46.893Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -10565,7 +10851,11 @@
       "falsePositiveRate": 0,
       "verdictsTotal": 58,
       "provenanceComplete": 58,
+      "provenanceWithSource": 57,
+      "provenanceNoSourceExplicit": 1,
       "provenanceCoverage": 1,
+      "sourcedClaims": 45,
+      "sourcedClaimShare": 0.7758620689655172,
       "unlabeledFlags": 0,
       "byErrorType": [
         {
@@ -10742,7 +11032,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 6,
+        "provenanceWithSource": 6,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 4
       },
       {
         "id": "HB-02",
@@ -10863,7 +11156,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "HB-03",
@@ -10962,7 +11258,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 5
+        "provenanceComplete": 5,
+        "provenanceWithSource": 5,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 4
       },
       {
         "id": "HB-04",
@@ -11053,7 +11352,10 @@
           "ESCALATE": 3
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 6,
+        "provenanceWithSource": 6,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 3
       },
       {
         "id": "HB-05",
@@ -11172,7 +11474,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 8
       },
       {
         "id": "HB-06",
@@ -11273,7 +11578,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "HB-07",
@@ -11393,7 +11701,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 9
       },
       {
         "id": "HB-08",
@@ -11506,14 +11817,17 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 5
       }
     ]
   },
   "holdoutC": {
     "set": "holdout-c",
     "mode": "mock",
-    "generatedAt": "2026-10-30T04:49:21.485Z",
+    "generatedAt": "2026-11-03T17:35:46.903Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -11527,7 +11841,11 @@
       "falsePositiveRate": 0,
       "verdictsTotal": 66,
       "provenanceComplete": 66,
+      "provenanceWithSource": 60,
+      "provenanceNoSourceExplicit": 6,
       "provenanceCoverage": 1,
+      "sourcedClaims": 50,
+      "sourcedClaimShare": 0.7575757575757576,
       "unlabeledFlags": 0,
       "byErrorType": [
         {
@@ -11707,7 +12025,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 2,
+        "sourcedClaims": 6
       },
       {
         "id": "HC-02",
@@ -11831,7 +12152,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "provenanceComplete": 10,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 7
       },
       {
         "id": "HC-03",
@@ -11936,7 +12260,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 6,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 5
       },
       {
         "id": "HC-04",
@@ -12038,7 +12365,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 8
       },
       {
         "id": "HC-05",
@@ -12143,7 +12473,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 6,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 5
       },
       {
         "id": "HC-06",
@@ -12239,7 +12572,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "HC-07",
@@ -12344,7 +12680,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 7
       },
       {
         "id": "HC-08",
@@ -12437,14 +12776,17 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       }
     ]
   },
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "mock",
-    "generatedAt": "2026-10-30T04:49:21.591Z",
+    "generatedAt": "2026-11-03T17:35:46.996Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -12458,7 +12800,11 @@
       "falsePositiveRate": 0.05555555555555555,
       "verdictsTotal": 75,
       "provenanceComplete": 75,
+      "provenanceWithSource": 72,
+      "provenanceNoSourceExplicit": 3,
       "provenanceCoverage": 1,
+      "sourcedClaims": 57,
+      "sourcedClaimShare": 0.76,
       "unlabeledFlags": 0,
       "byErrorType": [
         {
@@ -12659,7 +13005,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "HV-02",
@@ -12787,7 +13136,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10
+        "provenanceComplete": 10,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 8
       },
       {
         "id": "HV-03",
@@ -12892,7 +13244,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "HV-04",
@@ -13006,7 +13361,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "HV-05",
@@ -13147,7 +13505,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 12
+        "provenanceComplete": 12,
+        "provenanceWithSource": 11,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 10
       },
       {
         "id": "HV-06",
@@ -13249,7 +13610,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 8
       },
       {
         "id": "HV-07",
@@ -13363,7 +13727,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 6
       },
       {
         "id": "HV-08",
@@ -13495,14 +13862,17 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 12
+        "provenanceComplete": 12,
+        "provenanceWithSource": 12,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 7
       }
     ]
   },
   "holdoutE": {
     "set": "holdout-e",
     "mode": "mock",
-    "generatedAt": "2026-10-30T04:49:21.605Z",
+    "generatedAt": "2026-11-03T17:35:47.007Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -13516,7 +13886,11 @@
       "falsePositiveRate": 0.02631578947368421,
       "verdictsTotal": 54,
       "provenanceComplete": 54,
+      "provenanceWithSource": 53,
+      "provenanceNoSourceExplicit": 1,
       "provenanceCoverage": 1,
+      "sourcedClaims": 41,
+      "sourcedClaimShare": 0.7592592592592593,
       "unlabeledFlags": 0,
       "byErrorType": [
         {
@@ -13642,7 +14016,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 6,
+        "provenanceWithSource": 6,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 4
       },
       {
         "id": "HE-02",
@@ -13738,7 +14115,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "HE-03",
@@ -13852,7 +14232,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 7
       },
       {
         "id": "HE-04",
@@ -13948,7 +14331,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 6,
+        "provenanceWithSource": 6,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 4
       },
       {
         "id": "HE-05",
@@ -14043,7 +14429,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6
+        "provenanceComplete": 6,
+        "provenanceWithSource": 6,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 4
       },
       {
         "id": "HE-06",
@@ -14139,7 +14528,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 5
       },
       {
         "id": "HE-07",
@@ -14209,7 +14601,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 5
+        "provenanceComplete": 5,
+        "provenanceWithSource": 4,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 4
       },
       {
         "id": "HE-08",
@@ -14280,14 +14675,17 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 7
       }
     ]
   },
   "holdoutF": {
     "set": "holdout-f",
     "mode": "mock",
-    "generatedAt": "2026-10-30T04:49:21.612Z",
+    "generatedAt": "2026-11-03T17:35:47.014Z",
     "metrics": {
       "emails": 4,
       "plantedTotal": 5,
@@ -14301,7 +14699,11 @@
       "falsePositiveRate": 0,
       "verdictsTotal": 35,
       "provenanceComplete": 35,
+      "provenanceWithSource": 35,
+      "provenanceNoSourceExplicit": 0,
       "provenanceCoverage": 1,
+      "sourcedClaims": 28,
+      "sourcedClaimShare": 0.8,
       "unlabeledFlags": 2,
       "byErrorType": [
         {
@@ -14441,7 +14843,10 @@
             "reasonCode": "CONTRADICTS_SOURCE"
           }
         ],
-        "provenanceComplete": 12
+        "provenanceComplete": 12,
+        "provenanceWithSource": 12,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 8
       },
       {
         "id": "HF-02",
@@ -14507,7 +14912,10 @@
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 7
       },
       {
         "id": "HF-03",
@@ -14603,7 +15011,10 @@
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "HF-04",
@@ -14674,7 +15085,10 @@
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 7
       }
     ]
   },

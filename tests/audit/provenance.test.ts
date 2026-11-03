@@ -27,4 +27,40 @@ describe("provenance coverage", () => {
       }
     }
   });
+
+  it("every cited source id exists in the registry", () => {
+    for (const r of runs) {
+      for (const v of r.verdicts) {
+        for (const sourceId of v.matchedSourceIds) {
+          expect(staticRegistry.sources.some((s) => s.id === sourceId), `${r.label} ${v.claimId} cited unknown source ${sourceId}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("every verdict has a valid registered owner", () => {
+    for (const r of runs) {
+      for (const v of r.verdicts) {
+        expect(v.ownerId, `${r.label} ${v.claimId} has missing ownerId`).toBeTruthy();
+        expect(staticRegistry.owners.some((o) => o.id === v.ownerId), `${r.label} ${v.claimId} has unknown owner ${v.ownerId}`).toBe(true);
+      }
+    }
+  });
+
+  it("provenance split sums to total verdicts across all corpus items and demo scenarios", async () => {
+    const { hasProvenanceWithSource, hasProvenanceNoSourceExplicit } = await import("@/lib/eval/harness");
+    for (const r of runs) {
+      let withSource = 0;
+      let noSource = 0;
+      for (const v of r.verdicts) {
+        const hasSrc = hasProvenanceWithSource(v, staticRegistry);
+        const hasNoSrc = hasProvenanceNoSourceExplicit(v, staticRegistry);
+        expect(hasSrc && hasNoSrc).toBe(false);
+        expect(hasSrc || hasNoSrc).toBe(true);
+        if (hasSrc) withSource++;
+        if (hasNoSrc) noSource++;
+      }
+      expect(withSource + noSource).toBe(r.verdicts.length);
+    }
+  });
 });

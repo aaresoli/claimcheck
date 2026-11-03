@@ -44,6 +44,9 @@ export interface EmailResult {
   /** Non-PASS claims that overlap no ground-truth span (neither planted nor correct). */
   unlabeledFlags: Array<{ text: string; part: EmailPart; result: Verdict; reasonCode: string }>;
   provenanceComplete: number;
+  provenanceWithSource: number;
+  provenanceNoSourceExplicit: number;
+  sourcedClaims: number;
 }
 
 export interface Metrics {
@@ -59,7 +62,11 @@ export interface Metrics {
   falsePositiveRate: number;
   verdictsTotal: number;
   provenanceComplete: number;
+  provenanceWithSource: number;
+  provenanceNoSourceExplicit: number;
   provenanceCoverage: number;
+  sourcedClaims: number;
+  sourcedClaimShare: number;
   unlabeledFlags: number;
   byErrorType: Array<{ errorType: ErrorType; label: string; total: number; caught: number; correctVerdict: number }>;
   /** expected → actual → count. Planted mistakes and correct claims (expected PASS). */
@@ -89,6 +96,18 @@ export function hasProvenance(v: VerdictRecord, registry: Registry): boolean {
   // "No source found" is explicit for these: no source exists, and saying so is the provenance.
   if (v.reasonCode === "NO_SOURCE" || v.reasonCode === "UNRESOLVED_PLACEHOLDER") return true;
   return v.matchedSourceIds.length > 0 && v.matchedSourceIds.every((id) => registry.sources.some((s) => s.id === id));
+}
+
+/** Verdict cites at least one registry source, every cited source exists in the registry, and has an owner. */
+export function hasProvenanceWithSource(v: VerdictRecord, registry: Registry): boolean {
+  if (!v.ownerId || !registry.owners.some((o) => o.id === v.ownerId)) return false;
+  return v.matchedSourceIds.length > 0 && v.matchedSourceIds.every((id) => registry.sources.some((s) => s.id === id));
+}
+
+/** Verdict has zero sources, reason NO_SOURCE or UNRESOLVED_PLACEHOLDER, and has an owner. */
+export function hasProvenanceNoSourceExplicit(v: VerdictRecord, registry: Registry): boolean {
+  if (!v.ownerId || !registry.owners.some((o) => o.id === v.ownerId)) return false;
+  return v.matchedSourceIds.length === 0 && (v.reasonCode === "NO_SOURCE" || v.reasonCode === "UNRESOLVED_PLACEHOLDER");
 }
 
 /** Pipeline switches for the ablation study; the defaults are ClaimCheck as built. */
@@ -147,6 +166,13 @@ export function scoreEmail(item: CorpusItem, registry: Registry = staticRegistry
   const verdictCounts: Record<Verdict, number> = { PASS: 0, CLARIFY: 0, ESCALATE: 0 };
   for (const v of verdicts) verdictCounts[v.result] += 1;
 
+  const provenanceComplete = verdicts.filter((v) => hasProvenance(v, registry)).length;
+  const provenanceWithSource = verdicts.filter((v) => hasProvenanceWithSource(v, registry)).length;
+  const provenanceNoSourceExplicit = verdicts.filter((v) => hasProvenanceNoSourceExplicit(v, registry)).length;
+  const sourcedClaims = verdicts.filter(
+    (v) => v.result === "PASS" && v.matchedSourceIds.length > 0 && v.matchedSourceIds.some((id) => registry.sources.some((s) => s.id === id && s.status === "approved")),
+  ).length;
+
   return {
     id: email.id,
     kind: email.kind,
@@ -159,7 +185,10 @@ export function scoreEmail(item: CorpusItem, registry: Registry = staticRegistry
     unlabeledFlags: claims
       .filter((c) => !covered.has(c.id) && byClaim.get(c.id)!.result !== "PASS")
       .map((c) => ({ text: c.text, part: c.part, result: byClaim.get(c.id)!.result, reasonCode: byClaim.get(c.id)!.reasonCode })),
-    provenanceComplete: verdicts.filter((v) => hasProvenance(v, registry)).length,
+    provenanceComplete,
+    provenanceWithSource,
+    provenanceNoSourceExplicit,
+    sourcedClaims,
   };
 }
 
@@ -180,6 +209,9 @@ export function summarize(emails: EmailResult[]): Metrics {
   const correct = emails.flatMap((e) => e.correct);
   const verdictsTotal = emails.reduce((n, e) => n + e.claims, 0);
   const provenanceComplete = emails.reduce((n, e) => n + e.provenanceComplete, 0);
+  const provenanceWithSource = emails.reduce((n, e) => n + e.provenanceWithSource, 0);
+  const provenanceNoSourceExplicit = emails.reduce((n, e) => n + e.provenanceNoSourceExplicit, 0);
+  const sourcedClaims = emails.reduce((n, e) => n + e.sourcedClaims, 0);
   const types = [...new Set(planted.map((p) => p.errorType))].sort();
   const blank = (): Record<Actual, number> => ({ PASS: 0, CLARIFY: 0, ESCALATE: 0, MISSED: 0 });
   const confusion = { PASS: blank(), CLARIFY: blank(), ESCALATE: blank() };
@@ -201,7 +233,11 @@ export function summarize(emails: EmailResult[]): Metrics {
     falsePositiveRate: ratio(fps, correct.length),
     verdictsTotal,
     provenanceComplete,
+    provenanceWithSource,
+    provenanceNoSourceExplicit,
     provenanceCoverage: ratio(provenanceComplete, verdictsTotal),
+    sourcedClaims,
+    sourcedClaimShare: ratio(sourcedClaims, verdictsTotal),
     unlabeledFlags: emails.reduce((n, e) => n + e.unlabeledFlags.length, 0),
     byErrorType: types.map((t) => {
       const ps = planted.filter((p) => p.errorType === t);

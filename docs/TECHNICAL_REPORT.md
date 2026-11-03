@@ -296,6 +296,8 @@ about 80%.
 | Holdout F | 5/5 | 5/5 | 0/17 | 35/35 |
 | **All eight** | **134/134** | **132/134** | **4/517** | **721/721** |
 
+Provenance coverage across all eight sets is 721/721 (100%): 700 cite an approved registry source and 21 state "no source found" explicitly (NO_SOURCE or UNRESOLVED_PLACEHOLDER), each naming a registered owner.
+
 Exact counts a planted mistake when any overlapping claim has the expected verdict. Counting only the most severe overlapping verdict gives **129/134**: three Original-corpus mistakes expected CLARIFY and also drew an ESCALATE from an overlapping claim (`TE-W06-m2`, `TE-W09-m1`, `TE-W10-m1`), on top of the two Holdout B misses under both definitions (`HB-01-m2`, `HB-06-m1`). `/evaluate` and `/research` show both counts.
 
 The three Holdout v2 false positives come from one email whose campaign begins a day before the promoted offer's stay
@@ -370,7 +372,9 @@ sentence; superlatives inside backed sentences stay with the legal-rule detector
 | **Held-out wording** | 24 (32.9%; 23.2–44.3%) | **61 (83.6%; 73.4–90.3%)** |
 | **Held-out position** (the wording opens the sentence) | 0 (0–5.0%) | **46 (63.0%; 51.5–73.2%)** |
 | Held-out neutral control, verdicts kept (INV) | 73 | 64 (87.7%; 78.2–93.4%) |
-| **All DIR (non-equivalent)** | 1019/1311 (77.7%; 75.4–79.9%) | **1157/1311 (88.3%; 86.4–89.9%)** |
+| **All DIR (non-equivalent)** | 1019/1311 (77.7%; 75.4–79.9%) | **1157/1311 (88.3%; per variant 86.4–89.9%; by seed 86.9–89.6%; by kind of change 72.5–98.5%)** |
+
+Variants of one seed email are not independent draws, so the score is also resampled two ways (10,000 draws each, fixed deterministic seed). Resampling the 73 seed emails gives 86.9–89.6% (design effect 0.59: each seed gets a similar mix of changes, so seeds vary less than independent variants would). Resampling the 18 directional kinds of change gives 72.5–98.5% (design effect 56.8): whether a mistake is caught depends almost entirely on the kind of change. Fourteen kinds are caught every time; the four held-out wordings are caught 4/73, 27/73, 46/73 and 61/73. The headline score is therefore a result for these kinds of change, not for wording in general, which is what the held-out rows measure.
 
 Unlike E3b, this fix carried over to held-out text, because it changed where the net looks rather than what words it
 knows. The remaining survivors are by design (superlatives such as "unmatched anywhere downtown" left to the legal-rule

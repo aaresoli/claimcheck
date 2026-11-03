@@ -86,7 +86,7 @@ export default function OverviewPage() {
                 value={pct((combined ?? main).provenanceCoverage)}
                 target="100%"
                 ok={(combined ?? main).provenanceCoverage >= 1}
-                note={`${(combined ?? main).verdictsTotal} verdicts`}
+                note={`${(combined ?? main).provenanceComplete}/${(combined ?? main).verdictsTotal} · ${(combined ?? main).provenanceWithSource} cite a source · ${(combined ?? main).provenanceNoSourceExplicit} state 'no source found'`}
               />
               <Link href="/evaluate" className="block text-sm text-accent hover:underline">
                 Full evaluation, failure modes and human study →

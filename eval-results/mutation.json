@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-30T04:49:25.809Z",
+  "generatedAt": "2026-11-03T17:31:59.450Z",
   "sets": [
     "main",
     "v2",
@@ -538,6 +538,373 @@
       "preserved": 73,
       "violated": 0,
       "examples": []
+    }
+  ],
+  "bySeed": [
+    {
+      "emailId": "CTL-C1",
+      "variants": 25,
+      "flagged": 23
+    },
+    {
+      "emailId": "CTL-C2",
+      "variants": 19,
+      "flagged": 18
+    },
+    {
+      "emailId": "CTL-C3",
+      "variants": 25,
+      "flagged": 23
+    },
+    {
+      "emailId": "CTL-W1",
+      "variants": 20,
+      "flagged": 19
+    },
+    {
+      "emailId": "CTL-W2",
+      "variants": 22,
+      "flagged": 19
+    },
+    {
+      "emailId": "CTL-W3",
+      "variants": 23,
+      "flagged": 20
+    },
+    {
+      "emailId": "TE-C01",
+      "variants": 19,
+      "flagged": 16
+    },
+    {
+      "emailId": "TE-C02",
+      "variants": 13,
+      "flagged": 12
+    },
+    {
+      "emailId": "TE-C03",
+      "variants": 17,
+      "flagged": 15
+    },
+    {
+      "emailId": "TE-C04",
+      "variants": 15,
+      "flagged": 14
+    },
+    {
+      "emailId": "TE-C05",
+      "variants": 17,
+      "flagged": 15
+    },
+    {
+      "emailId": "TE-C06",
+      "variants": 13,
+      "flagged": 12
+    },
+    {
+      "emailId": "TE-C07",
+      "variants": 12,
+      "flagged": 9
+    },
+    {
+      "emailId": "TE-C08",
+      "variants": 19,
+      "flagged": 16
+    },
+    {
+      "emailId": "TE-C09",
+      "variants": 13,
+      "flagged": 10
+    },
+    {
+      "emailId": "TE-C10",
+      "variants": 14,
+      "flagged": 13
+    },
+    {
+      "emailId": "TE-C11",
+      "variants": 17,
+      "flagged": 15
+    },
+    {
+      "emailId": "TE-C12",
+      "variants": 16,
+      "flagged": 15
+    },
+    {
+      "emailId": "TE-W01",
+      "variants": 13,
+      "flagged": 10
+    },
+    {
+      "emailId": "TE-W02",
+      "variants": 13,
+      "flagged": 12
+    },
+    {
+      "emailId": "TE-W03",
+      "variants": 19,
+      "flagged": 16
+    },
+    {
+      "emailId": "TE-W04",
+      "variants": 15,
+      "flagged": 12
+    },
+    {
+      "emailId": "TE-W05",
+      "variants": 16,
+      "flagged": 13
+    },
+    {
+      "emailId": "TE-W06",
+      "variants": 15,
+      "flagged": 14
+    },
+    {
+      "emailId": "TE-W07",
+      "variants": 14,
+      "flagged": 12
+    },
+    {
+      "emailId": "TE-W08",
+      "variants": 17,
+      "flagged": 16
+    },
+    {
+      "emailId": "TE-W09",
+      "variants": 19,
+      "flagged": 16
+    },
+    {
+      "emailId": "TE-W10",
+      "variants": 15,
+      "flagged": 14
+    },
+    {
+      "emailId": "TE-W11",
+      "variants": 18,
+      "flagged": 15
+    },
+    {
+      "emailId": "TE-W12",
+      "variants": 19,
+      "flagged": 16
+    },
+    {
+      "emailId": "V2-01",
+      "variants": 17,
+      "flagged": 14
+    },
+    {
+      "emailId": "V2-02",
+      "variants": 24,
+      "flagged": 23
+    },
+    {
+      "emailId": "V2-03",
+      "variants": 17,
+      "flagged": 15
+    },
+    {
+      "emailId": "V2-04",
+      "variants": 29,
+      "flagged": 28
+    },
+    {
+      "emailId": "V2-05",
+      "variants": 21,
+      "flagged": 19
+    },
+    {
+      "emailId": "V2-06",
+      "variants": 19,
+      "flagged": 18
+    },
+    {
+      "emailId": "V2-07",
+      "variants": 22,
+      "flagged": 19
+    },
+    {
+      "emailId": "V2-08",
+      "variants": 19,
+      "flagged": 16
+    },
+    {
+      "emailId": "V2-09",
+      "variants": 20,
+      "flagged": 17
+    },
+    {
+      "emailId": "V2-10",
+      "variants": 28,
+      "flagged": 27
+    },
+    {
+      "emailId": "V2-11",
+      "variants": 19,
+      "flagged": 17
+    },
+    {
+      "emailId": "HO-01",
+      "variants": 19,
+      "flagged": 18
+    },
+    {
+      "emailId": "HO-02",
+      "variants": 16,
+      "flagged": 12
+    },
+    {
+      "emailId": "HO-03",
+      "variants": 13,
+      "flagged": 12
+    },
+    {
+      "emailId": "HO-04",
+      "variants": 14,
+      "flagged": 11
+    },
+    {
+      "emailId": "HO-05",
+      "variants": 20,
+      "flagged": 17
+    },
+    {
+      "emailId": "HO-06",
+      "variants": 15,
+      "flagged": 12
+    },
+    {
+      "emailId": "HO-07",
+      "variants": 17,
+      "flagged": 16
+    },
+    {
+      "emailId": "HO-08",
+      "variants": 20,
+      "flagged": 18
+    },
+    {
+      "emailId": "HB-01",
+      "variants": 15,
+      "flagged": 14
+    },
+    {
+      "emailId": "HB-02",
+      "variants": 15,
+      "flagged": 11
+    },
+    {
+      "emailId": "HB-03",
+      "variants": 14,
+      "flagged": 13
+    },
+    {
+      "emailId": "HB-04",
+      "variants": 14,
+      "flagged": 11
+    },
+    {
+      "emailId": "HB-05",
+      "variants": 24,
+      "flagged": 21
+    },
+    {
+      "emailId": "HB-06",
+      "variants": 16,
+      "flagged": 13
+    },
+    {
+      "emailId": "HB-07",
+      "variants": 23,
+      "flagged": 22
+    },
+    {
+      "emailId": "HB-08",
+      "variants": 12,
+      "flagged": 10
+    },
+    {
+      "emailId": "HC-01",
+      "variants": 19,
+      "flagged": 18
+    },
+    {
+      "emailId": "HC-02",
+      "variants": 14,
+      "flagged": 10
+    },
+    {
+      "emailId": "HC-03",
+      "variants": 14,
+      "flagged": 13
+    },
+    {
+      "emailId": "HC-04",
+      "variants": 18,
+      "flagged": 15
+    },
+    {
+      "emailId": "HC-05",
+      "variants": 17,
+      "flagged": 14
+    },
+    {
+      "emailId": "HC-06",
+      "variants": 17,
+      "flagged": 14
+    },
+    {
+      "emailId": "HC-07",
+      "variants": 14,
+      "flagged": 13
+    },
+    {
+      "emailId": "HC-08",
+      "variants": 14,
+      "flagged": 12
+    },
+    {
+      "emailId": "HV-01",
+      "variants": 17,
+      "flagged": 16
+    },
+    {
+      "emailId": "HV-02",
+      "variants": 23,
+      "flagged": 21
+    },
+    {
+      "emailId": "HV-03",
+      "variants": 19,
+      "flagged": 18
+    },
+    {
+      "emailId": "HV-04",
+      "variants": 20,
+      "flagged": 17
+    },
+    {
+      "emailId": "HV-05",
+      "variants": 26,
+      "flagged": 23
+    },
+    {
+      "emailId": "HV-06",
+      "variants": 25,
+      "flagged": 22
+    },
+    {
+      "emailId": "HV-07",
+      "variants": 18,
+      "flagged": 17
+    },
+    {
+      "emailId": "HV-08",
+      "variants": 22,
+      "flagged": 20
     }
   ],
   "totals": {

@@ -7,6 +7,7 @@ import { ContributionMatrix, IntervalBars } from "@/components/research/charts";
 import { EmptyState } from "@/components/empty-state";
 import { loadAblation, loadFirstRuns, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
 import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
+import { mutationIntervals } from "@/lib/eval/mutation";
 import { mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
 import { cn } from "@/lib/cn";
 
@@ -54,6 +55,7 @@ export default function ResearchPage() {
   const firstRuns = loadFirstRuns() ?? [];
   const ablation = loadAblation();
   const mutation = loadMutation();
+  const mi = mutation ? mutationIntervals(mutation) : null;
   const baseline = loadMutation("baseline");
   const baselineE8 = loadMutation("baseline-e8");
   const fresh = firstRuns.filter((f) => f.kind === "fresh");
@@ -321,11 +323,17 @@ export default function ResearchPage() {
                   <MiniStat
                     label="Directional mutants flagged"
                     value={pct(mutation.totals.score)}
-                    note={`${mutation.totals.killed}/${mutation.totals.dirMutants - mutation.totals.equivalent} · 95% CI ${formatInterval(wilson(mutation.totals.killed, mutation.totals.dirMutants - mutation.totals.equivalent))}`}
+                    note={`${mi!.k}/${mi!.n} · 95% CI per variant ${formatInterval(mi!.perVariant)}${mi!.bySeed ? ` · by seed email ${formatInterval(mi!.bySeed)}` : ""}${mi!.byKind ? ` · by kind of change ${formatInterval(mi!.byKind)}` : ""}`}
                   />
                   <MiniStat label="Invariance kept" value={pct(mutation.totals.preservation)} note={`${mutation.totals.preserved}/${mutation.totals.invMutants} rewordings unchanged`} />
                   <MiniStat label="Seed emails" value={String(mutation.emails)} note={`${mutation.operators.length} operators · ${mutation.totals.equivalent} equivalent excluded`} />
                 </div>
+                <p className="-mt-3 text-xs leading-5 text-muted">
+                  Variants of one seed email aren&rsquo;t independent draws, so the score is also resampled two ways (10,000 draws each).
+                  {mi?.bySeed && <> Resampling the {mi.seeds} seed emails gives {formatInterval(mi.bySeed)}: each seed gets a similar mix of changes.</>}
+                  {mi?.byKind && <> Resampling the {mi.kinds} kinds of change gives {formatInterval(mi.byKind)}: whether a mistake is caught depends almost entirely on the kind of change (most kinds are caught every time; the held-out wordings far less often).</>}{" "}
+                  Read the score as a result for these kinds of change, not for wording in general.
+                </p>
                 <IntervalBars
                   labelWidth={300}
                   beforeLabel={baseline ? "Pre-fix baseline (E3a; E8a for the operators added then)" : undefined}
@@ -337,12 +345,12 @@ export default function ResearchPage() {
                         label: o.label,
                         k: o.killed,
                         n: o.mutants - o.equivalent,
-                        note: o.id.endsWith("heldout") ? "held out · never used to develop a fix" : undefined,
+                        note: o.id.endsWith("heldout") ? "held out · per-variant interval · never used to develop a fix" : undefined,
                         emphasis: o.id.endsWith("heldout"),
                         ...(b && b.killed !== o.killed ? { before: { k: b.killed, n: b.mutants - b.equivalent } } : {}),
                       };
                     })}
-                  caption="Directional operators: share of mutants ClaimCheck flags."
+                  caption="Directional operators: share of mutants ClaimCheck flags (per-variant interval)."
                 />
                 <div className="overflow-x-auto rounded-xl border border-line bg-paper">
                   <table className="w-full min-w-[560px] text-sm">
@@ -557,7 +565,9 @@ function ResultsTable({ file }: { file: EvalFile }) {
                 <td className="px-4 py-2">
                   {m.falsePositives}/{m.correctTotal} <span className="text-muted">· {formatInterval(wilson(m.falsePositives, m.correctTotal))}</span>
                 </td>
-                <td className="px-4 py-2">{pct(m.provenanceCoverage)}</td>
+                <td className="px-4 py-2">
+                  {m.provenanceComplete}/{m.verdictsTotal} <span className="block text-[11px] text-muted">{m.provenanceWithSource} cite source · {m.provenanceNoSourceExplicit} explicit no source</span>
+                </td>
               </tr>
             );
           })}

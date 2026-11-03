@@ -6,6 +6,7 @@ import type { Campaign, Claim, EmailDraft, EmailPart, ReasonCode, Verdict, Verdi
 import { sentenceAt, splitSentences, type Sentence } from "@/lib/extract/text";
 import { checkEmail } from "@/lib/pipeline";
 import type { CorpusItem } from "./corpus";
+import { clusterBootstrap, wilson } from "./stats";
 
 /**
  * Mutation and metamorphic robustness testing.
@@ -462,11 +463,18 @@ export interface OperatorResult extends OperatorInfo {
   examples: Array<{ set: string; emailId: string; original: string; mutated: string; result?: string; reasonCode?: string }>;
 }
 
+export interface MutationSeedTally {
+  emailId: string;
+  variants: number;
+  flagged: number;
+}
+
 export interface MutationFile {
   generatedAt: string;
   sets: string[];
   emails: number;
   operators: OperatorResult[];
+  bySeed: MutationSeedTally[];
   totals: {
     dirMutants: number;
     killed: number;
@@ -483,20 +491,28 @@ export interface MutationFile {
 
 export function runMutation(sets: Array<{ set: string; items: CorpusItem[] }>, registry: Registry, maxExamples = 8): MutationFile {
   const results = new Map(OPERATORS.map((o) => [o.id, { ...o, mutants: 0, killed: 0, survived: 0, equivalent: 0, preserved: 0, violated: 0, examples: [] as OperatorResult["examples"] }]));
+  const bySeed: MutationSeedTally[] = [];
   let index = 0;
   let emails = 0;
   for (const { set, items } of sets) {
     for (const item of items) {
       emails += 1;
+      let seedVariants = 0;
+      let seedFlagged = 0;
       for (const m of generateMutants(item, set, index, registry)) {
         const r = results.get(m.op)!;
         const j = judge(m, registry);
         r.mutants += 1;
         r[j.outcome] += 1;
+        if (r.kind === "DIR" && j.outcome !== "equivalent") {
+          seedVariants += 1;
+          if (j.outcome === "killed") seedFlagged += 1;
+        }
         if ((j.outcome === "survived" || j.outcome === "violated") && r.examples.length < maxExamples) {
           r.examples.push({ set, emailId: m.emailId, original: m.original, mutated: m.mutated, result: j.result, reasonCode: j.reasonCode });
         }
       }
+      bySeed.push({ emailId: item.email.id, variants: seedVariants, flagged: seedFlagged });
       index += 1;
     }
   }
@@ -515,6 +531,7 @@ export function runMutation(sets: Array<{ set: string; items: CorpusItem[] }>, r
     sets: sets.map((s) => s.set),
     emails,
     operators,
+    bySeed,
     totals: {
       dirMutants,
       killed,
@@ -525,5 +542,24 @@ export function runMutation(sets: Array<{ set: string; items: CorpusItem[] }>, r
       preserved,
       preservation: invMutants ? preserved / invMutants : 0,
     },
+  };
+}
+
+/**
+ * The headline mutation score with three intervals. Variants of one seed email aren't independent draws, so besides the
+ * per-variant Wilson interval the score is resampled by seed email and by kind of change (operator). Detection depends
+ * on the kind of change far more than on the email, so the operator-resampled interval is the widest.
+ */
+export function mutationIntervals(file: Pick<MutationFile, "totals" | "operators" | "bySeed">) {
+  const n = file.totals.dirMutants - file.totals.equivalent;
+  const kinds = file.operators.filter((o) => o.kind === "DIR" && o.mutants - o.equivalent > 0).map((o) => ({ variants: o.mutants - o.equivalent, flagged: o.killed }));
+  return {
+    k: file.totals.killed,
+    n,
+    perVariant: wilson(file.totals.killed, n),
+    bySeed: file.bySeed?.length ? clusterBootstrap(file.bySeed) : null,
+    byKind: kinds.length > 1 ? clusterBootstrap(kinds) : null,
+    seeds: file.bySeed?.length ?? 0,
+    kinds: kinds.length,
   };
 }

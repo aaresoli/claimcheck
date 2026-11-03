@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { staticRegistry } from "@/lib/domain/registry";
 import { loadCorpus, ORIGINAL_SIX_SETS } from "@/lib/eval/corpus";
-import { runMutation } from "@/lib/eval/mutation";
+import { mutationIntervals, runMutation } from "@/lib/eval/mutation";
 import { formatInterval, wilson } from "@/lib/eval/stats";
 
 const t0 = performance.now();
@@ -23,7 +23,8 @@ for (const o of result.operators) {
   console.log(`${o.label.padEnd(36)} ${o.kind.padEnd(4)} ${String(o.mutants).padStart(7)} ${String(good).padStart(12)} ${String(o.equivalent).padStart(6)} ${(denom ? pct(good / denom) : "—").padStart(7)}`);
 }
 const t = result.totals;
-console.log(`\nDIR mutation score: ${t.killed}/${t.dirMutants - t.equivalent} = ${pct(t.score)} (95% CI ${formatInterval(wilson(t.killed, t.dirMutants - t.equivalent))}); ${t.equivalent} equivalent mutants excluded`);
+const mi = mutationIntervals(result);
+console.log(`\nDIR mutation score: ${t.killed}/${t.dirMutants - t.equivalent} = ${pct(t.score)} (95% CI per variant ${formatInterval(mi.perVariant)}; by seed email ${mi.bySeed ? `${formatInterval(mi.bySeed)}, Deff ${mi.bySeed.designEffect.toFixed(2)}` : "n/a"}; by kind of change ${mi.byKind ? `${formatInterval(mi.byKind)}, Deff ${mi.byKind.designEffect.toFixed(2)}` : "n/a"}); ${t.equivalent} equivalent mutants excluded`);
 console.log(`DIR macro score (operators weighted equally): ${pct(t.macroScore)}`);
 console.log(`INV preservation:   ${t.preserved}/${t.invMutants} = ${pct(t.preservation)} (95% CI ${formatInterval(wilson(t.preserved, t.invMutants))})`);
 console.log("\nSurvivors / violations (first few per operator):");
