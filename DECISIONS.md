@@ -1022,3 +1022,16 @@ delegated to Gemini 3.8 Flash in separate worktrees; each diff is reviewed here 
 - **Holdout I** (`HI-\d{2}`, 7 error types) is wired with an empty folder; it is written blind and committed before the
   detector, and its first run is recorded as-is. Inventory freshness uses the existing quarterly mapping (92 days).
 - Snapshot: 0 claim-level differences (nothing extracts `partner_mark` yet).
+
+### R5.9 Rollout check: one email, every hotel
+- **Why.** Brand and enterprise teams write one campaign email for many hotels. The same words can pass at one hotel and
+  fail at another: mandatory fees, campaign opt-ins, amenities, region rules and currency differ. The default preset
+  (the enterprise double-points email) shows a $139 rate passing at one Courtyard and contradicting the other two hotels'
+  rates, and the campaign clarifying where the hotel declined it.
+- **Design.** `rolloutCheck` (pure, `lib/review/rollout.ts`) merges `{{hotel_name}}` and `{{city}}` from each hotel's
+  data (unknown tokens are reported, not guessed), takes brand, hotel and region from the hotel, runs the same
+  `checkEmail` per hotel, and aligns claims into rows by part and normalized text. A hotel is "ready to send" only if
+  every claim passes and every email-level check passes. The server action validates input and writes nothing.
+- **Not persona-gated.** It is a read-only preview for brand or enterprise teams; approval still happens per hotel in
+  the review workspace ("Open in Review" prefills that hotel's text and campaign).
+- The delegated e2e selector matched chip text that renders as "✓PassVerified" with no word boundary; fixed on review.

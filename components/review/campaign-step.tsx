@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { brands } from "@/data/brands";
 import { properties } from "@/data/properties";
 import { owners, routeOwner } from "@/data/owners";
@@ -157,7 +158,12 @@ export function CampaignStep({
 
       <Card>
         <CardHeader>
-          <CardTitle>Step 1 · Campaign details</CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>Step 1 · Campaign details</CardTitle>
+            <Link href="/rollout" className="text-xs font-medium text-accent hover:underline">
+              Check one email across hotels →
+            </Link>
+          </div>
           <p className="mt-1 text-sm text-muted">These dates drive temporal authority: every claim must be backed by a source valid on the send, booking and stay dates.</p>
         </CardHeader>
         <CardBody className="grid gap-5 md:grid-cols-2">

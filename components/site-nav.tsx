@@ -18,6 +18,7 @@ const links = [
 
 /** Explanatory pages. */
 const more = [
+  { href: "/rollout", label: "Rollout check", note: "One email, every hotel: see where the same words pass and where they don't" },
   { href: "/how-it-works", label: "How it works", note: "Architecture, decision table, authority map" },
   { href: "/brand", label: "Brand voice & fidelity", note: "Definitions and the two voice profiles" },
   { href: "/why", label: "Why it matters", note: "The public cases behind the risk" },

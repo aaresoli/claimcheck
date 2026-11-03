@@ -158,7 +158,7 @@ reviewed before commit, and every logic or data change gets a verdict-snapshot d
   - [x] R5.6a Inert plumbing: `partner_mark` claim type, rights register `data/rights.ts` (6 fictional partner agreements: valid, partly covering, retired, draft, EU-only; 6 protected event/league/award marks; 12 third-party brands), US/EU trademark legal rules (PUBLIC: 15 U.S.C. § 1125(a), 36 U.S.C. § 220506; Regulation (EU) 2017/1001 Art. 9), owner Brand Partnerships & IP, inventory INV-RIGHTS, authority-map row, `docs/IP_POLICY.md`, Holdout I set wiring (`HI-\d{2}`, 7 error types). Snapshot 0 changes; Vitest 515/515
 - [ ] R5.7 Sign-in personas and server-enforced permissions (simulated SSO)
 - [ ] R5.8 Franchise submission → reviewer queue
-- [ ] R5.9 Enterprise rollout check (one email × every hotel)
+- [x] R5.9 Enterprise rollout check `/rollout`: one email (from a scenario or pasted, with `{{hotel_name}}` / `{{city}}` merge tokens) checked at every chosen hotel; hotel × claim grid with reasons, owners and sources, "ready to send at N of M hotels", email-level row group, CSV export, "Open in Review" prefill. Pure `lib/review/rollout.ts`, records nothing. Checks: typecheck, lint, Vitest 522/522, build, e2e rollout spec
 - [ ] R5.10 Governance dashboard (if time)
 - [ ] R5.11 UI polish, client-visible jargon, build warnings, docs numbers
 - [ ] R5.12 LLM-mode rerun on every set (local Ollama, after a load test)

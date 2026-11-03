@@ -17,6 +17,8 @@ export interface Scenario {
   edit?: ScenarioEdit;
   /** "core": scripted demo path; "more": extra checks; "edge": opt-in edge cases. Defaults to core. */
   group?: "core" | "more" | "edge";
+  /** Optional flag for demo scenarios that showcase rollout differences across hotels. */
+  rolloutPreset?: boolean;
 }
 
 const wFooter = `W ${CITY} · 100 Harbor Street, ${CITY}\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences`;
@@ -209,6 +211,7 @@ export const scenarios: Scenario[] = [
   {
     id: "cy-double-points-optout",
     group: "more",
+    rolloutPreset: true,
     title: "Courtyard double points: hotel didn't opt in",
     summary: "Advertises the Winter Double Up enterprise campaign at a franchised Courtyard that declined it.",
     expect: "CLARIFY (not participating) → remove → PASS",
@@ -255,6 +258,7 @@ export const scenarios: Scenario[] = [
   {
     id: "cy-airport-park-fly",
     group: "more",
+    rolloutPreset: true,
     title: "Courtyard Airport: Park, Sleep & Fly — clean",
     summary: "Same brand, different hotel: the managed airport Courtyard really has a pool and a free shuttle, and its rates route to Marriott, not a franchisee.",
     expect: "All PASS",
