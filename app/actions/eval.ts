@@ -73,14 +73,44 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
   return { ok: true, generatedAt: file.generatedAt, overridesIgnored, note };
 }
 
+import { createBlindSession, readBlindSession, completeBlindSession } from "@/lib/eval/blind-store";
+
+export async function createBlindSessionAction(input: { itemIds: string[]; studySessionId?: string }) {
+  const parsed = z.object({
+    itemIds: z.array(z.string().min(1)).min(1),
+    studySessionId: z.string().uuid().optional(),
+  }).parse(input);
+  return (await createBlindSession(parsed)).id;
+}
+
+const BlindAnswerSchema = z.object({
+  itemId: z.string().min(1, "Item ID is required"),
+  guess: z.string().refine((g) => brands.some((b) => b.id === g), "Unknown brand"),
+});
+
 const BlindInput = z.object({
+  blindSessionId: z.string().uuid("A server-issued blind session ID is required"),
   reviewer: z.string().trim().max(120),
   studySessionId: z.string().uuid().optional(),
-  answers: z.array(z.object({ itemId: z.string(), guess: z.string().refine((g) => brands.some((b) => b.id === g), "Unknown brand") })).min(1).max(30),
+  answers: z.array(BlindAnswerSchema).min(1),
 });
 
 export async function submitBlindAction(input: unknown): Promise<{ correct: number; total: number; answers: Array<{ itemId: string; truth: string; guess: string }> }> {
   const b = BlindInput.parse(input);
+  const session = readBlindSession(b.blindSessionId);
+  if (!session || session.status !== "open") {
+    throw new Error("Blind test session is not open or invalid");
+  }
+
+  const answerItemIds = new Set(b.answers.map((a) => a.itemId));
+  if (
+    b.answers.length !== session.itemIds.length ||
+    answerItemIds.size !== session.itemIds.length ||
+    session.itemIds.some((id) => !answerItemIds.has(id))
+  ) {
+    throw new Error("Answers must contain exactly the 8 items issued for this session, each once");
+  }
+
   const all = ALL_CORPUS_SETS.flatMap((set) => loadCorpus(set));
   const answers = b.answers.map((a) => {
     const truth = all.find((x) => x.email.id === a.itemId)?.email.brandId;
@@ -88,12 +118,19 @@ export async function submitBlindAction(input: unknown): Promise<{ correct: numb
     return { itemId: a.itemId, truth, guess: a.guess };
   });
   const correct = answers.filter((a) => a.truth === a.guess).length;
+
+  await completeBlindSession(b.blindSessionId);
+
   await updateState((state) => {
     state.blindTests.unshift({ id: newId("BLD"), at: new Date().toISOString(), reviewer: b.reviewer || "Anonymous", answers, correct, total: answers.length });
     logActivity(state, "blind-test", `Blind brand test: ${correct}/${answers.length} correct`);
   });
   if (b.studySessionId) await saveStudyBlind(b.studySessionId, { at: new Date().toISOString(), answers, correct, total: answers.length });
-  revalidatePath("/evaluate");
+  try {
+    revalidatePath("/evaluate");
+  } catch {
+    /* ignore outside request context (e.g. unit tests) */
+  }
   return { correct, total: answers.length, answers };
 }
 

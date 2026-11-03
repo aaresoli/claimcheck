@@ -29,7 +29,7 @@ function restore(): ReviewState | null {
   }
 }
 
-export function ReviewWorkspace({ scenarios, llm, study }: { scenarios: Scenario[]; llm: boolean; study?: { sessionId: string; emailId: string; campaign: Campaign; draft: EmailDraft } }) {
+export function ReviewWorkspace({ scenarios, llm, study }: { scenarios: Scenario[]; llm: boolean; study?: { sessionId: string; participantCode?: string; emailId: string; campaign: Campaign; draft: EmailDraft } }) {
   // Rendered client-only (see review-loader.tsx), so the saved review can be restored in the initializer.
   const [state, setState] = useState<ReviewState>(() => study ? { ...initialState(study.campaign), draft: study.draft, draftOrigin: "pasted", step: 2 } : restore() ?? initialState(scenarios[0].campaign));
   const [busy, startTransition] = useTransition();
@@ -67,14 +67,18 @@ export function ReviewWorkspace({ scenarios, llm, study }: { scenarios: Scenario
     setError(null);
     startTransition(async () => {
       try {
-        const check = await checkAction({ campaign, draft });
+        const check = await checkAction({
+          campaign,
+          draft,
+          study: study ? { sessionId: study.sessionId, emailId: study.emailId } : undefined,
+        });
         setState((s) => ({ ...s, check, checkedKey: keyOf(campaign, draft) }));
       } catch {
         setError("The check failed. Please try again.");
       }
       setBusyWhat(null);
     });
-  }, []);
+  }, [study]);
 
   // An approved email re-opened from the monitor (or a reload mid-review) can land on Step 4 with no results: check it.
   useEffect(() => {
@@ -224,7 +228,7 @@ export function ReviewWorkspace({ scenarios, llm, study }: { scenarios: Scenario
 
       <Stepper step={state.step} reachable={reachable} onGo={go} />
 
-      {study && <div className="mb-6"><p className="mb-2 text-sm text-muted">Human study: inspect this email with ClaimCheck, then record your decision.</p><StudyDecisionForm sessionId={study.sessionId} emailId={study.emailId} condition="tool" ready={Boolean(state.check && state.checkedKey === keyOf(study.campaign, study.draft))} /></div>}
+      {study && <div className="mb-6"><p className="mb-2 text-sm text-muted">Human study: inspect this email with ClaimCheck, then record your decision.</p><StudyDecisionForm sessionId={study.sessionId} emailId={study.emailId} condition="tool" participantCode={study.participantCode} draft={study.draft} ready={Boolean(state.check && state.checkedKey === keyOf(study.campaign, study.draft))} /></div>}
 
       <div aria-live="polite" className={busy ? "opacity-[0.98]" : undefined}>
         {state.step === 1 && (

@@ -940,3 +940,21 @@ delegated to Gemini 3.8 Flash in separate worktrees; each diff is reviewed here 
   than researches. Shown on /evaluate with its caveat (sample emails with planted mistakes; not a time measurement).
 - `eval-results/latest.json` and `mutation.json` were regenerated; diff scripts confirmed every pre-existing number is
   byte-identical apart from timestamps.
+
+### R5.3 Human-study integrity (fixes from the Nov 2 audit, before any participant data exists)
+- **Counterbalanced assignment.** Participants come in blocks of four. Each block draws eight emails with planted
+  mistakes, stratified so each half has one email from each eligible set; across the block every email is reviewed twice
+  manually and twice with ClaimCheck, and the order (manual first / tool first) alternates. Before, each email was always
+  seen under the same condition, so email difficulty was confounded with the condition.
+- **Offset-based marks.** Participants select the words they flag; each mark is stored as part + start + end. A mark
+  longer than max(80 characters, its sentence) is rejected ("Mark the specific words, not the whole email") and scores
+  nothing. A planted mistake is caught when a mark overlaps its span; touching without overlap doesn't count; several
+  marks on one mistake count once. Before, substring matching credited a whole-body mark with every planted mistake,
+  and a 4-character span such as "$429" could never be credited. New submissions accept offset marks only; legacy
+  string marks are still read from stored sessions.
+- **The server is the source of truth.** Opening a task stamps `startedAt`; submitting stamps `endedAt` and computes the
+  duration (any client duration is ignored). A tool-condition answer is rejected unless a check was recorded for that
+  task, and a check counts only if it ran on the assigned email's exact text, in the current task, in the tool
+  condition (added on review: the delegated draft recorded any check, including one of an edited draft).
+- **Validation.** Every study and blind-test server action validates with Zod. The blind test issues its eight items
+  server-side and accepts exactly one answer per issued item, once. In-progress answers survive a reload.

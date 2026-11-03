@@ -19,6 +19,7 @@ import { campaignKey, resultDigest, textHash } from "@/lib/review/hash";
 import { draftAcceptance } from "@/lib/generate/accept";
 import { sendWindowReport, sendWindowSummary } from "@/lib/temporal/send-window";
 import { GENESIS, sealAudit } from "@/lib/review/chain";
+import { recordStudyCheck } from "@/lib/eval/study-store";
 
 /**
  * Server actions for the review workspace. Every input is validated; verdicts are always recomputed on the
@@ -63,10 +64,15 @@ export async function generateAction(input: unknown): Promise<GeneratedDraft & {
   return generateDraft(campaign, { risk, registry });
 }
 
-const CheckInput = z.object({ campaign: Campaign, draft: EmailDraft, useLlm: z.boolean().default(true) });
+const CheckInput = z.object({
+  campaign: Campaign,
+  draft: EmailDraft,
+  useLlm: z.boolean().default(true),
+  study: z.object({ sessionId: z.string().uuid(), emailId: z.string().min(1) }).optional(),
+});
 
 export async function checkAction(input: unknown): Promise<CheckResponse> {
-  const { campaign, draft, useLlm } = CheckInput.parse(input);
+  const { campaign, draft, useLlm, study } = CheckInput.parse(input);
   const registry = effectiveRegistry();
   let extra: Claim[] = [];
   let mode: "mock" | "llm" = "mock";
@@ -94,10 +100,15 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
   // the LLM-found claims and a fingerprint of the results shown, so approval approves exactly these results.
   const hash = textHash(draft);
   const checkedAt = new Date().toISOString();
-  const record = { hash, campaignKey: campaignKey(campaign), at: checkedAt, mode, llmClaims: extra, resultDigest: resultDigest(claims, verdicts, emailChecks) };
+  const digest = resultDigest(claims, verdicts, emailChecks);
+  const record = { hash, campaignKey: campaignKey(campaign), at: checkedAt, mode, llmClaims: extra, resultDigest: digest };
   await updateState((state) => {
     state.checks = [record, ...state.checks].slice(0, 200);
   });
+  if (study) {
+    // Counts as the study task's check only if this is the assigned email's exact text (see recordStudyCheck).
+    await recordStudyCheck(study.sessionId, study.emailId, digest, hash);
+  }
   return {
     claims,
     verdicts,

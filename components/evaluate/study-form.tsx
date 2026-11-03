@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { startStudyAction, submitStudyAction } from "@/app/actions/study";
+import { openStudyTaskAction, startStudyAction, submitStudyAction } from "@/app/actions/study";
 import { Button } from "@/components/ui/button";
-import type { Condition } from "@/lib/eval/study";
+import type { Condition, EmailPart, StudyMark } from "@/lib/eval/study";
+import { maxAllowedMarkLength } from "@/lib/eval/study";
+import type { EmailDraft, Source } from "@/lib/domain/schemas";
+import { assessSource } from "@/lib/scope/assess";
 
 export function StudyStart() {
   const router = useRouter();
@@ -12,51 +15,544 @@ export function StudyStart() {
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
-  return <form onSubmit={(event) => { event.preventDefault(); start(async () => { try { router.push(`/evaluate/study?session=${await startStudyAction(code, consent)}`); } catch (e) { setError(String(e)); } }); }} className="space-y-4 rounded-xl border border-line bg-paper p-5">
-    <label className="block text-sm font-medium text-ink">Participant code (initials or assigned code)<input required maxLength={40} value={code} onChange={(e) => setCode(e.target.value)} className="mt-1 block w-full rounded border border-line p-2" /></label>
-    <label className="flex gap-2 text-sm text-ink-soft"><input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} /> I consent to my timed, deidentified review responses being used for this capstone study. I may stop at any time.</label>
-    <p className="text-sm text-muted">You will review eight different emails: four with a source packet and four with ClaimCheck. Please take the brand blind test separately.</p>
-    <Button type="submit" disabled={pending || !consent}>{pending ? "Starting…" : "Start study"}</Button>
-    {error && <p role="alert" className="text-sm text-escalate">{error}</p>}
-  </form>;
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        start(async () => {
+          try {
+            const sessionId = await startStudyAction(code, consent);
+            router.push(`/evaluate/study?session=${sessionId}`);
+          } catch (e) {
+            setError(e instanceof Error ? e.message : String(e));
+          }
+        });
+      }}
+      className="space-y-4 rounded-xl border border-line bg-paper p-5"
+    >
+      <label className="block text-sm font-medium text-ink">
+        Participant code (initials or assigned code)
+        <input
+          required
+          maxLength={40}
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          className="mt-1 block w-full rounded border border-line p-2"
+        />
+      </label>
+      <label className="flex gap-2 text-sm text-ink-soft">
+        <input
+          type="checkbox"
+          required
+          checked={consent}
+          onChange={(e) => setConsent(e.target.checked)}
+        />{" "}
+        I consent to my timed, deidentified review responses being used for this capstone study. I may stop at any time.
+      </label>
+      <p className="text-sm text-muted">
+        You will review eight different emails: four with a source packet and four with ClaimCheck. Please take the brand blind test separately.
+      </p>
+      <Button type="submit" disabled={pending || !consent}>
+        {pending ? "Starting…" : "Start study"}
+      </Button>
+      {error && <p role="alert" className="text-sm text-escalate">{error}</p>}
+    </form>
+  );
 }
 
-export function StudyPrintButton() { return <Button type="button" variant="secondary" onClick={() => window.print()}>Print source packet</Button>; }
+export function StudyPrintButton() {
+  return (
+    <Button type="button" variant="secondary" onClick={() => window.print()}>
+      Print source packet
+    </Button>
+  );
+}
 
-export function StudyDecisionForm({ sessionId, emailId, condition, ready = true }: { sessionId: string; emailId: string; condition: Condition; ready?: boolean }) {
+/** Render text with highlighted spans for marks in this section. */
+export function HighlightedText({
+  text,
+  part,
+  marks,
+}: {
+  text: string;
+  part: EmailPart;
+  marks: StudyMark[];
+}) {
+  const partMarks = marks
+    .filter((m) => m.part === part && m.start >= 0 && m.end <= text.length && m.end > m.start)
+    .sort((a, b) => a.start - b.start);
+
+  if (partMarks.length === 0) {
+    return <span data-part={part}>{text}</span>;
+  }
+
+  const nodes: React.ReactNode[] = [];
+  let cursor = 0;
+
+  for (let i = 0; i < partMarks.length; i++) {
+    const m = partMarks[i];
+    if (m.start > cursor) {
+      nodes.push(<span key={`text-${cursor}`}>{text.slice(cursor, m.start)}</span>);
+    }
+    const highlightStart = Math.max(cursor, m.start);
+    const highlightEnd = Math.max(highlightStart, m.end);
+    if (highlightEnd > highlightStart) {
+      nodes.push(
+        <mark
+          key={`mark-${m.start}-${m.end}-${i}`}
+          className="rounded bg-amber-200/90 px-0.5 text-ink ring-1 ring-amber-400 font-medium"
+          title={`Mark: ${text.slice(highlightStart, highlightEnd)}`}
+        >
+          {text.slice(highlightStart, highlightEnd)}
+        </mark>,
+      );
+    }
+    cursor = Math.max(cursor, highlightEnd);
+  }
+
+  if (cursor < text.length) {
+    nodes.push(<span key={`text-end`}>{text.slice(cursor)}</span>);
+  }
+
+  return <span data-part={part}>{nodes}</span>;
+}
+
+export function StudyDecisionForm({
+  sessionId,
+  emailId,
+  condition,
+  participantCode = "",
+  draft,
+  ready = true,
+  externalMarks,
+  onMarksChange,
+}: {
+  sessionId: string;
+  emailId: string;
+  condition: Condition;
+  participantCode?: string;
+  draft?: EmailDraft;
+  ready?: boolean;
+  externalMarks?: StudyMark[];
+  onMarksChange?: (marks: StudyMark[]) => void;
+}) {
   const router = useRouter();
-  const [marks, setMarks] = useState("");
+  const [internalMarks, setInternalMarks] = useState<StudyMark[]>([]);
+  const marks = externalMarks ?? internalMarks;
+  const updateMarks = useCallback(
+    (newMarks: StudyMark[]) => {
+      if (onMarksChange) onMarksChange(newMarks);
+      else setInternalMarks(newMarks);
+    },
+    [onMarksChange],
+  );
+
   const [note, setNote] = useState("");
   const [rating, setRating] = useState("");
-  const [seconds, setSeconds] = useState(0);
+  const [phraseInput, setPhraseInput] = useState("");
+  const [selectedPart, setSelectedPart] = useState<EmailPart>("body");
+  const [markError, setMarkError] = useState("");
   const [error, setError] = useState("");
+  const [seconds, setSeconds] = useState(0);
   const [pending, start] = useTransition();
-  const key = `claimcheck.study.start.${sessionId}.${emailId}`;
+
+  const answersKey = `claimcheck.study.answers.${participantCode || sessionId}.${emailId}`;
+  const timerKey = `claimcheck.study.start.${sessionId}.${emailId}`;
+
+  // Record server-side task start and restore in-progress answers from localStorage
   useEffect(() => {
-    const current = Number(sessionStorage.getItem(key));
+    openStudyTaskAction({ sessionId, emailId }).catch(() => {});
+
+    try {
+      const saved = localStorage.getItem(answersKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- restore saved answers from localStorage on mount
+        if (Array.isArray(parsed.marks)) updateMarks(parsed.marks);
+        if (typeof parsed.note === "string") setNote(parsed.note);
+        if (typeof parsed.rating === "string") setRating(parsed.rating);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [sessionId, emailId, answersKey, updateMarks]);
+
+  // Save in-progress answers to localStorage on change
+  useEffect(() => {
+    try {
+      localStorage.setItem(answersKey, JSON.stringify({ marks, note, rating }));
+    } catch {
+      /* ignore */
+    }
+  }, [answersKey, marks, note, rating]);
+
+  // Local client timer for display
+  useEffect(() => {
+    const current = Number(sessionStorage.getItem(timerKey));
     const started = current > 0 ? current : Date.now();
-    if (!current) sessionStorage.setItem(key, String(started));
+    if (!current) sessionStorage.setItem(timerKey, String(started));
     const tick = () => setSeconds(Math.max(0, Math.floor((Date.now() - started) / 1000)));
-    tick(); const interval = setInterval(tick, 1000);
+    tick();
+    const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [key]);
-  const capture = () => {
-    const selection = window.getSelection()?.toString().trim();
-    if (selection) setMarks((old) => old ? `${old}\n${selection}` : selection);
+  }, [timerKey]);
+
+  const addMarkFromOffsets = (part: EmailPart, startIdx: number, endIdx: number, phraseText?: string) => {
+    setMarkError("");
+    setError("");
+    if (!draft) return;
+    const text = draft[part];
+    if (startIdx < 0 || endIdx <= startIdx || endIdx > text.length) {
+      setMarkError("Selection is outside the email text.");
+      return;
+    }
+    const maxLen = maxAllowedMarkLength(text, startIdx);
+    if (endIdx - startIdx > maxLen) {
+      setMarkError("Mark the specific words, not the whole email");
+      return;
+    }
+    const actualText = phraseText ?? text.slice(startIdx, endIdx);
+    // Don't add duplicate marks
+    if (marks.some((m) => m.part === part && m.start === startIdx && m.end === endIdx)) {
+      setMarkError("This span is already marked.");
+      return;
+    }
+    updateMarks([...marks, { part, start: startIdx, end: endIdx, text: actualText }]);
   };
-  return <form onSubmit={(event) => { event.preventDefault(); start(async () => { try {
-    const started = Number(sessionStorage.getItem(key));
-    await submitStudyAction({ sessionId, emailId, condition, durationMs: Date.now() - started, marks: marks.split("\n").map((s) => s.trim()).filter(Boolean), note, ...(condition === "tool" ? { usefulness: Number(rating) } : {}) });
-    sessionStorage.removeItem(key); router.push(`/evaluate/study?session=${sessionId}`); router.refresh();
-  } catch (e) { setError(String(e)); } }); }} className="space-y-3 rounded-xl border border-line bg-paper p-5">
-    <p className="font-medium text-ink">Decision for this email · <span role="timer" aria-label="Review timer" className="tabular-nums">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span></p>
-    <p className="text-sm text-muted">Mark each problem by copying its exact phrase from the email, one phrase per line. Leave blank if you found none. Add a note explaining your decision.</p>
-    <Button type="button" variant="secondary" size="sm" onClick={capture}>Add selected text</Button>
-    <label className="block text-sm font-medium">Problem phrases<textarea aria-label="Problem phrases" value={marks} onChange={(e) => setMarks(e.target.value)} rows={4} className="mt-1 block w-full rounded border border-line p-2" /></label>
-    <label className="block text-sm font-medium">Decision note<textarea aria-label="Decision note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} className="mt-1 block w-full rounded border border-line p-2" /></label>
-    {condition === "tool" && <label className="block text-sm font-medium">ClaimCheck usefulness (1–5)<select aria-label="ClaimCheck usefulness" required value={rating} onChange={(e) => setRating(e.target.value)} className="ml-2 rounded border border-line p-2"><option value="">Choose</option>{[1,2,3,4,5].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>}
-    <Button type="submit" disabled={pending || !ready}>{pending ? "Saving…" : "Record decision"}</Button>
-    {!ready && <p className="text-xs text-muted">Run ClaimCheck on this email before recording your decision.</p>}
-    {error && <p role="alert" className="text-sm text-escalate">{error}</p>}
-  </form>;
+
+  const handleAddPhrase = () => {
+    setMarkError("");
+    const phrase = phraseInput.trim();
+    if (!phrase) return;
+    if (!draft) {
+      // Fallback if draft not provided
+      updateMarks([...marks, { part: selectedPart, start: 0, end: phrase.length, text: phrase }]);
+      setPhraseInput("");
+      return;
+    }
+
+    // Look in selected part first, then other parts
+    const searchOrder: EmailPart[] = [selectedPart, "body", "subject", "preheader"].filter(
+      (v, i, a) => a.indexOf(v) === i,
+    ) as EmailPart[];
+
+    let foundPart: EmailPart | null = null;
+    let foundStart = -1;
+
+    for (const p of searchOrder) {
+      const idx = draft[p].indexOf(phrase);
+      if (idx >= 0) {
+        foundPart = p;
+        foundStart = idx;
+        break;
+      }
+    }
+
+    if (!foundPart || foundStart < 0) {
+      setMarkError(`"${phrase}" was not found in the email.`);
+      return;
+    }
+
+    addMarkFromOffsets(foundPart, foundStart, foundStart + phrase.length, phrase);
+    setPhraseInput("");
+  };
+
+  const handleCaptureSelection = () => {
+    setMarkError("");
+    const selection = window.getSelection();
+    const text = selection?.toString().trim();
+    if (!text) {
+      setMarkError("Select text in the email first, then click 'Add selected text'.");
+      return;
+    }
+    if (!draft) return;
+
+    // Search where in draft the selection came from
+    const parts: EmailPart[] = ["subject", "preheader", "body"];
+    const foundPart = parts.find((p) => draft[p].includes(text));
+    if (!foundPart) {
+      setMarkError("The selected text is not part of this email.");
+      return;
+    }
+    const startIdx = draft[foundPart].indexOf(text);
+    addMarkFromOffsets(foundPart, startIdx, startIdx + text.length, text);
+  };
+
+  const removeMark = (idx: number) => {
+    updateMarks(marks.filter((_, i) => i !== idx));
+  };
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        start(async () => {
+          try {
+            await submitStudyAction({
+              sessionId,
+              emailId,
+              condition,
+              marks,
+              note,
+              ...(condition === "tool" ? { usefulness: Number(rating) } : {}),
+            });
+            try {
+              localStorage.removeItem(answersKey);
+              sessionStorage.removeItem(timerKey);
+            } catch {
+              /* ignore */
+            }
+            router.push(`/evaluate/study?session=${sessionId}`);
+            router.refresh();
+          } catch (e) {
+            setError(e instanceof Error ? e.message : String(e));
+          }
+        });
+      }}
+      className="space-y-4 rounded-xl border border-line bg-paper p-5"
+    >
+      <div className="flex items-center justify-between border-b border-line pb-3">
+        <p className="font-medium text-ink">
+          Decision for this email ·{" "}
+          <span role="timer" aria-label="Review timer" className="tabular-nums font-mono font-semibold">
+            {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+          </span>
+        </p>
+        <span className="text-xs text-muted">Answers auto-save in this browser</span>
+      </div>
+
+      <div className="space-y-2">
+        <label className="block text-sm font-medium text-ink">Mark problem phrases</label>
+        <p className="text-xs text-muted">
+          Select words in the email and click <strong>Add selected text</strong>, or type/paste the exact phrase below.
+          Mark specific words (short phrases like prices or perks), not the whole email.
+        </p>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="secondary" size="sm" onClick={handleCaptureSelection}>
+            Add selected text
+          </Button>
+          <span className="text-xs text-muted">or</span>
+          <select
+            aria-label="Email section"
+            value={selectedPart}
+            onChange={(e) => setSelectedPart(e.target.value as EmailPart)}
+            className="rounded border border-line bg-paper px-2 py-1 text-xs text-ink"
+          >
+            <option value="body">Body</option>
+            <option value="subject">Subject</option>
+            <option value="preheader">Preheader</option>
+          </select>
+          <input
+            type="text"
+            aria-label="Problem phrase"
+            placeholder="Type or paste exact phrase…"
+            value={phraseInput}
+            onChange={(e) => setPhraseInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleAddPhrase();
+              }
+            }}
+            className="flex-1 min-w-[180px] rounded border border-line px-2.5 py-1 text-xs text-ink"
+          />
+          <Button type="button" variant="secondary" size="sm" onClick={handleAddPhrase}>
+            Add mark
+          </Button>
+        </div>
+
+        {markError && (
+          <p role="alert" className="text-xs font-medium text-escalate">
+            {markError}
+          </p>
+        )}
+
+        {marks.length > 0 ? (
+          <div className="mt-3 space-y-1.5">
+            <p className="text-xs font-semibold text-muted tracking-wider uppercase">Active marks ({marks.length})</p>
+            <ul className="space-y-1" aria-label="Problem phrases">
+              {marks.map((m, idx) => (
+                <li
+                  key={`${m.part}-${m.start}-${m.end}-${idx}`}
+                  className="flex items-center justify-between gap-2 rounded border border-amber-200 bg-amber-50/60 px-2.5 py-1.5 text-xs text-ink"
+                >
+                  <span className="font-mono text-[10px] uppercase font-bold text-amber-900">[{m.part}]</span>
+                  <span className="flex-1 font-medium truncate">
+                    &ldquo;{m.text ?? (draft ? draft[m.part].slice(m.start, m.end) : `${m.start}-${m.end}`)}&rdquo;
+                  </span>
+                  <span className="font-mono text-[10px] text-muted">
+                    chars {m.start}–{m.end}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Remove mark ${idx + 1}`}
+                    onClick={() => removeMark(idx)}
+                    className="text-escalate hover:underline text-xs font-semibold ml-2"
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="text-xs italic text-muted">No problem phrases marked yet (leave blank if no issues found).</p>
+        )}
+      </div>
+
+      <label className="block text-sm font-medium text-ink">
+        Decision note
+        <textarea
+          aria-label="Decision note"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          rows={2}
+          placeholder="Explain your decision (what you found and why)…"
+          className="mt-1 block w-full rounded border border-line p-2 text-sm"
+        />
+      </label>
+
+      {condition === "tool" && (
+        <label className="block text-sm font-medium text-ink">
+          ClaimCheck usefulness (1–5)
+          <select
+            aria-label="ClaimCheck usefulness"
+            required
+            value={rating}
+            onChange={(e) => setRating(e.target.value)}
+            className="ml-2 rounded border border-line p-2 text-sm"
+          >
+            <option value="">Choose</option>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      <Button type="submit" disabled={pending || !ready}>
+        {pending ? "Saving…" : "Record decision"}
+      </Button>
+
+      {!ready && <p className="text-xs text-muted">Run ClaimCheck on this email before recording your decision.</p>}
+      {error && <p role="alert" className="text-sm text-escalate">{error}</p>}
+    </form>
+  );
+}
+
+/** Complete client-side view for manual study tasks: email with interactive marking, source packet, decision form. */
+export function ManualStudyTaskView({
+  sessionId,
+  emailId,
+  participantCode,
+  draft,
+  campaign,
+  packet,
+}: {
+  sessionId: string;
+  emailId: string;
+  participantCode: string;
+  draft: EmailDraft;
+  campaign: {
+    brandId: string;
+    propertyId: string;
+    region: string;
+    sendDate: string;
+    bookingWindow: { start: string; end: string };
+    stayWindow: { start: string; end: string };
+  };
+  packet: Source[];
+}) {
+  const [marks, setMarks] = useState<StudyMark[]>([]);
+
+  return (
+    <>
+      <div className="flex justify-end print:hidden">
+        <StudyPrintButton />
+      </div>
+
+      <section
+        aria-labelledby="email-heading"
+        tabIndex={0}
+        aria-label="Email to review text container"
+        className="rounded-xl border border-line bg-paper p-5 focus:outline-none focus:ring-1 focus:ring-accent"
+      >
+        <h2 id="email-heading" className="text-lg font-semibold text-ink">
+          Email to review
+        </h2>
+        <p className="mt-3 text-sm">
+          <strong>Subject:</strong> <HighlightedText text={draft.subject} part="subject" marks={marks} />
+        </p>
+        <p className="mt-2 text-sm">
+          <strong>Preheader:</strong> <HighlightedText text={draft.preheader} part="preheader" marks={marks} />
+        </p>
+        <div className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-ink">
+          <HighlightedText text={draft.body} part="body" marks={marks} />
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="packet-heading"
+        className="break-before-page rounded-xl border border-line bg-paper p-5"
+      >
+        <h2 id="packet-heading" className="text-lg font-semibold text-ink">
+          Source packet
+        </h2>
+        <p className="mt-2 text-sm text-ink-soft">
+          Brand {campaign.brandId} · Hotel {campaign.propertyId} · Region {campaign.region} · Send {campaign.sendDate} ·
+          Booking {campaign.bookingWindow.start} to {campaign.bookingWindow.end} · Stay {campaign.stayWindow.start} to{" "}
+          {campaign.stayWindow.end}
+        </p>
+        <p className="mt-2 text-xs text-muted">
+          Spatially relevant registry records, including records that may be draft, retired, or outside a date window.
+          Check each status, value and window yourself.
+        </p>
+        <div className="mt-4 space-y-3">
+          {packet.map((source) => (
+            <article key={source.id} className="break-inside-avoid rounded border border-line p-3 text-sm">
+              <h3 className="font-medium text-ink">
+                {source.title} · {source.id}
+              </h3>
+              <p className="text-ink-soft">
+                {source.claimType} · {source.status} · owner {source.ownerId} · {source.provenance.kind} record
+              </p>
+              {source.enterpriseCampaignId && (
+                <p className="text-ink-soft">
+                  Enterprise campaign {source.enterpriseCampaignId} · hotel{" "}
+                  {assessSource(source, campaign as unknown as import("@/lib/domain/schemas").Campaign).participating
+                    ? "opted in"
+                    : "not opted in"}
+                </p>
+              )}
+              <p className="text-xs text-muted">
+                Published {source.publishWindow.start} to {source.publishWindow.end} · Booking{" "}
+                {source.bookingWindow ? `${source.bookingWindow.start} to ${source.bookingWindow.end}` : "unrestricted"} ·
+                Stay {source.stayWindow ? `${source.stayWindow.start} to ${source.stayWindow.end}` : "unrestricted"}
+              </p>
+              <pre className="mt-1 whitespace-pre-wrap rounded bg-canvas p-2 text-xs font-mono text-ink">
+                {JSON.stringify(source.value, null, 2)}
+              </pre>
+              {source.notes && <p className="mt-1 text-xs text-muted">Note: {source.notes}</p>}
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <div className="print:hidden">
+        <StudyDecisionForm
+          sessionId={sessionId}
+          emailId={emailId}
+          condition="manual"
+          participantCode={participantCode}
+          draft={draft}
+          externalMarks={marks}
+          onMarksChange={setMarks}
+        />
+      </div>
+    </>
+  );
 }

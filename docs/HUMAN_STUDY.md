@@ -4,19 +4,67 @@
 
 This study tests whether ClaimCheck changes the time and accuracy of a human decision on promotional email copy. The software is a university capstone prototype using sample data; it does not send email. Consent line shown before enrollment: “I consent to my timed, deidentified review responses being used for this capstone study. I may stop at any time.” A participant uses initials or an assigned code, not a full name. Do not include personal information in notes.
 
-## Procedure
+## Experimental design and assignment scheme
 
-1. Assign participant indices in arrival order through `/evaluate/study`. Odd and even indices alternate condition order. Each participant receives eight distinct emails with known planted mistakes from the main, v2, and holdout pools: four manual and four ClaimCheck. The same participant never sees an email twice. Do not reveal annotations until the session ends.
-   Reset the demo before the first participant and do not change registry overrides while sessions run, so both conditions use the same source state.
-2. Ask each participant to take the separate brand blind test once using the link on their completed study page (`/evaluate/blind?session=…`). It uses a fresh seed and saves answers with their study session. This is a separate voice outcome, not part of the manual-versus-tool comparison.
-3. For a manual task, give only the email and printable source packet. The packet includes spatially relevant approved, draft and expired registry records, with status and windows, as a marketer might gather them. Ask the reviewer to compare the email with the packet, select or copy each problematic phrase, add a short decision note, then submit. The timer starts when the task opens.
-4. For a ClaimCheck task, follow the link into the normal `/review` workspace. Inspect scope and run the claim check before submitting. Mark the phrases the reviewer accepts as problems, add a decision note, and rate usefulness 1–5. The study timer begins when the workspace opens and stops at submission. Do not use the source packet in this condition.
-5. Keep the order assigned by the app; do not swap or substitute emails mid-session. A resumed task continues its timer within the same browser session. Stop if the participant withdraws. Export through `/api/study?format=json` or `?format=csv` after sessions finish. `/.study/` is local and excluded from Git; Reset demo only clears `/.runtime/`.
+To eliminate confounding between email difficulty and review condition, the study uses a deterministic, counterbalanced 2×2 crossover block design:
+- Participants are grouped into blocks of four (indices 0–3, 4–7, etc.).
+- For each block, eight distinct emails with known planted mistakes are drawn from eligible sets (`holdout`, `holdout-v2`, `main`, `v2`), stratified so both conditions receive a balanced mix of sets (one email per set in manual, one email per set in ClaimCheck).
+- Within each 4-participant block, the emails are divided into two 4-email groups (Group A and Group B). Over the block, every drawn email appears under both conditions equally often (two participants review it manually, and two review it with ClaimCheck).
+- Condition presentation order alternates across participants: even indices start with manual review (AB order: manual first, then tool), while odd indices start with ClaimCheck (BA order: tool first, then manual).
+- Assignment is strictly deterministic based on participant index `p` and eligible corpus items.
 
-## Measures and analysis
+### Assignment table for Block 0 (participants 0–3)
 
-One row per participant × email contains condition, duration in milliseconds, marks, planted mistake IDs caught, planted total, false flags, tool usefulness (tool rows only), and completion time. The JSON export includes linked blind-test answers; CSV repeats the blind score and total on each row. A mark counts as a catch when its copied phrase overlaps an annotated planted span. A mark matching no planted span counts as a false flag. Keep annotations fixed. Inspect ambiguous marks against the original notes before final analysis; document any adjudication.
+| Participant | Block | Order | Tasks 1–4 (First condition) | Tasks 5–8 (Second condition) | Condition sequence |
+|---|---|---|---|---|---|
+| **0** | 0 | Manual first | **Group A** (Manual): `HO-01`, `HV-01`, `TE-C01`, `V2-01` | **Group B** (Tool): `HO-02`, `HV-02`, `TE-C02`, `V2-02` | Manual → Tool |
+| **1** | 0 | Tool first | **Group A** (Tool): `HO-01`, `HV-01`, `TE-C01`, `V2-01` | **Group B** (Manual): `HO-02`, `HV-02`, `TE-C02`, `V2-02` | Tool → Manual |
+| **2** | 0 | Manual first | **Group B** (Manual): `HO-02`, `HV-02`, `TE-C02`, `V2-02` | **Group A** (Tool): `HO-01`, `HV-01`, `TE-C01`, `V2-01` | Manual → Tool |
+| **3** | 0 | Tool first | **Group B** (Tool): `HO-02`, `HV-02`, `TE-C02`, `V2-02` | **Group A** (Manual): `HO-01`, `HV-01`, `TE-C01`, `V2-01` | Tool → Manual |
 
-For each participant, average the four durations in each condition and calculate the caught/planted proportion and false flags per email. Compare *paired participant-level differences* (ClaimCheck minus manual) in time, catch proportion and false flags. Report means and 95% paired bootstrap intervals resampling participants, with individual paired values and the sample size. A negative time difference supports “faster”; do not claim it before the study runs. Use Wilson intervals for pooled catch proportions as descriptive context, not as a substitute for the paired analysis. Report tool usefulness as its observed distribution and mean, and the blind test separately. Do not treat repeated emails from one participant as independent observations.
+In this block, every email (`HO-01`, `HO-02`, `HV-01`, `HV-02`, `TE-C01`, `TE-C02`, `V2-01`, `V2-02`) is reviewed twice under manual inspection and twice under ClaimCheck.
 
-No outcomes are reported in this protocol. The timed demo reviews in `/.runtime/` are distinct from this controlled study.
+## Participant marking instructions
+
+1. For each email, reviewers inspect the copy against authority records (the printable source packet in manual mode, or the ClaimCheck interface in tool mode).
+2. Reviewers mark problematic phrases using offset-based selections:
+   - **Mouse selection**: Highlight words in the rendered copy and click **Add selected text**.
+   - **Keyboard-accessible input**: Choose the section (`body`, `subject`, or `preheader`), enter the phrase into the phrase input box, and press Enter or click **Add mark**. Keyboard text selection within the email container is also supported.
+3. **Specific phrase rule**: Reviewers must mark the specific offending words (e.g. price, perk name, date, link), not whole sentences or the entire email. Marks longer than `max(80 characters, sentence containing the mark)` are rejected with the message: *“Mark the specific words, not the whole email”*.
+4. **Active marks**: Marked spans are visibly highlighted with yellow markers in the rendered email text and enumerated in the active marks list with character offsets and a **Remove** button.
+5. **Decision note**: Reviewers add a concise explanation for their decision before submitting.
+6. **In-progress persistence**: In-progress answers (marks, note, rating) are automatically saved to `localStorage` keyed by participant code and task ID, so reloads do not cause data loss.
+
+## Scoring and adjudication rules
+
+1. **Catch criteria**:
+   - A planted mistake is credited as **caught** when a valid mark overlaps its ground-truth span (`Math.max(markStart, spanStart) < Math.min(markEnd, spanEnd)`).
+   - **Adjacency**: Marks that touch a planted span boundary without overlapping (e.g., ending where the mistake begins or beginning where it ends) do **not** receive credit.
+   - **Multiple marks**: Multiple marks overlapping the same planted mistake count once.
+   - **Short spans**: Short spans (e.g., 4-character prices like `"$429"`) are fully creditable.
+   - **Invalid/Over-long marks**: Marks exceeding the maximum allowed length earn 0 catches.
+2. **False flags**:
+   - Any valid mark that overlaps no planted mistake span counts as a **false flag**.
+   - Any mark that overlaps an annotated ground-truth correct claim additionally increments **false flags on correct claims** (`falseFlagsOnCorrect`).
+3. **Adjudication protocol**:
+   - Ground-truth mistake spans and correct claim annotations remain immutable.
+   - If a participant flags an issue that is ambiguous or not recognized by automated span overlap, the study lead inspects the reviewer's decision note against the exact packet/registry state at task time.
+   - Adjudication decisions are logged separately as descriptive commentary; ground-truth corpus files are never modified post-hoc.
+
+## Server-authoritative recording and verification
+
+The backend enforces tamper-resistant, server-authoritative study records stored under `/.study/<sessionId>.json` (version 2 schema):
+1. **Server timing**:
+   - Opening a task (via `/evaluate/study` or `/review`) invokes `openStudyTask` server-side, stamping `startedAt`.
+   - Subsequent page reloads preserve the original `startedAt`.
+   - Submitting records `endedAt` on the server and computes `durationMs = endedAt - startedAt`. Client-supplied timers are ignored.
+2. **ClaimCheck verification evidence**:
+   - In the ClaimCheck condition, running the check on the assigned draft computes `resultDigest(claims, verdicts, emailChecks)` via `lib/review/hash.ts` and saves it on the session task record (`checkDigest`).
+   - Any tool-condition submission without a recorded check is rejected: *“No ClaimCheck run recorded for this email. Run the check before recording your decision.”*
+3. **Brand blind test session binding**:
+   - When the blind test starts (`/evaluate/blind`), the server issues an 8-item session (`/.study/blind/<id>.json`).
+   - Submissions are accepted only when they provide answers for exactly those 8 items, each once, while the session is open. Completed sessions cannot be resubmitted.
+4. **Data export**:
+   - `GET /api/study?format=json` and `GET /api/study?format=csv` export all sessions including `block`, `order`, server `startedAt`, `endedAt`, `durationMs`, `checkDigest`, offset-based `marks`, `caught`, `plantedTotal`, `falseFlags`, and `falseFlagsOnCorrect`.
+
+*Note: No human participant results exist yet; all reported tables reflect the fixed protocol specification.*

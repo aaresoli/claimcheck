@@ -20,6 +20,6 @@ const Workspace = dynamic(() => import("./review-workspace").then((m) => m.Revie
   ),
 });
 
-export function ReviewLoader(props: { scenarios: Scenario[]; llm: boolean; study?: { sessionId: string; emailId: string; campaign: Campaign; draft: EmailDraft } }) {
+export function ReviewLoader(props: { scenarios: Scenario[]; llm: boolean; study?: { sessionId: string; participantCode?: string; emailId: string; campaign: Campaign; draft: EmailDraft } }) {
   return <Workspace {...props} />;
 }
