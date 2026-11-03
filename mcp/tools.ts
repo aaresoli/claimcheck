@@ -6,6 +6,10 @@ import { effectiveRegistry, readState } from "@/lib/runtime/store";
 import { selectSources } from "@/lib/scope/assess";
 import type { AuditRecord } from "@/lib/runtime/types";
 
+/**
+ * MCP tool handlers call the pure v1 handlers and domain functions directly in-process.
+ * They bypass HTTP authentication and rate limiting by design.
+ */
 export const LookupRequest = ScopeRequest.extend({ claimType: ClaimType });
 /** The draft hash plus what is about to be sent (hotel, recipient segment, send date), as in the HTTP pre-send check. */
 export const ApprovalRequest = SendIntent.extend({ textSha256: z.string().regex(/^[0-9a-f]{64}$/) });

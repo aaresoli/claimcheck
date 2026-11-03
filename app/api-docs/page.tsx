@@ -39,6 +39,7 @@ const ENDPOINTS = [
 ];
 
 export default function ApiDocsPage() {
+  const apiKeyConfigured = Boolean(process.env.CLAIMCHECK_API_KEY && process.env.CLAIMCHECK_API_KEY.trim());
   const examples = ["w-black-friday-early", "cy-december-rates", "w-holiday-clean", "w-destination-fee", "eu-guarantee"]
     .map((id) => scenarios.find((s) => s.id === id))
     .filter((s): s is NonNullable<typeof s> => Boolean(s))
@@ -61,6 +62,12 @@ export default function ApiDocsPage() {
           </ButtonLink>
         }
       />
+
+      {!apiKeyConfigured && (
+        <aside aria-label="Demo notice" className="mb-6 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-ink-soft">
+          <p className="font-semibold text-ink">No API key configured — the integration API is open on this local demo.</p>
+        </aside>
+      )}
 
       <section aria-labelledby="flow-h" className="mb-8">
         <h2 id="flow-h" className="mb-3 text-lg font-semibold text-ink">

@@ -136,9 +136,10 @@ export const AuditRecord = z.object({
   sendWindow: z
     .object({ planned: ISODate, range: DateWindow, window: DateWindow.nullable(), nearest: DateWindow.nullable(), persistent: z.number().int().nonnegative() })
     .optional(),
-  /** Tamper evidence (lib/review/chain.ts): the previous record's hash and this record's own SHA-256. */
+  /** Tamper evidence (lib/review/chain.ts): the previous record's hash and this record's own SHA-256 and HMAC. */
   prevHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
   recordHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  recordMac: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 export type AuditRecord = z.infer<typeof AuditRecord>;
 

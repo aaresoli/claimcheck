@@ -1,3 +1,4 @@
+import { guardApi } from "@/lib/api/http";
 import { loadHostedEval, loadLatestEval } from "@/lib/eval/load";
 import { evalToCsv } from "@/lib/eval/csv";
 
@@ -5,6 +6,8 @@ export const dynamic = "force-dynamic";
 
 /** Export the latest evaluation: ?format=csv | json */
 export async function GET(req: Request) {
+  const guard = guardApi(req, { auth: true });
+  if (!guard.ok) return guard.response;
   const mode = new URL(req.url).searchParams.get("mode");
   const hosted = mode === "hosted" ? loadHostedEval() : null;
   const latest = hosted ? { file: hosted } : mode === "hosted" ? null : loadLatestEval();

@@ -149,7 +149,7 @@ red-team of the checker). Code is implemented by Gemini 3.8 Flash (Antigravity) 
 reviewed before commit, and every logic or data change gets a verdict-snapshot diff. Decisions: DECISIONS.md "Release 5".
 
 - [x] R5.1 Security hygiene: static CSP and security headers (HSTS opt-in), `/api/health`, CI workflow (audit, lint, typecheck, Vitest, build, Playwright), Next 16.4.4 + Zod 4.6.7 (`npm audit --omit=dev`: 11 advisories → 0). Checks: typecheck, lint, Vitest 480/480, build, Playwright 44/44 with the CSP active; snapshot 0 changes
-- [ ] R5.2 API protection: optional API key, rate limits, size caps, keyed (HMAC) audit chain
+- [x] R5.2 API protection: optional `CLAIMCHECK_API_KEY` (Bearer or X-API-Key, constant-time; same-origin browser requests exempt pending SSO) on `/api/v1/*` and the export routes; fixed-window rate limit (120/min, 4× bucket for the app's own pages); 64 KB request cap enforced while reading; keyed (HMAC-SHA-256) audit chain detects a chain rebuilt without the key. Checks: typecheck, lint, Vitest 488/488, build, Playwright 44/44, live key probes (401/200/413); snapshot 0 changes
 - [ ] R5.3 Human-study integrity: counterbalanced assignment, offset-based marks, server-recorded timing and checks, validated submissions
 - [ ] R5.4 Evaluation reporting: seed-clustered mutation interval, provenance split, sourced-claim share
 - [ ] R5.5 Checker fixes from the red-team: derived authority, totals, units, safe fixes; text normalization, negation, ranges, comparisons; offer periods, postal address

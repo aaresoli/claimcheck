@@ -898,3 +898,28 @@ delegated to Gemini 3.8 Flash in separate worktrees; each diff is reviewed here 
 - **Patch upgrades:** next, @next/env and eslint-config-next 16.3.6 → 16.4.4; zod 4.6.5 → 4.6.7. Production audit:
   11 advisories (2 critical, 3 high) → 0. Typecheck, lint, Vitest 480/480, build, Playwright 44/44 with the CSP active;
   verdict snapshot 0 differences.
+
+### R5.2 API protection and a keyed audit chain
+- **Optional API key** (`CLAIMCHECK_API_KEY`). Unset, the API stays open for the local demo and `/api-docs` says so.
+  Set, `/api/v1/check`, `/scope`, `/approvals/*` and the export routes (`/api/study`, `/api/recall`, `/api/audit/*`,
+  `/api/eval`) need `Authorization: Bearer` or `X-API-Key`, compared as SHA-256 digests with `timingSafeEqual`.
+  `/api/v1/openapi`, `/api/health` and `/api/sme-pack` stay public. In-process MCP tools call the handlers directly and
+  are unaffected (they are local, read-only and never approve).
+- **Same-origin exemption, stated plainly.** Requests with `Sec-Fetch-Site: same-origin` pass, so the app's own pages
+  (pre-flight, exports) keep working without a session layer. Browsers set that header and page scripts can't forge it
+  cross-origin, but a non-browser client can send it, so this is a demo convenience, not authentication. SSO replaces
+  it in production.
+- **Rate limit:** fixed one-minute window per client (API-key fingerprint, else first `x-forwarded-for` hop, else
+  "local"), default 120 requests, `CLAIMCHECK_RATE_LIMIT_PER_MIN=0` disables it. The app's own pages get a separate 4×
+  bucket so typing in the editor (pre-flight) never trips it. In-memory and per process: a single demo server, not a
+  distributed limiter.
+- **Request size:** the existing 64 KB cap and the 20,000-character body cap were kept (the largest committed email body
+  is 684 characters). The delegated draft raised them to 256 KB / 50,000; reverted on review. The body is now read with
+  a byte counter that stops at the cap (before: the whole request was buffered, then measured), and a declared
+  `Content-Length` over the cap is refused before reading. One error code, `too_large`, as before.
+- **Keyed audit chain.** Each new audit record carries `recordMac`, an HMAC-SHA-256 over the same canonical bytes as
+  `recordHash`. The key comes from `CLAIMCHECK_AUDIT_KEY` or is generated once into `.runtime/audit-key` (mode 0600;
+  Reset demo deletes it with the records). A chain whose hashes were all recomputed consistently, which the plain hash
+  chain could not detect, now fails as `signature_mismatch`. Records without a MAC count as "unkeyed" (informational).
+  If the key file can't be written, the generated key is kept in memory so this process's records still verify.
+  Production keeps the key in a key-management service, not on the disk that holds the records.

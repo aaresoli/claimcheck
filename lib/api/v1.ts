@@ -166,7 +166,15 @@ export const ApprovalStatus = z.object({
 export type ApprovalStatus = z.infer<typeof ApprovalStatus>;
 
 export const ApiError = z.object({
-  error: z.enum(["invalid_json", "invalid_request", "unknown_reference", "too_large", "not_found"]),
+  error: z.enum([
+    "invalid_json",
+    "invalid_request",
+    "unknown_reference",
+    "too_large",
+    "unauthorized",
+    "rate_limited",
+    "not_found",
+  ]),
   message: z.string(),
   issues: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
 });

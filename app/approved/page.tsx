@@ -31,6 +31,7 @@ const BROKEN: Record<string, string> = {
   content_changed: "its content was changed after it was sealed (its SHA-256 no longer matches)",
   link_broken: "the link to the record before it is broken (a record was removed or reordered)",
   unsealed_in_chain: "an unsealed record sits inside the chain",
+  signature_mismatch: "signature mismatch: record rewritten without the audit key",
 };
 
 function Stat({ label, value, note, tone }: { label: string; value: number | string; note: string; tone?: "escalate" | "pass" }) {
@@ -72,19 +73,22 @@ export default function ApprovedPage() {
         <Stat label="Still valid" value={count("current")} note="Same verdicts as at approval" tone={count("current") ? "pass" : undefined} />
         <Stat label="Drifted" value={count("drifted")} note="A claim no longer passes — re-check" tone={count("drifted") ? "escalate" : undefined} />
         <div className={cn("rounded-xl border bg-paper px-4 py-3", chain.ok ? "border-line" : "border-escalate-line")}>
-          <p className="text-xs font-medium text-muted">Audit trail</p>
+          <p className="text-xs font-medium text-muted">Audit trail (HMAC-keyed)</p>
           <p className={cn("mt-0.5 text-sm font-semibold", chain.ok ? "text-pass" : "text-escalate")}>
             <span aria-hidden>{chain.ok ? "✓ " : "✗ "}</span>
-            {chain.ok ? (chain.length ? "Chain intact" : "No sealed records yet") : "Chain broken"}
+            {chain.ok ? (chain.length ? "Chain intact (HMAC verified)" : "No sealed records yet") : "Chain broken"}
           </p>
           <p className="text-[11px] text-muted">
-            {chain.length} sealed record(s){chain.legacy ? ` · ${chain.legacy} older unsealed` : ""}
+            {chain.length} sealed record(s){chain.legacy ? ` · ${chain.legacy} older unsealed` : ""}{chain.unkeyed ? ` · ${chain.unkeyed} unkeyed (written before keyed signing)` : ""}
             {chain.head ? (
               <>
                 {" "}
                 · head <code>{chain.head.slice(0, 10)}…</code>
               </>
             ) : null}
+          </p>
+          <p className="mt-1 text-[10px] text-muted">
+            Verification is keyed (HMAC). In production the key would live in a key-management service, not on the same disk as the records.
           </p>
         </div>
       </div>
@@ -128,8 +132,7 @@ export default function ApprovedPage() {
             </li>
             <li>Saving a registry edit logs every approved email it affects, and the registry&apos;s source panel previews that impact before you save.</li>
             <li>
-              Records are sealed into a hash chain: each one&apos;s SHA-256 covers its content and the previous record&apos;s hash, so a later edit, deletion or
-              reordering is detectable. Production would add a write-once store.
+              Records are sealed into an HMAC-SHA-256 keyed hash chain: each one&apos;s SHA-256 covers its content and the previous record&apos;s hash, signed with the audit key so a later edit or whole-chain recomputation is detectable. In production the key would live in a KMS, paired with a write-once store.
             </li>
           </ul>
         </div>

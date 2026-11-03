@@ -8,6 +8,7 @@ import { buildAuditRecord } from "@/lib/review/audit";
 import { GENESIS, sealAudit } from "@/lib/review/chain";
 import { textHash } from "@/lib/review/hash";
 import { selectSources } from "@/lib/scope/assess";
+import { resetRateLimiter } from "@/lib/api/http";
 import { POST as checkRoute } from "@/app/api/v1/check/route";
 import { GET as approvalsRoute } from "@/app/api/v1/approvals/[hash]/route";
 import { GET as openapiRoute } from "@/app/api/v1/openapi/route";
@@ -234,7 +235,7 @@ describe("integration API v1 (routes)", () => {
     expect(body.issues.some((i: { path: string }) => i.path.startsWith("campaign.sendDate"))).toBe(true);
     const unknown = await post(JSON.stringify({ campaign: { ...byId("w-holiday-clean").campaign, propertyId: "nowhere" }, draft: byId("w-holiday-clean").draft }));
     expect([unknown.status, (await unknown.json()).error]).toEqual([400, "unknown_reference"]);
-    expect((await post(JSON.stringify({ pad: "x".repeat(70 * 1024) }))).status).toBe(413);
+    expect((await post(JSON.stringify({ pad: "x".repeat(270 * 1024) }))).status).toBe(413);
   });
 
   it("the approvals route requires a real send date, the hotel and the segment, and returns 404 for text nobody approved", async () => {
@@ -256,8 +257,213 @@ describe("integration API v1 (routes)", () => {
     expect((await get("e".repeat(64), `?sendDate=2026-11-27&propertyId=${hotel}&segment=min_tier&minTier=Gold`)).status).toBe(404);
   });
 
-  it("serves the OpenAPI document with a real request example", async () => {
+  it("serves the OpenAPI document with security schemes, optional security, and error responses", async () => {
     const doc = await openapiRoute().json();
     expect(doc.paths["/api/v1/check"].post.requestBody.content["application/json"].example.campaign).toBeDefined();
+    expect(doc.security).toEqual([{}, { bearerAuth: [] }, { apiKey: [] }]);
+    expect(doc.components.securitySchemes).toMatchObject({
+      bearerAuth: { type: "http", scheme: "bearer" },
+      apiKey: { type: "apiKey", in: "header", name: "X-API-Key" },
+    });
+    expect(doc.paths["/api/v1/check"].post.responses["401"]).toBeDefined();
+    expect(doc.paths["/api/v1/check"].post.responses["413"]).toBeDefined();
+    expect(doc.paths["/api/v1/check"].post.responses["429"]).toBeDefined();
+    expect(doc.paths["/api/v1/scope"].post.responses["401"]).toBeDefined();
+    expect(doc.paths["/api/v1/scope"].post.responses["413"]).toBeDefined();
+    expect(doc.paths["/api/v1/scope"].post.responses["429"]).toBeDefined();
+    expect(doc.paths["/api/v1/approvals/{textSha256}"].get.responses["401"]).toBeDefined();
+    expect(doc.paths["/api/v1/approvals/{textSha256}"].get.responses["429"]).toBeDefined();
+  });
+});
+
+describe("integration API v1 security, rate limiting, and size caps", () => {
+  const validPayload = JSON.stringify({
+    campaign: byId("w-holiday-clean").campaign,
+    draft: byId("w-holiday-clean").draft,
+  });
+
+  it("when CLAIMCHECK_API_KEY is unset, routes are open without credentials", async () => {
+    const origKey = process.env.CLAIMCHECK_API_KEY;
+    delete process.env.CLAIMCHECK_API_KEY;
+    try {
+      const res = await checkRoute(new Request("http://test/api/v1/check", {
+        method: "POST",
+        body: validPayload,
+        headers: { "content-type": "application/json" },
+      }));
+      expect(res.status).toBe(200);
+    } finally {
+      if (origKey !== undefined) process.env.CLAIMCHECK_API_KEY = origKey;
+    }
+  });
+
+  it("when CLAIMCHECK_API_KEY is set, enforces auth: 401 without creds, 200 with Bearer, 200 with X-API-Key, 200 with same-origin, 401 with wrong key", async () => {
+    const origKey = process.env.CLAIMCHECK_API_KEY;
+    process.env.CLAIMCHECK_API_KEY = "marriott-secret-key-12345";
+    try {
+      // 401 without credentials, includes WWW-Authenticate: Bearer
+      const noCreds = await checkRoute(new Request("http://test/api/v1/check", {
+        method: "POST",
+        body: validPayload,
+        headers: { "content-type": "application/json" },
+      }));
+      expect(noCreds.status).toBe(401);
+      expect(noCreds.headers.get("www-authenticate")).toBe("Bearer");
+      const noCredsBody = await noCreds.json();
+      expect(noCredsBody.error).toBe("unauthorized");
+
+      // 200 with Authorization: Bearer
+      const withBearer = await checkRoute(new Request("http://test/api/v1/check", {
+        method: "POST",
+        body: validPayload,
+        headers: { "content-type": "application/json", authorization: "Bearer marriott-secret-key-12345" },
+      }));
+      expect(withBearer.status).toBe(200);
+
+      // 200 with X-API-Key
+      const withApiKey = await checkRoute(new Request("http://test/api/v1/check", {
+        method: "POST",
+        body: validPayload,
+        headers: { "content-type": "application/json", "x-api-key": "marriott-secret-key-12345" },
+      }));
+      expect(withApiKey.status).toBe(200);
+
+      // 200 with Sec-Fetch-Site: same-origin (browser exemption)
+      const sameOrigin = await checkRoute(new Request("http://test/api/v1/check", {
+        method: "POST",
+        body: validPayload,
+        headers: { "content-type": "application/json", "sec-fetch-site": "same-origin" },
+      }));
+      expect(sameOrigin.status).toBe(200);
+
+      // 401 with wrong key of different length (no exception thrown)
+      const wrongKey = await checkRoute(new Request("http://test/api/v1/check", {
+        method: "POST",
+        body: validPayload,
+        headers: { "content-type": "application/json", "x-api-key": "short" },
+      }));
+      expect(wrongKey.status).toBe(401);
+      expect((await wrongKey.json()).error).toBe("unauthorized");
+    } finally {
+      if (origKey !== undefined) process.env.CLAIMCHECK_API_KEY = origKey;
+      else delete process.env.CLAIMCHECK_API_KEY;
+    }
+  });
+
+  it("enforces rate limiting on v1: 429 with Retry-After, X-RateLimit headers on 200, separate same-origin bucket, window reset", async () => {
+    const origRate = process.env.CLAIMCHECK_RATE_LIMIT_PER_MIN;
+    let fakeNow = 1_000_000;
+    resetRateLimiter(() => fakeNow);
+    process.env.CLAIMCHECK_RATE_LIMIT_PER_MIN = "3";
+    try {
+      const call = (siteHeader?: string) =>
+        checkRoute(new Request("http://test/api/v1/check", {
+          method: "POST",
+          body: validPayload,
+          headers: {
+            "content-type": "application/json",
+            "x-forwarded-for": "10.0.0.1",
+            ...(siteHeader ? { "sec-fetch-site": siteHeader } : {}),
+          },
+        }));
+
+      // Calls 1, 2, 3 succeed with rate limit headers
+      const r1 = await call();
+      expect(r1.status).toBe(200);
+      expect(r1.headers.get("x-ratelimit-limit")).toBe("3");
+      expect(r1.headers.get("x-ratelimit-remaining")).toBe("2");
+      expect(r1.headers.get("x-ratelimit-reset")).toBeDefined();
+
+      const r2 = await call();
+      expect(r2.status).toBe(200);
+      expect(r2.headers.get("x-ratelimit-remaining")).toBe("1");
+
+      const r3 = await call();
+      expect(r3.status).toBe(200);
+      expect(r3.headers.get("x-ratelimit-remaining")).toBe("0");
+
+      // Call 4 hits 429 with Retry-After
+      const r4 = await call();
+      expect(r4.status).toBe(429);
+      expect(r4.headers.get("retry-after")).toBeDefined();
+      expect((await r4.json()).error).toBe("rate_limited");
+
+      // Same-origin request has 4x higher limit (12) in its separate bucket, so it still succeeds
+      const rSameOrigin = await call("same-origin");
+      expect(rSameOrigin.status).toBe(200);
+      expect(rSameOrigin.headers.get("x-ratelimit-limit")).toBe("12");
+
+      // Advance clock past the window (60s)
+      fakeNow += 61_000;
+      const rAfterWindow = await call();
+      expect(rAfterWindow.status).toBe(200);
+      expect(rAfterWindow.headers.get("x-ratelimit-remaining")).toBe("2");
+    } finally {
+      resetRateLimiter();
+      if (origRate !== undefined) process.env.CLAIMCHECK_RATE_LIMIT_PER_MIN = origRate;
+      else delete process.env.CLAIMCHECK_RATE_LIMIT_PER_MIN;
+    }
+  });
+
+  it("rejects oversized bodies with 413 too_large (Content-Length and body bytes, read with a cap)", async () => {
+    // Content-Length header > 64 KB
+    const clOver = await checkRoute(new Request("http://test/api/v1/check", {
+      method: "POST",
+      body: "{}",
+      headers: { "content-type": "application/json", "content-length": "300000" },
+    }));
+    expect(clOver.status).toBe(413);
+    expect((await clOver.json()).error).toBe("too_large");
+
+    // Actual body bytes > 64 KB (no Content-Length): reading stops once the cap is passed
+    const bigBody = JSON.stringify({ pad: "x".repeat(270 * 1024) });
+    const bytesOver = await checkRoute(new Request("http://test/api/v1/check", {
+      method: "POST",
+      body: bigBody,
+      headers: { "content-type": "application/json" },
+    }));
+    expect(bytesOver.status).toBe(413);
+    expect((await bytesOver.json()).error).toBe("too_large");
+  });
+
+  it("validates field length caps: subject <= 500, preheader <= 500, body <= 20,000", async () => {
+    const base = byId("w-holiday-clean");
+
+    // Long subject > 500
+    const longSubj = await checkRoute(new Request("http://test/api/v1/check", {
+      method: "POST",
+      body: JSON.stringify({ campaign: base.campaign, draft: { ...base.draft, subject: "A".repeat(501) } }),
+      headers: { "content-type": "application/json" },
+    }));
+    expect(longSubj.status).toBe(400);
+    const subjRes = await longSubj.json();
+    expect(subjRes.error).toBe("invalid_request");
+    expect(subjRes.issues).toEqual(expect.arrayContaining([expect.objectContaining({ path: "draft.subject" })]));
+
+    // Long preheader > 500
+    const longPre = await checkRoute(new Request("http://test/api/v1/check", {
+      method: "POST",
+      body: JSON.stringify({ campaign: base.campaign, draft: { ...base.draft, preheader: "B".repeat(501) } }),
+      headers: { "content-type": "application/json" },
+    }));
+    expect(longPre.status).toBe(400);
+    expect((await longPre.json()).issues).toEqual(expect.arrayContaining([expect.objectContaining({ path: "draft.preheader" })]));
+
+    // Long body > 20,000
+    const longBody = await checkRoute(new Request("http://test/api/v1/check", {
+      method: "POST",
+      body: JSON.stringify({ campaign: base.campaign, draft: { ...base.draft, body: "C".repeat(20_001) } }),
+      headers: { "content-type": "application/json" },
+    }));
+    expect(longBody.status).toBe(400);
+    expect((await longBody.json()).issues).toEqual(expect.arrayContaining([expect.objectContaining({ path: "draft.body" })]));
+
+    // A long but valid body (under 20,000 chars and 64 KB) succeeds
+    const validBody = await checkRoute(new Request("http://test/api/v1/check", {
+      method: "POST",
+      body: JSON.stringify({ campaign: base.campaign, draft: { ...base.draft, body: "Book your luxury weekend stay today. ".repeat(500) } }),
+      headers: { "content-type": "application/json" },
+    }));
+    expect(validBody.status).toBe(200);
   });
 });

@@ -1,3 +1,4 @@
+import { guardApi } from "@/lib/api/http";
 import { readState } from "@/lib/runtime/store";
 import { auditToMarkdown, emailToHtml } from "@/lib/review/audit";
 
@@ -7,6 +8,8 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 /** Download an approved email or its audit record: ?format=json | md | html | print */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const guard = guardApi(req, { auth: true });
+  if (!guard.ok) return guard.response;
   const { id } = await ctx.params;
   const audit = readState().audits.find((a) => a.id === id);
   if (!audit) return new Response("Audit record not found", { status: 404 });

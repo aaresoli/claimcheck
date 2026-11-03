@@ -92,4 +92,19 @@ describe("ClaimCheck MCP tools", () => {
       await client.close();
     }
   }, 20_000);
+
+  it("MCP tool tests still pass with an API key configured (in-process calls bypass HTTP auth by design)", () => {
+    // In-process MCP tool calls bypass HTTP authentication by design
+    const origKey = process.env.CLAIMCHECK_API_KEY;
+    process.env.CLAIMCHECK_API_KEY = "strictly-required-api-key-999";
+    try {
+      const scenario = scenarios[0];
+      const res = scopeTool({ campaign: scenario.campaign }, staticRegistry);
+      expect(res.isError).toBeUndefined();
+      expect(body(res)).toEqual(apiScope(scenario.campaign, staticRegistry));
+    } finally {
+      if (origKey !== undefined) process.env.CLAIMCHECK_API_KEY = origKey;
+      else delete process.env.CLAIMCHECK_API_KEY;
+    }
+  });
 });

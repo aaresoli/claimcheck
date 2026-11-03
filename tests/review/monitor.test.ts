@@ -5,7 +5,7 @@ import type { Claim, Source } from "@/lib/domain/schemas";
 import { approvalStatus } from "@/lib/api/v1";
 import { checkEmail } from "@/lib/pipeline";
 import { buildAuditRecord } from "@/lib/review/audit";
-import { canonicalJson, GENESIS, sealAudit, verifyChain } from "@/lib/review/chain";
+import { canonicalJson, GENESIS, recordDigest, sealAudit, verifyChain } from "@/lib/review/chain";
 import { driftReport, impactOf } from "@/lib/review/drift";
 import { textHash } from "@/lib/review/hash";
 import type { AuditRecord } from "@/lib/runtime/types";
@@ -79,6 +79,42 @@ describe("audit chain (tamper evidence)", () => {
     const sealed = sealAudit(approve("w-holiday-clean"), GENESIS);
     expect(verifyChain([sealed, legacy])).toMatchObject({ ok: true, length: 1, legacy: 1 });
     expect(verifyChain([legacy, sealed])).toMatchObject({ ok: false, brokenAt: { reason: "unsealed_in_chain" } });
+  });
+
+  it("detects when all hashes were recomputed consistently by an attacker without the audit key", () => {
+    const chain = chainOf(["w-holiday-clean", "cy-airport-park-fly", "w-edit-after-check"]);
+    // Attacker modifies record 1 and recomputes recordHash down the entire chain
+    const forgedOldestFirst = [...chain].reverse();
+    forgedOldestFirst[1] = { ...forgedOldestFirst[1], reviewer: "Attacker without key" };
+    // Recompute prevHash and recordHash for all links following the edit
+    forgedOldestFirst[1].recordHash = recordDigest(forgedOldestFirst[1]);
+    forgedOldestFirst[2].prevHash = forgedOldestFirst[1].recordHash;
+    forgedOldestFirst[2].recordHash = recordDigest(forgedOldestFirst[2]);
+
+    const forgedChain = [...forgedOldestFirst].reverse();
+    const check = verifyChain(forgedChain);
+    expect(check.ok).toBe(false);
+    expect(check.brokenAt).toMatchObject({
+      id: forgedOldestFirst[1].id,
+      reason: "signature_mismatch",
+    });
+  });
+
+  it("reports legacy records without recordMac as unkeyed (informational, not a failure)", () => {
+    const chain = chainOf(["w-holiday-clean", "cy-airport-park-fly"]);
+    // Strip recordMac from the older record
+    const withUnkeyed = chain.map((rec, i) => {
+      if (i === 1) {
+        const { recordMac: _mac, ...rest } = rec;
+        return rest as AuditRecord;
+      }
+      return rec;
+    });
+    const check = verifyChain(withUnkeyed);
+    expect(check.ok).toBe(true);
+    expect(check.length).toBe(2);
+    expect(check.unkeyed).toBe(1);
+    expect(check.brokenAt).toBeUndefined();
   });
 });
 

@@ -32,8 +32,9 @@ export function openApiDocument(exampleRequest?: unknown) {
       title: "ClaimCheck API",
       version: API_VERSION,
       description:
-        "Temporal authority checks for brand marketing emails (POC). Dry-run only: the API never writes state, never approves and never sends email. Approval is a human action in the ClaimCheck review workspace. Sample data — not Marriott data or systems. This demo has no authentication; production would require service credentials and rate limits.",
+        "Temporal authority checks for brand marketing emails (POC). Dry-run only: the API never writes state, never approves and never sends email. Approval is a human action in the ClaimCheck review workspace. Sample data — not Marriott data or systems. When CLAIMCHECK_API_KEY is set, service credentials and per-client rate limits apply.",
     },
+    security: [{}, { bearerAuth: [] }, { apiKey: [] }],
     paths: {
       "/api/v1/check": {
         post: {
@@ -42,7 +43,13 @@ export function openApiDocument(exampleRequest?: unknown) {
           description:
             "Extracts every price, fee, offer, loyalty perk, hotel fact and link from the draft and verifies each against the authority registry for this hotel, region and the send, booking and stay dates. Returns one verdict per claim with its source and owner, the email-level checks, whether anything blocks approval, and the send window.",
           requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/CheckRequest" }, ...(exampleRequest ? { example: exampleRequest } : {}) } } },
-          responses: { "200": { description: "Verdicts", content: json("CheckResponse") }, "400": error("Invalid JSON, schema violation (including a missing audienceSegment), unknown brand/hotel, or a region that isn't the hotel's"), "413": error("Body too large") },
+          responses: {
+            "200": { description: "Verdicts", content: json("CheckResponse") },
+            "400": error("Invalid JSON, schema violation (including a missing audienceSegment), unknown brand/hotel, or a region that isn't the hotel's"),
+            "401": error("Unauthorized: missing or invalid API key (when CLAIMCHECK_API_KEY is configured)"),
+            "413": error("Payload too large: request bodies are limited to 64 KB"),
+            "429": error("Rate limited: client exceeded requests per minute limit"),
+          },
         },
       },
       "/api/v1/scope": {
@@ -51,7 +58,13 @@ export function openApiDocument(exampleRequest?: unknown) {
           summary: "List the sources that apply to a campaign",
           description: "Step 2 of the review flow: approved, in-scope, in-date sources for this hotel, region and dates, plus this brand's excluded sources with the reasons.",
           requestBody: { required: true, content: json("ScopeRequest") },
-          responses: { "200": { description: "Sources", content: json("ScopeResponse") }, "400": error("Invalid request") },
+          responses: {
+            "200": { description: "Sources", content: json("ScopeResponse") },
+            "400": error("Invalid request"),
+            "401": error("Unauthorized: missing or invalid API key (when CLAIMCHECK_API_KEY is configured)"),
+            "413": error("Payload too large: request bodies are limited to 64 KB"),
+            "429": error("Rate limited: client exceeded requests per minute limit"),
+          },
         },
       },
       "/api/v1/approvals/{textSha256}": {
@@ -67,11 +80,31 @@ export function openApiDocument(exampleRequest?: unknown) {
             { name: "segment", in: "query", required: true, schema: { type: "string", enum: ["all_guests", "members", "min_tier"] }, description: "Who receives the email." },
             { name: "minTier", in: "query", required: false, schema: { type: "string", enum: ["Silver", "Gold", "Platinum", "Titanium", "Ambassador"] }, description: "Required exactly when segment is min_tier." },
           ],
-          responses: { "200": { description: "Approval status", content: json("ApprovalStatus") }, "400": error("Malformed hash, or a missing or invalid sendDate, propertyId or segment"), "404": error("No approval for this exact text") },
+          responses: {
+            "200": { description: "Approval status", content: json("ApprovalStatus") },
+            "400": error("Malformed hash, or a missing or invalid sendDate, propertyId or segment"),
+            "401": error("Unauthorized: missing or invalid API key (when CLAIMCHECK_API_KEY is configured)"),
+            "404": error("No approval for this exact text"),
+            "429": error("Rate limited: client exceeded requests per minute limit"),
+          },
         },
       },
     },
     components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "API Key",
+          description: "Optional API key as a Bearer token in the Authorization header.",
+        },
+        apiKey: {
+          type: "apiKey",
+          in: "header",
+          name: "X-API-Key",
+          description: "Optional API key passed directly in the X-API-Key header.",
+        },
+      },
       schemas: {
         CheckRequest: campaignRequestSchema(CheckRequest, true),
         CheckResponse: schema(CheckResponse, "output"),

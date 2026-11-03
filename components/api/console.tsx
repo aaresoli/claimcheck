@@ -20,6 +20,7 @@ interface Result {
 /** Live console for the v1 API: send a check, then ask the pre-send question for the same text's SHA-256. */
 export function ApiConsole({ examples }: { examples: Example[] }) {
   const [exampleId, setExampleId] = useState(examples[0]?.id ?? "");
+  const [apiKey, setApiKey] = useState("");
   const [request, setRequest] = useState(() => JSON.stringify(examples[0]?.request ?? {}, null, 2));
   const [results, setResults] = useState<Result[]>([]);
   const [busy, setBusy] = useState(false);
@@ -44,7 +45,11 @@ export function ApiConsole({ examples }: { examples: Example[] }) {
     setBusy(true);
     const t0 = performance.now();
     try {
-      const res = await fetch(url, init);
+      const headers = new Headers(init?.headers);
+      if (apiKey.trim()) {
+        headers.set("X-API-Key", apiKey.trim());
+      }
+      const res = await fetch(url, { ...init, headers });
       const body = await res.json().catch(() => null);
       setResults((r) => [{ label, status: res.status, ms: Math.round(performance.now() - t0), body }, ...r].slice(0, 4));
     } finally {
@@ -73,6 +78,16 @@ export function ApiConsole({ examples }: { examples: Example[] }) {
                 </option>
               ))}
             </select>
+          </label>
+          <label className="flex flex-col text-xs font-medium text-ink-soft">
+            API key (optional)
+            <input
+              type="password"
+              placeholder="X-API-Key header"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              className="mt-1 h-9 rounded-md border border-line-strong bg-paper px-2.5 font-mono text-xs text-ink"
+            />
           </label>
         </div>
         <label htmlFor="api-request" className="sr-only">
