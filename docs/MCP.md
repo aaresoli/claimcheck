@@ -86,18 +86,20 @@ Response: `{"apiVersion":"1","sources":[{"id":"...","claimType":"offer","status"
 Same result as `POST /api/v1/check`. Send the scope campaign plus the draft:
 
 ```json
-{"campaign":{"brandId":"w-hotels","propertyId":"w-riverton","region":"US","audience":"Marriott Bonvoy members, leisure","offerIntent":"Holiday Weekend Takeover","sendDate":"2026-11-10","bookingWindow":{"start":"2026-11-10","end":"2026-12-15"},"stayWindow":{"start":"2026-12-18","end":"2027-01-03"}},"draft":{"subject":"Holiday weekends","preheader":"A stay at W Riverton","body":"Draft your factual offer copy here."}}
+{"campaign":{"brandId":"w-hotels","propertyId":"w-riverton","region":"US","audience":"Marriott Bonvoy members, leisure","audienceSegment":{"kind":"members"},"offerIntent":"Holiday Weekend Takeover","sendDate":"2026-11-10","bookingWindow":{"start":"2026-11-10","end":"2026-12-15"},"stayWindow":{"start":"2026-12-18","end":"2027-01-03"}},"draft":{"subject":"Holiday weekends","preheader":"A stay at W Riverton","body":"Draft your factual offer copy here."}}
 ```
 
 Response fields include `apiVersion`, `checkedAt`, `textSha256`, `extraction`, `summary`, `claims`, `emailChecks`, and `sendWindow`. Each claim has a verdict, reason, supporting source references, owner, and any suggested fix. `summary.approvable` means the check found no blockers; a person must still approve the exact text in ClaimCheck.
 
 ### `claimcheck_approval_status`
 
-Same status as `GET /api/v1/approvals/{textSha256}`. Use the `textSha256` from `claimcheck_check_draft`, with optional `sendDate`:
+Same status as `GET /api/v1/approvals/{textSha256}`. Use the `textSha256` from `claimcheck_check_draft`, plus what is about to be sent: the send date, the hotel and the recipient segment (all required; `minTier` too when the segment is `min_tier`):
 
 ```json
-{"textSha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","sendDate":"2026-11-10"}
+{"textSha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","sendDate":"2026-11-10","propertyId":"w-riverton","audienceSegment":{"kind":"members"}}
 ```
+
+An approval for a different hotel or segment comes back with `sendable: false` and `campaignMatches: false`.
 
 If that exact draft has no human approval, the result is `{"error":"not_found","message":"No approval on record for this exact text. Check and approve it in ClaimCheck first."}`. An approved result includes `sendable`, drift and audit integrity checks, and any blockers. Reading this status does not approve or send the draft.
 

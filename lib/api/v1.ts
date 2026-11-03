@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getOwner, type Registry } from "@/lib/domain/registry";
-import { Campaign, ClaimType, DateWindow, EmailPart, ISODate, ReasonCode, SourceStatus, Verdict } from "@/lib/domain/schemas";
+import { AudienceSegment, Campaign, ClaimType, DateWindow, EmailPart, ISODate, ReasonCode, SourceStatus, Verdict } from "@/lib/domain/schemas";
 import { checkEmail } from "@/lib/pipeline";
 import { verifyChain } from "@/lib/review/chain";
 import { driftReport } from "@/lib/review/drift";
@@ -27,8 +27,15 @@ const DraftIn = z.object({
   body: z.string().max(20_000),
 });
 
+/**
+ * The campaign a check request describes: the shared Campaign with the recipient segment required. Without a segment
+ * the audience eligibility check can't run, and a limited perk (e.g., an elite-only late checkout) would pass for a
+ * general list, so the API refuses the request instead. (Legacy corpora keep the optional field; they never reach here.)
+ */
+export const ApiCampaign = Campaign.safeExtend({ audienceSegment: AudienceSegment });
+
 export const CheckRequest = z.object({
-  campaign: Campaign,
+  campaign: ApiCampaign,
   draft: DraftIn,
   options: z
     .object({
@@ -96,9 +103,42 @@ export const ScopeResponse = z.object({
 export type ScopeResponse = z.infer<typeof ScopeResponse>;
 
 /**
- * The last-mile question an email platform asks right before sending: is this exact text approved, and does the
- * approval still hold? Sendable only when an approval exists for this SHA-256, its stored text still hashes to it, the
- * audit chain verifies, and no claim has drifted since approval. A person approved it; ClaimCheck still doesn't send it.
+ * What the platform is about to send: the hotel and recipient segment it sends for, and the day it sends. All three
+ * are required, because an approval holds only for the campaign it was checked against: copy approved for Gold Elite
+ * members can fail for a general member list, and a claim that passes on the planned date can fail a week later.
+ */
+export const SendIntent = z.object({
+  sendDate: ISODate,
+  propertyId: z.string().min(1),
+  audienceSegment: AudienceSegment,
+});
+export type SendIntent = z.infer<typeof SendIntent>;
+
+/** Query parameters of GET /api/v1/approvals/{textSha256}: sendDate, propertyId, segment and (for min_tier) minTier. */
+export function sendIntentFromQuery(q: URLSearchParams): { data: SendIntent } | { error: ApiError } {
+  const minTier = q.get("minTier");
+  const parsed = SendIntent.safeParse({
+    sendDate: q.get("sendDate") ?? undefined,
+    propertyId: q.get("propertyId") ?? undefined,
+    audienceSegment: { kind: q.get("segment") ?? undefined, ...(minTier ? { minTier } : {}) },
+  });
+  if (parsed.success) return { data: parsed.data };
+  const param = (path: PropertyKey[]) => (path[0] === "audienceSegment" ? (path[1] === "minTier" ? "minTier" : "segment") : String(path[0]));
+  return {
+    error: {
+      error: "invalid_request",
+      message: "sendDate (a real YYYY-MM-DD date), propertyId and segment (all_guests, members or min_tier, with minTier) are required.",
+      issues: parsed.error.issues.map((i) => ({ path: param(i.path), message: i.message })),
+    },
+  };
+}
+
+/**
+ * The last-mile question an email platform asks right before sending: is this exact text approved for this hotel and
+ * audience, and does the approval still hold on the day it goes out? Sendable only when an approval exists for this
+ * SHA-256 and this hotel and segment, its stored text still hashes to it, the audit chain verifies, no claim has drifted
+ * since approval, the send date is inside the send window, and the records it relies on are fresh enough. A person
+ * approved it; ClaimCheck still doesn't send it.
  */
 export const ApprovalStatus = z.object({
   apiVersion: z.literal(API_VERSION),
@@ -109,6 +149,11 @@ export const ApprovalStatus = z.object({
   approvedAt: z.string(),
   reviewer: z.string(),
   propertyName: z.string(),
+  /** The hotel and segment the approval covers; when they differ from the request, it is not sendable. */
+  approvedFor: z.object({ propertyId: z.string(), audienceSegment: AudienceSegment.nullable() }),
+  /** True when the approval covers the hotel and segment in the request. */
+  campaignMatches: z.boolean(),
+  sendDate: ISODate,
   plannedSendDate: ISODate,
   override: z.boolean(),
   drift: z.object({ status: z.enum(["current", "drifted", "improved"]), claimsNoLongerPassing: z.number().int(), claimsNowPassing: z.number().int() }),
@@ -131,23 +176,28 @@ export function invalidRequest(err: z.ZodError): ApiError {
   return { error: "invalid_request", message: "The request does not match the schema.", issues: err.issues.map((i) => ({ path: i.path.join("."), message: i.message })) };
 }
 
-/** The campaign must name a registered brand and one of that brand's hotels (schema-valid ids can still be unknown). */
+/**
+ * The campaign must name a registered brand, one of that brand's hotels, and that hotel's region (schema-valid ids can
+ * still be unknown). The review workspace lets a person try another region on purpose, with a warning; an integration
+ * sending a mismatched region is a data error, so the API rejects it rather than checking against the wrong rules.
+ */
 export function unknownReferences(campaign: z.infer<typeof Campaign>, registry: Registry): ApiError | null {
   const issues: Array<{ path: string; message: string }> = [];
   if (!registry.brands.some((b) => b.id === campaign.brandId)) issues.push({ path: "campaign.brandId", message: `Unknown brand. Registered: ${registry.brands.map((b) => b.id).join(", ")}.` });
   const property = registry.properties.find((p) => p.id === campaign.propertyId);
   if (!property) issues.push({ path: "campaign.propertyId", message: "Unknown hotel." });
   else if (property.brandId !== campaign.brandId) issues.push({ path: "campaign.propertyId", message: `This hotel belongs to ${property.brandId}, not ${campaign.brandId}.` });
-  return issues.length ? { error: "unknown_reference", message: "The campaign names a brand or hotel the registry doesn't know.", issues } : null;
+  else if (property.region !== campaign.region) issues.push({ path: "campaign.region", message: `This hotel is in region ${property.region}, not ${campaign.region}.` });
+  return issues.length ? { error: "unknown_reference", message: "The campaign names a brand or hotel the registry doesn't know, or a region that isn't the hotel's.", issues } : null;
 }
 
 /**
  * Records behind the approved text's passing claims that are too old to rely on (E12): records a person re-attests, as
  * of the send date; records a system keeps current (rate feed, link checker), as of `today` — the day the gate is asked.
+ * The passing claims are the approved claim set re-verified now (lib/review/drift.ts), including LLM-found claims.
  */
-function staleBlockers(audit: AuditRecord, registry: Registry, sendDate: string, today: string | undefined): string[] {
-  const { verdicts } = checkEmail(audit.draft, audit.campaign, registry);
-  const ids = new Set(verdicts.filter((v) => v.result === "PASS").flatMap((v) => v.matchedSourceIds));
+function staleBlockers(passingSourceIds: string[], registry: Registry, sendDate: string, today: string | undefined): string[] {
+  const ids = new Set(passingSourceIds);
   const out: string[] = [];
   for (const s of registry.sources.filter((x) => ids.has(x.id))) {
     const policy = freshnessPolicy(s);
@@ -159,23 +209,35 @@ function staleBlockers(audit: AuditRecord, registry: Registry, sendDate: string,
   return out;
 }
 
+type Segment = z.infer<typeof AudienceSegment>;
+const sameSegment = (a: Segment | undefined, b: Segment) => a?.kind === b.kind && (a.minTier ?? null) === (b.minTier ?? null);
+const segmentText = (s: Segment | undefined) => (!s ? "no recipient segment" : s.kind === "all_guests" ? "all guests" : s.kind === "members" ? "members" : `${s.minTier} Elite and above`);
+
 /**
- * The newest approval of this exact text (by SHA-256), checked against the current registry; null if never approved.
- * With `sendDate`, the date the platform intends to send on must also fall inside the email's send window.
+ * The newest approval of this exact text (by SHA-256) for the hotel and segment in `intent`, checked against the
+ * current registry on `intent.sendDate`; null if the text was never approved. When the text was approved only for
+ * another hotel or segment, the newest such approval is reported with a blocker, never as sendable.
  */
-export function approvalStatus(hash: string, audits: AuditRecord[], registry: Registry, sendDate?: string, today?: string): ApprovalStatus | null {
-  const audit = audits.find((a) => a.textHash === hash);
-  if (!audit) return null;
+export function approvalStatus(hash: string, audits: AuditRecord[], registry: Registry, intent: SendIntent, today?: string): ApprovalStatus | null {
+  const forText = audits.filter((a) => a.textHash === hash);
+  if (!forText.length) return null;
+  const match = forText.find((a) => a.campaign.propertyId === intent.propertyId && sameSegment(a.campaign.audienceSegment, intent.audienceSegment));
+  const audit = match ?? forText[0];
   const drift = driftReport(audit, registry);
   const chain = verifyChain(audits);
   const w = drift.sendWindow.window;
-  const outside = sendDate && !(w && w.start <= sendDate && sendDate <= w.end);
+  const { sendDate } = intent;
+  const inWindow = Boolean(w && w.start <= sendDate && sendDate <= w.end);
+  const requestedHotel = registry.properties.find((p) => p.id === intent.propertyId)?.name ?? intent.propertyId;
   const blockers = [
+    match
+      ? null
+      : `This text was approved for ${audit.propertyName} (${segmentText(audit.campaign.audienceSegment)}), not for ${requestedHotel} (${segmentText(intent.audienceSegment)}). Check and approve it for this hotel and audience first.`,
     drift.status === "drifted" ? `${drift.worse} claim(s) no longer pass against the current registry — re-check and re-approve.` : null,
     drift.textIntact ? null : "The stored text no longer matches the approved SHA-256.",
     chain.ok ? null : "The audit trail does not verify, so this record can't be trusted.",
-    outside ? `${sendDate} is outside the email's send window (${w ? `${w.start} to ${w.end}` : "no workable send date around the planned one"}).` : null,
-    ...staleBlockers(audit, registry, sendDate ?? audit.campaign.sendDate, today),
+    inWindow ? null : `${sendDate} is outside the email's send window (${w ? `${w.start} to ${w.end}` : "no workable send date around the planned one"}).`,
+    ...staleBlockers(drift.passingSourceIds, registry, sendDate, today),
   ].filter((x): x is string => x !== null);
   return {
     apiVersion: API_VERSION,
@@ -186,6 +248,9 @@ export function approvalStatus(hash: string, audits: AuditRecord[], registry: Re
     approvedAt: audit.approvedAt,
     reviewer: audit.reviewer,
     propertyName: audit.propertyName,
+    approvedFor: { propertyId: audit.campaign.propertyId, audienceSegment: audit.campaign.audienceSegment ?? null },
+    campaignMatches: Boolean(match),
+    sendDate,
     plannedSendDate: audit.campaign.sendDate,
     override: Boolean(audit.overrideJustification),
     drift: { status: drift.status, claimsNoLongerPassing: drift.worse, claimsNowPassing: drift.better },

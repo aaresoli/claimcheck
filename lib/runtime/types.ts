@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Campaign, ClaimType, DateWindow, EmailDraft, ISODate, ReasonCode, SourceStatus, Verdict } from "@/lib/domain/schemas";
+import { Campaign, Claim, ClaimType, DateWindow, EmailDraft, ISODate, ReasonCode, SourceStatus, Verdict } from "@/lib/domain/schemas";
 
 /** Runtime state persisted to /.runtime/state.json (gitignored). Never written to /data. */
 
@@ -117,6 +117,12 @@ export const AuditRecord = z.object({
   mode: z.enum(["mock", "llm"]),
   dataVersion: z.string(),
   claims: z.array(AuditClaim),
+  /**
+   * The exact claim set that was reviewed and approved (rule-based and any LLM-found claims), index-aligned with
+   * `claims`. Monitoring and the pre-send check re-verify these claims rather than re-extracting the text, so a claim
+   * only an LLM found stays checked. Absent in records written before it existed.
+   */
+  reviewedClaims: z.array(Claim).optional(),
   statement: z.string(),
   /** SHA-256 of the exact approved text (F14); optional only for records written before hash locking. */
   textHash: z.string().optional(),
@@ -143,8 +149,20 @@ export const ActivityEvent = z.object({
 });
 export type ActivityEvent = z.infer<typeof ActivityEvent>;
 
-/** A check the server ran: approval later requires a check of the exact same text and campaign (F14). */
-export const CheckRecord = z.object({ hash: z.string(), campaignKey: z.string(), at: z.string() });
+/**
+ * A check the server ran: approval later requires a check of the exact same text and campaign (F14), and approves the
+ * results that check showed. `llmClaims` are the claims the LLM pass found (empty for a rules-only check) so approval
+ * re-verifies them without calling the model again; `resultDigest` fingerprints the claims, verdicts and email checks
+ * shown (lib/review/hash.ts). Records without a digest predate it and can't be approved from.
+ */
+export const CheckRecord = z.object({
+  hash: z.string(),
+  campaignKey: z.string(),
+  at: z.string(),
+  mode: z.enum(["mock", "llm"]).optional(),
+  llmClaims: z.array(Claim).default([]),
+  resultDigest: z.string().optional(),
+});
 export type CheckRecord = z.infer<typeof CheckRecord>;
 
 export const RuntimeState = z.object({

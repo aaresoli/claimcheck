@@ -45,6 +45,7 @@ export function buildAuditRecord(input: {
     ...(input.checkedAt ? { checkedAt: input.checkedAt } : {}),
     ...(input.emailChecks ? { emailChecks: input.emailChecks.map(({ id, label, status, detail, basis, sourceIds }) => ({ id, label, status, detail, basis, sourceIds })) } : {}),
     ...(input.sendWindow ? { sendWindow: input.sendWindow } : {}),
+    reviewedClaims: input.claims,
     claims: input.claims.map((c, i) => {
       const v = input.verdicts[i];
       const owner = getOwner(v.ownerId, registry);

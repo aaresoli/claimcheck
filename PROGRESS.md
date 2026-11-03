@@ -120,7 +120,7 @@ holdouts) are at the top of the DECISIONS.md "SME brief" section. Implementation
 
 **SME close-out.** E9–E19 shipped, including all Must, Should and Stretch code/tooling and the four-scene demo;
 no SME milestone was cut. Eight distinct mock corpus sets total 85 emails, 134/134 planted catches, 132/134 exact
-verdicts, 4/517 false positives and 721/721 verdicts with source and owner (`eval-results/latest.json`;
+verdicts (129/134 on the most severe overlapping verdict), 4/517 false positives and 721/721 verdicts with source and owner (`eval-results/latest.json`;
 the combined main+v2 view is excluded). Earlier six-set ablation and mutation baselines remain comparable.
 Tests at `ad59f16`: 458 Vitest tests in 55 files and 44 Playwright tests. Final docs-pass acceptance:
 `npm run typecheck && npm run lint && npx vitest run` passed (458/458, 55 files); `git diff --check` clean.
@@ -132,3 +132,12 @@ After people score `eval-results/voice-human-scores.csv`, run `npm run eval:voic
 Run participant sessions at `/evaluate/study` under `docs/HUMAN_STUDY.md` and export
 `/api/study?format=json|csv`. A teammate following `docs/HOLDOUT_D_GUIDE.md` must commit Holdout D before its
 first `npm run eval`, then record that first run as-is. None of these outcomes is asserted yet.
+
+## Tier-1 safety fixes (Nov 3, 2026) — from the Nov 2 independent audit
+
+- [x] Pre-send status bound to hotel + recipient segment; `sendDate` required and must be a real date (`lib/api/v1.ts`, approvals route, MCP tool, `/api-docs` console)
+- [x] Check API requires `audienceSegment`; region must match the hotel; pre-flight asks for a segment instead of failing
+- [x] Reviewed claim set persisted (check record: LLM claims + results digest; audit record: `reviewedClaims`); approval never re-calls the LLM and refuses changed results; drift, impact and staleness re-verify the stored claims; legacy "gone" claims block
+- [x] Override policy: legal-rule claims and legally required elements can't be overridden (`lib/review/gate.ts`, approval step)
+- [x] Reporting: both exact-verdict definitions (132/134 · 129/134 most severe); "LLM mode" label with model/coverage provenance; `.study` in `.dockerignore`
+- [x] Verification: see the commit message (typecheck, lint, Vitest, build, Playwright, verdict snapshot 0 differences)

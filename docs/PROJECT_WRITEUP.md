@@ -720,9 +720,12 @@ while the marketer writes.
   window, text SHA-256 and `approvable`. Extraction is always rules-only (no LLM pass), so results are reproducible.
   `options.sendWindow` (default `true`) turns the send-window sweep off, and the response then has no `sendWindow`; the
   Step 3 pre-flight sends `false` (§9.8).
-- `GET /api/v1/approvals/{textSha256}?sendDate=` — is this exact text approved, and does the approval still hold (text
-  intact, chain verified, no drift, send date inside the window)? Returns `sendable` and plain-language blockers; 404
-  until a person has approved that exact text.
+- `GET /api/v1/approvals/{textSha256}?sendDate=…&propertyId=…&segment=…[&minTier=…]` — is this exact text approved
+  for this hotel and recipient segment, and does the approval still hold on the send date (text intact, chain verified,
+  no approved claim drifted, send date inside the window, records fresh enough)? All three are required, and the date
+  must be a real calendar date. Returns `sendable`, `campaignMatches`, `approvedFor` and plain-language blockers; 404
+  until a person has approved that exact text. An approval for another hotel or segment is reported, never sendable.
+- `POST /api/v1/check` requires `campaign.audienceSegment` and rejects a region that isn't the hotel's (400).
 - `POST /api/v1/scope` — which sources apply and why the others don't.
 - `GET /api/v1/openapi` — OpenAPI 3.1 generated from the same Zod schemas (`z.toJSONSchema`, draft 2020-12).
 - **Limits and errors:** body > 64 KB → 413 `too_large`; bad JSON → 400; schema errors → 400 with issue paths; subject
@@ -781,6 +784,8 @@ corpus exists yet. Numbers below come from `eval-results/latest.json` in mock mo
 | Holdout E | 8 | 12 | 38 | before audience check | 12/12 | 12/12 | 1/38 | 35/38 |
 | Holdout F | 4 | 5 | 17 | before "from" rule | 5/5 | 5/5 | 0/17 | 17/17 |
 | **All eight (excluding combined view)** | **85** | **134** | **517** | | **134/134** | **132/134** | **4/517** | **502/517** |
+
+Exact counts a planted mistake when any overlapping claim has the expected verdict. Counting only the most severe overlapping verdict gives **129/134**: three Original-corpus mistakes expected CLARIFY and also drew an ESCALATE from an overlapping claim (`TE-W06-m2`, `TE-W09-m1`, `TE-W10-m1`), on top of the two Holdout B misses under both definitions (`HB-01-m2`, `HB-06-m1`). `/evaluate` and `/research` show both counts.
 
 Provenance (source + owner) is 721/721 verdicts across the eight sets. Holdout E's one false positive is an
 unbacked shuttle-hours sentence in its control email; Holdout F has two unlabeled flags. The six original sets retain

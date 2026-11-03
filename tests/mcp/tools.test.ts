@@ -11,6 +11,7 @@ import { GENESIS, sealAudit } from "@/lib/review/chain";
 import { textHash } from "@/lib/review/hash";
 import { selectSources } from "@/lib/scope/assess";
 import { approvalStatusTool, checkDraftTool, lookupSourcesTool, scopeTool } from "@/mcp/tools";
+import { sendIntent } from "../helpers";
 
 const body = (result: ReturnType<typeof scopeTool>) => {
   expect(result.content).toEqual([{ type: "text", text: JSON.stringify(result.structuredContent) }]);
@@ -22,6 +23,11 @@ describe("ClaimCheck MCP tools", () => {
     const now = new Date("2026-10-30T12:00:00.000Z");
     for (const scenario of scenarios) {
       expect(body(scopeTool({ campaign: scenario.campaign }, staticRegistry)), scenario.id).toEqual(apiScope(scenario.campaign, staticRegistry));
+      // Checks need a recipient segment; the edge scenarios without one are rejected like the HTTP route does.
+      if (!scenario.campaign.audienceSegment) {
+        expect(checkDraftTool({ campaign: scenario.campaign, draft: scenario.draft }, staticRegistry, now).isError, scenario.id).toBe(true);
+        continue;
+      }
       const request = CheckRequest.parse({ campaign: scenario.campaign, draft: scenario.draft });
       expect(body(checkDraftTool(request, staticRegistry, now)), scenario.id).toEqual(apiCheck(request, staticRegistry, now));
     }
@@ -47,10 +53,13 @@ describe("ClaimCheck MCP tools", () => {
       claims, verdicts, emailChecks, overrideJustification: null, reviewDurationMs: 1,
       mode: "mock", registry: staticRegistry, textHash: textHash(scenario.draft),
     }), GENESIS);
-    const sendDate = scenario.campaign.sendDate;
-    expect(body(approvalStatusTool({ textSha256: audit.textHash, sendDate }, staticRegistry, [audit], sendDate)))
-      .toEqual(approvalStatus(audit.textHash!, [audit], staticRegistry, sendDate, sendDate));
-    const unknown = approvalStatusTool({ textSha256: "0".repeat(64) }, staticRegistry, [audit]);
+    const intent = sendIntent(scenario.campaign);
+    const sendDate = intent.sendDate;
+    expect(body(approvalStatusTool({ textSha256: audit.textHash, ...intent }, staticRegistry, [audit], sendDate)))
+      .toEqual(approvalStatus(audit.textHash!, [audit], staticRegistry, intent, sendDate));
+    // Like the HTTP route, the tool needs to know what is about to be sent.
+    expect(approvalStatusTool({ textSha256: audit.textHash }, staticRegistry, [audit]).isError).toBe(true);
+    const unknown = approvalStatusTool({ textSha256: "0".repeat(64), ...intent }, staticRegistry, [audit]);
     expect(unknown.isError).toBe(true);
     expect(body(unknown)).toEqual({ error: "not_found", message: "No approval on record for this exact text. Check and approve it in ClaimCheck first." });
   });

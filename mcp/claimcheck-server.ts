@@ -25,7 +25,7 @@ server.registerTool("claimcheck_check_draft", {
 }, (input) => checkDraftTool(input));
 
 server.registerTool("claimcheck_approval_status", {
-  description: `Read approval and drift status for an exact draft hash. This is a status check only. ${safety}`,
+  description: `Read approval and drift status for an exact draft hash, for the hotel, recipient segment and send date about to be used. This is a status check only. ${safety}`,
   inputSchema: ApprovalRequest,
   annotations: { readOnlyHint: true, destructiveHint: false },
 }, (input) => approvalStatusTool(input));

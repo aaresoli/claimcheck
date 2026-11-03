@@ -80,3 +80,9 @@ export const lisbonDec: Campaign = {
   bookingWindow: { start: "2026-11-05", end: "2026-12-10" },
   stayWindow: { start: "2026-12-01", end: "2026-12-20" },
 };
+
+/** What the pre-send check is asked about: the campaign's hotel and segment, on its planned send date unless given. */
+export function sendIntent(campaign: Campaign, sendDate: string = campaign.sendDate) {
+  if (!campaign.audienceSegment) throw new Error("sendIntent needs a campaign with an audience segment");
+  return { sendDate, propertyId: campaign.propertyId, audienceSegment: campaign.audienceSegment };
+}

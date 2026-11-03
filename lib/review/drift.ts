@@ -5,18 +5,25 @@ import { SEVERITY } from "@/lib/domain/severity";
 import { checkEmail } from "@/lib/pipeline";
 import type { AuditRecord } from "@/lib/runtime/types";
 import { sendWindowReport, sendWindowSummary } from "@/lib/temporal/send-window";
+import { extractClaims } from "@/lib/extract";
+import { verifyClaims } from "@/lib/verify/verify";
+import { emailChecks as emailLevelChecks, type EmailCheck } from "@/lib/verify/email-checks";
 import { textHash } from "./hash";
 import { numericPromise, recallSeverity, type RecallSeverity } from "./severity";
-import type { Claim } from "@/lib/domain/schemas";
+import type { Claim, VerdictRecord } from "@/lib/domain/schemas";
 
 /**
  * Post-approval monitoring. An approval is a judgment at one point in time, but the registry keeps changing: a rate is
  * revised, an offer is withdrawn, an exception is approved, a publish window is cut short. Until an approved email is
- * sent, ClaimCheck re-runs the same deterministic pipeline on the approved text and campaign (from the audit record)
- * against the current registry and compares every claim with its verdict at approval.
+ * sent, ClaimCheck re-verifies the approved claims against the current registry and compares every claim with its
+ * verdict at approval.
  *
- * The comparison is rules-only: claims an LLM pass found at approval are compared by their text, but are not
- * re-extracted. The stored text is also re-hashed, so an edit to the record itself shows up as well.
+ * The approval stores the exact claim set the reviewer saw (rule-based and any LLM-found claims), and monitoring
+ * re-verifies those claims, so an LLM-found claim is checked as long as the email is approved; the LLM is never called
+ * again. Today's rules also re-extract the text, and any claim they find that isn't exactly an approved claim is
+ * verified and listed as new. Records written before claim sets were stored are re-extracted by rules only; an
+ * approved claim that extraction no longer finds ("gone") then counts as a regression, because nothing re-verified it.
+ * The stored text is also re-hashed, so an edit to the record itself shows up as well.
  */
 
 export type ClaimChange = "same" | "worse" | "better" | "changed" | "gone";
@@ -47,7 +54,7 @@ export interface DriftReport {
   /** The stored text still hashes to the SHA-256 recorded at approval. */
   textIntact: boolean;
   claims: ClaimDrift[];
-  /** Claims extracted now that didn't exist at approval (a pipeline change); listed, never hidden. */
+  /** Claims extracted now that match no approved claim (a registry or pipeline change, or an edited record); listed, never hidden. */
   newClaims: Array<{ part: string; text: string; result: Verdict; reasonCode: ReasonCode }>;
   worse: number;
   better: number;
@@ -55,6 +62,8 @@ export interface DriftReport {
   sources: SourceDrift[];
   /** Email-level requirements failing now that passed at approval (ids). */
   newlyFailingEmailChecks: string[];
+  /** Sources behind the claims that pass now (the records a send relies on, e.g., for the staleness check). */
+  passingSourceIds: string[];
   /** Send window recomputed against the current registry. */
   sendWindow: NonNullable<AuditRecord["sendWindow"]>;
 }
@@ -98,12 +107,45 @@ function sourceDrift(audit: AuditRecord, registry: Registry): SourceDrift[] {
   return [...seen.values()];
 }
 
+/** The claims of an approved email re-verified against a registry (see the module comment). */
+export interface ApprovedRecheck {
+  /** Approved claims first (index-aligned with `audit.claims` when `stored`), then claims extracted now that match none. */
+  claims: Claim[];
+  verdicts: VerdictRecord[];
+  emailChecks: EmailCheck[];
+  /** True when the approval stored its claim set, so the approved claims themselves were re-verified. */
+  stored: boolean;
+}
+
+const sameClaim = (a: Claim, b: Claim) => a.part === b.part && a.start === b.start && a.end === b.end && a.text === b.text;
+const PART_ORDER = { subject: 0, preheader: 1, body: 2 } as const;
+
+export function recheckApproved(audit: AuditRecord, registry: Registry): ApprovedRecheck {
+  const stored = audit.reviewedClaims;
+  if (!stored || stored.length !== audit.claims.length) {
+    const r = checkEmail(audit.draft, audit.campaign, registry);
+    return { ...r, stored: false };
+  }
+  // A claim today's rules find is new unless it is exactly an approved claim (same place, same text). An overlapping but
+  // different claim is verified too: the rules now read that text differently, or the stored text was edited.
+  const fresh = extractClaims(audit.draft, { registry, campaign: audit.campaign });
+  const added = fresh.filter((c) => !stored.some((a) => sameClaim(a, c))).map((c) => ({ ...c, id: `now-${c.id}` }));
+  // Verify all claims together: some checks look across the email (e.g., whether a price's mandatory fee is disclosed).
+  const all = [...stored, ...added];
+  const order = all.map((c, i) => ({ c, i })).sort((x, y) => PART_ORDER[x.c.part] - PART_ORDER[y.c.part] || x.c.start - y.c.start || x.i - y.i);
+  const sortedVerdicts = verifyClaims(order.map((x) => x.c), audit.campaign, registry);
+  const verdicts: VerdictRecord[] = new Array(all.length);
+  order.forEach((x, j) => (verdicts[x.i] = sortedVerdicts[j]));
+  return { claims: all, verdicts, emailChecks: emailLevelChecks(audit.draft, audit.campaign, registry), stored: true };
+}
+
 export function driftReport(audit: AuditRecord, registry: Registry): DriftReport {
-  const { claims, verdicts, emailChecks } = checkEmail(audit.draft, audit.campaign, registry);
+  const recheck = recheckApproved(audit, registry);
+  const { claims, verdicts, emailChecks } = recheck;
   const now = claims.map((c, i) => ({ c, v: verdicts[i] }));
   const used = new Set<number>();
-  const out: ClaimDrift[] = audit.claims.map((a) => {
-    const i = now.findIndex((x, j) => !used.has(j) && x.c.part === a.part && x.c.text === a.text);
+  const out: ClaimDrift[] = audit.claims.map((a, k) => {
+    const i = recheck.stored ? k : now.findIndex((x, j) => !used.has(j) && x.c.part === a.part && x.c.text === a.text);
     if (i < 0) return { part: a.part, text: a.text, claimType: a.claimType, before: { result: a.result, reasonCode: a.reasonCode }, after: null, change: "gone" as const };
     used.add(i);
     const { v, c } = now[i];
@@ -122,7 +164,8 @@ export function driftReport(audit: AuditRecord, registry: Registry): DriftReport
   const newClaims = now.filter((_, j) => !used.has(j)).map(({ c, v }) => ({ part: c.part, text: c.text, result: v.result, reasonCode: v.reasonCode }));
   const failedBefore = new Set((audit.emailChecks ?? []).filter((k) => k.status === "fail").map((k) => k.id));
   const newlyFailingEmailChecks = audit.emailChecks ? emailChecks.filter((k) => k.status === "fail" && !failedBefore.has(k.id)).map((k) => k.id) : [];
-  const worse = out.filter((c) => c.change === "worse").length + newClaims.filter((c) => c.result !== "PASS").length;
+  // An approved claim nobody re-verified ("gone") counts against the approval: fail closed.
+  const worse = out.filter((c) => c.change === "worse" || c.change === "gone").length + newClaims.filter((c) => c.result !== "PASS").length;
   const better = out.filter((c) => c.change === "better").length;
   return {
     auditId: audit.id,
@@ -134,6 +177,7 @@ export function driftReport(audit: AuditRecord, registry: Registry): DriftReport
     better,
     sources: sourceDrift(audit, registry),
     newlyFailingEmailChecks,
+    passingSourceIds: [...new Set(verdicts.filter((v) => v.result === "PASS").flatMap((v) => v.matchedSourceIds))],
     sendWindow: sendWindowSummary(sendWindowReport(claims, audit.campaign, registry)),
   };
 }
@@ -143,13 +187,15 @@ export function driftReport(audit: AuditRecord, registry: Registry): DriftReport
  * each email under both registries (not against its approval), so it shows the effect of this change alone.
  */
 export function impactOf(audits: AuditRecord[], current: Registry, next: Registry) {
+  const key = (c: Claim) => `${c.part}:${c.start}:${c.end}:${c.text}`;
   return audits
     .map((a) => {
-      const before = checkEmail(a.draft, a.campaign, current);
-      const after = checkEmail(a.draft, a.campaign, next);
+      const before = recheckApproved(a, current);
+      const after = recheckApproved(a, next);
+      const afterByKey = new Map(after.claims.map((c, i) => [key(c), after.verdicts[i]]));
       const changes = before.claims
-        .map((c, i) => ({ claim: c, text: c.text, part: c.part, from: before.verdicts[i], to: after.verdicts[i] }))
-        .filter((x) => x.to && (x.from.result !== x.to.result || x.from.reasonCode !== x.to.reasonCode))
+        .map((c, i) => ({ claim: c, text: c.text, part: c.part, from: before.verdicts[i], to: afterByKey.get(key(c)) }))
+        .filter((x): x is typeof x & { to: VerdictRecord } => Boolean(x.to) && (x.from.result !== x.to!.result || x.from.reasonCode !== x.to!.reasonCode))
         .map((x) => ({ text: x.text, part: x.part, from: { result: x.from.result, reasonCode: x.from.reasonCode }, to: { result: x.to.result, reasonCode: x.to.reasonCode },
           ...(SEVERITY[x.to.result] > SEVERITY[x.from.result] ? { severity: recallSeverity({ result: x.to.result, reasonCode: x.to.reasonCode, audienceSegment: a.campaign.audienceSegment, ...currentNumericPromise(x.claim, [...x.to.matchedSourceIds, ...x.from.matchedSourceIds], next) }) } : {}),
         }));

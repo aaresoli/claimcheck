@@ -7,7 +7,7 @@ import { ContributionMatrix, IntervalBars } from "@/components/research/charts";
 import { EmptyState } from "@/components/empty-state";
 import { loadAblation, loadFirstRuns, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
 import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
-import { TARGETS, type EvalReport } from "@/lib/eval/harness";
+import { mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Research notes" };
@@ -174,7 +174,8 @@ export default function ResearchPage() {
                 </li>
                 <li>
                   <strong className="text-ink">Scoring.</strong> A planted mistake is caught if any claim overlapping its span is not PASS; exact verdict is the stricter
-                  secondary metric; an annotated correct claim flagged is a false positive; a missed extraction is a miss.
+                  secondary metric, reported two ways: any overlapping claim has the expected verdict, or the most severe overlapping verdict is the
+                  expected one; an annotated correct claim flagged is a false positive; a missed extraction is a miss.
                 </li>
                 <li>
                   <strong className="text-ink">Anti-overfitting guard.</strong> A test fails if any logic file names a corpus email or quotes a long test string.
@@ -551,7 +552,7 @@ function ResultsTable({ file }: { file: EvalFile }) {
                   {m.caught}/{m.plantedTotal} <span className="text-muted">· {formatInterval(wilson(m.caught, m.plantedTotal))}</span>
                 </td>
                 <td className="px-4 py-2">
-                  {m.caughtCorrectVerdict}/{m.plantedTotal}
+                  {m.caughtCorrectVerdict}/{m.plantedTotal} <span className="text-muted">· {mostSevereVerdictMatches(r.emails)} most severe</span>
                 </td>
                 <td className="px-4 py-2">
                   {m.falsePositives}/{m.correctTotal} <span className="text-muted">· {formatInterval(wilson(m.falsePositives, m.correctTotal))}</span>

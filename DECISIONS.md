@@ -822,3 +822,57 @@ zero claim-level changes after E12. No fallback model was needed. With the SAMPL
 today, so the pre-send gate blocks approved email until its record owner presses Re-verify on `/data-sources`.
 This remains visible in the demo; the team still needs to decide whether to refresh the sample timestamps for
 presentation or keep the present state as the freshness-control example.
+
+## Tier-1 safety fixes from the Nov 2 independent audit (Nov 3, 2026)
+
+Two independent audits (GPT-6 Sol, then Claude Opus 5.5 high) found that the pre-send gate and approval could clear
+email the checker hadn't actually cleared. Fixed on `main`; corpus verdict snapshot: 0 claim-level differences.
+
+- **Pre-send status is bound to the campaign.** `GET /api/v1/approvals/{textSha256}` now requires `sendDate`,
+  `propertyId` and `segment` (`minTier` for `min_tier`). It answers from the approval for this exact text *and* this
+  hotel and segment. An approval for another hotel or segment is reported with `campaignMatches: false`,
+  `approvedFor` and a blocker, never as sendable. Segments must match exactly: an approval for Gold Elite and above
+  doesn't cover a Platinum-only list. A narrower list is the safer direction, but re-approving for the list actually
+  used is simpler to explain and audit. An approval without a segment never matches, because requests always name one.
+  Reason: copy approved for Gold Elite returned `sendable: true` for general members, where the same copy escalates.
+- **The send date is required and must be a real date** (ISODate; `2026-02-30` is rejected). Every request is
+  checked against the send window and the staleness rules on the day the email actually goes out. A null window
+  (only possible after an override) always blocks.
+- **The check API requires `audienceSegment`.** It is now required (`ApiCampaign` = `Campaign.safeExtend`) on
+  `POST /api/v1/check` and the MCP `check_draft` tool. It stays optional for scope, which doesn't depend on it, and for
+  corpora. Without it a limited perk passed for an unknown list. The review workspace still lets a reviewer check with
+  "Not set", but approval refuses, and the pre-flight panel asks for a segment instead of calling the API.
+- **Region must be the hotel's region in the API** (`unknownReferences` → 400 `unknown_reference`, path
+  `campaign.region`). The workspace keeps its deliberate mismatch-with-warning option. Probes showed a mismatch only
+  made results stricter, so this is input validation, not a bypass fix.
+- **The reviewed claim set is persisted and re-verified.**
+  - The check record stores the LLM-found claims, the mode, and `resultDigest` (SHA-256 of every claim's place,
+    text, type and extractor, its verdict, reason and sources, plus the email checks).
+  - Approval re-extracts the same text with rules, merges the stored LLM claims, and **never calls the LLM again**.
+    Before, approval called the model whenever one was configured, even after a rules-only check, and silently fell
+    back to rules if the call failed. It now refuses when the recomputed digest differs: a registry change between
+    check and approval requires a re-check. Check records without a digest predate this and also require a re-check.
+  - The audit record stores `reviewedClaims` (the full claim set, index-aligned with `claims`). Drift monitoring,
+    impact previews and the pre-send staleness check re-verify those claims together with any claim today's rules
+    find that isn't exactly an approved one.
+  - For legacy records without a stored set, an approved claim rules no longer find ("gone") counts as a regression.
+    Before, it was ignored: an LLM-found claim backed by a fact sheet stayed "current" and sendable after the sheet was
+    retired (reproduced, and now covered by tests in `tests/review/monitor.test.ts` and
+    `tests/review/approve-action.test.ts`).
+- **Override policy.** A written justification can waive CLARIFY results, conflicts and contradictions, and missing
+  *brand-standard* elements. A person may know something the registry doesn't yet, and the override is logged and
+  reported as `override: true` by the pre-send API. It cannot waive a **legal** requirement: claims escalated on the
+  decision table's legal rows (`LEGAL_RULE`, `FEE_DISCLOSURE`), or a missing element a region's law requires (the
+  CAN-SPAM/ePrivacy opt-out, the sender's postal address). These must be fixed in the copy. `NON_OVERRIDABLE_REASONS`
+  is derived from the decision table's `legal` group, so a new legal row is covered automatically. The approval step
+  hides the override option and says why. Reviewer roles (who may override what) need SSO, so they remain production
+  work. If an email platform injects the opt-out footer at send time, model it as a brand-pack setting, not a per-email
+  override (not implemented).
+- **Evaluation reporting.**
+  - Exact verdicts are now shown under both definitions: any overlapping claim has the expected verdict (132/134), and
+    the most severe overlapping verdict is the expected one (129/134). `mostSevereVerdictMatches` derives the second
+    from per-email results, so committed files need no re-run.
+  - The `/evaluate` tab formerly labelled "Hosted model" is now "LLM mode". When a results file doesn't record its
+    model, the page says so, points to the local Ollama run documented above, states that no hosted-model run is
+    recorded, and names the sets the file predates (Holdouts E and F).
+- **Docker:** `.study` added to `.dockerignore`, so participant records can't be copied into an image.

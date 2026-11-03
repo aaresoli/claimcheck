@@ -13,9 +13,9 @@ import type { AuditRecord, Ticket } from "@/lib/runtime/types";
 import { getOwner } from "@/lib/domain/registry";
 import { llmConfigured } from "@/lib/llm/config";
 import { llmExtractClaims, llmGenerateDraft, llmScoreVoice } from "@/lib/llm/client";
-import { approvalGate, hashLock } from "@/lib/review/gate";
+import { approvalGate, hashLock, resultsLock } from "@/lib/review/gate";
 import { addBusinessHours, autoEscalate, demoNow } from "@/lib/runtime/sla";
-import { campaignKey, textHash } from "@/lib/review/hash";
+import { campaignKey, resultDigest, textHash } from "@/lib/review/hash";
 import { draftAcceptance } from "@/lib/generate/accept";
 import { sendWindowReport, sendWindowSummary } from "@/lib/temporal/send-window";
 import { GENESIS, sealAudit } from "@/lib/review/chain";
@@ -90,11 +90,13 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     }
     owners[v.ownerId] = getOwner(v.ownerId, registry);
   }
-  // Record the check (hash of the exact text + campaign) so approval can insist on a check of the same text (F14).
+  // Record the check (hash of the exact text + campaign) so approval can insist on a check of the same text (F14), with
+  // the LLM-found claims and a fingerprint of the results shown, so approval approves exactly these results.
   const hash = textHash(draft);
   const checkedAt = new Date().toISOString();
+  const record = { hash, campaignKey: campaignKey(campaign), at: checkedAt, mode, llmClaims: extra, resultDigest: resultDigest(claims, verdicts, emailChecks) };
   await updateState((state) => {
-    state.checks = [{ hash, campaignKey: campaignKey(campaign), at: checkedAt }, ...state.checks].slice(0, 200);
+    state.checks = [record, ...state.checks].slice(0, 200);
   });
   return {
     claims,
@@ -175,23 +177,24 @@ export type ApproveResult =
 
 export async function approveAction(input: unknown): Promise<ApproveResult> {
   const a = ApproveInput.parse(input);
+  // Without a recipient segment, member- and tier-limited perks aren't checked against who receives the email (E10).
+  if (!a.campaign.audienceSegment) {
+    return { ok: false, error: "Choose an audience segment in Step 1 and re-check before approving: without one, member and elite-tier perks aren't checked against who receives the email." };
+  }
   // Hash lock (F14): approve only the exact text and campaign that were checked.
   const currentHash = textHash(a.draft);
   const key = campaignKey(a.campaign);
   const issued = readState().checks.find((c) => c.hash === currentHash && c.campaignKey === key);
   const lock = hashLock({ checkedHash: a.checkedHash, currentHash, issued: Boolean(issued) });
-  if (!lock.ok) return { ok: false, error: lock.error };
+  if (!lock.ok || !issued) return { ok: false, error: lock.ok ? "There is no check on record for this exact text and campaign. Re-check before approving." : lock.error };
   const registry = effectiveRegistry();
-  let extra: Claim[] = [];
-  let mode: "mock" | "llm" = "mock";
-  if (llmConfigured()) {
-    const ex = await llmExtractClaims(a.draft, a.campaign, registry);
-    if (ex.ok) {
-      extra = ex.value;
-      mode = "llm";
-    }
-  }
-  const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, extra);
+  // Re-verify the claims the reviewer saw: rules re-extract the same text, and the LLM-found claims come from the check
+  // record. The LLM is not called again, so a model that fails or answers differently can't change what is approved;
+  // if the registry changed since the check, the results lock asks for a re-check instead.
+  const mode = issued.mode ?? "mock";
+  const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, issued.llmClaims);
+  const results = resultsLock({ checked: issued.resultDigest, current: resultDigest(claims, verdicts, emailChecks) });
+  if (!results.ok) return { ok: false, error: results.error };
   const gate = approvalGate(verdicts, a.overrideJustification, emailChecks);
   if (!gate.ok) return { ok: false, error: gate.error };
   const { unresolved } = gate;

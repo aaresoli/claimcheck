@@ -289,15 +289,19 @@ test("integration API: exact-text approval needs stale records re-verified befor
   await page.getByRole("button", { name: "Approve for send" }).click();
   await expect(page.getByText(/Approved for send by/)).toBeVisible();
 
-  const check = await (await request.post("/api/v1/check", { data: JSON.parse(await page.evaluate(() => JSON.stringify({ campaign: JSON.parse(localStorage.getItem("claimcheck.review.v3")!).campaign, draft: JSON.parse(localStorage.getItem("claimcheck.review.v3")!).draft }))) })).json();
-  const status = await (await request.get(`/api/v1/approvals/${check.textSha256}?sendDate=2026-10-20`)).json();
+  const reviewed = JSON.parse(await page.evaluate(() => JSON.stringify({ campaign: JSON.parse(localStorage.getItem("claimcheck.review.v3")!).campaign, draft: JSON.parse(localStorage.getItem("claimcheck.review.v3")!).draft })));
+  const check = await (await request.post("/api/v1/check", { data: reviewed })).json();
+  // The pre-send check names what is about to be sent: the hotel, the recipient segment and the send date.
+  const presend = `/api/v1/approvals/${check.textSha256}?sendDate=2026-10-20&propertyId=${reviewed.campaign.propertyId}&segment=${reviewed.campaign.audienceSegment.kind}`;
+  expect((await request.get(`/api/v1/approvals/${check.textSha256}?sendDate=2026-10-20`)).status()).toBe(400);
+  const status = await (await request.get(presend)).json();
   expect(status).toMatchObject({ approved: true, sendable: false });
   expect(status.blockers).toEqual(expect.arrayContaining([expect.stringMatching(/must be re-verified/)]));
 
   await page.goto("/data-sources");
   await page.getByRole("button", { name: "Re-verify all stale records" }).click();
   await expect(page.getByRole("button", { name: "Re-verify all stale records" })).toHaveCount(0);
-  const refreshed = await (await request.get(`/api/v1/approvals/${check.textSha256}?sendDate=2026-10-20`)).json();
+  const refreshed = await (await request.get(presend)).json();
   expect(refreshed).toMatchObject({ approved: true, sendable: true, blockers: [] });
 });
 

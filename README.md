@@ -135,7 +135,8 @@ the pre-send gate blocks an approved email until its record owner uses **Re-veri
 | Holdout F ("from" price; first run 5/5, wrong reason) | 4 | 5 / 5 | 5 / 5 | 0 / 17 | 35 / 35 |
 
 Across the **eight distinct sets** (excluding the derived combined row): 85 emails, **134/134** planted mistakes
-caught, **132/134** exact verdicts, **4/517** false positives and **721/721** verdicts with source and owner.
+caught, **132/134** exact verdicts (129/134 when only the most severe overlapping verdict counts), **4/517** false
+positives and **721/721** verdicts with source and owner.
 
 **Read these honestly.** The same team wrote every corpus and the extractor, so all numbers are optimistic. Holdout A
 (first run 73.3%) and Holdout B (first run 66.7%) were later used for tuning; Holdout C was written before the latest

@@ -42,3 +42,21 @@ describe("Wilson score interval", () => {
     expect(formatInterval(wilson(0, 190))).toBe("0–2.0%");
   });
 });
+
+describe("exact-verdict definitions", () => {
+  it("counts a planted mistake under 'most severe' only when its worst overlapping verdict is the expected one", async () => {
+    const { mostSevereVerdictMatches, summarize } = await import("@/lib/eval/harness");
+    type P = Parameters<typeof mostSevereVerdictMatches>[0][number]["planted"][number];
+    const planted = (expectedVerdict: P["expectedVerdict"], actual: P["actual"], correctVerdict: boolean, caught = actual !== "PASS" && actual !== "MISSED"): P => ({
+      id: "x", errorType: "wrong_price", expectedVerdict, expectedReason: "", note: "", spans: [], extracted: actual !== "MISSED", caught, correctVerdict, actual, actualReasons: [],
+    });
+    const emails = [
+      // Expected CLARIFY; one overlapping claim is CLARIFY, another ESCALATE: exact under "any", not under "most severe".
+      { planted: [planted("CLARIFY", "ESCALATE", true), planted("ESCALATE", "ESCALATE", true)] },
+      { planted: [planted("CLARIFY", "CLARIFY", true), planted("ESCALATE", "MISSED", false)] },
+    ];
+    expect(mostSevereVerdictMatches(emails)).toBe(2);
+    const full = emails.map((e, i) => ({ id: `E${i}`, kind: "planted", brandId: "b", subject: "", planted: e.planted, correct: [], claims: 0, verdictCounts: { PASS: 0, CLARIFY: 0, ESCALATE: 0 }, unlabeledFlags: [], provenanceComplete: 0 }));
+    expect(summarize(full).caughtCorrectVerdict).toBe(3);
+  });
+});

@@ -134,7 +134,7 @@ describe("email-level checks (CAN-SPAM, ePrivacy, brand standard)", () => {
     expect(emailChecks[0].sourceIds).toEqual(["SRC-LEG-US-CANSPAM"]);
   });
 
-  it("no opt-out link fails the region's legal rule and blocks approval until overridden", () => {
+  it("no opt-out link fails the region's legal rule and blocks approval; no override can waive it", () => {
     const { verdicts, emailChecks } = checkEmail(body("King rooms are $159 per night.", "Courtyard Riverton Downtown · 250 Market Avenue, Riverton\nTerms apply."), cyNov);
     const optOut = emailChecks.find((c) => c.id === "unsubscribe")!;
     expect(optOut).toMatchObject({ status: "fail", basis: "legal", ownerId: "own-legal" });
@@ -142,7 +142,10 @@ describe("email-level checks (CAN-SPAM, ePrivacy, brand standard)", () => {
     const gate = approvalGate(verdicts, null, emailChecks);
     expect(gate).toMatchObject({ ok: false, unresolved: 1 });
     expect(!gate.ok && gate.error).toMatch(/required email element/);
-    expect(approvalGate(verdicts, "Footer is added by the email platform on send.", emailChecks)).toMatchObject({ ok: true });
+    // Override policy: a legally required element is fixed in the copy, never approved around (DECISIONS.md).
+    const overridden = approvalGate(verdicts, "Footer is added by the email platform on send.", emailChecks);
+    expect(overridden).toMatchObject({ ok: false, unresolved: 1 });
+    expect(!overridden.ok && overridden.error).toMatch(/can't be overridden/);
     expect(brandFidelity(verdicts, 4, 1)).toMatchObject({ factual: { ok: true, unverified: 0 }, compliance: { ok: false, issues: 1 }, onBrand: false });
   });
 

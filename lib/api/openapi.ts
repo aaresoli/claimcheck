@@ -11,10 +11,14 @@ function schema(s: z.ZodType, io: "input" | "output") {
   return rest;
 }
 
-function campaignRequestSchema(s: z.ZodType) {
+const SEGMENT_SHAPE =
+  "kind is all_guests, members, or min_tier; minTier is required exactly when kind is min_tier and must be omitted otherwise. minTier is Silver, Gold, Platinum, Titanium, or Ambassador.";
+
+function campaignRequestSchema(s: z.ZodType, segmentRequired: boolean) {
   const result = schema(s, "input") as { properties: { campaign: { properties: { audienceSegment: { description?: string } } } } };
-  result.properties.campaign.properties.audienceSegment.description =
-    "Optional recipient segment. kind is all_guests, members, or min_tier; minTier is required exactly when kind is min_tier and must be omitted otherwise. minTier is Silver, Gold, Platinum, Titanium, or Ambassador. Omitting audienceSegment skips the audience_eligibility check (backward compatible).";
+  result.properties.campaign.properties.audienceSegment.description = segmentRequired
+    ? `Required recipient segment: the audience_eligibility check needs it, so a member- or tier-limited perk isn't passed for a list that doesn't qualify. ${SEGMENT_SHAPE}`
+    : `Optional recipient segment (source selection doesn't depend on it). ${SEGMENT_SHAPE}`;
   return result;
 }
 
@@ -38,7 +42,7 @@ export function openApiDocument(exampleRequest?: unknown) {
           description:
             "Extracts every price, fee, offer, loyalty perk, hotel fact and link from the draft and verifies each against the authority registry for this hotel, region and the send, booking and stay dates. Returns one verdict per claim with its source and owner, the email-level checks, whether anything blocks approval, and the send window.",
           requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/CheckRequest" }, ...(exampleRequest ? { example: exampleRequest } : {}) } } },
-          responses: { "200": { description: "Verdicts", content: json("CheckResponse") }, "400": error("Invalid JSON, schema violation or unknown brand/hotel"), "413": error("Body too large") },
+          responses: { "200": { description: "Verdicts", content: json("CheckResponse") }, "400": error("Invalid JSON, schema violation (including a missing audienceSegment), unknown brand/hotel, or a region that isn't the hotel's"), "413": error("Body too large") },
         },
       },
       "/api/v1/scope": {
@@ -55,20 +59,23 @@ export function openApiDocument(exampleRequest?: unknown) {
           operationId: "approvalStatus",
           summary: "Pre-send check: is this exact text approved, and does the approval still hold?",
           description:
-            "Call right before sending, with the SHA-256 of JSON [subject, preheader, body] (returned by /api/v1/check as textSha256). Sendable only if a person approved this exact text, the stored text still matches, the audit chain verifies, no claim has drifted against the current registry, and (if given) sendDate is inside the send window.",
+            "Call right before sending, with the SHA-256 of JSON [subject, preheader, body] (returned by /api/v1/check as textSha256) and what is about to be sent: the send date, hotel and recipient segment. Sendable only if a person approved this exact text for this hotel and segment, the stored text still matches, the audit chain verifies, no approved claim has drifted against the current registry, sendDate is inside the send window, and the records relied on are fresh enough on that date.",
           parameters: [
             { name: "textSha256", in: "path", required: true, schema: { type: "string", pattern: "^[0-9a-f]{64}$" } },
-            { name: "sendDate", in: "query", required: false, schema: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" }, description: "The date the platform intends to send on." },
+            { name: "sendDate", in: "query", required: true, schema: { type: "string", format: "date" }, description: "The real calendar date (YYYY-MM-DD) the platform will send on." },
+            { name: "propertyId", in: "query", required: true, schema: { type: "string" }, description: "The hotel the email is sent for." },
+            { name: "segment", in: "query", required: true, schema: { type: "string", enum: ["all_guests", "members", "min_tier"] }, description: "Who receives the email." },
+            { name: "minTier", in: "query", required: false, schema: { type: "string", enum: ["Silver", "Gold", "Platinum", "Titanium", "Ambassador"] }, description: "Required exactly when segment is min_tier." },
           ],
-          responses: { "200": { description: "Approval status", content: json("ApprovalStatus") }, "400": error("Malformed hash or date"), "404": error("No approval for this exact text") },
+          responses: { "200": { description: "Approval status", content: json("ApprovalStatus") }, "400": error("Malformed hash, or a missing or invalid sendDate, propertyId or segment"), "404": error("No approval for this exact text") },
         },
       },
     },
     components: {
       schemas: {
-        CheckRequest: campaignRequestSchema(CheckRequest),
+        CheckRequest: campaignRequestSchema(CheckRequest, true),
         CheckResponse: schema(CheckResponse, "output"),
-        ScopeRequest: campaignRequestSchema(ScopeRequest),
+        ScopeRequest: campaignRequestSchema(ScopeRequest, false),
         ScopeResponse: schema(ScopeResponse, "output"),
         ApprovalStatus: schema(ApprovalStatus, "output"),
         ApiError: schema(ApiError, "output"),

@@ -1,26 +1,48 @@
-import type { VerdictRecord } from "@/lib/domain/schemas";
+import type { ReasonCode, Verdict } from "@/lib/domain/schemas";
 import type { EmailCheck } from "@/lib/verify/email-checks";
+import { DECISION_TABLE } from "@/lib/verify/decision-table";
 
 /** Minimum length of a written override justification. */
 export const MIN_JUSTIFICATION = 20;
+
+/**
+ * Override policy (DECISIONS.md, "Override policy"). A written justification can waive an information gap (CLARIFY), a
+ * conflict or contradiction, or a missing brand-standard element: a person may know something the registry doesn't
+ * yet, and the override is logged and reported by the pre-send API. It cannot waive a legal requirement: a claim the
+ * decision table escalates on a legal row (a region's legal rule, the US fee-disclosure rule) or a missing element the
+ * region's law requires (e.g., the CAN-SPAM opt-out). Those are fixed in the copy, never approved around.
+ */
+export const NON_OVERRIDABLE_REASONS: ReadonlySet<ReasonCode> = new Set(DECISION_TABLE.filter((r) => r.group === "legal").map((r) => r.reasonCode));
+
+type GateVerdict = { result: Verdict; reasonCode?: ReasonCode };
+type GateEmailCheck = Pick<EmailCheck, "status"> & { basis?: EmailCheck["basis"] };
+
+/** Unresolved items no override can waive: legal-rule claims and missing legally required elements. */
+export function nonOverridable(verdicts: GateVerdict[], emailChecks: GateEmailCheck[] = []): { claims: number; elements: number } {
+  return {
+    claims: verdicts.filter((v) => v.result !== "PASS" && v.reasonCode !== undefined && NON_OVERRIDABLE_REASONS.has(v.reasonCode)).length,
+    elements: emailChecks.filter((c) => c.status === "fail" && c.basis === "legal").length,
+  };
+}
 
 export type GateResult = { ok: true; unresolved: number; override: string | null } | { ok: false; unresolved: number; error: string };
 
 /**
  * The approval gate (pure): approval is blocked while any claim is CLARIFY or ESCALATE, or any email-level check fails
- * (e.g., no opt-out link), unless the reviewer writes an override justification of at least MIN_JUSTIFICATION
- * characters (which is then logged in the audit record).
+ * (e.g., no opt-out link). A reviewer can override with a justification of at least MIN_JUSTIFICATION characters
+ * (logged in the audit record), except for the legal items in the override policy above, which always block.
  */
-export function approvalGate(
-  verdicts: Pick<VerdictRecord, "result">[],
-  justification: string | null | undefined,
-  emailChecks: Array<Pick<EmailCheck, "status">> = [],
-): GateResult {
+export function approvalGate(verdicts: GateVerdict[], justification: string | null | undefined, emailChecks: GateEmailCheck[] = []): GateResult {
   const claims = verdicts.filter((v) => v.result !== "PASS").length;
   const missing = emailChecks.filter((c) => c.status === "fail").length;
   const unresolved = claims + missing;
   const text = justification?.trim() || null;
   if (unresolved === 0) return { ok: true, unresolved, override: null };
+  const legal = nonOverridable(verdicts, emailChecks);
+  if (legal.claims || legal.elements) {
+    const what = [legal.claims && `${legal.claims} claim(s) break a legal rule`, legal.elements && `${legal.elements} legally required email element(s) are missing`].filter(Boolean).join(" and ");
+    return { ok: false, unresolved, error: `${what[0].toUpperCase()}${what.slice(1)}. Legal requirements can't be overridden: fix the copy and re-check.` };
+  }
   if (!text || text.length < MIN_JUSTIFICATION) {
     const what = [claims && `${claims} claim(s) still need clarification or escalation`, missing && `${missing} required email element(s) are missing`].filter(Boolean).join(" and ");
     return {
@@ -30,6 +52,18 @@ export function approvalGate(
     };
   }
   return { ok: true, unresolved, override: text };
+}
+
+/**
+ * The results lock (pure): approve only the results the reviewer saw. `checked` is the digest stored with the server's
+ * record of the reviewer's check; `current` is recomputed at approval from the same text, campaign and stored LLM claims.
+ */
+export function resultsLock(input: { checked: string | undefined; current: string }): { ok: true } | { ok: false; error: string } {
+  if (!input.checked) return { ok: false, error: "This check was recorded before results were fingerprinted. Re-check before approving." };
+  if (input.checked !== input.current) {
+    return { ok: false, error: "The results changed since your last check (a registry record changed in between). Re-check to see the current results before approving." };
+  }
+  return { ok: true };
 }
 
 /**

@@ -1,16 +1,14 @@
 import { z } from "zod";
 import { getOwner, type Registry } from "@/lib/domain/registry";
 import { ClaimType } from "@/lib/domain/schemas";
-import { API_VERSION, apiCheck, apiScope, approvalStatus, CheckRequest, ScopeRequest, unknownReferences, invalidRequest, type ApiError } from "@/lib/api/v1";
+import { API_VERSION, apiCheck, apiScope, approvalStatus, CheckRequest, ScopeRequest, SendIntent, unknownReferences, invalidRequest, type ApiError } from "@/lib/api/v1";
 import { effectiveRegistry, readState } from "@/lib/runtime/store";
 import { selectSources } from "@/lib/scope/assess";
 import type { AuditRecord } from "@/lib/runtime/types";
 
 export const LookupRequest = ScopeRequest.extend({ claimType: ClaimType });
-export const ApprovalRequest = z.object({
-  textSha256: z.string().regex(/^[0-9a-f]{64}$/),
-  sendDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-});
+/** The draft hash plus what is about to be sent (hotel, recipient segment, send date), as in the HTTP pre-send check. */
+export const ApprovalRequest = SendIntent.extend({ textSha256: z.string().regex(/^[0-9a-f]{64}$/) });
 
 type ToolJson = Record<string, unknown>;
 
@@ -62,12 +60,12 @@ export function checkDraftTool(input: unknown, registry: Registry = registryNow(
   return unknown ? jsonResult(unknown, true) : jsonResult(apiCheck(request.data, registry, now));
 }
 
-/** Same hash and send-date semantics as GET /api/v1/approvals/{textSha256}. */
+/** Same hash, campaign and send-date semantics as GET /api/v1/approvals/{textSha256}. */
 export function approvalStatusTool(input: unknown, registry?: Registry, audits?: AuditRecord[], today: string = new Date().toISOString().slice(0, 10)) {
   const request = parsed(ApprovalRequest, input);
   if ("error" in request) return jsonResult(request.error, true);
   const current = registry && audits ? { registry, audits } : registryNow();
-  const { textSha256, sendDate } = request.data;
-  const status = approvalStatus(textSha256, current.audits, current.registry, sendDate, today);
+  const { textSha256, ...intent } = request.data;
+  const status = approvalStatus(textSha256, current.audits, current.registry, intent, today);
   return status ? jsonResult(status) : jsonResult({ error: "not_found", message: "No approval on record for this exact text. Check and approve it in ClaimCheck first." }, true);
 }

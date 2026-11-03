@@ -15,7 +15,7 @@ import { fabricationModel, FABRICATION_BRIEFS, loadFabrication, PRESSURES, RUNS_
 import { hostedEvalCommand, fabricationCommand } from "@/lib/eval/commands";
 import { DEFAULT_MODEL } from "@/lib/llm/config";
 import { RunFabricationButton } from "@/components/evaluate/fabrication";
-import { TARGETS, type EvalReport } from "@/lib/eval/harness";
+import { mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
 import { readState } from "@/lib/runtime/store";
 import { llmConfigured } from "@/lib/llm/config";
 import { cn } from "@/lib/cn";
@@ -43,6 +43,27 @@ function Tile({ label, value, sub, ok }: { label: string; value: string; sub?: s
   );
 }
 
+/**
+ * Where the committed LLM-mode results came from. A file written before runs recorded their model can't say whether a
+ * hosted or a local model produced it, so the page says that instead of implying a hosted model; sets the LLM file
+ * lacks (it predates them) are named so its totals aren't read as covering every set.
+ */
+function llmRunProvenance(file: EvalFile, mock: EvalFile | null) {
+  const llmSets = new Set(evalTabs(file).map((t) => t.key));
+  const missing = mock ? evalTabs(mock).filter((t) => !llmSets.has(t.key)).map((t) => t.label) : [];
+  return (
+    <p className="-mt-2 mb-5 max-w-3xl rounded-lg bg-clarify-soft px-4 py-2 text-sm text-clarify ring-1 ring-clarify-line">
+      {file.model ? (
+        <>LLM-mode run with model {file.model}.</>
+      ) : (
+        <>This results file does not record its model. DECISIONS.md documents the committed run as a local model served by Ollama; no hosted-model run is recorded.</>
+      )}{" "}
+      Run {new Date(file.generatedAt).toLocaleDateString("en-US", { dateStyle: "medium" })}.
+      {missing.length > 0 && <> It predates and has no results for: {missing.join(", ")}.</>}
+    </p>
+  );
+}
+
 function TargetBadge({ ok }: { ok: boolean }) {
   return ok ? <Badge tone="pass">✓ Meets target</Badge> : <Badge tone="escalate">✗ Below target</Badge>;
 }
@@ -64,14 +85,14 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const studyDiff = studyDifferences(studySessions);
 
   if (mode === "hosted" && !hosted) {
-    return <><PageHeader eyebrow="Evaluation" title="Hosted-model results" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant="secondary" role="tab" aria-selected={false}>Mock results</ButtonLink><ButtonLink href="/evaluate?mode=hosted" role="tab" aria-selected>Hosted model</ButtonLink></div><EmptyState title="Hosted-model run not recorded yet">Run <code>{hostedEvalCommand}</code> with CLAIMCHECK_MODEL at its default ({DEFAULT_MODEL}). The run will write eval-results/latest-llm.json.</EmptyState></>;
+    return <><PageHeader eyebrow="Evaluation" title="LLM-mode results" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant="secondary" role="tab" aria-selected={false}>Mock results</ButtonLink><ButtonLink href="/evaluate?mode=hosted" role="tab" aria-selected>LLM mode</ButtonLink></div><EmptyState title="LLM-mode run not recorded yet">Run <code>{hostedEvalCommand}</code> with CLAIMCHECK_MODEL at its default ({DEFAULT_MODEL}). The run will write eval-results/latest-llm.json.</EmptyState></>;
   }
   if (!latest && !hosted) {
     return (
       <>
         <PageHeader eyebrow="Evaluation" title="How well does ClaimCheck catch planted mistakes?" actions={<RunEvalButton />} />
         <EmptyState title="No evaluation results yet">Run the evaluation here or with `npm run eval`.</EmptyState>
-        <ButtonLink href="/evaluate?mode=hosted" variant="secondary" className="mt-4">Hosted-model results and run command</ButtonLink>
+        <ButtonLink href="/evaluate?mode=hosted" variant="secondary" className="mt-4">LLM-mode results and run command</ButtonLink>
       </>
     );
   }
@@ -117,7 +138,8 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         }
       />
 
-      <div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant={usingHosted ? "secondary" : "primary"} role="tab" aria-selected={!usingHosted}>Mock / app run</ButtonLink><ButtonLink href="/evaluate?mode=hosted" variant={usingHosted ? "primary" : "secondary"} role="tab" aria-selected={usingHosted}>Hosted model{hosted ? ` · ${hosted.model ?? "model unrecorded"}` : " · not run"}</ButtonLink></div>
+      <div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant={usingHosted ? "secondary" : "primary"} role="tab" aria-selected={!usingHosted}>Mock / app run</ButtonLink><ButtonLink href="/evaluate?mode=hosted" variant={usingHosted ? "primary" : "secondary"} role="tab" aria-selected={usingHosted}>LLM mode{hosted ? ` · ${hosted.model ?? "model not recorded"}` : " · not run"}</ButtonLink></div>
+      {usingHosted && hosted && llmRunProvenance(hosted, committedMock)}
 
       <div role="tablist" aria-label="Test set" className="mb-6 inline-flex flex-wrap rounded-lg bg-paper p-1 text-sm ring-1 ring-line">
         {tabs.map((t) => (
@@ -132,7 +154,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
           </Link>
         ))}
       </div>
-      {usingHosted && committedMock && <section aria-labelledby="mode-comparison" className="mb-6 rounded-xl border border-line bg-paper p-4"><h2 id="mode-comparison" className="font-semibold">Mock versus hosted model · {tab.label}</h2><p className="mt-1 text-xs text-muted">Same corpus set; the hosted run adds an LLM extraction pass. Differences are descriptive, not a paired human-study result.</p><table className="mt-3 w-full text-left text-sm"><thead><tr><th>Measure</th><th>Mock</th><th>Hosted</th></tr></thead><tbody>{([ ["Planted caught", "caught", "plantedTotal"], ["Exact verdict", "caughtCorrectVerdict", "plantedTotal"], ["False flags", "falsePositives", "correctTotal"], ["Correct claims extracted", "correctExtracted", "correctTotal"] ] as const).map(([label, numerator, denominator]) => { const mock = evalTabs(committedMock).find((t) => t.key === view)?.report.metrics; return <tr key={label} className="border-t border-line"><th className="py-1 font-normal">{label}</th><td>{mock ? `${mock[numerator]}/${mock[denominator]}` : "—"}</td><td>{m[numerator]}/{m[denominator]}</td></tr>; })}</tbody></table></section>}
+      {usingHosted && committedMock && <section aria-labelledby="mode-comparison" className="mb-6 rounded-xl border border-line bg-paper p-4"><h2 id="mode-comparison" className="font-semibold">Mock versus LLM mode · {tab.label}</h2><p className="mt-1 text-xs text-muted">Same corpus set; the LLM run adds an LLM extraction pass. Differences are descriptive, not a paired human-study result.</p><table className="mt-3 w-full text-left text-sm"><thead><tr><th>Measure</th><th>Mock</th><th>LLM</th></tr></thead><tbody>{([ ["Planted caught", "caught", "plantedTotal"], ["Exact verdict", "caughtCorrectVerdict", "plantedTotal"], ["False flags", "falsePositives", "correctTotal"], ["Correct claims extracted", "correctExtracted", "correctTotal"] ] as const).map(([label, numerator, denominator]) => { const mock = evalTabs(committedMock).find((t) => t.key === view)?.report.metrics; return <tr key={label} className="border-t border-line"><th className="py-1 font-normal">{label}</th><td>{mock ? `${mock[numerator]}/${mock[denominator]}` : "—"}</td><td>{m[numerator]}/{m[denominator]}</td></tr>; })}</tbody></table></section>}
       {tab.note && (
         <p className={cn("-mt-3 mb-6 max-w-3xl rounded-lg px-4 py-2 text-sm ring-1", tab.fresh ? "bg-accent-soft text-accent ring-accent/30" : "bg-clarify-soft text-clarify ring-clarify-line")}>
           {tab.note}
@@ -167,7 +189,8 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
               </div>
               <p className="mt-2 text-xs text-muted">
                 {m.caught} of {m.plantedTotal} planted mistakes · <span className="text-ink-soft">95% CI {formatInterval(wilson(m.caught, m.plantedTotal))}</span> · target ≥ 85% (marker) ·{" "}
-                {m.caughtCorrectVerdict}/{m.plantedTotal} ({pct(m.strictRate)}) with the expected verdict
+                {m.caughtCorrectVerdict}/{m.plantedTotal} ({pct(m.strictRate)}) with the expected verdict on any overlapping claim ·{" "}
+                {mostSevereVerdictMatches(report.emails)}/{m.plantedTotal} when only the most severe overlapping verdict counts
               </p>
             </div>
           </CardBody>

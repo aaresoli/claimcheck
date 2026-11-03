@@ -28,6 +28,17 @@ export function ApiConsole({ examples }: { examples: Example[] }) {
     const body = check?.body as { textSha256?: string } | undefined;
     return body?.textSha256 ?? null;
   })();
+  // The pre-send check names what is about to be sent; the console takes it from the request's campaign.
+  const presendQuery = () => {
+    try {
+      const c = (JSON.parse(request) as { campaign?: { sendDate?: string; propertyId?: string; audienceSegment?: { kind?: string; minTier?: string } } }).campaign;
+      const q = new URLSearchParams({ sendDate: c?.sendDate ?? "", propertyId: c?.propertyId ?? "", segment: c?.audienceSegment?.kind ?? "" });
+      if (c?.audienceSegment?.minTier) q.set("minTier", c.audienceSegment.minTier);
+      return q.toString();
+    } catch {
+      return "";
+    }
+  };
 
   const call = async (label: string, url: string, init?: RequestInit) => {
     setBusy(true);
@@ -86,13 +97,14 @@ export function ApiConsole({ examples }: { examples: Example[] }) {
             variant="secondary"
             disabled={busy || !lastHash}
             title={lastHash ? undefined : "Run a check first: the pre-send check uses its textSha256"}
-            onClick={() => call(`GET /api/v1/approvals/${lastHash!.slice(0, 10)}…`, `/api/v1/approvals/${lastHash}`)}
+            onClick={() => call(`GET /api/v1/approvals/${lastHash!.slice(0, 10)}…`, `/api/v1/approvals/${lastHash}?${presendQuery()}`)}
           >
             Pre-send check for this text
           </Button>
         </div>
         <p className="text-xs leading-5 text-muted">
-          The pre-send check returns 404 until a person approves this exact text in the review workspace; after that it says whether the approval still holds.
+          The pre-send check returns 404 until a person approves this exact text in the review workspace; after that it says whether the approval still holds for
+          the hotel, audience segment and send date in the request above.
         </p>
       </div>
       <div className="space-y-3" aria-live="polite">

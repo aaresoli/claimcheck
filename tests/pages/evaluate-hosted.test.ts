@@ -27,7 +27,19 @@ describe("hosted evaluation tab", () => {
     const tree = await EvaluatePage({ searchParams: Promise.resolve({ mode: "hosted" }) });
     const serialized = visibleText(tree);
     expect(serialized).toContain("test-hosted-model");
-    expect(serialized).toContain("Mock versus hosted model");
+    expect(serialized).toContain("Mock versus LLM mode");
     expect(serialized).toContain("Oct 30, 2026");
+    expect(serialized).toMatch(/LLM-mode run with model\s+test-hosted-model/);
+    expect(serialized).not.toMatch(/Hosted model/);
+  });
+  it("doesn't call a run hosted when the file doesn't record its model, and names the sets it lacks", async () => {
+    const mock = JSON.parse(readFileSync(path.join(process.cwd(), "eval-results", "latest.json"), "utf8")) as EvalFile;
+    const { holdoutE: _e, holdoutF: _f, ...older } = mock;
+    state.hosted = { ...older, mode: "llm", generatedAt: "2026-10-27T23:44:44.520Z" };
+    const serialized = visibleText(await EvaluatePage({ searchParams: Promise.resolve({ mode: "hosted" }) }));
+    expect(serialized).toContain("model not recorded");
+    expect(serialized).toContain("does not record its model");
+    expect(serialized).toContain("no hosted-model run is recorded");
+    expect(serialized).toMatch(/has no results for: .*Holdout E.*Holdout F/);
   });
 });

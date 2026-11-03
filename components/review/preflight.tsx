@@ -16,6 +16,13 @@ type Result = { key: string; view: Preflight } | { key: string; error: string };
 const PART_LABEL: Record<EmailPart, string> = { subject: "Subject", preheader: "Preheader", body: "Body" };
 const COUNT_KEY = { PASS: "pass", CLARIFY: "clarify", ESCALATE: "escalate" } as const;
 const UNAVAILABLE = "Pre-flight couldn't check this draft. The full check in Step 4 still works.";
+const NO_SEGMENT = "Choose an audience segment in Step 1 to run pre-flight: member and elite-tier perks are checked against who receives the email.";
+
+/** The API's reason for refusing the request (e.g., a region that isn't the hotel's), when it gives one. */
+function refusal(body: unknown): string {
+  const issue = (body as { issues?: Array<{ message?: string }> } | null)?.issues?.[0]?.message;
+  return issue ? `Pre-flight couldn't check this draft: ${issue} The full check in Step 4 still works.` : UNAVAILABLE;
+}
 
 /**
  * Checks the draft a moment after typing stops (lib/review/preflight.ts). A newer edit aborts the request in flight, so
@@ -26,6 +33,11 @@ function usePreflight(campaign: Campaign, draft: EmailDraft, enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     const key = keyOf(campaign, draft);
+    // The check API requires a recipient segment; say so instead of sending a request that will be refused.
+    if (!campaign.audienceSegment) {
+      const t = setTimeout(() => setResult({ key, error: NO_SEGMENT }), 0);
+      return () => clearTimeout(t);
+    }
     const ctrl = new AbortController();
     const timer = setTimeout(async () => {
       try {
@@ -37,7 +49,7 @@ function usePreflight(campaign: Campaign, draft: EmailDraft, enabled: boolean) {
         });
         const body: unknown = await res.json();
         if (ctrl.signal.aborted) return;
-        setResult(res.ok ? { key, view: preflightView(body as CheckResponse) } : { key, error: UNAVAILABLE });
+        setResult(res.ok ? { key, view: preflightView(body as CheckResponse) } : { key, error: refusal(body) });
       } catch {
         if (!ctrl.signal.aborted) setResult({ key, error: UNAVAILABLE });
       }

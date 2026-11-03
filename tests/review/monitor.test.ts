@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { scenarios } from "@/data/scenarios";
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
-import type { Source } from "@/lib/domain/schemas";
+import type { Claim, Source } from "@/lib/domain/schemas";
+import { approvalStatus } from "@/lib/api/v1";
 import { checkEmail } from "@/lib/pipeline";
 import { buildAuditRecord } from "@/lib/review/audit";
 import { canonicalJson, GENESIS, sealAudit, verifyChain } from "@/lib/review/chain";
 import { driftReport, impactOf } from "@/lib/review/drift";
 import { textHash } from "@/lib/review/hash";
 import type { AuditRecord } from "@/lib/runtime/types";
+import { sendIntent } from "../helpers";
+import { addDays } from "@/lib/dates";
+import { freshnessPolicy, isStaleOn } from "@/lib/temporal/staleness";
 
 const byId = (id: string) => scenarios.find((s) => s.id === id)!;
 
@@ -128,5 +132,83 @@ describe("post-approval drift monitoring", () => {
     expect(impact.map((x) => x.auditId)).toEqual(["AUD-w-holiday-clean"]);
     expect(impact[0].worse).toBeGreaterThan(0);
     expect(impactOf(audits, staticRegistry, staticRegistry)).toEqual([]);
+  });
+});
+
+/**
+ * Audit finding: a claim only the LLM found used to drop out of monitoring (drift re-ran the rules only) and out of the
+ * pre-send staleness check, so retiring the source behind it left the email sendable. The approval now stores the
+ * reviewed claim set and monitoring re-verifies it.
+ */
+describe("LLM-found claims stay monitored after approval", () => {
+  const FACT_SHEET = "SRC-FACT-WRV";
+  const LINE = "Swim laps above the skyline";
+  const s = byId("w-holiday-clean");
+  // The pool is mentioned only in wording the rules don't extract, so the LLM claim is the only one on the fact sheet.
+  const draft = { ...s.draft, body: s.draft.body.replace("Spend the day at the heated rooftop pool", LINE) };
+  const start = draft.body.indexOf(LINE);
+  const llmClaim: Claim = {
+    id: "llm-1", part: "body", start, end: start + LINE.length, text: LINE, sentenceId: "body:llm", claimType: "property_fact",
+    value: { kind: "feature", featureId: "rooftop_pool", name: "rooftop pool", complimentary: false }, subjectRefs: [], confidence: 0.8, extractor: "llm",
+  };
+  const retired = withSource(FACT_SHEET, (x) => ({ ...x, status: "retired" }));
+
+  function approveWithLlm(): AuditRecord {
+    const { claims, verdicts, emailChecks } = checkEmail(draft, s.campaign, staticRegistry, [llmClaim]);
+    return sealAudit(buildAuditRecord({ id: "AUD-llm", reviewer: "Test reviewer", campaign: s.campaign, draft, claims, verdicts, emailChecks, overrideJustification: null, reviewDurationMs: 1000, mode: "llm", registry: staticRegistry, textHash: textHash(draft) }), GENESIS);
+  }
+
+  it("the setup: rules alone never see the claim, so a rules-only re-check stays all PASS after the source is retired", () => {
+    expect(checkEmail(draft, s.campaign, staticRegistry).claims.some((c) => c.start < llmClaim.end && llmClaim.start < c.end && c.part === "body")).toBe(false);
+    expect(checkEmail(draft, s.campaign, retired).verdicts.every((v) => v.result === "PASS")).toBe(true);
+    const audit = approveWithLlm();
+    expect(audit.summary).toMatchObject({ clarify: 0, escalate: 0 });
+    expect(audit.reviewedClaims?.filter((c) => c.extractor === "llm")).toEqual([expect.objectContaining({ text: LINE })]);
+  });
+
+  it("re-verifies the stored LLM claim: current at first, drifted once its source is retired, and not sendable", () => {
+    const audit = approveWithLlm();
+    expect(driftReport(audit, staticRegistry)).toMatchObject({ status: "current", worse: 0 });
+    const d = driftReport(audit, retired);
+    expect(d.status).toBe("drifted");
+    expect(d.claims.filter((c) => c.change === "worse")).toEqual([expect.objectContaining({ text: LINE, after: expect.objectContaining({ result: "CLARIFY" }) })]);
+    const status = approvalStatus(audit.textHash!, [audit], retired, sendIntent(s.campaign))!;
+    expect(status.sendable).toBe(false);
+    expect(status.blockers[0]).toMatch(/1 claim\(s\) no longer pass/);
+    expect(approvalStatus(audit.textHash!, [audit], staticRegistry, sendIntent(s.campaign))!.sendable).toBe(true);
+  });
+
+  it("impact analysis sees the LLM claim too", () => {
+    const impact = impactOf([approveWithLlm()], staticRegistry, retired);
+    expect(impact).toHaveLength(1);
+    expect(impact[0].changes).toEqual([expect.objectContaining({ text: LINE, from: { result: "PASS", reasonCode: "VERIFIED" }, to: expect.objectContaining({ result: "CLARIFY" }) })]);
+  });
+
+  it("the stored LLM claim backs the pre-send staleness check on the actual send date", () => {
+    const audit = approveWithLlm();
+    const sheet = staticRegistry.sources.find((x) => x.id === FACT_SHEET)!;
+    const maxAge = freshnessPolicy(sheet)!.maxAgeDays!;
+    // Fresh on the planned send date, stale five days later.
+    const verified = withSource(FACT_SHEET, (x) => ({ ...x, lastVerified: addDays(s.campaign.sendDate, 5 - maxAge) }));
+    const fact = verified.sources.find((x) => x.id === FACT_SHEET)!;
+    expect(isStaleOn(fact, s.campaign.sendDate)).toBe(false);
+    expect(approvalStatus(audit.textHash!, [audit], verified, sendIntent(s.campaign))!.sendable).toBe(true);
+    const later = approvalStatus(audit.textHash!, [audit], verified, sendIntent(s.campaign, addDays(s.campaign.sendDate, 6)))!;
+    expect(later.sendable).toBe(false);
+    expect(later.blockers.some((b) => b.includes("must be re-verified") && b.includes(sheet.title))).toBe(true);
+  });
+
+  it("a record written before claim sets were stored fails closed: an approved claim rules can't find counts as a regression", () => {
+    const { reviewedClaims: _stored, ...legacy } = approveWithLlm();
+    const d = driftReport(legacy, staticRegistry);
+    expect(d.claims.find((c) => c.text === LINE)?.change).toBe("gone");
+    expect(d).toMatchObject({ status: "drifted", worse: 1 });
+  });
+
+  it("a claim today's rules read differently from the approved one is verified as new", () => {
+    const audit = approve("w-holiday-clean");
+    const edited = { ...audit, draft: { ...audit.draft, body: audit.draft.body.replace("20% off", "30% off") } };
+    const d = driftReport(edited, staticRegistry);
+    expect(d.newClaims).toEqual([expect.objectContaining({ text: "30% off", result: "ESCALATE" })]);
   });
 });

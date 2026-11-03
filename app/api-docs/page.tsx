@@ -17,10 +17,10 @@ const ENDPOINTS = [
   },
   {
     method: "GET",
-    path: "/api/v1/approvals/{textSha256}?sendDate=YYYY-MM-DD",
+    path: "/api/v1/approvals/{textSha256}?sendDate=YYYY-MM-DD&propertyId=…&segment=…",
     when: "Right before sending",
-    what: "Whether a person approved this exact text and whether the approval still holds: stored text intact, audit chain verified, no claim drifted against the current registry, sendDate inside the send window. Blockers are listed in plain language.",
-    errors: "400 malformed hash or date · 404 nobody approved this exact text",
+    what: "Whether a person approved this exact text for this hotel and audience segment (segment is all_guests, members or min_tier with minTier), and whether the approval still holds on sendDate: stored text intact, audit chain verified, no approved claim drifted against the current registry (including claims an LLM found), sendDate inside the send window, records fresh enough. All three parameters are required. Blockers are listed in plain language.",
+    errors: "400 malformed hash, missing or impossible date, missing hotel or segment · 404 nobody approved this exact text",
   },
   {
     method: "POST",
@@ -71,7 +71,7 @@ export default function ApiDocsPage() {
             ["Draft", "The platform calls POST /api/v1/check as the marketer writes, and shows the claims that can't be backed — before a reviewer ever sees them."],
             ["Review", "A person checks the email in ClaimCheck, resolves or escalates, and approves. Approval is locked to the text's SHA-256 and sealed into the audit chain."],
             ["Wait", "Until the send date, ClaimCheck re-checks the approved email against the registry and flags drift (a rate revised, an offer withdrawn)."],
-            ["Send", "The platform calls GET /api/v1/approvals/{textSha256}?sendDate=… and sends only if sendable is true. The platform sends; ClaimCheck never does."],
+            ["Send", "The platform calls GET /api/v1/approvals/{textSha256} with the send date, hotel and audience segment, and sends only if sendable is true. The platform sends; ClaimCheck never does."],
           ].map(([t, b], i) => (
             <li key={t} className="rounded-xl border border-line bg-paper p-4">
               <p className="flex items-center gap-2 text-sm font-semibold text-ink">
@@ -128,13 +128,14 @@ export default function ApiDocsPage() {
           <h2 id="curl-h" className="mb-2 text-sm font-semibold text-ink">
             From a terminal
           </h2>
-          <pre className="overflow-x-auto rounded-xl bg-ink p-4 font-mono text-[12px] leading-5 text-white">
+          <pre tabIndex={0} aria-label="Example terminal commands" className="overflow-x-auto rounded-xl bg-ink p-4 font-mono text-[12px] leading-5 text-white">
             {`curl -s localhost:3000/api/v1/check \\
   -H 'content-type: application/json' \\
   -d @draft.json | jq '.summary, .sendWindow'
 
-# right before sending
-curl -s "localhost:3000/api/v1/approvals/$SHA?sendDate=2026-11-27" \\
+# right before sending: the hotel, segment and day it goes out
+curl -s -G "localhost:3000/api/v1/approvals/$SHA" \\
+  -d sendDate=2026-11-27 -d propertyId=$HOTEL -d segment=members \\
   | jq '{sendable, blockers}'`}
           </pre>
         </div>
@@ -142,6 +143,7 @@ curl -s "localhost:3000/api/v1/approvals/$SHA?sendDate=2026-11-27" \\
           <p className="font-semibold text-ink">What production would add</p>
           <ul className="mt-1 list-disc space-y-1 pl-5">
             <li>Service credentials (or SSO-issued tokens) and per-client rate limits — this demo has no authentication.</li>
+            <li>A campaign identifier shared with the email platform, so the pre-send check names the campaign instead of its hotel and segment.</li>
             <li>The registry fed by connectors to the systems of record instead of sample files.</li>
             <li>A versioning policy: v1 fields are only ever added, never renamed or removed.</li>
             <li>Request bodies are capped at {MAX_BODY_BYTES / 1024} KB; promotional emails carry no guest data, so no PII flows through the check.</li>

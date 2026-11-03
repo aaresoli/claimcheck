@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { CheckResponse } from "@/lib/review/types";
 import type { AuditRecord } from "@/lib/runtime/types";
 import { REASON_LABEL } from "@/lib/domain/labels";
-import { MIN_JUSTIFICATION } from "@/lib/review/gate";
+import { MIN_JUSTIFICATION, nonOverridable } from "@/lib/review/gate";
 import { sendWindowLine } from "@/lib/review/audit";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
@@ -63,7 +63,12 @@ export function ApproveStep({
   const missing = (check?.emailChecks ?? []).filter((c) => c.status === "fail");
   // Each unresolved claim and each missing required element blocks approval (the server applies the same gate).
   const unresolved = [...unresolvedClaims, ...missing];
-  const canApprove = Boolean(check) && !stale && reviewer.trim().length > 0 && (unresolved.length === 0 || (override && justification.trim().length >= MIN_JUSTIFICATION));
+  // Override policy (lib/review/gate.ts): legal requirements can't be overridden; they are fixed in the copy.
+  const legal = check ? nonOverridable(check.verdicts, check.emailChecks ?? []) : { claims: 0, elements: 0 };
+  const legalCount = legal.claims + legal.elements;
+  const noSegment = Boolean(check) && !check?.campaign.audienceSegment;
+  const canApprove =
+    Boolean(check) && !stale && !noSegment && reviewer.trim().length > 0 && (unresolved.length === 0 || (legalCount === 0 && override && justification.trim().length >= MIN_JUSTIFICATION));
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -102,12 +107,24 @@ export function ApproveStep({
                   </li>
                 ))}
               </ul>
-              <p className="text-xs text-muted">Resolve them in Step 4 (apply a fix, or get the owner to approve and re-check) — or override below with a written justification. Overrides are logged.</p>
-              <label className="flex items-center gap-2 pt-2 text-sm text-ink">
-                <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} />
-                Override with written justification
-              </label>
-              {override && (
+              {legalCount > 0 ? (
+                <p className="rounded-md bg-escalate-soft px-3 py-2 text-sm text-escalate ring-1 ring-escalate-line">
+                  <strong>
+                    {legalCount} {legalCount === 1 ? "item is a legal requirement" : "items are legal requirements"}
+                  </strong>{" "}
+                  ({[legal.claims && `${legal.claims} claim(s) on a legal rule`, legal.elements && `${legal.elements} legally required element(s)`].filter(Boolean).join(", ")}), so no override is
+                  offered: fix the copy in Step 4 and re-check.
+                </p>
+              ) : (
+                <>
+                  <p className="text-xs text-muted">Resolve them in Step 4 (apply a fix, or get the owner to approve and re-check) — or override below with a written justification. Overrides are logged.</p>
+                  <label className="flex items-center gap-2 pt-2 text-sm text-ink">
+                    <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} />
+                    Override with written justification
+                  </label>
+                </>
+              )}
+              {override && legalCount === 0 && (
                 <div>
                   <label htmlFor="justification" className="sr-only">
                     Justification
@@ -132,6 +149,12 @@ export function ApproveStep({
               against the registry until they are sent.
             </p>
           )}
+          {noSegment && (
+            <p className="rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify" role="status">
+              <strong>Audience segment not set.</strong> Choose who receives this email in Step 1 and re-check: without a segment, member and elite-tier perks aren&apos;t
+              checked against the recipients, so approval is locked.
+            </p>
+          )}
           {stale && (
             <p className="rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify" role="status">
               <strong>Stale: re-check needed.</strong> The text changed after the last check, so approval is locked. Go back to Step 4 and re-check.
@@ -153,8 +176,8 @@ export function ApproveStep({
           <Button variant="secondary" onClick={onBack}>
             ← Back to check
           </Button>
-          <Button onClick={() => onApprove(unresolved.length ? justification : null)} disabled={!canApprove || approving} variant={unresolved.length && override ? "danger" : "primary"}>
-            {approving ? "Approving…" : unresolved.length && override ? "Approve with override" : "Approve for send"}
+          <Button onClick={() => onApprove(unresolved.length ? justification : null)} disabled={!canApprove || approving} variant={unresolved.length && override && !legalCount ? "danger" : "primary"}>
+            {approving ? "Approving…" : unresolved.length && override && !legalCount ? "Approve with override" : "Approve for send"}
           </Button>
         </div>
       </Card>
@@ -162,7 +185,8 @@ export function ApproveStep({
         <CardBody className="space-y-3 text-sm">
           <p className="font-semibold text-ink">What approval does</p>
           <ul className="list-disc space-y-1 pl-5 text-ink-soft">
-            <li>Re-checks the final text on the server and refuses it if its SHA-256 hash differs from the text you checked.</li>
+            <li>Re-checks the final text on the server and refuses it if its SHA-256 hash differs from the text you checked, or if the results differ from the ones you saw.</li>
+            <li>Stores the exact claim set you reviewed, including any claims the LLM found, so later monitoring re-verifies every one of them.</li>
             <li>Exports the email (HTML) and an audit record (JSON + Markdown) with every claim, verdict, source, owner and the dates checked.</li>
             <li>Stores the review time for the ≤ 5 min metric.</li>
           </ul>

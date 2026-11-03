@@ -152,9 +152,14 @@ Campaign + draft ─► Extract (rules ∥ optional LLM; LLM claims must quote t
   owner's revenue manager, a managed hotel's to Marriott Revenue Management), with a response SLA, helpline, FAQ and an
   escalation role.
 - **Approval** is blocked while any claim is CLARIFY/ESCALATE or a required email element (opt-out, sender address,
-  terms) is missing, unless a reviewer writes a logged justification. The server re-runs the check and refuses approval
-  unless the text hashes to what was checked. ClaimCheck never sends email: approval exports HTML and an audit record.
-- **Monitoring and audit.** Approved emails are re-verified until their send date; each audit record is sealed into a
+  terms) is missing. A reviewer can override with a logged justification, except for legal requirements: a claim on a
+  legal rule (including the fee-disclosure rule) or a missing legally required element is fixed in the copy, never
+  overridden. Approval also needs a recipient segment. The server re-verifies the claims the reviewer saw (rules plus the
+  LLM-found claims stored with the check; the LLM is not called again) and refuses approval unless the text hashes to
+  what was checked and the results match what the reviewer saw. ClaimCheck never sends email: approval exports HTML
+  and an audit record.
+- **Monitoring and audit.** The audit record stores the reviewed claim set, and approved emails re-verify those exact
+  claims until their send date, so a claim only the LLM found stays monitored. Each audit record is sealed into a
   SHA-256 hash chain over its canonical JSON and the previous record's hash.
 
 ### 4.1 SME additions: eligibility, legal price, freshness and voice
@@ -290,6 +295,8 @@ about 80%.
 | Holdout E | 12/12 | 12/12 | 1/38 | 54/54 |
 | Holdout F | 5/5 | 5/5 | 0/17 | 35/35 |
 | **All eight** | **134/134** | **132/134** | **4/517** | **721/721** |
+
+Exact counts a planted mistake when any overlapping claim has the expected verdict. Counting only the most severe overlapping verdict gives **129/134**: three Original-corpus mistakes expected CLARIFY and also drew an ESCALATE from an overlapping claim (`TE-W06-m2`, `TE-W09-m1`, `TE-W10-m1`), on top of the two Holdout B misses under both definitions (`HB-01-m2`, `HB-06-m1`). `/evaluate` and `/research` show both counts.
 
 The three Holdout v2 false positives come from one email whose campaign begins a day before the promoted offer's stay
 window; the verifier's PARTIAL_COVERAGE is the temporal-authority rule working and the annotation is wrong. The corpus was
@@ -436,8 +443,10 @@ be bypassed.
 2. **Integration.** Expose the check as a pre-send gate for the email platform and the local-marketing approval workflow.
    The dry-run v1 API (in-app docs at `/api-docs`; OpenAPI 3.1 generated from the validating schemas) answers two
    questions: `POST /api/v1/check` — what in this draft can't be backed? — and, right before sending,
-   `GET /api/v1/approvals/{textSha256}?sendDate=…` — did a person approve this exact text, and does the approval still
-   hold (text intact, audit chain verified, no drift, send date inside the window)? The API never writes state, approves
+   `GET /api/v1/approvals/{textSha256}?sendDate=…&propertyId=…&segment=…` — did a person approve this exact text for
+   this hotel and audience segment, and does the approval still hold on the day it goes out (text intact, audit chain
+   verified, no approved claim drifted, send date inside the window, records fresh enough)? All three parameters are
+   required. The API never writes state, approves
    or sends; approval stays a human action. The in-app pre-flight already uses the check endpoint the way an authoring
    tool or CMS plugin would, while the author types.
 3. **Identity and roles.** SSO, owner-only approvals of sources, reviewer roles, write-once audit storage.

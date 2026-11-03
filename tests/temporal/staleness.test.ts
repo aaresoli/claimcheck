@@ -14,6 +14,7 @@ import { approvalStatus } from "@/lib/api/v1";
 import { sendDateBreakpoints, sendWindowReport } from "@/lib/temporal/send-window";
 import { freshnessPolicy, isStaleOn, staleFrom } from "@/lib/temporal/staleness";
 import { verifyClaims } from "@/lib/verify/verify";
+import { sendIntent } from "../helpers";
 
 const scenario = scenarios.find((s) => s.id === "w-holiday-clean")!;
 const rateScenario = scenarios.find((s) => s.id === "w-edit-after-check")!;
@@ -90,9 +91,9 @@ describe("source freshness", () => {
     const { claims, verdicts, emailChecks } = checkEmail(rateScenario.draft, rateScenario.campaign, staticRegistry);
     const audit = sealAudit(buildAuditRecord({ id: "AUD-staleness", reviewer: "Reviewer", campaign: rateScenario.campaign, draft: rateScenario.draft, claims, verdicts, emailChecks, overrideJustification: null, reviewDurationMs: 1, mode: "mock", registry: staticRegistry, textHash: textHash(rateScenario.draft) }), GENESIS);
     const hash = audit.textHash!;
-    expect(approvalStatus(hash, [audit], staticRegistry)!.blockers).toEqual([]);
+    expect(approvalStatus(hash, [audit], staticRegistry, sendIntent(rateScenario.campaign))!.blockers).toEqual([]);
     const today = "2026-10-30";
-    const blocked = approvalStatus(hash, [audit], staticRegistry, undefined, today)!;
+    const blocked = approvalStatus(hash, [audit], staticRegistry, sendIntent(rateScenario.campaign), today)!;
     expect(blocked.sendable).toBe(false);
     const rate = staticRegistry.sources.find((s) => s.inventoryId === "INV-RATES" && verdicts.some((v) => v.result === "PASS" && v.matchedSourceIds.includes(s.id)))!;
     expect(rate).toBeDefined();
@@ -102,6 +103,6 @@ describe("source freshness", () => {
       if (blocked.blockers.some((b) => b.includes(`"${source.title}"`))) state.overrides[source.id] = { lastVerified: today, note: "Re-verified", updatedAt: `${today}T00:00:00Z`, by: "Reviewer" };
     }
     const refreshed = { ...staticRegistry, sources: applyOverrides(staticRegistry.sources, state) };
-    expect(approvalStatus(hash, [audit], refreshed, undefined, today)!.blockers.filter((b) => b.includes("must be re-verified"))).toEqual([]);
+    expect(approvalStatus(hash, [audit], refreshed, sendIntent(rateScenario.campaign), today)!.blockers.filter((b) => b.includes("must be re-verified"))).toEqual([]);
   });
 });

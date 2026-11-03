@@ -165,6 +165,16 @@ export function scoreEmail(item: CorpusItem, registry: Registry = staticRegistry
 
 const ratio = (a: number, b: number) => (b === 0 ? 0 : a / b);
 
+/**
+ * The stricter of the two exact-verdict definitions: planted mistakes whose *most severe* overlapping verdict is the
+ * expected one. `caughtCorrectVerdict` counts a match when *any* overlapping claim has the expected verdict, so an email
+ * flagged ESCALATE where CLARIFY was expected can still count there. Both are reported; neither changes the catch rate.
+ * Derived from per-email results, so it applies to committed result files written before it existed.
+ */
+export function mostSevereVerdictMatches(emails: Pick<EmailResult, "planted">[]): number {
+  return emails.reduce((n, e) => n + e.planted.filter((p) => p.actual === p.expectedVerdict).length, 0);
+}
+
 export function summarize(emails: EmailResult[]): Metrics {
   const planted = emails.flatMap((e) => e.planted);
   const correct = emails.flatMap((e) => e.correct);
