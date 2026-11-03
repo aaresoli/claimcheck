@@ -141,3 +141,24 @@ first `npm run eval`, then record that first run as-is. None of these outcomes i
 - [x] Override policy: legal-rule claims and legally required elements can't be overridden (`lib/review/gate.ts`, approval step)
 - [x] Reporting: both exact-verdict definitions (132/134 · 129/134 most severe); "LLM mode" label with model/coverage provenance; `.study` in `.dockerignore`
 - [x] Verification: see the commit message (typecheck, lint, Vitest, build, Playwright, verdict snapshot 0 differences)
+
+## Release 5 — final hardening, IP rights, roles and workflow (branch `improvements/release-5`, Nov 3, 2026)
+
+Planned from the Nov 3 audit: three read-only GPT-6 Sol audits (mechanical + docs consistency, visual UI, an 80-probe
+red-team of the checker). Code is implemented by Gemini 3.8 Flash (Antigravity) in separate worktrees; every diff is
+reviewed before commit, and every logic or data change gets a verdict-snapshot diff. Decisions: DECISIONS.md "Release 5".
+
+- [x] R5.1 Security hygiene: static CSP and security headers (HSTS opt-in), `/api/health`, CI workflow (audit, lint, typecheck, Vitest, build, Playwright), Next 16.4.4 + Zod 4.6.7 (`npm audit --omit=dev`: 11 advisories → 0). Checks: typecheck, lint, Vitest 480/480, build, Playwright 44/44 with the CSP active; snapshot 0 changes
+- [ ] R5.2 API protection: optional API key, rate limits, size caps, keyed (HMAC) audit chain
+- [ ] R5.3 Human-study integrity: counterbalanced assignment, offset-based marks, server-recorded timing and checks, validated submissions
+- [ ] R5.4 Evaluation reporting: seed-clustered mutation interval, provenance split, sourced-claim share
+- [ ] R5.5 Checker fixes from the red-team: derived authority, totals, units, safe fixes; text normalization, negation, ranges, comparisons; offer periods, postal address
+- [ ] R5.6 IP and partner rights: register + policy (inert) → Holdout I pre-registered → first run recorded → detector
+- [ ] R5.7 Sign-in personas and server-enforced permissions (simulated SSO)
+- [ ] R5.8 Franchise submission → reviewer queue
+- [ ] R5.9 Enterprise rollout check (one email × every hotel)
+- [ ] R5.10 Governance dashboard (if time)
+- [ ] R5.11 UI polish, client-visible jargon, build warnings, docs numbers
+- [ ] R5.12 LLM-mode rerun on every set (local Ollama, after a load test)
+- [ ] R5.13 Fresh blind holdout (AI-written, labeled as such), first run reported as-is
+- [ ] R5.14 Docs (README, write-up, technical report, feedback trace, audit report, demo script), final checks, merge

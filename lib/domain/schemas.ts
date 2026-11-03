@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+// In the browser, skip Zod's `new Function` feature probe: the CSP (next.config.ts) has no 'unsafe-eval', and the
+// probe would log a securitypolicyviolation. The server keeps Zod's faster compiled parsers.
+if (typeof window !== "undefined") z.config({ jitless: true });
+
 /* ------------------------------------------------------------------ */
 /* Primitives                                                          */
 /* ------------------------------------------------------------------ */

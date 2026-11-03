@@ -876,3 +876,25 @@ email the checker hadn't actually cleared. Fixed on `main`; corpus verdict snaps
     model, the page says so, points to the local Ollama run documented above, states that no hosted-model run is
     recorded, and names the sets the file predates (Holdouts E and F).
 - **Docker:** `.study` added to `.dockerignore`, so participant records can't be copied into an image.
+
+## Release 5 — final hardening, IP rights, roles and workflow (Nov 3, 2026)
+
+Planned from three read-only audits on Nov 3 (mechanical and docs consistency; visual UI; an 80-probe red-team of the
+checker: 5 wrong passes, 13 missed claims, 3 wrong verdicts, 7 false flags, 8 bad fixes, 0 crashes). Implementation is
+delegated to Gemini 3.8 Flash in separate worktrees; each diff is reviewed here before commit.
+
+### R5.1 Security hygiene
+- **Static CSP, no nonces.** `next.config.ts` sends `default-src 'self'` with `'unsafe-inline'` for scripts and styles
+  (Next's inline bootstrap), `'unsafe-eval'` and `ws:` only in development, `frame-ancestors 'none'`, `object-src 'none'`.
+  Next's CSP guide recommends nonces through a proxy, but nonces force every page to render per request; most pages here
+  are static. Framing is blocked (X-Frame-Options DENY too); an email-client add-in would need an allow-list.
+- **Zod `jitless` only in the browser.** Zod 4 probes `new Function` once; without `'unsafe-eval'` that probe logs a CSP
+  violation. The config runs only when `window` exists, so server-side parsing keeps Zod's compiled parsers.
+- **HSTS is opt-in** (`CLAIMCHECK_HSTS=1`): the demo runs on plain http://localhost.
+- **`/api/health`** reports registry validity, a writable project directory and the mode; it never calls a model or
+  writes state. Helpers live in `lib/runtime/health.ts` because route files should export only handlers.
+- **CI** (`.github/workflows/ci.yml`) runs `npm audit --omit=dev --audit-level=high`, lint, typecheck, Vitest, build and
+  Playwright on Node 22 in mock mode.
+- **Patch upgrades:** next, @next/env and eslint-config-next 16.3.6 → 16.4.4; zod 4.6.5 → 4.6.7. Production audit:
+  11 advisories (2 critical, 3 high) → 0. Typecheck, lint, Vitest 480/480, build, Playwright 44/44 with the CSP active;
+  verdict snapshot 0 differences.
