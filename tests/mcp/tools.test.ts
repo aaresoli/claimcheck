@@ -1,3 +1,4 @@
+import { effectiveRegistry } from "@/lib/runtime/store";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -86,7 +87,9 @@ describe("ClaimCheck MCP tools", () => {
         "claimcheck_approval_status", "claimcheck_check_draft", "claimcheck_lookup_sources", "claimcheck_scope",
       ]);
       const result = await client.callTool({ name: "claimcheck_scope", arguments: { campaign: scenarios[0].campaign } });
-      expect(result.structuredContent).toEqual(apiScope(scenarios[0].campaign, staticRegistry));
+      // The spawned server reads the same /.runtime state (demo overrides) as this process, so compare against the
+      // effective registry, not the static one: leftover demo state from another run must not fail the test.
+      expect(result.structuredContent).toEqual(apiScope(scenarios[0].campaign, effectiveRegistry()));
       expect(result.content).toEqual([{ type: "text", text: JSON.stringify(result.structuredContent) }]);
     } finally {
       await client.close();

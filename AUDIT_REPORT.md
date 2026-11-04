@@ -1,5 +1,7 @@
 # ClaimCheck audit report
 
+Sections 0–5 preserve dated baseline and earlier-release evidence. Section 6 is the current Release 5 audit.
+
 Audit of the existing POC against `SUPPLEMENT_BRIEF.md` §2 (Phase A), followed by before/after metrics once the
 sponsor-feedback features (Phase B) were added. Every number here was produced by the commands listed, from committed
 data; nothing is hand-entered.
@@ -182,3 +184,44 @@ Test suite: 295 → 339 unit tests (37 files), including brute-force equivalence
 consistency on 600+ verdicts, and tests that fail if the committed ablation or mutation results stop reproducing.
 Playwright 25 → 32 (new: send window, approved-email drift and tamper, integration API, axe on `/approved`,
 `/research`, `/api-docs` and a drifted approval). Typecheck, lint and build pass.
+
+## 6. Release 5 audit (November 4, 2026)
+
+**Implemented controls.** The checker now covers audience-limited benefits, regional "from" prices, mandatory-fee
+totals, offer periods, postal addresses, partner rights and protected marks. The review flow has server-enforced demo
+persona scopes, a franchise submission and revision queue, record-owner re-verification, cross-hotel rollout checks,
+exact-text approval, a pre-send API, drift monitoring and a printable audit. The audit chain uses HMAC when
+`CLAIMCHECK_AUDIT_KEY` is configured or its local runtime key is present. Security headers, optional API credentials,
+request limits, rate limits and CI checks are in place. See `PROGRESS.md` and `DECISIONS.md` for implementation and
+boundary details.
+
+| Current evidence | Rules-only sample mode | Local Ollama LLM extraction |
+|---|---:|---:|
+| Distinct corpus emails | 101 | 101 (0 failed calls) |
+| Planted mistakes caught | 152/152 | 152/152 |
+| Expected severity / expected policy reason | 150/152 · 149/152 | 150/152 · 149/152 |
+| Annotated correct claims extracted | 593/608 | 597/608 |
+| False positives on annotated correct claims | 5/608 | 6/608 |
+| Verdicts with source or explicit no-source and owner | 853/853 | 889/889 |
+| Unlabeled non-PASS flags | 7 | 35 |
+
+The LLM file records provider `ollama` and model `nemotron-3.5-lightning:30b`. The 101-email LLM comparison is on
+mostly development-used sample corpora. It found four additional annotated correct claims, with one more false
+positive and 28 more unlabeled flags, and did not improve planted-mistake recall. No production recall or precision
+claim follows from these figures.
+
+**First-run evidence.** Earlier fresh-phrasing holdouts caught 37/57 planted issues before later tuning; sets testing
+new error types caught 16/42 before their detectors or rule changes. Holdout J was authored by Codex after the current
+checker, committed at `f1070a9` before its first evaluation and scored without tuning: 6/6 planted mistakes caught,
+6/6 with expected severity, 5/6 with expected policy reason, 0/28 false positives. The breakfast claim was blocked by
+audience eligibility rather than the annotated property-fact contradiction. This is eight synthetic emails, not an
+independent human blind set. The result is preserved in `eval-results/first-run-j.json` and its protocol in
+`docs/HOLDOUT_J_PROTOCOL.md`.
+
+**Deployment boundary.** This is a university prototype using fictional hotels, sample authority records, an openly
+switchable persona cookie and local JSON state. A live pilot requires trusted SSO, a transactional database and
+durable audit key storage, real source and email-platform connectors, and an external security and privacy review.
+The system does not send emails. The proposed Phase 2/3 review gates are unmet because earlier held-out first-run
+catch rates are below their targets and no human agreement is measured. A teammate-written blind Holdout D, real
+drafts, hosted-model and fabrication tests, voice calibration and timed reviewer study remain open. Do not interpret
+the post-fix 152/152 result as proof of enterprise readiness.

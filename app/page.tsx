@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { FlowSteps } from "@/components/flow-steps";
 import { VerdictLegend } from "@/components/verdict-legend";
-import { loadFirstRuns, loadLatestEval } from "@/lib/eval/load";
+import { loadFirstRuns, loadHoldoutJFirstRun, loadLatestEval } from "@/lib/eval/load";
 import { TARGETS } from "@/lib/eval/harness";
 import { formatInterval, wilson } from "@/lib/eval/stats";
 import { cn } from "@/lib/cn";
@@ -30,8 +30,10 @@ function Metric({ label, value, target, ok, note }: { label: string; value: stri
 export default function OverviewPage() {
   const latest = loadLatestEval();
   const main = latest?.file.main.metrics;
-  const hold = latest?.file.holdoutV2?.metrics ?? latest?.file.holdoutC?.metrics;
-  const holdLabel = latest?.file.holdoutV2 ? "Caught on Holdout v2 (fresh: written after the latest detectors)" : "Caught on Holdout C";
+  // The newest held-out set's frozen first run (scored once, before any feedback), not its current re-run.
+  const holdoutJFirst = loadHoldoutJFirstRun();
+  const hold = holdoutJFirst?.report.metrics ?? latest?.file.holdoutV2?.metrics ?? latest?.file.holdoutC?.metrics;
+  const holdLabel = holdoutJFirst ? "Caught on AI-authored Holdout J (frozen first run)" : latest?.file.holdoutV2 ? "Caught on Holdout v2" : "Caught on Holdout C";
   const combined = latest?.file.combined?.metrics;
   const managed = staticRegistry.properties.filter((p) => p.operatingModel === "managed").length;
   const approvedCount = staticRegistry.sources.filter((s) => s.status === "approved").length;
@@ -73,7 +75,7 @@ export default function OverviewPage() {
         <div className="space-y-3 rounded-2xl border border-line bg-paper p-5 shadow-sm lg:col-span-2">
           <p className="text-sm font-semibold text-ink">Live results from the latest evaluation</p>
           <p className="rounded-lg bg-canvas p-2.5 text-xs leading-5 text-muted ring-1 ring-line">
-            <strong className="text-ink">Scope note:</strong> First-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. These are small sample test sets, and independent validation is pending.
+            <strong className="text-ink">Scope note:</strong> Earlier first-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. {holdoutJFirst && `AI-authored Holdout J: ${holdoutJFirst.report.metrics.caught}/${holdoutJFirst.report.metrics.plantedTotal} on its first run.`} These are small sample sets; independent validation is pending.
           </p>
           {main ? (
             <>

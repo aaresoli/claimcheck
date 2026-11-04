@@ -204,6 +204,11 @@ export function mostSevereVerdictMatches(emails: Pick<EmailResult, "planted">[])
   return emails.reduce((n, e) => n + e.planted.filter((p) => p.actual === p.expectedVerdict).length, 0);
 }
 
+/** A caught issue can have the right severity but the wrong policy reason and owner route. Count that separately. */
+export function expectedReasonMatches(emails: Array<{ planted: Array<Pick<PlantedResult, "expectedReason" | "actualReasons">> }>): number {
+  return emails.reduce((n, e) => n + e.planted.filter((p) => p.actualReasons.includes(p.expectedReason)).length, 0);
+}
+
 export function summarize(emails: EmailResult[]): Metrics {
   const planted = emails.flatMap((e) => e.planted);
   const correct = emails.flatMap((e) => e.correct);

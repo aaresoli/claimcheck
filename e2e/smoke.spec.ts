@@ -133,14 +133,14 @@ test("elite perks: audience eligibility changes the verdict and an approved qual
   await expect(page.getByLabel("Audience segment")).toHaveValue("members");
   await page.getByLabel("Audience segment").selectOption("min_tier");
   await expect(page.getByLabel("Minimum elite tier")).toHaveValue("Gold");
-  await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Check/ }).click();
+  await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Verify claims/ }).click();
   await page.getByRole("button", { name: "Re-check now" }).click();
   await expect(upgrade.locator(":scope > button")).toContainText("Pass");
   await expect(lateCheckout.locator(":scope > button")).toContainText("Pass");
 
   await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Campaign/ }).click();
   await page.getByLabel("Audience segment").selectOption("members");
-  await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Check/ }).click();
+  await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Verify claims/ }).click();
   await page.getByRole("button", { name: "Re-check now" }).click();
   await expect(upgrade).toContainText("Perk promised to an audience that isn't eligible");
   await upgrade.getByRole("button", { name: "Apply suggested fix" }).click();

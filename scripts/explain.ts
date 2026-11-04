@@ -2,11 +2,10 @@
  * npx tsx scripts/explain.ts <email-id> [...] — print every extracted claim and its verdict for corpus emails
  * (developer debugging aid; does not change results).
  */
-import { loadCorpus, type CorpusSet } from "@/lib/eval/corpus";
+import { ALL_CORPUS_SETS, loadCorpus } from "@/lib/eval/corpus";
 import { checkEmail } from "@/lib/pipeline";
 
-const sets: CorpusSet[] = ["main", "holdout", "holdout-b", "holdout-c"];
-const all = sets.flatMap((s) => loadCorpus(s));
+const all = ALL_CORPUS_SETS.flatMap((s) => loadCorpus(s));
 for (const id of process.argv.slice(2)) {
   const item = all.find((x) => x.email.id === id);
   if (!item) {

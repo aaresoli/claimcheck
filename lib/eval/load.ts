@@ -67,6 +67,15 @@ export interface FirstRun {
   metrics: { emails: number; caught: number; plantedTotal: number; caughtCorrectVerdict: number; falsePositives: number; correctTotal: number; correctExtracted: number };
 }
 
+export interface HoldoutJFirstRun {
+  label: string;
+  corpusCommit: string;
+  checkerCommit: string;
+  evaluatedAt: string;
+  mode: "mock";
+  report: EvalReport;
+}
+
 function readResult<T>(file: string): T | null {
   try {
     return JSON.parse(readFileSync(path.join(process.cwd(), "eval-results", file), "utf8")) as T;
@@ -82,6 +91,9 @@ const MUTATION_FILES = { current: "mutation.json", baseline: "mutation-baseline.
 
 /** Committed mutation-testing results: the current run, or a pre-fix baseline (E3a; E8a for the operators added then). */
 export const loadMutation = (which: keyof typeof MUTATION_FILES = "current") => readResult<MutationFile>(MUTATION_FILES[which]);
+
+/** The frozen, AI-authored Holdout J result, scored after its corpus commit and before feedback. */
+export const loadHoldoutJFirstRun = () => readResult<HoldoutJFirstRun>("first-run-j.json");
 
 /** Committed first-run results (eval-results/first-runs.json), or null if the file is missing. */
 export function loadFirstRuns(): FirstRun[] | null {

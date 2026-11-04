@@ -109,7 +109,7 @@ export default function BrandPage() {
 
       <section aria-labelledby="rubric-layers-h" className="mt-10 rounded-xl border border-line bg-paper p-5">
         <h2 id="rubric-layers-h" className="text-lg font-semibold text-ink">Two layers of the voice rubric</h2>
-        <p className="mt-2 text-sm leading-6 text-ink-soft">Mechanics checks brand vocabulary, banned phrases, sentence rhythm, exclamation density, second-person address and register with deterministic rules. Tone locates the copy on four five-point scales. In mock mode, tone positions are lexical heuristic estimates; with a configured LLM, they are model assessments. Every row shows evidence and coaching. The voice score never changes a claim verdict.</p>
+        <p className="mt-2 text-sm leading-6 text-ink-soft">Mechanics checks brand vocabulary, banned phrases, sentence rhythm, exclamation density, second-person address and register with deterministic rules. Tone locates the copy on four five-point scales. In sample-data mode, tone positions are lexical heuristic estimates; with a configured LLM, they are model assessments. Every row shows evidence and coaching. The voice score never changes a claim verdict.</p>
         <p className="mt-2 text-sm text-ink-soft">Tone framework: <a className="text-accent underline" href={TONE_CITATION.url}>{TONE_CITATION.title}</a>, {TONE_CITATION.author}, Nielsen Norman Group ({TONE_CITATION.date}). The targets below are this team&apos;s interpretation of public positioning, not Marriott brand standards.</p>
       </section>
 

@@ -7,7 +7,7 @@ import { loadEnvConfig } from "@next/env";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { loadCorpus } from "@/lib/eval/corpus";
-import { runEvaluation, runEvaluationWithExtra, TARGETS, type EvalReport } from "@/lib/eval/harness";
+import { expectedReasonMatches, runEvaluation, runEvaluationWithExtra, TARGETS, type EvalReport } from "@/lib/eval/harness";
 import { llmConfigured, llmModel, llmProvider } from "@/lib/llm/config";
 import { llmExtractClaims } from "@/lib/llm/client";
 import { staticRegistry } from "@/lib/domain/registry";
@@ -24,6 +24,7 @@ function print(report: EvalReport) {
   console.log(`\n== ${report.set.toUpperCase()} set (${m.emails} emails, mode: ${report.mode}) ==`);
   line("Planted mistakes caught (primary)", `${m.caught}/${m.plantedTotal} ${pct(m.catchRate)}`, "≥ 85%", m.catchRate >= TARGETS.catchRate);
   line("  …caught with the expected verdict", `${m.caughtCorrectVerdict}/${m.plantedTotal} ${pct(m.strictRate)}`);
+  line("  …caught with the expected reason", `${expectedReasonMatches(report.emails)}/${m.plantedTotal}`);
   line("Results showing source and owner", `${m.provenanceComplete}/${m.verdictsTotal} ${pct(m.provenanceCoverage)} (${m.provenanceWithSource} cite source, ${m.provenanceNoSourceExplicit} explicit no source)`, "100%", m.provenanceCoverage >= 1);
   line("Sourced claims (confirm vs. research)", `${m.sourcedClaims}/${m.verdictsTotal} ${pct(m.sourcedClaimShare)}`);
   line("False positives on correct claims", `${m.falsePositives}/${m.correctTotal} ${pct(m.falsePositiveRate)}`);

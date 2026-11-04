@@ -2,7 +2,7 @@
 
 **Technical report** · MSIS Capstone, Indiana University Kelley School of Business · Sponsor: Accenture · Target: Marriott
 International · Team: Aahan Bajaj, Toluwalase Iyelolu, Sphoorthi Malladad, Aashish Solipuram (technical lead) ·
-October 2026
+November 2026
 
 > Sample data for a university capstone — not Marriott data or systems. Every number in this report is computed from
 > files committed in `eval-results/` (commands in §12). Where a number has a 95% interval, it is a Wilson score interval.
@@ -19,11 +19,12 @@ an authority registry with a deterministic, priority-ordered decision table, and
 gap, routed to the owner of that content) or ESCALATE (a conflict, contradiction or legal rule, decided by a person),
 always with its source and owner. A human approves; the tool never sends.
 
-On eight distinct mock-mode sets (85 emails, 134 planted mistakes, 517 annotated correct claims), ClaimCheck catches
-134/134 planted mistakes and flags 4/517 correct claims. This current result overstates generalization: across the
-six held-out first runs recorded before their detectors or later fixes, it caught 47/74 (63.5%) with 12/258 false
-positives. The original six-set subtotal remains 117/117 (95% CI 96.8–100%) for the comparable ablation and mutation
-protocols. The earlier four-set first-contact subtotal was 37/57 (64.9%; 51.9–76.0%).
+On ten distinct sample-data sets (101 emails, 152 planted mistakes, 608 annotated correct claims), ClaimCheck catches
+152/152 planted mistakes and flags 5/608 correct claims. This post-fix score overstates generalization: the four
+fresh-phrasing first runs caught 37/57 (64.9%), while four new-error-type first runs caught 16/42 (38.1%) before their
+detectors or rule changes. A separate eight-email AI-authored Holdout J, committed before scoring but written after the
+checker, caught 6/6 with 0/28 false positives on its first run. The original six-set subtotal remains 117/117 (95% CI
+96.8–100%) for the comparable ablation and mutation protocols.
 An ablation shows that a value-only grounding check — "does any source, anywhere, say this value?" — catches 72 of 117
 (61.5%); time, place, status and legal rules each catch mistakes no other layer does. Mutation testing over 1,311
 generated mistakes flags 88.3% (86.4–89.9%) and keeps the verdicts of all 266 meaning-preserving variants. On held-out
@@ -124,7 +125,7 @@ is saved.
 ```
 Campaign + draft ─► Extract (rules ∥ optional LLM; LLM claims must quote the text) ─► Verify (deterministic)
                                                                                          │
- Authority registry (132 sources: rates, fees, offers, loyalty, facts, brand rules, legal  ├─► PASS / CLARIFY / ESCALATE
+ Authority registry (159 sample sources: rates, fees, offers, loyalty, facts, legal, IP) ├─► PASS / CLARIFY / ESCALATE
  rules, links; owners; opt-ins; exception register)                                      │    + source, owner, checks,
                                                                                          │      next steps, fix
  Owner inbox (SLAs, auto-escalation) ◄── tickets ◄────────────────────────────────────────┤
@@ -143,7 +144,7 @@ Campaign + draft ─► Extract (rules ∥ optional LLM; LLM claims must quote t
 - **Pre-flight while drafting.** The draft editor runs the same rule-based check through `POST /api/v1/check` a moment
   after typing stops (600 ms; a newer edit aborts the request in flight) and lists what wouldn't pass with its owner.
   It records nothing, so it can't approve; the recorded check is still the one approval locks to. Median cost 3.5 ms per
-  check on the 13 scenario drafts, so feedback arrives while the marketer is still writing rather than after.
+  check on the 13-scenario benchmark subset, so feedback arrives while the marketer is still writing rather than after.
 - **Verification** applies the region's legal rule set first (restricted wording; total-price disclosure), then candidate
   sources by content type under the content authority map (legal → region; brand rules → brand; loyalty → Bonvoy terms,
   modifiable only via the property exception register; enterprise campaigns → campaign plus the hotel's opt-in; rates,
@@ -226,17 +227,20 @@ call with actors, leaving all amounts and approvals to people.
 | Holdout v2 | 8 | 15 | 54 | after the earlier detectors | first-run 15/15 |
 | Holdout E | 8 | 12 | 38 | before audience eligibility | first-run 5/12 |
 | Holdout F | 4 | 5 | 17 | before "from" price rule | first-run 5/5 but wrong reason |
-| **All eight** | **85** | **134** | **517** | | |
+| Holdout I | 8 | 12 | 63 | before partner-rights detector | first-run 0/12 |
+| Holdout J | 8 | 6 | 28 | AI-authored after current checker; committed before scoring | untouched first run 6/6 |
+| **All ten** | **101** | **152** | **608** | | |
 
 Ground truth lists every planted mistake (exact span text, error type, expected verdict and reason) and every correct
-claim. Twenty-two error types are covered, adding audience eligibility and misleading "from" prices to the earlier
-twenty. The combined main+v2 view is derived and excluded from eight-set totals.
+claim. The schema defines 29 planted error types, including audience eligibility, misleading "from" prices and
+partner rights. The combined main+v2 view is derived and excluded from ten-set totals.
 
 ### 5.2 Protocol
 
-1. **Commit before run.** Each set and its ground truth were committed before the detectors they test; corpus files are
-   never edited to improve a result (two Holdout C campaign windows were corrected before that set's first commit, as
-   logged in `DECISIONS.md`).
+1. **Commit before run.** Each set and its ground truth were committed before its first run. Earlier sets were also
+   committed before the detectors they test; Holdout J was written after the current checker. Corpus files are never
+   edited to improve a result (two Holdout C campaign windows were corrected before that set's first commit, as logged
+   in `DECISIONS.md`).
 2. **First-run reporting.** A set's first run is its only uncontaminated estimate. `scripts/first-runs.ts` recovers each
    first run from the commit that recorded it (`git show <commit>:<file>`), so the numbers in §6.2 are re-derivable.
 3. **Anti-overfitting guard.** A unit test fails if any logic file names a corpus email or quotes a long test string;
@@ -289,16 +293,23 @@ about 80%.
 | Corpus v2 | 13/13 (77.2–100%) | 13/13 | 0/69 (0–5.3%) | 88/88 |
 | Holdout A | 15/15 (79.6–100%) | 15/15 | 0/51 (0–7.0%) | 69/69 |
 | Holdout B | 12/12 (75.8–100%) | 10/12 | 0/53 (0–6.8%) | 58/58 |
-| Holdout C | 15/15 (79.6–100%) | 15/15 | 0/45 (0–7.9%) | 66/66 |
+| Holdout C | 15/15 (79.6–100%) | 15/15 | 0/45 (0–7.9%) | 67/67 |
 | Holdout v2 | 15/15 (79.6–100%) | 15/15 | 3/54 (1.9–15.1%) | 75/75 |
-| **All six** | **117/117 (96.8–100%)** | 115/117 | 3/462 | 632/632 |
+| **Original six-set subtotal** | **117/117 (96.8–100%)** | 115/117 | 3/462 | 633/633 |
 | Holdout E | 12/12 | 12/12 | 1/38 | 54/54 |
 | Holdout F | 5/5 | 5/5 | 0/17 | 35/35 |
-| **All eight** | **134/134** | **132/134** | **4/517** | **721/721** |
+| Holdout I | 12/12 | 12/12 | 1/63 | 91/91 |
+| Holdout J (AI-authored first run) | 6/6 | 6/6 | 0/28 | 40/40 |
+| **All ten distinct sets** | **152/152** | **150/152** | **5/608** | **853/853** |
+Provenance coverage across all ten sets is 853/853 (100%): 830 cite a registry source and 23 state "no source found" explicitly, each naming a registered owner. A cited source may be expired, draft or out of scope; citation is traceability, not approval. Expected policy reasons match 149/152 planted mistakes; Holdout J's included-breakfast promise is blocked under audience eligibility rather than its annotated property-fact contradiction.
 
-Provenance coverage across all eight sets is 721/721 (100%): 700 cite an approved registry source and 21 state "no source found" explicitly (NO_SOURCE or UNRESOLVED_PLACEHOLDER), each naming a registered owner.
+The saved local Ollama extraction pass (`nemotron-3.5-lightning:30b`) completed all 101 emails with zero failed calls.
+Both modes caught 152/152 planted mistakes and matched 150/152 expected severities. The LLM pass extracted 597/608
+annotated correct claims versus 593/608 for rules alone, with 6/608 versus 5/608 false positives; its extra
+unlabeled non-PASS flags rose from 7 to 35. Every one of its 889 verdicts recorded an owner and source or an explicit
+no-source result. These corpora are mostly development-used; this run measures local-mode behavior, not external recall.
 
-Exact counts a planted mistake when any overlapping claim has the expected verdict. Counting only the most severe overlapping verdict gives **129/134**: three Original-corpus mistakes expected CLARIFY and also drew an ESCALATE from an overlapping claim (`TE-W06-m2`, `TE-W09-m1`, `TE-W10-m1`), on top of the two Holdout B misses under both definitions (`HB-01-m2`, `HB-06-m1`). `/evaluate` and `/research` show both counts.
+Exact counts a planted mistake when any overlapping claim has the expected verdict. The older eight-set result was 132/134 exact, or 129/134 when only the most severe overlapping verdict counts: three Original-corpus mistakes expected CLARIFY and also drew an ESCALATE from an overlapping claim (`TE-W06-m2`, `TE-W09-m1`, `TE-W10-m1`), on top of the two Holdout B misses under both definitions (`HB-01-m2`, `HB-06-m1`). Holdouts I and J add 18/18 exact expected verdicts. `/evaluate` and `/research` show both definitions.
 
 The three Holdout v2 false positives come from one email whose campaign begins a day before the promoted offer's stay
 window; the verifier's PARTIAL_COVERAGE is the temporal-authority rule working and the annotation is wrong. The corpus was
@@ -314,13 +325,16 @@ not edited.
 | Holdout v2 | `66bf61e` 2026-10-21 | `2ce66f9` | 15/15 (100%) | 15/15 |
 | Holdout E | `58ff5b1` 2026-10-29 | `4391ebb` | 5/12 (41.7%) | 12/12 |
 | Holdout F | `c11fe91` 2026-10-30 | `b53c509` | 5/5 (100%; 0/5 under LEGAL_RULE) | 5/5 (all LEGAL_RULE) |
-| **Pooled six held-out first runs** | | | **47/74 (63.5%), 12/258 false positives** | 74/74 |
+| Holdout I | `0c31049` 2026-11-03 | recorded before IP detector | 0/12 | 12/12 |
+| **Seven held-out first runs through I** | | | **47/86 (54.7%), 13/321 false positives** | 86/86 |
 | Corpus v2 (new types) | `7939af6` 2026-10-21 | `7939af6` | 6/13 — detectors didn't exist yet | 13/13 |
+| Holdout J (AI-authored after checker) | `f1070a9` 2026-11-04 | `eval-results/first-run-j.json` | 6/6, 0/28 false positives | 6/6 |
 
-The four older held-out first runs total 37/57 (64.9%; 51.9–76.0%). E's detector raised its planted catches from
-5/12 to 12/12. F was already caught as a wrong value or source conflict, but all five errors were routed to the wrong
-owner before the legal rule. Holdout D still awaits a teammate. These first runs are stronger evidence of
-generalization than current reruns, though the sets were still authored within the project.
+The four fresh-phrasing first runs total 37/57 (64.9%; 51.9–76.0%). Four new-type first runs, including development
+Corpus v2, total 16/42 (38.1%). E's detector raised catches from 5/12 to 12/12; F's five errors were already caught
+but routed under the wrong reason and owner; I's IP cases began at 0/12. Holdout J was scored after the checker was
+built, with no tuning on its results, but its small AI-authored sample is weaker than an external blind test. Holdout D
+still awaits a teammate.
 
 ### 6.3 Ablation (all six sets pooled, each email once)
 
@@ -387,11 +401,11 @@ but that is a post-hoc number; 64/73 is the unseen-data result.
 **What the evidence supports.** Temporal authority is not a refinement of grounding; it is most of the work. A
 value-only grounding check — what grounding a generator in a document store tends to verify — catches 61.5% of the planted
 mistakes on the comparable six-set ablation, and each of the four layers catches mistakes no other layer does.
-The current eight-set mock run flags four of 517 annotated correct claims; three are from one mis-annotated
-Holdout v2 email, and one is an unbacked shuttle-hours claim in Holdout E.
+The current ten-set sample-data run flags five of 608 annotated correct claims; three are from one mis-annotated
+Holdout v2 email, one is an unbacked shuttle-hours claim in Holdout E and one is a partial-coverage rate flag in Holdout I.
 
-**What it does not support.** A 100% catch rate on sets the project wrote and then fixed against. Six held-out
-first runs caught 47/74 (63.5%); the older four-set subtotal was 37/57 (64.9%). Along with held-out mutation
+**What it does not support.** A 100% catch rate on sets the project wrote and then fixed against. Seven held-out
+first runs through Holdout I caught 47/86 (54.7%); the four fresh-phrasing sets caught 37/57 (64.9%). Along with held-out mutation
 results (37% and 5.5%), this says that *extraction* — recognizing that a sentence makes a claim —
 is the weak link, and that rules improve where they are pointed. E8 sharpens this rather than contradicting it: a rule
 that changes *where* it looks carries over to new text within its vocabulary (83.6% and 63.0% held out), but no rule
@@ -405,15 +419,15 @@ be bypassed.
 
 ## 8. Threats to validity
 
-- **Internal.** One team wrote the corpora, the lexicon and the extractor. Mitigations: commit-before-run, first-run
-  reporting from git, held-out lists, the anti-overfitting test. Residual: a teammate-written blind holdout (Holdout D) is
-  the next check.
+- **Internal.** The development team wrote most corpora, the lexicon and the extractor. Holdout J was AI-authored
+  after the checker but before its first run. Mitigations: commit-before-run, first-run reporting, held-out lists and
+  the anti-overfitting test. A teammate-written blind Holdout D is the next independent check.
 - **Construct.** Planted mistakes reflect what the team imagined; their mix is not the real error distribution, so the catch
   rate is not real-world recall. Mutation operators test classes of mistakes, not their frequency.
-- **External.** Four fictional hotels and 132 sample sources are smaller and cleaner than an enterprise registry fed by
+- **External.** Four fictional hotels and 159 sample sources are smaller and cleaner than an enterprise registry fed by
   conflicting systems of record. Registry structure follows public patterns; every SAMPLE record states its grounding.
-- **Statistical.** Holdouts have 12–15 planted mistakes; intervals are wide; sets of different difficulty are pooled only
-  within kind.
+- **Statistical.** Most holdouts have 12–15 planted mistakes; Holdout J has only six. Intervals are wide; sets of
+  different difficulty are pooled only within kind.
 - **Measurement.** The catch oracle is lenient (any non-PASS); exact verdict is reported as the stricter metric.
 
 ## 9. Responsible AI and governance
@@ -435,7 +449,7 @@ be bypassed.
 | Automation bias | Reviewers treat PASS as "the email is fine" | UI states PASS covers extracted claims; approval is a human act | Training and pilot needed |
 | Edits after the check | Unchecked text is sent | Staleness diff; SHA-256 hash lock at approval | — |
 | Registry change after approval | An approved email goes out stale | Drift monitoring; impact preview; drift logged on save | Needs scheduling integration |
-| Record tampering | Audit trail can't be trusted | Hash chain; production write-once storage, SSO and roles | Demo has no authentication |
+| Record tampering | Audit trail can't be trusted | Keyed hash chain; production write-once storage, SSO and roles | Demo personas can be switched without authentication |
 | LLM fabrication while drafting | Invented facts in drafts | Placeholders; verifier gate discards unsupported drafts | Fabrication stress test not yet run with a hosted model |
 
 ## 10. Path to production
@@ -460,7 +474,8 @@ be bypassed.
 The review roadmap on `/how-it-works` is a policy proposal. Phase 1 keeps human approval for every email. Phase 2
 would sample all-PASS emails from approved templates only after ≥95% held-out first-run catch, ≤2% false positives
 and ≥90% human agreement over ≥30 judgments. Phase 3 would auto-clear limited low-risk categories only after ≥98%,
-≤1% and ≥95% over ≥100 judgments. Current first runs are 47/74 caught and 12/258 false positives; human agreement
+≤1% and ≥95% over ≥100 judgments. Seven earlier held-out first runs caught 47/86 with 13/321 false positives;
+Holdout J separately caught 6/6 on a small AI-authored sample. Human agreement
 has not been measured, so neither gate is met. Legal escalation always remains with people.
 
 ## 11. Limitations and future work
@@ -471,9 +486,10 @@ approved comparable price valid for the whole stay; a lower or partly valid pric
 expectation that enough rooms are available at that price across the advertised dates, because the registry has no room
 inventory: a matching rate can pass with few or no rooms left. If no comparable price covers the whole stay, the price
 owner is asked instead. Email-level checks find an opt-out line and a postal address in the text, not consent records. Link
-checks match registered pages without fetching them. The LLM mode, the fabrication stress test and the human study
-(blind brand test ≥ 80%, review time ≤ 5 min, usefulness ≥ 4/5) are built but not yet run with a hosted model or
-reviewers. Next: a blind Holdout D; the LLM pass measured on the held-out mutation operators; the human study; a pilot.
+checks match registered pages without fetching them. LLM extraction has been run on the committed corpora with a
+local Ollama model; hosted-model evaluation, the fabrication stress test and the human study (blind brand test ≥ 80%,
+review time ≤ 5 min, usefulness ≥ 4/5) have not been run with a hosted model or reviewers. Next: a blind Holdout D;
+the LLM pass measured on held-out mutation operators; the human study; a pilot.
 Legacy corpora do not set an audience segment and therefore do not exercise the new eligibility check. Freshness
 thresholds and person/system maintenance modes are SAMPLE policy; the placeholder sample timestamps make every rate
 and link stale today, so the pre-send gate blocks approvals until owner Re-verify. The proposed connectors and
@@ -491,7 +507,7 @@ first run. No participant or Holdout D result exists yet.
 The shipped `CLAIMCHECK_MODEL` has a planned pressure-axis fabrication study: 5 briefs × neutral/exciting/
 strong-voice-with-missing-facts × 3 runs = 45 drafts. A separate 90-draft temperature grid runs on
 `CLAIMCHECK_FABRICATION_MODEL`, explicitly a different model. The hosted LLM evaluation and both fabrication
-results require a key; `npm run eval -- --llm` refuses without one. Voice-profile extraction also requires a key
+results require a hosted key; `npm run eval -- --llm` can run with a configured hosted key or local Ollama. Voice-profile extraction also requires a configured LLM
 and writes proposals for Brand Standards rather than modifying source data. The 15-email voice-calibration CSV has
 empty scores; agreement and quadratic-weighted kappa await human ratings.
 

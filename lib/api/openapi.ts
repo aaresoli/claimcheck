@@ -32,7 +32,7 @@ export function openApiDocument(exampleRequest?: unknown) {
       title: "ClaimCheck API",
       version: API_VERSION,
       description:
-        "Temporal authority checks for brand marketing emails (POC). Dry-run only: the API never writes state, never approves and never sends email. Approval is a human action in the ClaimCheck review workspace. Sample data — not Marriott data or systems. When CLAIMCHECK_API_KEY is set, service credentials and per-client rate limits apply.",
+        "Temporal authority checks for brand marketing emails (university prototype). Dry-run only: the API never writes state, never approves and never sends email. Approval is a human action in the ClaimCheck review workspace. Sample data — not Marriott data or systems. When CLAIMCHECK_API_KEY is set, service credentials and per-client rate limits apply.",
     },
     security: [{}, { bearerAuth: [] }, { apiKey: [] }],
     paths: {

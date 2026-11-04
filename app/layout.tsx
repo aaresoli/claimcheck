@@ -7,7 +7,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "ClaimCheck", template: "%s · ClaimCheck" },
-  description: "Temporal authority checks for brand marketing emails — POC",
+  description: "Temporal authority checks for brand marketing emails — university prototype",
   // Dark Reader rewrites inline brand-chip colors before hydration, causing mismatch warnings; opt out.
   other: { "darkreader-lock": "" },
 };
@@ -36,7 +36,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <footer className="no-print border-t border-line bg-paper">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted sm:px-6">
             <span>
-              ClaimCheck — Temporal authority checks for brand marketing emails (POC). MSIS Capstone, Indiana
+              ClaimCheck — Temporal authority checks for brand marketing emails (university prototype). MSIS Capstone, Indiana
               University Kelley · Sponsor: Accenture.
             </span>
             <span>ClaimCheck never sends email. A human makes every send decision.</span>

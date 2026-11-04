@@ -5,10 +5,10 @@ import { PageHeader } from "@/components/page-header";
 import { PageToc } from "@/components/data-sources/page-toc";
 import { ContributionMatrix, IntervalBars } from "@/components/research/charts";
 import { EmptyState } from "@/components/empty-state";
-import { loadAblation, loadFirstRuns, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
+import { loadAblation, loadFirstRuns, loadHoldoutJFirstRun, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
 import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
 import { mutationIntervals } from "@/lib/eval/mutation";
-import { mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
+import { expectedReasonMatches, mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
 import { staticRegistry } from "@/lib/domain/registry";
 import { cn } from "@/lib/cn";
 
@@ -52,11 +52,13 @@ const SETS: Array<{ key: keyof EvalFile; code: string; label: string; note: stri
   { key: "holdoutE", code: "Holdout E", label: "Audience-eligibility error cases", note: "first-run misses drove the current detector (Holdout E)" },
   { key: "holdoutF", code: "Holdout F", label: "From-price error cases", note: "new price phrasing tested before implementation (Holdout F)" },
   { key: "holdoutI", code: "Holdout I", label: "Partner-rights error cases", note: "first run caught 0/12 before the rights detector (Holdout I)" },
+  { key: "holdoutJ", code: "Holdout J", label: "AI-authored fresh wording", note: "written after the checker, committed before scoring; first run caught 6/6 on a small synthetic set" },
 ];
 
 export default function ResearchPage() {
   const latest = loadLatestEval()?.file;
   const firstRuns = loadFirstRuns() ?? [];
+  const holdoutJFirst = loadHoldoutJFirstRun();
   const ablation = loadAblation();
   const mutation = loadMutation();
   const mi = mutation ? mutationIntervals(mutation) : null;
@@ -188,13 +190,12 @@ export default function ResearchPage() {
           <Section
             id="protocol"
             title="Evaluation protocol"
-            lead="The rules that make the numbers mean something. Each test set was committed before it was run, and its first run was recorded in the same or the next commit, so the order can be checked in git."
+            lead="The rules that make the numbers mean something. Each test set was committed before it was run, and its first result was preserved so the order can be checked in git."
           >
             <div className="space-y-4">
               <ul className="grid gap-3 text-sm leading-6 text-ink-soft md:grid-cols-2">
                 <li className="rounded-lg bg-paper p-3 ring-1 ring-line">
-                  <strong className="text-ink">Commit before run.</strong> Corpora and ground truth (exact spans, error type, expected verdict) are committed before the
-                  detectors they test; corpus files are never edited to improve a result.
+                  <strong className="text-ink">Commit before run.</strong> Corpora and ground truth (exact spans, error type, expected verdict) are committed before scoring. Earlier sets preceded their detectors; AI-authored Holdout J was written after the checker. Corpus files are never edited to improve a result.
                 </li>
                 <li className="rounded-lg bg-paper p-3 ring-1 ring-line">
                   <strong className="text-ink">Report the first run.</strong> A set&apos;s first run is its only uncontaminated estimate; once its misses drive a fix, later
@@ -213,7 +214,7 @@ export default function ResearchPage() {
                   <span>
                     Commit order & test set timeline from git
                     <span className="mt-0.5 block text-xs font-normal text-muted">
-                      Chronological audit showing each corpus was committed before its extractor detectors.
+                      Chronological audit of earlier corpora committed before their extractor detectors. Holdout J is reported separately below.
                     </span>
                   </span>
                   <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
@@ -248,8 +249,7 @@ export default function ResearchPage() {
             title="Results with uncertainty"
             lead={
               <>
-                Current mock-mode results for every set, with Wilson 95% intervals. With 12–15 planted mistakes per holdout, &ldquo;100%&rdquo; is compatible with a true
-                rate near 80%: the interval, not the point, is the claim the data supports. Target: catch ≥ {Math.round(TARGETS.catchRate * 100)}%.
+                Current sample-data results for every set, with Wilson 95% intervals. With only 6–15 planted mistakes per holdout, &ldquo;100%&rdquo; still has a wide interval. Target: catch ≥ {Math.round(TARGETS.catchRate * 100)}%.
               </>
             }
           >
@@ -299,8 +299,16 @@ export default function ResearchPage() {
             <p className="mt-4 max-w-3xl text-sm leading-6 text-ink-soft">
               The spread is the finding: Holdout C, written to avoid the phrasings earlier fixes had learned, fell to {fresh.find((f) => f.set === "holdout-c")?.metrics.caught}/
               {fresh.find((f) => f.set === "holdout-c")?.metrics.plantedTotal} at first contact, while Holdout v2 — written after the unreviewed-sentence safety net — was caught in full.
-              The same team wrote every set, so even these first runs are optimistic; a holdout written blind by a teammate is the next honest check.
+              The development team wrote these earlier sets, so even their first runs are optimistic. A holdout written blind by a teammate is the next independent check.
             </p>
+            {holdoutJFirst && (
+              <div className="mt-4 max-w-3xl rounded-xl border border-line bg-paper p-4 text-sm leading-6 text-ink-soft">
+                <p className="font-semibold text-ink">Separate first run: AI-authored Holdout J</p>
+                <p>
+                  Committed at <code>{holdoutJFirst.corpusCommit}</code> before scoring: <strong>{holdoutJFirst.report.metrics.caught}/{holdoutJFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{expectedReasonMatches(holdoutJFirst.report.emails)}/{holdoutJFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutJFirst.report.metrics.falsePositives}/{holdoutJFirst.report.metrics.correctTotal}</strong> correct claims flagged. Codex wrote eight sample emails after the checker was built. The breakfast promise was blocked under audience eligibility rather than the annotated property-fact contradiction. This is outcome-blind synthetic evidence, not an external or human-written estimate.
+                </p>
+              </div>
+            )}
           </Section>
 
           <Section
@@ -546,7 +554,7 @@ export default function ResearchPage() {
                           ["Govern", "Accountability, roles, policies and oversight.", "One owner per content type, routed by operating model; SLAs and escalation; human approval with logged overrides; a hash-chained audit trail.", "/data-sources", "Data sources"],
                           ["Map", "Context, intended use and the risks that follow from it.", "Situation–complication–question; a data inventory that says what the model would invent without each source; region rule sets; the public cases.", "/why", "Why it matters"],
                           ["Measure", "Test and track performance and risk.", "Planted-mistake corpora and holdouts reported at first run, Wilson intervals, ablation, mutation testing, the fabrication stress test, human-study tools.", "/evaluate", "Evaluate"],
-                          ["Manage", "Prioritize, respond to and monitor risks.", "A deterministic verifier as a gate; never sends; hash-locked approval; send-window analysis; drift monitoring until the send date; LLM fallback to mock mode.", "/approved", "Approved emails"],
+                          ["Manage", "Prioritize, respond to and monitor risks.", "A deterministic verifier as a gate; never sends; hash-locked approval; send-window analysis; drift monitoring until the send date; LLM fallback to the deterministic implementation.", "/approved", "Approved emails"],
                         ] as const
                       ).map(([fn, asks, controls, href, link]) => (
                         <tr key={fn}>
@@ -574,7 +582,7 @@ export default function ResearchPage() {
                 shaped by the extractor&apos;s authors. Report its first run as-is.
               </li>
               <li>
-                <strong className="text-ink">LLM mode, measured</strong> with a hosted model: the extraction pass on the held-out mutation operators (where rules stall at{" "}
+                <strong className="text-ink">A stronger LLM test</strong>: the local model has been measured on the committed email sets. Next, measure its extraction pass on the held-out mutation operators (where rules stall at{" "}
                 {pct(rate(op("inject-superlative-heldout")))} and {pct(rate(op("inject-facility-frames-heldout")))}) and the fabrication stress test.
               </li>
               <li>

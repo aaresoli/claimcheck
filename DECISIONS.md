@@ -1133,3 +1133,35 @@ delegated to Gemini 3.8 Flash in separate worktrees; each diff is reviewed here 
 - **Provider provenance.** `npm run eval -- --llm` now accepts the configured Ollama provider as well as Anthropic and saves `provider` and `model` in `latest-llm.json`. The UI identifies local results rather than calling them hosted. A historical file without provider metadata remains labeled as a historical local snapshot.
 - **Measured result.** The installed `nemotron-3.5-lightning:30b` model completed all 93 distinct corpus emails with 0 failed calls. Post-fix planted catches were 146/146 in both rules-only and LLM-assisted modes, with 144/146 exact expected verdicts in both. The LLM pass increased correct-claim extraction from 565/580 to 569/580 and false positives from 5/580 to 6/580; provenance was complete for all 845 LLM-assisted verdicts. The extra extraction did not improve planted-mistake recall on this known corpus.
 - **Limit.** These sets have mostly been used during development. This is a reproducible local-mode functionality and regression run, not a fresh external estimate; the new Holdout J will be scored separately after its corpus commit. A hosted Anthropic run was not performed.
+
+### R5.13 AI-authored Holdout J and final local comparison
+- **Corpus boundary.** Codex authored eight new sample emails (six planted issues and two controls), their ground truth
+  and `docs/HOLDOUT_J_PROTOCOL.md` after the Release 5 checker was built. Commit `f1070a9` froze the corpus before its
+  first evaluator call. The author used the public repository's sample authority data and checker policy, but did not
+  inspect outcomes while writing. This is outcome-blind synthetic evidence, not an independent human-written set.
+- **First run preserved.** The unmodified first run (`eval-results/first-run-j.json`) caught 6/6 planted issues with
+  6/6 expected severities, 5/6 expected policy reasons and 0/28 false positives. HJ-04's included-breakfast promise
+  was ESCALATE / AUDIENCE_NOT_ELIGIBLE rather than the annotated ESCALATE / CONTRADICTS_SOURCE: the first-match rule
+  prioritizes loyalty-tier eligibility over the standard-rate property fact. The corpus and checker were not edited to
+  improve that result. Verdict snapshots showed 40 new J claims and zero changes on prior sets.
+- **Full local rerun.** The same Ollama model then completed all ten distinct sets (101 emails) with zero failed calls.
+  Rules-only and LLM-assisted modes both caught 152/152 planted issues and matched 150/152 severities and 149/152
+  policy reasons. The LLM pass extracted 597/608 annotated correct claims versus 593/608 for rules, with 6/608 versus
+  5/608 false positives, 35 versus 7 unlabeled flags and 889/889 provenance-complete verdicts. The older 93-email
+  run remains documented above as a dated intermediate result; `eval-results/latest-llm.json` contains the current
+  provider/model and all-set result. This is a local, post-fix functionality check, not a deployment validation.
+
+### R5.14 Documentation and final audit boundary
+- **Current versus historical evidence.** README, technical report, project write-up, feedback trace, demo script and
+  audit report now distinguish the current ten-set result from earlier first runs, historical Release 4 protocols and
+  the new AI-authored holdout. The in-app research and evaluation pages expose expected policy-reason accuracy and
+  label the local model correctly. The final code and browser check results are recorded in `PROGRESS.md`.
+- **Remaining gates.** A separate governance dashboard would duplicate the existing data-source freshness, owner,
+  source timeline, approval drift and reviewer queue surfaces. The next meaningful product work is trusted identity,
+  transactional state, actual source and email-platform connections, background drift jobs, and a pilot with real
+  authors and reviewers. The Phase 2/3 autonomy gates remain closed. No merge or deployment is implied by this audit.
+- **Final review fixes (Nov 4).** The overview tile for the newest held-out set reads the frozen first run
+  (`first-run-j.json`) rather than the live re-run, so a later checker change can't relabel a re-run as a first run.
+  The MCP stdio test compared the spawned server (which applies `/.runtime` demo overrides) with the static registry;
+  it now compares with the effective registry, so leftover demo state from a browser run can't fail it. Two browser
+  selectors matched both the Sources step ("Check scope") and the Check step; they now use the Check step's hint.

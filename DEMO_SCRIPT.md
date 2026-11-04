@@ -1,6 +1,6 @@
 # ClaimCheck — six-minute live demo
 
-**Before the meeting:** Run the app in mock mode and open `/review`. From **Owner inbox**, **Registry**, or **Approved**, choose **Reset demo → Yes, reset**. Return to Review and choose **Start over** if a previous draft is showing. The four cards under **Demo path** are the route below, in order. Allow the pre-flight panel a moment to update after typing. This is sample data; ClaimCheck checks and records decisions but never sends an email.
+**Before the meeting:** Run the app in sample-data mode and open `/review`. From **Owner inbox**, **Registry**, or **Approved**, choose **Reset demo → Yes, reset**. Return to Review and choose **Start over** if a previous draft is showing. The four cards under **Demo path** are the route below, in order. Allow the pre-flight panel a moment to update after typing. This is sample data; ClaimCheck checks and records decisions but never sends an email.
 
 **One-line story:** “A marketer can draft quickly, but every factual claim still needs an approved source valid for this hotel, audience, region, and date.”
 
@@ -20,15 +20,15 @@
 
 ## 2:25–3:45 · Scene 3 — a source still awaiting approval
 
-1. Click **Start over**, choose **Courtyard business promo — December rates not set**, then draft and check.
+1. Click **Start over**, choose **Courtyard business promo — December rates not set**, click **Act as Property marketer · Courtyard Riverton Downtown**, then draft and check.
 2. **Expected:** **2 CLARIFY** for the `$149 per night` claims. Open one claim.
 3. Say: “The December rate record exists, but it is still a draft. We ask the franchised hotel's revenue manager rather than guessing.”
-4. Click **Request clarification** → **Send to owner inbox**. Open **Owner inbox**, click **Approve draft source & resolve**, then **Back to the review to re-check →** and **Re-check**. **Expected:** **0 CLARIFY, 0 ESCALATE**. If time permits, open **Approval →** and **Approve for send** to show the approval tied to the checked text.
+4. Click **Request clarification** → **Send to owner inbox**. Open **Owner inbox**, switch to **Owner's Revenue Manager**, click **Approve draft source & resolve**, then **Back to the review to re-check →** and **Re-check**. **Expected:** **0 CLARIFY, 0 ESCALATE**. If time permits, open **Approval →**, switch back to the Courtyard marketer and **Submit for brand review**. Switch to **Brand marketing reviewer**, inspect the item in `/queue`, and **Approve for send**. The approval is tied to the submitted revision's exact text.
 5. Say: “Approval is not permission to send forever. With today's sample data, every rate and link is stale. The pre-send gate blocks even this approved email until the record owner presses **Re-verify** on `/data-sources`. Re-verification is a source-owner action, not a marketer workaround.”
 
 ## 3:45–5:05 · Scene 4 — an edit invalidates the check
 
-1. Return to **Review**, click **Start over**, and choose **Edit after check: marketer adds 'free valet'** → **Draft the email →**.
+1. Return to **Review**, click **Start over**, and choose **Edit after check: marketer adds 'free valet'** → **Draft the email →**. If the page shows a role prompt, switch to the W Riverton marketer.
 2. Point to **Pre-flight**. **Expected:** it says all claims pass so far. Say: “As the editor changes, the same rules flag problems before the full check; this preview records no approval.”
 3. Click **Check every claim →**. **Expected:** **0 ESCALATE, 0 CLARIFY**. Click **Simulate the edit**.
 4. **Expected:** **Stale: re-check needed** and the added valet sentence is highlighted. Open **Approval →** to show **Approve for send** disabled, then return to Check and click **Re-check now**. **Expected:** **1 ESCALATE** for free valet.
@@ -41,3 +41,5 @@ Open `/how-it-works` and point to the **Control matrix**. Say: “These are prop
 **If something goes wrong:** Use **Start over** to reload the scene; if an earlier owner decision or source override is affecting results, use **Reset demo → Yes, reset** and start at scene 1. If an optional model call is slow, run in mock mode; the four-scene path needs no API key. If the owner inbox step takes too long, stop at the two CLARIFY results and explain the owner decision verbally.
 
 **Reset after the demo:** Choose **Reset demo → Yes, reset** from Owner inbox, Registry, or Approved. This clears demo tickets, approvals, overrides, and the demo clock; then return to `/review`.
+
+**Optional enterprise extension (about two minutes):** Open `/rollout` to check one email across several hotels and show why the same claim may pass for one and fail for another. Open `/queue` as the brand reviewer to show franchise return comments and revision history. From an approved email, use the printable audit download to show the exact-text decision, cited source windows and audit hash. These are sample workflows; source connectors, SSO and the email-platform send gate still need production integration.

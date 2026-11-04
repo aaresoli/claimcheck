@@ -44,6 +44,16 @@ describe("Wilson score interval", () => {
 });
 
 describe("exact-verdict definitions", () => {
+  it("reports policy-reason matches separately from severity matches", async () => {
+    const { expectedReasonMatches } = await import("@/lib/eval/harness");
+    const planted = (expectedReason: string, actualReasons: string[]) => ({ expectedReason, actualReasons });
+    const emails = [
+      { planted: [planted("CONTRADICTS_SOURCE", ["AUDIENCE_NOT_ELIGIBLE"]), planted("LEGAL_RULE", ["LEGAL_RULE"])] },
+      { planted: [planted("NO_SOURCE", ["PARTIAL_COVERAGE", "NO_SOURCE"])] },
+    ];
+    expect(expectedReasonMatches(emails)).toBe(2);
+  });
+
   it("counts a planted mistake under 'most severe' only when its worst overlapping verdict is the expected one", async () => {
     const { mostSevereVerdictMatches, summarize } = await import("@/lib/eval/harness");
     type P = Parameters<typeof mostSevereVerdictMatches>[0][number]["planted"][number];

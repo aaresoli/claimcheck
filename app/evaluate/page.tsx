@@ -16,7 +16,7 @@ import { fabricationModel, FABRICATION_BRIEFS, loadFabrication, PRESSURES, RUNS_
 import { hostedEvalCommand, localEvalCommand, fabricationCommand } from "@/lib/eval/commands";
 import { DEFAULT_MODEL } from "@/lib/llm/config";
 import { RunFabricationButton } from "@/components/evaluate/fabrication";
-import { mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
+import { expectedReasonMatches, mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
 import { readState } from "@/lib/runtime/store";
 import { llmConfigured } from "@/lib/llm/config";
 import { cn } from "@/lib/cn";
@@ -201,7 +201,8 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
               <p className="mt-2 text-xs text-muted">
                 {m.caught} of {m.plantedTotal} planted mistakes · <span className="text-ink-soft">95% CI {formatInterval(wilson(m.caught, m.plantedTotal))}</span> · target ≥ 85% (marker) ·{" "}
                 {m.caughtCorrectVerdict}/{m.plantedTotal} ({pct(m.strictRate)}) with the expected verdict on any overlapping claim ·{" "}
-                {mostSevereVerdictMatches(report.emails)}/{m.plantedTotal} when only the most severe overlapping verdict counts
+                {mostSevereVerdictMatches(report.emails)}/{m.plantedTotal} when only the most severe overlapping verdict counts ·{" "}
+                {expectedReasonMatches(report.emails)}/{m.plantedTotal} with the expected policy reason
               </p>
             </div>
           </CardBody>
