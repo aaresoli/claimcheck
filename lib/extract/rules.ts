@@ -207,7 +207,7 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
     ...extractPoints(text),
     ...extractPercent(text, sentences),
     ...extractNoFee(text),
-    ...extractDates(text, sentences, reference),
+    ...extractDates(text, sentences, reference, { region: opts.campaign?.region, sources: registry.sources }),
     ...extractBrandTerms(text, registry.brands),
     ...extractRetiredTerms(text, registry.sources),
     ...extractFeatures(text, sentences, registry.features),

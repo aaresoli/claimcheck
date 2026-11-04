@@ -56,6 +56,13 @@ export function formatWindow(w: DateWindow): string {
   return `${formatDate(w.start)} – ${formatDate(w.end)}`;
 }
 
+/** Format dates from a source window without years, e.g. "Dec 18 – Jan 3" (used for suggested fixes). */
+export function formatApprovedWindow(w: DateWindow): string {
+  const [, ms, ds] = w.start.split("-").map(Number);
+  const [, me, de] = w.end.split("-").map(Number);
+  return `${MONTHS_SHORT[ms - 1]} ${ds} – ${MONTHS_SHORT[me - 1]} ${de}`;
+}
+
 /** Number of days in a window (inclusive). */
 export function windowDays(w: DateWindow): number {
   return Math.round((Date.parse(`${w.end}T00:00:00Z`) - Date.parse(`${w.start}T00:00:00Z`)) / 86_400_000) + 1;

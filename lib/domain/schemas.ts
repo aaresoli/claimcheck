@@ -606,6 +606,8 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     start: ISODate.nullable(),
     end: ISODate,
     role: z.enum(["stay", "booking", "unknown"]),
+    vague: z.boolean().optional(),
+    invalid: z.boolean().optional(),
   }),
   z.object({ kind: z.literal("offer_ref"), name: z.string() }),
   z.object({ kind: z.literal("brand_term"), term: z.string() }),

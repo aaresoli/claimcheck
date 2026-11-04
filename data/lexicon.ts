@@ -125,3 +125,45 @@ export const PLACEHOLDER_TYPE_HINTS: Array<{ claimType: "link" | "fee" | "loyalt
   { claimType: "property_fact", pattern: /\b(?:amenit\w*|pool|spa|gym|fitness|parking|valet|wi-?fi|restaurant|bar|lounge|shuttle|opening hours)\b/i },
   { claimType: "offer", pattern: /[\s\S]*/ },
 ];
+
+/** Street types and abbreviations for address verification. */
+export const STREET_TYPES = [
+  "street", "st", "avenue", "ave", "boulevard", "blvd", "road", "rd",
+  "drive", "dr", "lane", "ln", "place", "pl", "plaza", "plz",
+  "square", "sq", "parkway", "pkwy", "court", "ct", "circle", "cir", "way",
+] as const;
+
+export const EU_STREET_PREFIXES = [
+  "rua", "avenida", "rue", "via", "calle", "strada", "strasse", "straße", "calzada", "carrer",
+] as const;
+
+export const STREET_ABBREVIATIONS: Record<string, string> = {
+  st: "street",
+  ave: "avenue",
+  av: "avenue",
+  blvd: "boulevard",
+  rd: "road",
+  dr: "drive",
+  ln: "lane",
+  pl: "place",
+  plz: "plaza",
+  sq: "square",
+  pkwy: "parkway",
+  ct: "court",
+  cir: "circle",
+  wy: "way",
+};
+
+/** Promotional period wording; date calculations remain in the extractor. */
+export const VAGUE_PERIOD_PATTERNS = {
+  winter: /\b(?:all\s+winter|all\s+through\s+the\s+winter)\b/gi,
+  season: /\b(?:all\s+season|all\s+through\s+the\s+season)\b/gi,
+  year: /\b(?:all\s+year|all\s+through\s+the\s+year|throughout\s+the\s+year)\b/gi,
+  holidays: /\bthrough(?:out)?\s+the\s+holidays\b/gi,
+  stayWeekend: /\b(?:stay|stays|staying)\s+this\s+weekend\b/gi,
+  weekend: /\bthis\s+weekend\b/gi,
+  everyWeekend: /\bevery\s+weekend\b/gi,
+} as const;
+
+/** Generic promotion cues that can make a time phrase a factual offer-period claim. */
+export const PROMOTION_CUE = /\b(?:\d{1,2}(?:\.\d+)?%\s*(?:off\b|discount\b)|save\s+(?:\$|€|\d)|flash\s+sale|special\s+offer|takeover|package|deal\b|promotion\b|double\s+points|triple\s+points|\d+x\s+points)\b/i;

@@ -1,5 +1,6 @@
+import { EU_STREET_PREFIXES, STREET_ABBREVIATIONS, STREET_TYPES } from "@/data/lexicon";
 import { defaultOwnerFor, findProperty, type Registry } from "@/lib/domain/registry";
-import type { Campaign, EmailDraft, RequiredElement } from "@/lib/domain/schemas";
+import type { Campaign, EmailDraft, Property, Region, RequiredElement } from "@/lib/domain/schemas";
 import { legalRuleSet } from "./legal";
 
 /**
@@ -23,11 +24,57 @@ export interface EmailCheck {
 
 const present = (el: RequiredElement, text: string) => el.patterns.some((p) => new RegExp(p, "i").test(text));
 
+function normalizeAddress(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[^\w\s]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => STREET_ABBREVIATIONS[w] ?? w)
+    .join(" ");
+}
+
+export function isPropertyAddress(text: string, property: Property | undefined): boolean {
+  if (!property?.addressLine) return false;
+  const cleanAddr = property.addressLine.replace(/\s*\([^)]*\)\s*/g, " ").trim();
+  const normalizedAddr = normalizeAddress(cleanAddr);
+  if (!normalizedAddr) return false;
+  const normalizedText = normalizeAddress(text);
+  return normalizedText.includes(normalizedAddr);
+}
+
+export function isPlausibleAddress(text: string, region: Region): boolean {
+  const streetTypesRe = STREET_TYPES.join("|");
+  const usPattern = new RegExp(
+    `\\b\\d+\\s+[A-Za-z0-9.'-]+(?:\\s+[A-Za-z0-9.'-]+)*\\s+(?:${streetTypesRe})\\b[.,\\s]+[A-Za-z][A-Za-z0-9.'-]*(?:\\s+[A-Za-z][A-Za-z0-9.'-]*)*\\b`,
+    "i",
+  );
+  if (usPattern.test(text)) return true;
+
+  if (region === "EU") {
+    const euPrefixesRe = EU_STREET_PREFIXES.join("|");
+    const euPatternA = new RegExp(
+      `\\b\\d+[.,\\s]+(?:${euPrefixesRe})\\s+[A-Za-z0-9.'-]+(?:\\s+[A-Za-z0-9.'-]+)*[.,\\s]+[A-Za-z][A-Za-z0-9.'-]*(?:\\s+[A-Za-z][A-Za-z0-9.'-]*)*\\b`,
+      "i",
+    );
+    if (euPatternA.test(text)) return true;
+
+    const euPatternB = new RegExp(
+      `\\b(?:${euPrefixesRe})\\s+[A-Za-z0-9.'-]+(?:\\s+[A-Za-z0-9.'-]+)*[.,\\s]+\\d+[.,\\s]+[A-Za-z][A-Za-z0-9.'-]*(?:\\s+[A-Za-z][A-Za-z0-9.'-]*)*\\b`,
+      "i",
+    );
+    if (euPatternB.test(text)) return true;
+  }
+
+  return false;
+}
+
 export function emailChecks(draft: EmailDraft, campaign: Campaign, registry: Registry): EmailCheck[] {
   const brand = registry.brands.find((b) => b.id === campaign.brandId);
   const elements = brand?.requiredElements ?? [];
   const text = [draft.subject, draft.preheader, draft.body].join("\n");
-  const model = findProperty(campaign.propertyId, registry)?.operatingModel;
+  const prop = findProperty(campaign.propertyId, registry);
+  const model = prop?.operatingModel;
   const out = new Map<string, EmailCheck>();
 
   for (const rule of legalRuleSet(campaign.region, campaign, registry)) {
@@ -40,7 +87,10 @@ export function emailChecks(draft: EmailDraft, campaign: Campaign, registry: Reg
         prior.sourceIds.push(rule.id);
         continue;
       }
-      const ok = present(el, text);
+      let ok = present(el, text);
+      if (id === "footer") {
+        ok = isPropertyAddress(text, prop) || isPlausibleAddress(text, campaign.region);
+      }
       out.set(id, {
         id,
         label: el.label,
@@ -59,7 +109,10 @@ export function emailChecks(draft: EmailDraft, campaign: Campaign, registry: Reg
   );
   for (const el of elements) {
     if (out.has(el.id)) continue;
-    const ok = present(el, text);
+    let ok = present(el, text);
+    if (el.id === "footer") {
+      ok = isPropertyAddress(text, prop) || isPlausibleAddress(text, campaign.region);
+    }
     out.set(el.id, {
       id: el.id,
       label: el.label,

@@ -1051,3 +1051,19 @@ delegated to Gemini 3.8 Flash in separate worktrees; each diff is reviewed here 
 - **Verification.** The two broken browser paths were repaired by switching to the Lisbon marketer and by having the
   two actual record owners re-verify the three sources blocking a pre-send check. The stale Holdout I test was updated
   to assert its eight preregistered email/truth pairs. Typecheck, lint, 561 unit tests, build and 45 browser tests pass.
+
+### R5.5c Offer periods and sender postal addresses
+- **Offer dates.** Numeric dates use the hotel's region to choose month/day (US) or day/month (EU). Explicit bounds
+  such as "valid until" and "ends" are checked against the offer's booking window unless the sentence states stays.
+  Offer-bound vague periods such as "all winter" and "this weekend" are checked against the implied stay period; an
+  unsupported span gets CLARIFY / PARTIAL_COVERAGE and the approved source window as the next step. Impossible numeric
+  dates are flagged CLARIFY / NO_SOURCE rather than silently rounded to a different day. Promotion wording lives in
+  `data/lexicon.ts`; fixes from a source window are applied and checked again before being offered.
+- **Postal address.** A receipt sentence alone no longer passes the required sender-footer check. A registered hotel
+  address or a plausible regional full address does. This corrects the Lisbon hotel's registered `12 Rua Exemplo`
+  address while leaving a footer without any address blocked. A production integration should validate the actual
+  sender's registered address rather than relying on plausibility alone.
+- **Review evidence.** The staged worktree patch had zero claim-level changes across the committed corpus. Thirteen
+  Lisbon footer checks changed from fail to pass, all for the registered sample address. Evaluation headline catch and
+  false-positive counts did not change. On integration, 572 unit tests, typecheck, lint and build passed. A full browser
+  run overlapped another delegated test server on port 3210, so it is rerun after those independent tasks finish.

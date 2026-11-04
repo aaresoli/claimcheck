@@ -1,5 +1,5 @@
 import { extractClaims } from "@/lib/extract";
-import { formatDate, formatWindow, isValidCoverage, type Coverage } from "@/lib/dates";
+import { formatApprovedWindow, formatDate, formatWindow, isValidCoverage, type Coverage } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import { defaultOwnerFor, findProperty, getOwner, staticRegistry, type Registry } from "@/lib/domain/registry";
@@ -9,6 +9,7 @@ import { authorityFor, categoryOf, type ContentCategory } from "@/lib/authority/
 import { routeVerdictOwner } from "@/lib/authority/routing";
 import { findCandidates, type Candidate, type VerifyContext } from "./candidates";
 import { decide, NO_FLAGS, type DecisionFlags } from "./decision-table";
+import { applyFix } from "./apply-fix";
 import { suggestFix } from "./fix";
 import { evaluateLegal, type FromPriceReason } from "./legal";
 import { freshnessPolicy, isStaleOn } from "@/lib/temporal/staleness";
@@ -171,6 +172,10 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
     flags.unresolvedPlaceholder = true;
     return { flags, category, matched: [] };
   }
+  if (claim.value.kind === "date_range" && claim.value.invalid) {
+    flags.noSource = true;
+    return { flags, category, matched: [] };
+  }
   /* Links are judged by the link repository alone (authority map). */
   if (claim.value.kind === "link") return analyzeLink(claim, claim.value, ctx, flags, category);
 
@@ -196,7 +201,10 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
 
   /* Rows 6 and 15 */
   if (support.length) flags.verified = true;
-  else if (contra.length) flags.contradictsSource = true;
+  else if (contra.length) {
+    if (claim.value.kind === "date_range" && claim.value.vague) flags.partialCoverage = true;
+    else flags.contradictsSource = true;
+  }
   /* Row 13 — every source backing the claim was last verified too long before the send date (E12, person-attested). */
   if (support.length && support.every((c) => isStaleOn(c.source, ctx.campaign.sendDate, "person"))) flags.staleSource = true;
 
@@ -544,6 +552,10 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
       }
       return `"${s!.title}" applies to ${describeScope(s!, reg)}, not ${property?.name} (${campaign.region}).`;
     case "PARTIAL_COVERAGE":
+      if (claim.value.kind === "date_range") {
+        const w = s && (claim.value.role === "booking" ? s.bookingWindow : s.stayWindow);
+        return `"${s?.title ?? "The approved source"}" covers only part of the stated period: ${w ? `its ${claim.value.role === "booking" ? "booking" : "stay"} window (${formatWindow(w)}) does not fully cover "${claim.text}"` : "not date-bound"}.`;
+      }
       return `"${s!.title}" covers only part of the campaign dates: ${temporalProblem(c!.assessment, s!, campaign)}.`;
     case "STALE_SOURCE":
       return `Matches "${s!.title}" (${s!.version}), but it was last verified on ${formatDate(s!.lastVerified)}, and its data must be re-verified at least every ${freshnessPolicy(s!)?.maxAgeDays} days — too long ago for a send on ${formatDate(campaign.sendDate)}. Re-verify this record before send.`;
@@ -582,12 +594,44 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
       return `The draft still contains "${claim.text}": no approved source was found for "${need}", so the drafter left a placeholder instead of guessing. ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must supply an approved value (then re-check), or the sentence must go.`;
     }
     case "NO_SOURCE":
+      if (claim.value.kind === "date_range" && claim.value.invalid)
+        return `"${claim.text}" is not a valid calendar date. Correct the date, then re-check it against the approved offer window.`;
       if (claim.value.kind === "feature" && claim.value.unreviewed && claim.value.name === "unreviewed wording")
         return `Unreviewed wording: "${claim.text}" promises something (free or included, a guarantee, a superlative, a price or one of "our" facilities) that none of the checked claims in its sentence covers, so nothing backs it. ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must confirm it or it must be removed.`;
       if (claim.value.kind === "feature" && claim.value.unreviewed)
         return `Unreviewed sentence: it uses claim-like language (a price, "free/included", a superlative, a guarantee or one of "our" facilities) that ClaimCheck could not map to a known claim, so nothing here was checked against the registry. ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must confirm it or it must be removed.`;
       return `No source in the authority registry backs this ${label} claim. ClaimCheck never invents facts — ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must confirm it or it must be removed.`;
   }
+}
+
+function verifyCandidateFix(claim: Claim, cand: SuggestedFix, ctx: VerifyContext): SuggestedFix {
+  if (cand.kind === "none" || ctx.skipFixVerification || !ctx.draft || !ctx.recheck) return cand;
+  const approvedCopy = "replacement" in cand ? cand.replacement : cand.description;
+  const manual: SuggestedFix = { kind: "none", description: `Needs a manual rewrite using the approved value/copy "${approvedCopy}".` };
+  const editedDraft = applyFix(ctx.draft, claim, cand);
+  const before = ctx.draft[claim.part];
+  const after = editedDraft[claim.part];
+  if (after === before) return manual;
+
+  let prefix = 0;
+  while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
+  let suffix = 0;
+  while (suffix < before.length - prefix && suffix < after.length - prefix && before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) suffix++;
+  const regionStart = prefix;
+  const regionEnd = after.length - suffix;
+
+  const { claims: editedClaims, verdicts: editedVerdicts } = ctx.recheck(editedDraft);
+  const touched = editedClaims
+    .map((c, i) => ({ c, v: editedVerdicts[i] }))
+    .filter(({ c }) => c.part === claim.part && c.start <= regionEnd && c.end >= regionStart);
+  if (touched.some(({ v }) => v?.result !== "PASS")) return manual;
+
+  const alreadyFlagged = new Set(
+    ctx.claims.flatMap((c, i) => (ctx.verdicts?.[i] && ctx.verdicts[i].result !== "PASS" ? [`${c.part}:${c.text}`] : [])),
+  );
+  const newProblem = editedClaims.some((c, i) => editedVerdicts[i]?.result !== "PASS" && !alreadyFlagged.has(`${c.part}:${c.text}`));
+  if (newProblem) return manual;
+  return cand;
 }
 
 export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
@@ -612,8 +656,32 @@ export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
     ...(analysis.legalSource && decision.reasonCode !== "VERIFIED" ? [analysis.legalSource.id] : []),
   ].filter((id, i, arr) => arr.indexOf(id) === i);
 
-  const fix = suggestFix(claim, analysis, decision.reasonCode, ctx) satisfies SuggestedFix;
-  const nextSteps = nextStepsFor(decision.reasonCode, ownerId, fix, reg);
+  let fix = suggestFix(claim, analysis, decision.reasonCode, ctx) satisfies SuggestedFix;
+  let nextSteps = nextStepsFor(decision.reasonCode, ownerId, fix, reg);
+
+  if (claim.value.kind === "date_range" && claim.value.vague && decision.reasonCode === "PARTIAL_COVERAGE") {
+    const best = analysis.matched.find((m) => m.assessment.valid) ?? analysis.focus;
+    const w = best && (claim.value.role === "booking" ? best.source.bookingWindow : best.source.stayWindow);
+    if (best && w) {
+      const approvedDates = formatApprovedWindow(w);
+      const cand: SuggestedFix = {
+        kind: "replace",
+        replacement: approvedDates,
+        sourceIds: [best.source.id],
+        description: `Use the approved ${claim.value.role === "booking" ? "booking" : "stay"} dates from "${best.source.title}".`,
+      };
+      fix = verifyCandidateFix(claim, cand, ctx);
+      const owner = reg.owners.find((o) => o.id === ownerId);
+      const role = owner?.role ?? "the offer owner";
+      const fixHint = fix.kind === "replace" ? " A suggested fix that uses only approved values is ready to apply." : "";
+      if (nextSteps) {
+        nextSteps = {
+          ...nextSteps,
+          action: `State the approved dates (${approvedDates}) or ask ${role} to extend the source.${fixHint}`,
+        };
+      }
+    }
+  }
   return {
     claimId: claim.id,
     result: decision.result,

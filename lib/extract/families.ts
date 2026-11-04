@@ -400,16 +400,21 @@ export function extractNoFee(text: string): RawClaim[] {
 /* Dates                                                               */
 /* ------------------------------------------------------------------ */
 
-export function extractDates(text: string, sentences: Sentence[], reference: string): RawClaim[] {
+export function extractDates(
+  text: string,
+  sentences: Sentence[],
+  reference: string,
+  options?: { region?: import("@/lib/domain/schemas").Region; sources?: Source[] },
+): RawClaim[] {
   const out: RawClaim[] = [];
   for (const s of sentences) {
-    for (const h of findDates(s.text, reference)) {
+    for (const h of findDates(s.text, reference, options)) {
       const role = dateRole(s.text.slice(0, h.start + (h.startDate === null ? h.end - h.start : 0)), h.inlineRole);
       out.push({
         start: s.start + h.start,
         end: s.start + h.end,
         claimType: "offer",
-        value: { kind: "date_range", start: h.startDate, end: h.endDate, role },
+        value: { kind: "date_range", start: h.startDate, end: h.endDate, role, ...(h.vague ? { vague: true } : {}), ...(h.invalid ? { invalid: true } : {}) },
         confidence: h.inlineRole || h.startDate === null ? 0.75 : 0.9,
         priority: PRIORITY.date,
       });
