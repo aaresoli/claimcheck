@@ -163,7 +163,8 @@ reviewed before commit, and every logic or data change gets a verdict-snapshot d
 - [ ] R5.8 Franchise submission → reviewer queue
 - [x] R5.9 Enterprise rollout check `/rollout`: one email (from a scenario or pasted, with `{{hotel_name}}` / `{{city}}` merge tokens) checked at every chosen hotel; hotel × claim grid with reasons, owners and sources, "ready to send at N of M hotels", email-level row group, CSV export, "Open in Review" prefill. Pure `lib/review/rollout.ts`, records nothing. Checks: typecheck, lint, Vitest 522/522, build, e2e rollout spec
 - [ ] R5.10 Governance dashboard (if time)
-- [ ] R5.11 UI polish, client-visible jargon, build warnings, docs numbers
+- [x] R5.11a Non-review page polish and printable audit: plain-language control matrix, pilot summaries that distinguish proposed integrations from current sample data, responsive evaluation charts, expandable research/data tables, dynamic evaluation counts, source-name legibility, and a print/PDF-friendly audit report with escaped content, source windows, reviewer decision and hash metadata. The overview and research pages show first-run catches separately for fresh phrasing (37/57) and new error types (16/42); the detailed table includes Holdouts E, F and I. The two Turbopack filesystem-trace warnings are resolved. Checks: typecheck, lint, Vitest 618/618, default Next build, Playwright 45/45.
+- [ ] R5.11b Review-workspace polish and remaining client-visible copy
 - [ ] R5.12 LLM-mode rerun on every set (local Ollama, after a load test)
 - [ ] R5.13 Fresh blind holdout (AI-written, labeled as such), first run reported as-is
 - [ ] R5.14 Docs (README, write-up, technical report, feedback trace, audit report, demo script), final checks, merge

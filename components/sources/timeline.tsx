@@ -24,7 +24,7 @@ export function Timeline({ sources, campaign, onSelect }: { sources: Source[]; c
 
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-paper">
-      <div className="min-w-[900px]">
+      <div className="min-w-[1040px]">
         <div className="flex items-center gap-4 border-b border-line px-4 py-2 text-[11px] text-muted">
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-6 rounded-sm bg-ink/80" />Stay window (approved)</span>
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-6 rounded-sm bg-[repeating-linear-gradient(45deg,#f59e0b,#f59e0b_4px,#fde68a_4px,#fde68a_8px)]" />Draft</span>
@@ -38,8 +38,8 @@ export function Timeline({ sources, campaign, onSelect }: { sources: Source[]; c
           )}
         </div>
         <div className="relative">
-          <div className="grid grid-cols-[320px_1fr] border-b border-line text-[11px] text-muted">
-            <span className="px-4 py-1.5">Source</span>
+          <div className="grid grid-cols-[420px_1fr] border-b border-line text-[11px] text-muted">
+            <span className="px-4 py-1.5 font-medium">Source</span>
             <div className="relative h-7">
               {months.map((m) => (
                 <span key={m} className="absolute top-1.5 border-l border-line pl-1" style={{ left: `${pct(m)}%` }}>
@@ -48,7 +48,7 @@ export function Timeline({ sources, campaign, onSelect }: { sources: Source[]; c
               ))}
             </div>
           </div>
-          <div className="pointer-events-none absolute inset-0 grid grid-cols-[320px_1fr]">
+          <div className="pointer-events-none absolute inset-0 grid grid-cols-[420px_1fr]">
             <span />
             <div className="relative">
               {campaign && (
@@ -64,8 +64,8 @@ export function Timeline({ sources, campaign, onSelect }: { sources: Source[]; c
             {rows.map((s) => {
               const main = mainOf(s);
               return (
-                <li key={s.id} className="grid grid-cols-[320px_1fr] border-b border-line/70 last:border-0 hover:bg-canvas/70">
-                  <button type="button" onClick={() => onSelect(s.id)} className="truncate px-4 py-2 text-left text-xs text-ink hover:underline" title={s.title}>
+                <li key={s.id} className="grid grid-cols-[420px_1fr] border-b border-line/70 last:border-0 hover:bg-canvas/70">
+                  <button type="button" onClick={() => onSelect(s.id)} className="truncate hover:whitespace-normal px-4 py-2 text-left text-xs text-ink hover:underline font-medium" title={s.title}>
                     {s.title}
                   </button>
                   <div className="relative h-9">

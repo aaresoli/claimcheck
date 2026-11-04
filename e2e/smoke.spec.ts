@@ -353,6 +353,6 @@ test("data sources page: record inspector, record search, freshness, routing exp
   await expect(page.getByRole("columnheader", { name: "Without it" })).toBeVisible();
 
   await page.getByRole("button", { name: "Preview pack" }).click();
-  await expect(page.getByRole("heading", { name: "SME briefing pack" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Data-owner briefing" })).toBeVisible();
   await page.getByRole("button", { name: "Close preview" }).click();
 });

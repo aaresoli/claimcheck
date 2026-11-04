@@ -6,7 +6,7 @@ import { routeVerdictOwner } from "@/lib/authority/routing";
 import { ClaimType, type InventoryEntry, type OperatingModel, type ReasonCode } from "@/lib/domain/schemas";
 
 export const CONNECTION_PROPOSAL_NOTE =
-  "Proposed integration patterns and production analogs for SME review. They are not verified Marriott systems or live connections.";
+  "Proposed integration patterns and production analogs for review with data owners. They are not verified Marriott systems or live connections.";
 
 const CATEGORY_CLAIM: Record<ContentCategory, ClaimType> = {
   legal: "legal_rule",
@@ -25,6 +25,7 @@ export interface ControlMatrixRow {
   contentType: string;
   systemOfRecord: string;
   connection: InventoryEntry["connection"];
+  connectionLabel: string;
   refresh: string;
   owner: string;
   control: string;
@@ -60,12 +61,17 @@ export function buildControlMatrix(
       const controls = ["Source approval", "Drift monitor"];
       if (entry.freshness.maxAgeDays !== null) controls.push("Freshness check");
       if (categories.some((rule) => rule.modifiedBy.includes("INV-EXCEPTIONS")) || entry.id === "INV-EXCEPTIONS") controls.push("Exception register");
+      const connectionLabel =
+        entry.connection === "mcp"
+          ? "Model Context Protocol (MCP) connector"
+          : "REST API direct integration";
       return {
         inventoryId: entry.id,
         contentType: label,
         systemOfRecord: entry.productionAnalog,
         connection: entry.connection,
-        refresh: `${entry.refreshCadence}; maxAgeDays: ${entry.freshness.maxAgeDays ?? "event-driven"} (${entry.freshness.maintainedBy})`,
+        connectionLabel,
+        refresh: `${entry.refreshCadence}; maximum age: ${entry.freshness.maxAgeDays !== null ? `${entry.freshness.maxAgeDays} days` : "event-driven"} (${entry.freshness.maintainedBy})`,
         owner: entry.ownerRole,
         control: controls.join("; "),
         failureBehavior: `${verdict}: hold approval and ask ${routedOwner.role} (${reasonCode}).`,

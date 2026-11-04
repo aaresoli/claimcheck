@@ -283,7 +283,7 @@ export function SmePackDrawerButton({ markdown }: { markdown: string }) {
               <div>
                 <p className="text-xs text-muted">Generated from the live registry</p>
                 <h2 id="sme-pack-preview-title" className="text-lg font-semibold text-ink">
-                  SME briefing pack
+                  Data-owner briefing
                 </h2>
               </div>
               <div className="flex items-center gap-2">

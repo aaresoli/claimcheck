@@ -40,12 +40,19 @@ const Arrow = ({ label }: { label?: string }) => (
 const W = (start: number, end: number) => ({ left: `${start}%`, width: `${end - start}%` });
 
 export default function HowItWorksPage() {
+  const matrixRows = buildControlMatrix();
+
   return (
     <div className="space-y-10">
       <PageHeader
         eyebrow="How it works"
         title="An independent, deterministic verifier for every claim"
         description="The generator may help write the email, but it is never trusted. The verifier re-extracts claims from the final text and checks each one from scratch against the authority registry."
+        actions={
+          <a href="#control-matrix" className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline">
+            Control matrix ↓
+          </a>
+        }
       />
 
       <section aria-labelledby="arch-h">
@@ -73,11 +80,11 @@ export default function HowItWorksPage() {
             <Arrow label="approved" />
             <Box tone="trusted" title="Monitoring until send" body="Approved emails re-checked as the registry changes; edits previewed for impact before they're saved; drift flagged with the source change behind it." />
             <Arrow label="pre-send" />
-            <Box title="Audit trail + integration API" body="Approvals sealed into a SHA-256 hash chain; an email platform asks /api/v1/approvals/{sha} right before sending. The platform sends; ClaimCheck never does." />
+            <Box title="Audit trail + integration API" body="Approvals sealed into a SHA-256 hash chain; the email platform asks ClaimCheck for a final send decision right before sending. The platform sends; ClaimCheck never does." />
           </div>
           <div className="grid gap-2 md:grid-cols-3">
-            <Box tone="data" title="Authority registry (/data)" body={`${sources.length} versioned sources: rates, fees, offers, loyalty perks, fact sheets, brand & legal rules — each with owner, scope, windows, status, provenance.`} />
-            <Box tone="data" title="Runtime state (/.runtime)" body="Demo overrides (e.g., owner approves December rates), tickets, approvals, timings, ratings. Never written to /data." />
+            <Box tone="data" title="Authority records" body={`${sources.length} versioned sample sources: rates, fees, offers, loyalty perks, fact sheets, brand & legal rules — grounded in Marriott and Bonvoy patterns; demo changes are stored separately.`} />
+            <Box tone="data" title="Demo changes" body="Demo overrides (e.g., owner approves December rates), tickets, approvals, timings, ratings. Demo changes are stored separately from the sample source records." />
             <Box tone="data" title="Evaluation harness" body="Planted-mistake corpora scored by the same pipeline, holdouts reported at first run, an ablation of each layer, and mutation tests with held-out wording." />
           </div>
           <p className="text-xs text-muted">
@@ -88,34 +95,97 @@ export default function HowItWorksPage() {
         </div>
       </section>
 
-      <section aria-labelledby="control-matrix-h" className="space-y-3">
-        <h2 id="control-matrix-h" className="text-lg font-semibold text-ink">Control matrix</h2>
+      <section id="control-matrix" aria-labelledby="control-matrix-h" className="scroll-mt-24 space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="control-matrix-h" className="text-lg font-semibold text-ink">Control matrix</h2>
+          <span className="text-xs text-muted">Source → refresh owner → what happens when it fails</span>
+        </div>
         <p className="text-sm text-ink-soft">{CONNECTION_PROPOSAL_NOTE} Owners and failure routes shown for a managed hotel; franchised property content routes to the corresponding franchisee role.</p>
+
+        {/* Plain-language 3-part summary */}
+        <div className="grid gap-4 rounded-xl border border-line bg-paper p-5 md:grid-cols-3">
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-accent">1 · Source</p>
+            <p className="text-sm font-semibold text-ink">Systems of record</p>
+            <p className="text-xs leading-5 text-ink-soft">Every content category maps to an authoritative production system with clear freshness limits and connection methods.</p>
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-accent">2 · Refresh owner</p>
+            <p className="text-sm font-semibold text-ink">Accountable owners</p>
+            <p className="text-xs leading-5 text-ink-soft">Designated data owners (Revenue, Operations, Brand, Legal) maintain and re-attest records on schedule.</p>
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-accent">3 · When it fails</p>
+            <p className="text-sm font-semibold text-ink">Deterministic hold & routing</p>
+            <p className="text-xs leading-5 text-ink-soft">If data is missing, expired, or conflicting, ClaimCheck pauses approval and routes actionable tickets directly to the owner.</p>
+          </div>
+        </div>
+
+        {/* Main visible table with user-facing wording */}
         <div className="overflow-x-auto rounded-xl border border-line bg-paper">
-          <table className="min-w-[1100px] w-full text-left text-xs leading-5">
+          <table className="min-w-[1000px] w-full text-left text-xs leading-5">
             <caption className="sr-only">Proposed source connections, controls, and routed failure behavior</caption>
             <thead className="bg-canvas text-ink">
               <tr>
-                {["Content type", "System of record (proposed)", "Connection (proposed)", "Refresh / maxAgeDays", "Owner", "Control", "Failure behavior"].map((heading) => (
-                  <th key={heading} scope="col" className="border-b border-line px-3 py-2 font-semibold">{heading}</th>
-                ))}
+                <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Content type</th>
+                <th scope="col" className="border-b border-line px-3 py-2 font-semibold">System of record (proposed)</th>
+                <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Connection method</th>
+                <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Refresh frequency / maximum age</th>
+                <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Owner</th>
+                <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Failure behavior</th>
               </tr>
             </thead>
             <tbody>
-              {buildControlMatrix().map((row) => (
-                <tr key={`${row.inventoryId}-${row.contentType}`} className="border-b border-line align-top last:border-0">
-                  <th scope="row" className="px-3 py-2 font-medium text-ink">{row.contentType}<span className="block font-normal text-muted">{row.inventoryId}</span></th>
-                  <td className="px-3 py-2">{row.systemOfRecord}</td>
-                  <td className="px-3 py-2 uppercase">{row.connection}</td>
-                  <td className="px-3 py-2">{row.refresh}</td>
-                  <td className="px-3 py-2">{row.owner}</td>
-                  <td className="px-3 py-2">{row.control}</td>
-                  <td className="px-3 py-2">{row.failureBehavior}</td>
+              {matrixRows.map((row) => (
+                <tr key={`${row.inventoryId}-${row.contentType}`} className="border-b border-line align-top last:border-0 hover:bg-canvas/40">
+                  <th scope="row" className="px-3 py-2 font-medium text-ink">
+                    {row.contentType}
+                  </th>
+                  <td className="px-3 py-2 text-ink-soft">{row.systemOfRecord}</td>
+                  <td className="px-3 py-2 font-medium text-ink">{row.connectionLabel}</td>
+                  <td className="px-3 py-2 text-ink-soft">{row.refresh}</td>
+                  <td className="px-3 py-2 font-medium text-ink">{row.owner}</td>
+                  <td className="px-3 py-2 text-ink-soft">{row.failureBehavior}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        {/* Expandable technical details disclosure */}
+        <details className="group rounded-xl border border-line bg-paper p-4 text-xs">
+          <summary className="flex cursor-pointer list-none items-center justify-between font-medium text-ink hover:text-accent">
+            <span className="flex items-center gap-2">
+              <span>Technical details (Inventory IDs, connection codes, controls, reason codes)</span>
+              <span className="rounded bg-canvas px-2 py-0.5 text-[11px] font-normal text-muted ring-1 ring-line">Expand</span>
+            </span>
+            <span aria-hidden className="text-muted transition-transform group-open:rotate-180">▾</span>
+          </summary>
+          <div className="mt-3 overflow-x-auto border-t border-line pt-3">
+            <table className="min-w-[900px] w-full text-left text-xs leading-5 font-mono">
+              <thead className="bg-canvas text-ink font-sans">
+                <tr>
+                  <th scope="col" className="border-b border-line px-3 py-2 font-semibold">ID</th>
+                  <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Category</th>
+                  <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Code</th>
+                  <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Controls</th>
+                  <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Reason code</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line text-[11px]">
+                {matrixRows.map((row) => (
+                  <tr key={`tech-${row.inventoryId}-${row.contentType}`} className="align-top hover:bg-canvas/50">
+                    <td className="px-3 py-1.5 font-bold text-ink">{row.inventoryId}</td>
+                    <td className="px-3 py-1.5 font-sans font-medium text-ink">{row.contentType}</td>
+                    <td className="px-3 py-1.5 uppercase">{row.connection}</td>
+                    <td className="px-3 py-1.5 font-sans text-ink-soft">{row.control}</td>
+                    <td className="px-3 py-1.5 text-muted">{row.reasonCode}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
         <p className="text-xs text-muted">Failure behavior is a representative missing, stale, or conflicting source route. The verifier decides each actual verdict from the full decision table.</p>
       </section>
 
@@ -125,7 +195,7 @@ export default function HowItWorksPage() {
       </section>
 
       <section aria-labelledby="roadmap-h" className="space-y-4">
-        <h2 id="roadmap-h" className="text-lg font-semibold text-ink">Review roadmap (S13)</h2>
+        <h2 id="roadmap-h" className="text-lg font-semibold text-ink">Proposed review roadmap</h2>
         <p className="text-sm text-ink-soft">Policy proposal. Progression requires fresh held-out first-run results and a measured human study. Legal escalation remains mandatory in every phase. ClaimCheck itself never sends email.</p>
         <div className="grid gap-3 lg:grid-cols-3">
           <Card><CardHeader><CardTitle>Phase 1 · Today</CardTitle></CardHeader><CardBody className="text-sm text-ink-soft">A person approves every email after deterministic checks. CLARIFY and ESCALATE are resolved with the routed owner.</CardBody></Card>
@@ -179,7 +249,7 @@ export default function HowItWorksPage() {
                 <strong className="text-ink">November rate</strong> is approved, but its stay window ended before December → excluded.
               </li>
               <li>
-                <strong className="text-ink">December rate</strong> matches $149 and covers the dates, but is still a <em>draft</em> → <VerdictChip verdict="CLARIFY" size="sm" /> NOT_YET_VALID, routed to Revenue Management.
+                <strong className="text-ink">December rate</strong> matches $149 and covers the dates, but is still a <em>draft</em> → <VerdictChip verdict="CLARIFY" size="sm" /> Source awaiting approval (NOT_YET_VALID), routed to Revenue Management.
               </li>
               <li>
                 Revenue Management approves it in the Owner inbox → re-check → <VerdictChip verdict="PASS" size="sm" /> with source, version and owner on the card.

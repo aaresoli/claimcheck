@@ -7,9 +7,9 @@ const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 export function ByTypeBars({ rows, target }: { rows: Metrics["byErrorType"]; target: number }) {
   const sorted = [...rows].sort((a, b) => a.caught / a.total - b.caught / b.total || b.total - a.total);
   return (
-    <figure>
-      <div className="relative">
-        <div className="pointer-events-none absolute inset-y-0 right-[96px] left-[220px]">
+    <figure className="min-w-0 overflow-x-auto">
+      <div className="relative min-w-[360px]">
+        <div className="pointer-events-none absolute inset-y-0 right-[84px] left-[160px] sm:right-[96px] sm:left-[200px]">
           <div className="absolute inset-y-0 w-px bg-ink-soft/50" style={{ left: `${target * 100}%` }} />
           <span className="absolute -top-5 -translate-x-1/2 text-[11px] whitespace-nowrap text-muted" style={{ left: `${target * 100}%` }}>
             {Math.round(target * 100)}% target
@@ -19,12 +19,12 @@ export function ByTypeBars({ rows, target }: { rows: Metrics["byErrorType"]; tar
           {sorted.map((r) => {
             const rate = r.caught / r.total;
             return (
-              <li key={r.errorType} className="group grid grid-cols-[220px_1fr_96px] items-center gap-0 text-xs" title={`${r.label}: ${r.caught}/${r.total} caught, ${r.correctVerdict}/${r.total} with the expected verdict`}>
-                <span className="truncate pr-3 text-ink-soft">{r.label}</span>
+              <li key={r.errorType} className="group grid grid-cols-[160px_1fr_84px] sm:grid-cols-[200px_1fr_96px] items-center gap-0 text-xs" title={`${r.label}: ${r.caught}/${r.total} caught, ${r.correctVerdict}/${r.total} with the expected verdict`}>
+                <span className="truncate pr-2 sm:pr-3 text-ink-soft">{r.label}</span>
                 <span className="relative h-5 rounded-sm group-hover:bg-canvas">
                   <span className="absolute top-1/2 left-0 h-2.5 -translate-y-1/2 rounded-r-[4px] bg-accent" style={{ width: `${Math.max(rate * 100, 0.8)}%` }} />
                 </span>
-                <span className="pl-3 text-ink tabular-nums">
+                <span className="pl-2 sm:pl-3 text-ink tabular-nums">
                   {pct(rate)} <span className="text-muted">({r.caught}/{r.total})</span>
                 </span>
               </li>
@@ -44,8 +44,8 @@ const SHADES = ["bg-paper", "bg-blue-50", "bg-blue-100", "bg-blue-200", "bg-blue
 /** Expected vs actual verdict. Single-hue sequential shading by row share; counts printed in each cell. */
 export function ConfusionMatrix({ confusion }: { confusion: Metrics["confusion"] }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[480px] text-sm">
+    <div className="min-w-0 overflow-x-auto">
+      <table className="w-full min-w-[360px] text-sm">
         <caption className="sr-only">Expected verdict (rows) versus actual verdict (columns)</caption>
         <thead>
           <tr className="text-xs text-muted">

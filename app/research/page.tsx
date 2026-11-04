@@ -9,6 +9,7 @@ import { loadAblation, loadFirstRuns, loadLatestEval, loadMutation, type EvalFil
 import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
 import { mutationIntervals } from "@/lib/eval/mutation";
 import { mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
+import { staticRegistry } from "@/lib/domain/registry";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Research notes" };
@@ -41,13 +42,16 @@ function Section({ id, title, lead, children }: { id: string; title: string; lea
   );
 }
 
-const SETS: Array<{ key: keyof EvalFile; label: string; note: string }> = [
-  { key: "main", label: "Original corpus", note: "24 planted + 6 clean; written before the extractor" },
-  { key: "v2", label: "Corpus v2", note: "sponsor-feedback error types; verified the new detectors" },
-  { key: "holdout", label: "Holdout A", note: "drove the M10a fixes" },
-  { key: "holdoutB", label: "Holdout B", note: "drove the holdout-B fixes" },
-  { key: "holdoutC", label: "Holdout C", note: "phrasings visible while fixing" },
-  { key: "holdoutV2", label: "Holdout v2", note: "freshest: not used to tune anything" },
+const SETS: Array<{ key: keyof EvalFile; code: string; label: string; note: string }> = [
+  { key: "main", code: "Original corpus", label: "Initial test emails", note: "24 planted + 6 clean; written before the extractor" },
+  { key: "v2", code: "Corpus v2", label: "Additional error cases", note: "sponsor-feedback error types; verified the new detectors" },
+  { key: "holdout", code: "Holdout A", label: "Earlier unseen test emails", note: "drove changes made after the first test run (Holdout A)" },
+  { key: "holdoutB", code: "Holdout B", label: "Second unseen test set", note: "drove the holdout-B fixes (Holdout B)" },
+  { key: "holdoutC", code: "Holdout C", label: "Novel phrasing test set", note: "phrasings visible while fixing (Holdout C)" },
+  { key: "holdoutV2", code: "Holdout v2", label: "Fresh-phrasing test set", note: "not used to tune detectors (Holdout v2)" },
+  { key: "holdoutE", code: "Holdout E", label: "Audience-eligibility error cases", note: "first-run misses drove the current detector (Holdout E)" },
+  { key: "holdoutF", code: "Holdout F", label: "From-price error cases", note: "new price phrasing tested before implementation (Holdout F)" },
+  { key: "holdoutI", code: "Holdout I", label: "Partner-rights error cases", note: "first run caught 0/12 before the rights detector (Holdout I)" },
 ];
 
 export default function ResearchPage() {
@@ -60,6 +64,8 @@ export default function ResearchPage() {
   const baselineE8 = loadMutation("baseline-e8");
   const fresh = firstRuns.filter((f) => f.kind === "fresh");
   const firstPooled = pooled(fresh.map((f) => ({ k: f.metrics.caught, n: f.metrics.plantedTotal })));
+  const newTypes = firstRuns.filter((f) => f.kind === "new-types");
+  const newTypePooled = pooled(newTypes.map((f) => ({ k: f.metrics.caught, n: f.metrics.plantedTotal })));
   const run = (id: string) => ablation?.runs.find((r) => r.id === id);
   const full = run("full");
   const naive = run("naive");
@@ -81,13 +87,20 @@ export default function ResearchPage() {
             ClaimCheck catches every planted mistake in every committed test set. That is true and, on its own, misleading: the same team wrote the tests and the
             extractor, the sets are small, and most were used to fix what they exposed. These notes report each number with its uncertainty, recover what every fresh
             set showed the first time it ran, measure what each verification layer contributes, and stress the system with text nobody wrote by hand. Every figure
-            below is computed from committed files in <code>eval-results/</code>; the methods are in <code>docs/TECHNICAL_REPORT.md</code>.
+            below is computed from committed files in saved test results (<code>eval-results/</code>); the evaluation methods are in the technical report (<code>docs/TECHNICAL_REPORT.md</code>).
           </>
         }
       />
       <div className="grid gap-10 lg:grid-cols-[200px_minmax(0,1fr)]">
         <PageToc items={TOC} />
         <div className="min-w-0 space-y-10">
+          <div className="rounded-xl border border-accent/30 bg-accent/5 p-5 text-sm">
+            <p className="font-semibold text-ink">What this means for a pilot</p>
+            <p className="mt-1 leading-6 text-ink-soft">
+              ClaimCheck catches 100% of planted mistakes in the current benchmark after fixes. At first run, it caught <strong>{firstPooled.k} of {firstPooled.n} ({pct(firstPooled.p)})</strong> in fresh-phrasing sets and <strong>{newTypePooled.k} of {newTypePooled.n} ({pct(newTypePooled.p)})</strong> in new error-type sets. A live hotel pilot would need production source connections, measured accuracy on independent copy, and human review of each email.
+            </p>
+          </div>
+
           <section id="findings" aria-label="Key findings" className="scroll-mt-24 grid gap-3 md:grid-cols-2">
             {full && naive && (
               <Finding title="Temporal authority is measurably necessary">
@@ -111,13 +124,13 @@ export default function ResearchPage() {
             )}
             {mutation && baseline && (
               <Finding title="Rule fixes generalize along the axis they change — no further">
-                Adding words for mutation-test survivors (E3b) lifted the development cases from {pct(rate(baseOp("inject-superlative")))} and{" "}
+                Adding words for mutation-test survivors (new vocabulary) lifted the development cases from {pct(rate(baseOp("inject-superlative")))} and{" "}
                 {pct(rate(baseOp("inject-unlisted")))} to {pct(rate(op("inject-superlative")))} and {pct(rate(op("inject-unlisted")))}; held-out wording stayed at{" "}
                 {pct(rate(op("inject-superlative-heldout")))} and held-out sentence frames at {pct(rate(op("inject-facility-frames-heldout")))}.
                 {e8Op("rider-heldout") && op("rider-heldout") && (
                   <>
                     {" "}
-                    Changing <em>where</em> the safety net looks (E8: inside sentences that already have a claim) did carry over to text written before the fix: other
+                    Changing <em>where</em> the safety net looks (checking claims inside longer sentences: inside sentences that already have a claim) did carry over to text written before the fix: other
                     wording {pct(rate(e8Op("rider-heldout")))} → {pct(rate(op("rider-heldout")))}, wording that opens the sentence {pct(rate(e8Op("rider-frames-heldout")))} →{" "}
                     {pct(rate(op("rider-frames-heldout")))}.
                   </>
@@ -132,31 +145,44 @@ export default function ResearchPage() {
             title="Temporal authority, defined"
             lead="The property every PASS asserts, stated precisely enough to test. The verifier is a priority-ordered decision table over flags derived from it (first match wins; a claim never passes by default)."
           >
-            <div className="space-y-3 rounded-xl border border-line bg-paper p-5 font-mono text-[13px] leading-6 text-ink">
-              <p>
-                A source <em>s</em> has a status, a scope (brands B, hotels P, regions R; empty = all), a publish window W<sub>pub</sub> and optional booking and stay
-                windows W<sub>book</sub>, W<sub>stay</sub> (absent = not date-bound). A campaign <em>c</em> names a brand b, hotel p, region r, send date d and its
-                own windows W<sub>book</sub>(c), W<sub>stay</sub>(c). All windows are inclusive.
-              </p>
-              <p className="rounded-lg bg-canvas px-3 py-2 ring-1 ring-line">
-                authoritative(s, c) ⇔ status(s) = approved ∧ b ∈ B(s) ∧ p ∈ P(s) ∧ r ∈ R(s) ∧ optedIn(p, campaign(s)) ∧ d ∈ W<sub>pub</sub>(s) ∧ W<sub>book</sub>(c) ⊆
-                W<sub>book</sub>(s) ∧ W<sub>stay</sub>(c) ⊆ W<sub>stay</sub>(s)
-              </p>
-              <p>
-                A claim κ is <strong>PASS</strong> iff some authoritative source supports its value, no legal rule in r&apos;s rule set is triggered, authoritative
-                sources sharing a subject don&apos;t disagree, and no approved property exception replaces the entitlement. Otherwise the first matching row of the
-                decision table decides <strong>ESCALATE</strong> (legal, conflict, contradiction) or <strong>CLARIFY</strong> (an information gap).
-              </p>
-              <p>
-                <strong>Send window</strong>(e, c) = the run of send dates d′ around d on which every claim of e that can pass at all is PASS for c[d := d′]. Because
-                d enters only through d ∈ W<sub>pub</sub>(s), verdicts can change only at start(W<sub>pub</sub>) or end(W<sub>pub</sub>) + 1, so evaluating those
-                breakpoints is exact (checked against a day-by-day sweep).
-              </p>
-              <p>
-                <strong>Drift</strong>(e, R₀ → R₁) = the claims of an approved email whose verdict under the current registry R₁ is worse than under the registry R₀ it
-                was approved against — checked continuously until the send date.
-              </p>
-            </div>
+            <details className="rounded-xl border border-line bg-paper text-sm">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium text-ink [&::-webkit-details-marker]:hidden">
+                <span>
+                  Formal mathematical definition & decision rule
+                  <span className="mt-0.5 block text-xs font-normal text-muted">
+                    Predicate logic for authoritative(s, c), send windows, priority ordering, and drift.
+                  </span>
+                </span>
+                <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                  ▾
+                </span>
+              </summary>
+              <div className="space-y-3 border-t border-line p-5 font-mono text-[13px] leading-6 text-ink">
+                <p>
+                  A source <em>s</em> has a status, a scope (brands B, hotels P, regions R; empty = all), a publish window W<sub>pub</sub> and optional booking and stay
+                  windows W<sub>book</sub>, W<sub>stay</sub> (absent = not date-bound). A campaign <em>c</em> names a brand b, hotel p, region r, send date d and its
+                  own windows W<sub>book</sub>(c), W<sub>stay</sub>(c). All windows are inclusive.
+                </p>
+                <p className="rounded-lg bg-canvas px-3 py-2 ring-1 ring-line">
+                  authoritative(s, c) ⇔ status(s) = approved ∧ b ∈ B(s) ∧ p ∈ P(s) ∧ r ∈ R(s) ∧ optedIn(p, campaign(s)) ∧ d ∈ W<sub>pub</sub>(s) ∧ W<sub>book</sub>(c) ⊆
+                  W<sub>book</sub>(s) ∧ W<sub>stay</sub>(c) ⊆ W<sub>stay</sub>(s)
+                </p>
+                <p>
+                  A claim κ is <strong>PASS</strong> iff some authoritative source supports its value, no legal rule in r&apos;s rule set is triggered, authoritative
+                  sources sharing a subject don&apos;t disagree, and no approved property exception replaces the entitlement. Otherwise the first matching row of the
+                  decision table decides <strong>ESCALATE</strong> (legal, conflict, contradiction) or <strong>CLARIFY</strong> (an information gap).
+                </p>
+                <p>
+                  <strong>Send window</strong>(e, c) = the run of send dates d′ around d on which every claim of e that can pass at all is PASS for c[d := d′]. Because
+                  d enters only through d ∈ W<sub>pub</sub>(s), verdicts can change only at start(W<sub>pub</sub>) or end(W<sub>pub</sub>) + 1, so evaluating those
+                  breakpoints is exact (checked against a day-by-day sweep).
+                </p>
+                <p>
+                  <strong>Drift</strong>(e, R₀ → R₁) = the claims of an approved email whose verdict under the current registry R₁ is worse than under the registry R₀ it
+                  was approved against — checked continuously until the send date.
+                </p>
+              </div>
+            </details>
           </Section>
 
           <Section
@@ -164,46 +190,56 @@ export default function ResearchPage() {
             title="Evaluation protocol"
             lead="The rules that make the numbers mean something. Each test set was committed before it was run, and its first run was recorded in the same or the next commit, so the order can be checked in git."
           >
-            <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-              <ul className="space-y-2 text-sm leading-6 text-ink-soft">
-                <li>
+            <div className="space-y-4">
+              <ul className="grid gap-3 text-sm leading-6 text-ink-soft md:grid-cols-2">
+                <li className="rounded-lg bg-paper p-3 ring-1 ring-line">
                   <strong className="text-ink">Commit before run.</strong> Corpora and ground truth (exact spans, error type, expected verdict) are committed before the
                   detectors they test; corpus files are never edited to improve a result.
                 </li>
-                <li>
+                <li className="rounded-lg bg-paper p-3 ring-1 ring-line">
                   <strong className="text-ink">Report the first run.</strong> A set&apos;s first run is its only uncontaminated estimate; once its misses drive a fix, later
                   numbers are in-sample. First runs are recovered from git (<code>npm run eval:first-runs</code>).
                 </li>
-                <li>
+                <li className="rounded-lg bg-paper p-3 ring-1 ring-line">
                   <strong className="text-ink">Scoring.</strong> A planted mistake is caught if any claim overlapping its span is not PASS; exact verdict is the stricter
-                  secondary metric, reported two ways: any overlapping claim has the expected verdict, or the most severe overlapping verdict is the
-                  expected one; an annotated correct claim flagged is a false positive; a missed extraction is a miss.
+                  secondary metric.
                 </li>
-                <li>
-                  <strong className="text-ink">Anti-overfitting guard.</strong> A test fails if any logic file names a corpus email or quotes a long test string.
-                </li>
-                <li>
-                  <strong className="text-ink">Held-out discipline for generated tests.</strong> Mutation vocabularies used to motivate a fix are separate from held-out
-                  lists committed before the fix (see Robustness).
+                <li className="rounded-lg bg-paper p-3 ring-1 ring-line">
+                  <strong className="text-ink">Anti-overfitting guard & held-out discipline.</strong> A test fails if logic files quote corpus strings; mutation vocabularies for fixes remain strictly separated from held-out lists.
                 </li>
               </ul>
-              <ol className="relative space-y-3 border-l border-line pl-5 text-xs">
-                {firstRuns.map((f) => (
-                  <li key={f.set} className="relative">
-                    <span aria-hidden className={cn("absolute top-1 -left-[25px] size-2.5 rounded-full ring-2 ring-paper", f.kind === "fresh" ? "bg-accent" : "bg-muted")} />
-                    <p className="font-medium text-ink">
-                      {f.label} <span className="font-normal text-muted">· {f.kind === "fresh" ? "fresh phrasing" : "new error types"}</span>
-                    </p>
-                    <p className="text-ink-soft">
-                      Written <code>{f.written.commit}</code> {f.written.date} · first run <code>{f.firstRun.commit}</code> {f.firstRun.date}:{" "}
-                      <strong className="text-ink">
-                        {f.metrics.caught}/{f.metrics.plantedTotal}
-                      </strong>{" "}
-                      caught
-                    </p>
-                  </li>
-                ))}
-              </ol>
+              <details className="rounded-xl border border-line bg-paper text-sm">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium text-ink [&::-webkit-details-marker]:hidden">
+                  <span>
+                    Commit order & test set timeline from git
+                    <span className="mt-0.5 block text-xs font-normal text-muted">
+                      Chronological audit showing each corpus was committed before its extractor detectors.
+                    </span>
+                  </span>
+                  <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                    ▾
+                  </span>
+                </summary>
+                <div className="border-t border-line p-5">
+                  <ol className="relative space-y-3 border-l border-line pl-5 text-xs">
+                    {firstRuns.map((f) => (
+                      <li key={f.set} className="relative">
+                        <span aria-hidden className={cn("absolute top-1 -left-[25px] size-2.5 rounded-full ring-2 ring-paper", f.kind === "fresh" ? "bg-accent" : "bg-muted")} />
+                        <p className="font-medium text-ink">
+                          {f.label} <span className="font-normal text-muted">· {f.kind === "fresh" ? "fresh phrasing" : "new error types"}</span>
+                        </p>
+                        <p className="text-ink-soft">
+                          Written <code>{f.written.commit}</code> {f.written.date} · first run <code>{f.firstRun.commit}</code> {f.firstRun.date}:{" "}
+                          <strong className="text-ink">
+                            {f.metrics.caught}/{f.metrics.plantedTotal}
+                          </strong>{" "}
+                          caught
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </details>
             </div>
           </Section>
 
@@ -217,7 +253,26 @@ export default function ResearchPage() {
               </>
             }
           >
-            {latest ? <ResultsTable file={latest} /> : <EmptyState title="No evaluation results yet" />}
+            {latest ? (
+              <details className="rounded-xl border border-line bg-paper text-sm">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium text-ink [&::-webkit-details-marker]:hidden">
+                  <span>
+                    Detailed benchmark results table (with 95% confidence intervals)
+                    <span className="mt-0.5 block text-xs font-normal text-muted">
+                      Full breakdown of caught mistakes, exact verdicts, false positives, and provenance across all {SETS.length} test sets.
+                    </span>
+                  </span>
+                  <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                    ▾
+                  </span>
+                </summary>
+                <div className="border-t border-line">
+                  <ResultsTable file={latest} />
+                </div>
+              </details>
+            ) : (
+              <EmptyState title="No evaluation results yet" />
+            )}
           </Section>
 
           <Section
@@ -230,7 +285,7 @@ export default function ResearchPage() {
                 target={TARGETS.catchRate}
                 rows={[
                   ...fresh.map((f) => {
-                    const now = latest?.[SETS.find((s) => s.label === f.label)?.key ?? "main"] as EvalReport | undefined;
+                    const now = latest?.[SETS.find((s) => s.code === f.label || s.label === f.label)?.key ?? "main"] as EvalReport | undefined;
                     return { label: f.label, k: f.metrics.caught, n: f.metrics.plantedTotal, note: `first run ${f.firstRun.date}${now ? ` · now ${now.metrics.caught}/${now.metrics.plantedTotal}` : ""}` };
                   }),
                   { label: "All fresh sets, pooled", k: firstPooled.k, n: firstPooled.n, note: "each mistake once", emphasis: true },
@@ -273,7 +328,7 @@ export default function ResearchPage() {
                   }))}
                   caption="Planted mistakes caught (any non-PASS on an overlapping claim)."
                 />
-                <details className="rounded-xl border border-line bg-paper p-4 text-sm" open>
+                <details className="rounded-xl border border-line bg-paper p-4 text-sm">
                   <summary className="cursor-pointer font-medium text-ink">Which mistakes each layer is responsible for</summary>
                   <p className="mt-1 mb-3 text-xs text-muted">Error types where at least one configuration misses something. Every other type is caught by all seven.</p>
                   <ContributionMatrix
@@ -336,7 +391,7 @@ export default function ResearchPage() {
                 </p>
                 <IntervalBars
                   labelWidth={300}
-                  beforeLabel={baseline ? "Pre-fix baseline (E3a; E8a for the operators added then)" : undefined}
+                  beforeLabel={baseline ? "Pre-fix baseline (before the fix; safety-net baseline for later operators)" : undefined}
                   rows={mutation.operators
                     .filter((o) => o.kind === "DIR" && o.mutants - o.equivalent > 0)
                     .map((o) => {
@@ -352,47 +407,59 @@ export default function ResearchPage() {
                     })}
                   caption="Directional operators: share of mutants ClaimCheck flags (per-variant interval)."
                 />
-                <div className="overflow-x-auto rounded-xl border border-line bg-paper">
-                  <table className="w-full min-w-[560px] text-sm">
-                    <caption className="sr-only">Invariance operators</caption>
-                    <thead className="border-b border-line bg-canvas text-left text-xs text-muted">
-                      <tr>
-                        <th className="px-4 py-2 font-medium">Invariance operator</th>
-                        <th className="px-4 py-2 font-medium">Rewordings</th>
-                        <th className="px-4 py-2 font-medium">Verdicts unchanged</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line tabular-nums">
-                      {mutation.operators
-                        .filter((o) => o.kind === "INV")
-                        .map((o) => (
-                          <tr key={o.id}>
-                            <td className="px-4 py-2 text-ink">{o.label}</td>
-                            <td className="px-4 py-2">{o.mutants}</td>
-                            <td className="px-4 py-2">
-                              {o.preserved}/{o.mutants}
-                            </td>
+                <details className="rounded-xl border border-line bg-paper text-sm">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium text-ink [&::-webkit-details-marker]:hidden">
+                    <span>
+                      Detailed mutation operators (invariance tests & surviving examples)
+                      <span className="mt-0.5 block text-xs font-normal text-muted">
+                        Table of rewordings and 12 unhandled phrasing examples.
+                      </span>
+                    </span>
+                    <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                      ▾
+                    </span>
+                  </summary>
+                  <div className="space-y-6 border-t border-line p-5">
+                    <div className="overflow-x-auto rounded-xl border border-line bg-canvas/30">
+                      <table className="w-full min-w-[560px] text-sm">
+                        <caption className="sr-only">Invariance operators</caption>
+                        <thead className="border-b border-line bg-canvas text-left text-xs text-muted">
+                          <tr>
+                            <th className="px-4 py-2 font-medium">Invariance operator</th>
+                            <th className="px-4 py-2 font-medium">Rewordings</th>
+                            <th className="px-4 py-2 font-medium">Verdicts unchanged</th>
                           </tr>
+                        </thead>
+                        <tbody className="divide-y divide-line tabular-nums">
+                          {mutation.operators
+                            .filter((o) => o.kind === "INV")
+                            .map((o) => (
+                              <tr key={o.id}>
+                                <td className="px-4 py-2 text-ink">{o.label}</td>
+                                <td className="px-4 py-2">{o.mutants}</td>
+                                <td className="px-4 py-2">
+                                  {o.preserved}/{o.mutants}
+                                </td>
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="rounded-xl border border-clarify-line bg-canvas/30 p-4 text-sm">
+                      <p className="font-medium text-ink">Survivors, reported as-is</p>
+                      <ul className="mt-2 space-y-1 text-xs text-ink-soft">
+                        {[...new Map(mutation.operators.flatMap((o) => o.examples.map((e) => [`${o.id}|${e.mutated}`, { o, e }] as const))).values()].slice(0, 12).map(({ o, e }) => (
+                          <li key={`${o.id}-${e.mutated}`}>
+                            <span className="font-medium text-ink">{o.label}:</span> “{e.mutated}” → {e.result === "MISSED" ? "not extracted" : e.result}
+                          </li>
                         ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="rounded-xl border border-clarify-line bg-paper p-4 text-sm">
-                  <p className="font-medium text-ink">Survivors, reported as-is</p>
-                  <ul className="mt-2 space-y-1 text-xs text-ink-soft">
-                    {[...new Map(mutation.operators.flatMap((o) => o.examples.map((e) => [`${o.id}|${e.mutated}`, { o, e }] as const))).values()].slice(0, 12).map(({ o, e }) => (
-                      <li key={`${o.id}-${e.mutated}`}>
-                        <span className="font-medium text-ink">{o.label}:</span> “{e.mutated}” → {e.result === "MISSED" ? "not extracted" : e.result}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-3 text-xs leading-5 text-muted">
-                    Pre-fix baselines are kept in <code>eval-results/mutation-baseline.json</code> (E3a) and <code>mutation-baseline-e8.json</code> (E8a). The fixes they
-                    measured, and why the E3b held-out rows did not move while the E8 ones did, are logged in DECISIONS.md (Release 4, E3b and E8). The neutral-wording
-                    control flagged &ldquo;feel free&rdquo; on its first run; the idiom exclusion added afterwards is post-hoc, so that row is no longer an unseen-data number
-                    (E8c). Each held-out list is now spent for the fix it measured: a later fix needs a fresh one.
-                  </p>
-                </div>
+                      </ul>
+                      <p className="mt-3 text-xs leading-5 text-muted">
+                        Pre-fix baselines are kept in saved test results (<code>eval-results/mutation-baseline.json</code>, before the fix, and <code>mutation-baseline-e8.json</code>, before the sentence-checking update). The fixes they measured, and why the new vocabulary held-out rows did not move while the sentence-checking ones did, are logged in the change history (DECISIONS.md, Release 4). The neutral-wording control flagged &ldquo;feel free&rdquo; on its first run; the idiom exclusion added afterwards is post-hoc, so that row is no longer an unseen-data number (idiom filter). Each held-out list is now spent for the fix it measured: a later fix needs a fresh one.
+                      </p>
+                    </div>
+                  </div>
+                </details>
               </div>
             ) : (
               <EmptyState title="Not run yet">Run npm run eval:mutation.</EmptyState>
@@ -414,7 +481,7 @@ export default function ResearchPage() {
                 ],
                 [
                   "External: sample world",
-                  "Four fictional hotels and 131 sample sources are far smaller and cleaner than an enterprise registry with conflicting systems of record.",
+                  `Four fictional hotels and ${staticRegistry.sources.length} sample sources are far smaller and cleaner than an enterprise registry with conflicting systems of record.`,
                   "Registry structure follows public Marriott and Bonvoy patterns; every SAMPLE record says what it is grounded in. The SME pack lists what production data must answer.",
                 ],
                 [
@@ -450,39 +517,54 @@ export default function ResearchPage() {
               </>
             }
           >
-            <div className="overflow-x-auto rounded-xl border border-line bg-paper">
-              <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="border-b border-line bg-canvas text-xs text-muted">
-                  <tr>
-                    <th className="px-4 py-2 font-medium">Function</th>
-                    <th className="px-4 py-2 font-medium">What it asks for</th>
-                    <th className="px-4 py-2 font-medium">ClaimCheck controls</th>
-                    <th className="px-4 py-2 font-medium">See it</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line align-top text-ink-soft">
-                  {(
-                    [
-                      ["Govern", "Accountability, roles, policies and oversight.", "One owner per content type, routed by operating model; SLAs and escalation; human approval with logged overrides; a hash-chained audit trail.", "/data-sources", "Data sources"],
-                      ["Map", "Context, intended use and the risks that follow from it.", "Situation–complication–question; a data inventory that says what the model would invent without each source; region rule sets; the public cases.", "/why", "Why it matters"],
-                      ["Measure", "Test and track performance and risk.", "Planted-mistake corpora and holdouts reported at first run, Wilson intervals, ablation, mutation testing, the fabrication stress test, human-study tools.", "/evaluate", "Evaluate"],
-                      ["Manage", "Prioritize, respond to and monitor risks.", "A deterministic verifier as a gate; never sends; hash-locked approval; send-window analysis; drift monitoring until the send date; LLM fallback to mock mode.", "/approved", "Approved emails"],
-                    ] as const
-                  ).map(([fn, asks, controls, href, link]) => (
-                    <tr key={fn}>
-                      <td className="px-4 py-3 font-semibold text-ink">{fn}</td>
-                      <td className="px-4 py-3">{asks}</td>
-                      <td className="px-4 py-3">{controls}</td>
-                      <td className="px-4 py-3">
-                        <Link className="text-accent underline" href={href}>
-                          {link}
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <details className="rounded-xl border border-line bg-paper text-sm">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium text-ink [&::-webkit-details-marker]:hidden">
+                <span>
+                  NIST AI Risk Management Framework (AI RMF 1.0) function mapping
+                  <span className="mt-0.5 block text-xs font-normal text-muted">
+                    Govern, Map, Measure, and Manage functions mapped to ClaimCheck controls.
+                  </span>
+                </span>
+                <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                  ▾
+                </span>
+              </summary>
+              <div className="border-t border-line">
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[760px] text-left text-sm">
+                    <thead className="border-b border-line bg-canvas text-xs text-muted">
+                      <tr>
+                        <th className="px-4 py-2 font-medium">Function</th>
+                        <th className="px-4 py-2 font-medium">What it asks for</th>
+                        <th className="px-4 py-2 font-medium">ClaimCheck controls</th>
+                        <th className="px-4 py-2 font-medium">See it</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line align-top text-ink-soft">
+                      {(
+                        [
+                          ["Govern", "Accountability, roles, policies and oversight.", "One owner per content type, routed by operating model; SLAs and escalation; human approval with logged overrides; a hash-chained audit trail.", "/data-sources", "Data sources"],
+                          ["Map", "Context, intended use and the risks that follow from it.", "Situation–complication–question; a data inventory that says what the model would invent without each source; region rule sets; the public cases.", "/why", "Why it matters"],
+                          ["Measure", "Test and track performance and risk.", "Planted-mistake corpora and holdouts reported at first run, Wilson intervals, ablation, mutation testing, the fabrication stress test, human-study tools.", "/evaluate", "Evaluate"],
+                          ["Manage", "Prioritize, respond to and monitor risks.", "A deterministic verifier as a gate; never sends; hash-locked approval; send-window analysis; drift monitoring until the send date; LLM fallback to mock mode.", "/approved", "Approved emails"],
+                        ] as const
+                      ).map(([fn, asks, controls, href, link]) => (
+                        <tr key={fn}>
+                          <td className="px-4 py-3 font-semibold text-ink">{fn}</td>
+                          <td className="px-4 py-3">{asks}</td>
+                          <td className="px-4 py-3">{controls}</td>
+                          <td className="px-4 py-3">
+                            <Link className="text-accent underline" href={href}>
+                              {link}
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
           </Section>
 
           <Section id="next" title="What would make the evidence stronger" lead="In order of how much each would change what we can claim.">

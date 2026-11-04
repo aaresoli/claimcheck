@@ -28,16 +28,17 @@ export interface EvalFile {
 
 /** Latest evaluation: a run triggered from the UI (/.runtime) if present, else the committed eval-results/latest.json. */
 export function loadLatestEval(): { file: EvalFile; origin: "runtime" | "committed" } | null {
-  const candidates: Array<[string, "runtime" | "committed"]> = [
-    [path.join(process.cwd(), ".runtime", "eval-latest.json"), "runtime"],
-    [path.join(process.cwd(), "eval-results", "latest.json"), "committed"],
-  ];
-  for (const [p, origin] of candidates) {
-    try {
-      return { file: JSON.parse(readFileSync(p, "utf8")) as EvalFile, origin };
-    } catch {
-      /* try next */
-    }
+  try {
+    const runtimePath = path.join(process.cwd(), ".runtime", "eval-latest.json");
+    return { file: JSON.parse(readFileSync(runtimePath, "utf8")) as EvalFile, origin: "runtime" };
+  } catch {
+    /* fallback to committed */
+  }
+  try {
+    const committedPath = path.join(process.cwd(), "eval-results", "latest.json");
+    return { file: JSON.parse(readFileSync(committedPath, "utf8")) as EvalFile, origin: "committed" };
+  } catch {
+    /* missing */
   }
   return null;
 }

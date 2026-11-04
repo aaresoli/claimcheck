@@ -53,15 +53,18 @@ function llmRunProvenance(file: EvalFile, mock: EvalFile | null) {
   const llmSets = new Set(evalTabs(file).map((t) => t.key));
   const missing = mock ? evalTabs(mock).filter((t) => !llmSets.has(t.key)).map((t) => t.label) : [];
   return (
-    <p className="-mt-2 mb-5 max-w-3xl rounded-lg bg-clarify-soft px-4 py-2 text-sm text-clarify ring-1 ring-clarify-line">
-      {file.model ? (
-        <>LLM-mode run with model {file.model}.</>
-      ) : (
-        <>This results file does not record its model. DECISIONS.md documents the committed run as a local model served by Ollama; no hosted-model run is recorded.</>
-      )}{" "}
-      Run {new Date(file.generatedAt).toLocaleDateString("en-US", { dateStyle: "medium" })}.
-      {missing.length > 0 && <> It predates and has no results for: {missing.join(", ")}.</>}
-    </p>
+    <div className="-mt-2 mb-5 max-w-3xl rounded-lg bg-clarify-soft px-4 py-3 text-sm text-clarify ring-1 ring-clarify-line space-y-1">
+      <p className="font-semibold text-ink">Historical local-model test (saved offline snapshot)</p>
+      <p className="text-ink-soft">
+        {file.model ? (
+          <>LLM-mode run with model {file.model}.</>
+        ) : (
+          <>This results file does not record its model. DECISIONS.md documents the committed run as a local model served by Ollama (see the change history); no hosted-model run is recorded.</>
+        )}{" "}
+        Run {new Date(file.generatedAt).toLocaleDateString("en-US", { dateStyle: "medium" })}.
+        {missing.length > 0 && <> It predates and has no results for: {missing.join(", ")}.</>}
+      </p>
+    </div>
   );
 }
 
@@ -86,7 +89,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const studyDiff = studyDifferences(studySessions);
 
   if (mode === "hosted" && !hosted) {
-    return <><PageHeader eyebrow="Evaluation" title="LLM-mode results" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant="secondary" role="tab" aria-selected={false}>Mock results</ButtonLink><ButtonLink href="/evaluate?mode=hosted" role="tab" aria-selected>LLM mode</ButtonLink></div><EmptyState title="LLM-mode run not recorded yet">Run <code>{hostedEvalCommand}</code> with CLAIMCHECK_MODEL at its default ({DEFAULT_MODEL}). The run will write eval-results/latest-llm.json.</EmptyState></>;
+    return <><PageHeader eyebrow="Evaluation" title="Historical local-model test" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant="secondary" role="tab" aria-selected={false}>Results from the built-in checker</ButtonLink><ButtonLink href="/evaluate?mode=hosted" role="tab" aria-selected>Historical local-model test</ButtonLink></div><EmptyState title="Historical local-model run not recorded yet">Run <code>{hostedEvalCommand}</code> with CLAIMCHECK_MODEL at its default ({DEFAULT_MODEL}). The run will write eval-results/latest-llm.json.</EmptyState></>;
   }
   if (!latest && !hosted) {
     return (
@@ -142,7 +145,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         }
       />
 
-      <div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant={usingHosted ? "secondary" : "primary"} role="tab" aria-selected={!usingHosted}>Mock / app run</ButtonLink><ButtonLink href="/evaluate?mode=hosted" variant={usingHosted ? "primary" : "secondary"} role="tab" aria-selected={usingHosted}>LLM mode{hosted ? ` · ${hosted.model ?? "model not recorded"}` : " · not run"}</ButtonLink></div>
+      <div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant={usingHosted ? "secondary" : "primary"} role="tab" aria-selected={!usingHosted}>Results from the built-in checker</ButtonLink><ButtonLink href="/evaluate?mode=hosted" variant={usingHosted ? "primary" : "secondary"} role="tab" aria-selected={usingHosted}>{hosted ? `Historical local-model test · ${hosted.model ?? "model not recorded"}` : "Historical local-model test · not run"}</ButtonLink></div>
       {usingHosted && hosted && llmRunProvenance(hosted, committedMock)}
 
       <div role="tablist" aria-label="Test set" className="mb-6 inline-flex flex-wrap rounded-lg bg-paper p-1 text-sm ring-1 ring-line">
@@ -211,9 +214,9 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
           sub={`${m.falsePositives} of ${m.correctTotal} annotated correct claims flagged · 95% CI ${formatInterval(wilson(m.falsePositives, m.correctTotal))}`}
         />
         <Tile label="Correct claims extracted" value={`${m.correctExtracted}/${m.correctTotal}`} sub="Annotated correct claims the extractor found" />
-        <Tile label="Unlabeled flags" value={String(m.unlabeledFlags)} sub="Non-PASS claims outside any annotated span" />
+        <Tile label="Claims flagged outside the marked examples" value={String(m.unlabeledFlags)} sub="Non-PASS claims outside any annotated span" />
         <Tile label="Emails" value={String(m.emails)} sub={`${m.plantedTotal} planted mistakes · ${m.verdictsTotal} claims checked`} />
-        <Tile label="Mode" value={file.mode === "mock" ? "Mock" : "LLM"} sub="The verifier is deterministic in every mode" />
+        <Tile label="Mode" value={file.mode === "mock" ? "Sample data" : "LLM"} sub="The verifier is deterministic in every mode" />
       </div>
 
       <div className="mt-4 rounded-xl border border-line bg-paper p-4 text-sm">
@@ -268,19 +271,19 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
       )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card>
+        <Card className="min-w-0 overflow-hidden">
           <CardHeader>
             <CardTitle>Catch rate by error type</CardTitle>
           </CardHeader>
-          <CardBody>
+          <CardBody className="min-w-0 overflow-x-auto">
             <ByTypeBars rows={m.byErrorType} target={TARGETS.catchRate} />
           </CardBody>
         </Card>
-        <Card>
+        <Card className="min-w-0 overflow-hidden">
           <CardHeader>
             <CardTitle>Expected vs. actual verdict</CardTitle>
           </CardHeader>
-          <CardBody>
+          <CardBody className="min-w-0 overflow-x-auto">
             <ConfusionMatrix confusion={m.confusion} />
           </CardBody>
         </Card>
@@ -303,12 +306,12 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
                     <BrandChip brandId={e.brandId} short />
                     <span className="min-w-0 flex-1 truncate text-sm text-ink">{e.subject}</span>
                     <span className="text-xs text-muted tabular-nums">
-                      {e.kind === "control" ? "clean control" : `${caught}/${e.planted.length} caught`} · {fp} FP · {e.claims} claims
+                      {e.kind === "control" ? "clean control" : `${caught}/${e.planted.length} caught`} · {fp} false flags · {e.claims} claims
                     </span>
-                    <span className="flex gap-1">
+                    <span className="flex flex-wrap gap-1.5">
                       {(["PASS", "CLARIFY", "ESCALATE"] as Verdict[]).map((v) => (
                         <span key={v} className="text-[11px] text-muted tabular-nums">
-                          {v[0]}:{e.verdictCounts[v]}
+                          {v}: {e.verdictCounts[v]}
                         </span>
                       ))}
                     </span>
@@ -357,7 +360,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
                         ))}
                       </ul>
                       {e.unlabeledFlags.length > 0 && (
-                        <p className="mt-2 text-xs text-clarify">Unlabeled flags: {e.unlabeledFlags.map((f) => `“${f.text}” (${f.reasonCode})`).join(", ")}</p>
+                        <p className="mt-2 text-xs text-clarify">Claims flagged outside marked examples: {e.unlabeledFlags.map((f) => `“${f.text}” (${f.reasonCode})`).join(", ")}</p>
                       )}
                       <p className="mt-2 text-[11px] text-muted">✓ verified PASS · ✗ false positive · ○ not extracted</p>
                     </div>
@@ -381,7 +384,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
               counts claims it can&apos;t back; placeholder compliance counts missing facts the drafter marked [NEEDS SOURCE: …] instead of inventing.
             </p>
           </div>
-          {llmConfigured() && <RunFabricationButton />}
+          {llmConfigured() && <RunFabricationButton count={FABRICATION_BRIEFS.length * (PRESSURES.length * RUNS_PER_CELL + TEMPERATURES.length * VOICES.length * RUNS_PER_CELL)} />}
         </div>
         {fabrication ? (
           <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-paper">
@@ -503,7 +506,7 @@ function BeyondTheCorpus() {
     fresh.length
       ? {
           href: "/research#first-contact",
-          label: "First contact (generalization)",
+          label: "Results on first use",
           value: pct(first.p),
           note: `${first.k}/${first.n} planted mistakes caught the first time each fresh set ran · 95% CI ${formatInterval(first)}. Every set is at 100% today because its misses became fixes.`,
         }
@@ -511,7 +514,7 @@ function BeyondTheCorpus() {
     naive && full
       ? {
           href: "/research#ablation",
-          label: "Value-only grounding (ablation)",
+          label: "What each check contributes (ablation)",
           value: pct(naive.catchRate),
           note: `A check that only asks “does any source say this value?” catches ${naive.caught}/${naive.plantedTotal}; scope, status, legal rules and dates bring it to ${full.caught}/${full.plantedTotal}.`,
         }
@@ -521,7 +524,7 @@ function BeyondTheCorpus() {
           const mi = mutationIntervals(mutation);
           return {
             href: "/research#robustness",
-            label: "Generated mistakes flagged (mutation)",
+            label: "Results on systematic rewrites (mutation)",
             value: pct(mutation.totals.score),
             note: `${mi.k}/${mi.n} systematic variants (95% CI per variant ${formatInterval(mi.perVariant)}${mi.bySeed ? `; by seed email ${formatInterval(mi.bySeed)}` : ""}${mi.byKind ? `; by kind of change ${formatInterval(mi.byKind)}` : ""}); on held-out text written before the fixes, ${heldK}/${heldN} (${pct(heldN ? heldK / heldN : 0)}). Rewordings kept: ${mutation.totals.preserved}/${mutation.totals.invMutants}. Detection depends on the kind of change far more than on the email, so resampling kinds of change gives the widest interval.`,
           };
@@ -565,31 +568,32 @@ interface EvalTab {
 /** Tabs for every result set present in the file, with an honest note on where each set came from. */
 function evalTabs(file: EvalFile): EvalTab[] {
   const tabs: Array<EvalTab | null> = [
-    { key: "main", label: "Original corpus", report: file.main, note: "Written before the extractor, by the same team that wrote the extractor — numbers are optimistic." },
+    { key: "main", label: "Initial test emails (Original corpus)", report: file.main, note: "Written before the extractor, by the same team that wrote the extractor — numbers are optimistic." },
     file.v2
       ? {
           key: "v2",
-          label: "Corpus v2",
+          label: "Additional error cases (Corpus v2)",
           report: file.v2,
           note: "Sponsor-feedback error types (links, exceptions, opt-ins, placeholders, edits after a check). Written and committed before the new detectors, then used to verify them, so its current numbers are optimistic.",
         }
       : null,
-    file.combined ? { key: "combined", label: "Original + v2", report: file.combined, note: "The original corpus and corpus v2 scored together." } : null,
+    file.combined ? { key: "combined", label: "Combined test emails (Original + v2)", report: file.combined, note: "The original corpus and corpus v2 scored together." } : null,
     file.holdoutV2
       ? {
           key: "holdout-v2",
-          label: "Holdout v2 · fresh",
+          label: "Freshest unseen test emails (Holdout v2)",
           report: file.holdoutV2,
           fresh: true,
           note: "Written after the sponsor-feedback detectors, phrased differently, and committed before its first run (15/15, 4/54 false positives). Not tuned; the Oct 22 registry expansion (the W fact sheet now lists its DJ programming) cleared one of the documented false positives. Still the freshest estimate, though the same team wrote both the emails and the detectors.",
         }
       : null,
-    file.holdoutE ? { key: "holdout-e", label: "Holdout E · audience eligibility (fresh)", report: file.holdoutE, fresh: true, note: "Written blind by a different model before the audience-eligibility check existed; its first run is recorded in eval-results/first-runs.json." } : null,
-    file.holdoutF ? { key: "holdout-f", label: 'Holdout F · "from" prices (fresh)', report: file.holdoutF, fresh: true, note: 'Written blind by a different model before the "from"-price check existed; its first run is recorded in eval-results/first-runs.json.' } : null,
-    file.holdoutD ? { key: "holdout-d", label: "Holdout D · written by teammates (fresh)", report: file.holdoutD, fresh: true, note: "Written by teammates who have not read the extractor; committed before its first run." } : null,
-    file.holdoutC ? { key: "holdout-c", label: "Holdout C", report: file.holdoutC, note: "Written before the holdout-B fixes (first run 3/15), but its phrasings were visible while those fixes were written. Its last miss ('dedicated concierge') closed when the Oct 22 registry expansion added concierge to the fact-sheet vocabulary, so it is not unseen data for that item." } : null,
-    file.holdoutB ? { key: "holdout-b", label: "Holdout B", report: file.holdoutB, note: "First run 8/12 (66.7%); its misses then drove the holdout-B fixes, so it is no longer unseen data." } : null,
-    file.holdout ? { key: "holdout", label: "Holdout A", report: file.holdout, note: "Used to guide the M10a extractor improvements, so its current numbers are no longer an unseen-data estimate." } : null,
+    file.holdoutE ? { key: "holdout-e", label: "New audience-eligibility emails (Holdout E)", report: file.holdoutE, note: "Written blind by a different model before the audience-eligibility check existed. Its first run is recorded in eval-results/first-runs.json; misses then drove detector changes." } : null,
+    file.holdoutF ? { key: "holdout-f", label: 'New "from"-price test emails (Holdout F)', report: file.holdoutF, note: 'Written blind by a different model before the "from"-price check existed. Its first run is recorded in eval-results/first-runs.json; current results include later fixes.' } : null,
+    file.holdoutD ? { key: "holdout-d", label: "Unseen emails written by teammates (Holdout D)", report: file.holdoutD, fresh: true, note: "Written by teammates who have not read the extractor; committed before its first run." } : null,
+    file.holdoutI ? { key: "holdout-i", label: "Partner rights & IP claims (Holdout I)", report: file.holdoutI, note: "Written before the partner rights detector; its first run is recorded in eval-results/first-runs.json." } : null,
+    file.holdoutC ? { key: "holdout-c", label: "Earlier unseen test emails (Holdout C)", report: file.holdoutC, note: "Written before the holdout-B fixes (first run 3/15), but its phrasings were visible while those fixes were written. Its last miss ('dedicated concierge') closed when the Oct 22 registry expansion added concierge to the fact-sheet vocabulary, so it is not unseen data for that item." } : null,
+    file.holdoutB ? { key: "holdout-b", label: "Second test iteration emails (Holdout B)", report: file.holdoutB, note: "First run 8/12 (66.7%); its misses then drove the holdout-B fixes, so it is no longer unseen data." } : null,
+    file.holdout ? { key: "holdout", label: "First test iteration emails (Holdout A)", report: file.holdout, note: "Changes made after the first test run were guided by these misses, so its current numbers are no longer an unseen-data estimate." } : null,
   ];
   return tabs.filter((t): t is EvalTab => t !== null);
 }

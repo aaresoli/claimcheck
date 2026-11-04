@@ -2,7 +2,6 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { staticRegistry } from "@/lib/domain/registry";
 import {
-  FABRICATION_FILE,
   fabricationGrid,
   fabricationModel,
   PRESSURES,
@@ -49,6 +48,6 @@ export async function runFabricationTest(onProgress?: (done: number, total: numb
     runs,
   };
   mkdirSync(path.join(process.cwd(), "eval-results"), { recursive: true });
-  writeFileSync(path.join(process.cwd(), FABRICATION_FILE), JSON.stringify(file, null, 2) + "\n");
+  writeFileSync(path.join(process.cwd(), "eval-results", "fabrication.json"), JSON.stringify(file, null, 2) + "\n");
   return { ok: true, file };
 }

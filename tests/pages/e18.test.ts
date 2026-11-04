@@ -22,7 +22,7 @@ describe("E18 control matrix", () => {
         expect(row.owner, entry.id).toBeTruthy();
         expect(row.systemOfRecord, entry.id).toBe(entry.productionAnalog);
         expect(row.connection, entry.id).toBe(entry.connection);
-        expect(row.refresh, entry.id).toContain(`maxAgeDays: ${entry.freshness.maxAgeDays ?? "event-driven"}`);
+        expect(row.refresh, entry.id).toContain(`maximum age: ${entry.freshness.maxAgeDays !== null ? `${entry.freshness.maxAgeDays} days` : "event-driven"}`);
         expect(row.routedOwnerId, entry.id).toBe(routeVerdictOwner({ reasonCode: row.reasonCode, claimType: row.claimType, operatingModel: "managed" }).ownerId);
         expect(row.failureBehavior, entry.id).toContain(owners.find((owner) => owner.id === row.routedOwnerId)!.role);
         expect(row.failureBehavior, entry.id).toMatch(/^(CLARIFY|ESCALATE):/);

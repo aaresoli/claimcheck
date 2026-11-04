@@ -264,6 +264,13 @@ export default async function DataSourcesPage() {
         </div>
       </header>
 
+      <div className="mb-8 rounded-xl border border-accent/30 bg-accent/5 p-5 text-sm">
+        <p className="font-semibold text-ink">What this means for a pilot</p>
+        <p className="mt-1 leading-6 text-ink-soft">
+          A production pilot would connect ClaimCheck to existing systems of record for rates, fee disclosures, hotel facts, and legal guidance. The proposed control matrix maps questions to responsible teams and refresh targets. A sensible first scope is high-frequency claims such as rates, fees, and standard perks, with a small group of data owners.
+        </p>
+      </div>
+
       <dl className="mb-14 grid grid-cols-2 gap-y-6 border-y border-line py-6 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-line">
         {stats.map((s) => (
           <div key={s.label} className="flex flex-col gap-0.5 px-1 lg:px-6 lg:first:pl-0">
@@ -308,7 +315,22 @@ export default async function DataSourcesPage() {
             meta={`Legal first, then ${AUTHORITY_MAP.length - 1} independent categories`}
             intro="Which source has the final word for each kind of content. The region's legal rules are checked first on every claim, and a legal result overrides everything else. Beyond that there is no ranking: each claim belongs to exactly one category, and only that category's sources decide it."
           >
-            <AuthorityMapTable linkToInventory />
+            <details className={cn(card, "group")}>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">
+                <span>
+                  Content authority table
+                  <span className="mt-0.5 block text-sm font-normal text-ink-soft">
+                    Priority order, category mapping, production analog, and fallback behavior for all {AUTHORITY_MAP.length} content categories.
+                  </span>
+                </span>
+                <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                  ▾
+                </span>
+              </summary>
+              <div className="border-t border-line p-5">
+                <AuthorityMapTable linkToInventory />
+              </div>
+            </details>
 
             <details className={cn(card, "group mt-5")}>
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">
@@ -342,7 +364,22 @@ export default async function DataSourcesPage() {
             meta={`${registry.properties.length} hotels`}
             intro="The same claim can pass at one hotel and be flagged at another. Each hotel has its own operating model, fees, approved rates, campaign decisions and exceptions. At franchised hotels, questions go to the owner's staff (shown in bold)."
           >
-            <HotelComparison rows={portfolio} />
+            <details className={cn(card, "group")}>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">
+                <span>
+                  Explore hotel-by-hotel comparison table
+                  <span className="mt-0.5 block text-sm font-normal text-ink-soft">
+                    Detailed matrix comparing fees, rates, packages, amenities, opt-ins, exceptions, and routing across all {registry.properties.length} hotels.
+                  </span>
+                </span>
+                <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                  ▾
+                </span>
+              </summary>
+              <div className="border-t border-line">
+                <HotelComparison rows={portfolio} />
+              </div>
+            </details>
           </Section>
 
           <Section
@@ -350,7 +387,22 @@ export default async function DataSourcesPage() {
             title="Who answers each question"
             intro="Every CLARIFY and ESCALATE goes to exactly one owner, chosen by the content type and by whether the hotel is Marriott-managed or franchised. Bold marks where a franchised hotel routes to someone different."
           >
-            <OwnerRoutingTable />
+            <details className={cn(card, "group")}>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">
+                <span>
+                  Owner routing by operating model
+                  <span className="mt-0.5 block text-sm font-normal text-ink-soft">
+                    Routing matrix showing default vs. franchised property owners for each claim type.
+                  </span>
+                </span>
+                <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                  ▾
+                </span>
+              </summary>
+              <div className="border-t border-line p-5">
+                <OwnerRoutingTable />
+              </div>
+            </details>
 
             <details className={cn(card, "group mt-5")}>
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">

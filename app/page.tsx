@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { FlowSteps } from "@/components/flow-steps";
 import { VerdictLegend } from "@/components/verdict-legend";
-import { loadLatestEval } from "@/lib/eval/load";
+import { loadFirstRuns, loadLatestEval } from "@/lib/eval/load";
 import { TARGETS } from "@/lib/eval/harness";
 import { formatInterval, wilson } from "@/lib/eval/stats";
 import { cn } from "@/lib/cn";
@@ -37,6 +37,15 @@ export default function OverviewPage() {
   const approvedCount = staticRegistry.sources.filter((s) => s.status === "approved").length;
   const legal = staticRegistry.sources.filter((s) => s.claimType === "legal_rule");
   const publicCount = staticRegistry.sources.filter((s) => s.provenance.kind === "PUBLIC").length;
+  const firstRuns = loadFirstRuns() ?? [];
+  const freshRuns = firstRuns.filter((f) => f.kind === "fresh");
+  const freshCaught = freshRuns.reduce((sum, f) => sum + f.metrics.caught, 0);
+  const freshPlanted = freshRuns.reduce((sum, f) => sum + f.metrics.plantedTotal, 0);
+  const firstRunNote = freshPlanted > 0 ? `${freshCaught}/${freshPlanted} (${pct(freshCaught / freshPlanted)})` : "pending";
+  const newTypeRuns = firstRuns.filter((f) => f.kind === "new-types");
+  const newTypeCaught = newTypeRuns.reduce((sum, f) => sum + f.metrics.caught, 0);
+  const newTypePlanted = newTypeRuns.reduce((sum, f) => sum + f.metrics.plantedTotal, 0);
+  const newTypeNote = newTypePlanted > 0 ? `${newTypeCaught}/${newTypePlanted} (${pct(newTypeCaught / newTypePlanted)})` : "pending";
   return (
     <div className="space-y-12">
       <section className="grid items-center gap-8 lg:grid-cols-5">
@@ -63,6 +72,9 @@ export default function OverviewPage() {
         </div>
         <div className="space-y-3 rounded-2xl border border-line bg-paper p-5 shadow-sm lg:col-span-2">
           <p className="text-sm font-semibold text-ink">Live results from the latest evaluation</p>
+          <p className="rounded-lg bg-canvas p-2.5 text-xs leading-5 text-muted ring-1 ring-line">
+            <strong className="text-ink">Scope note:</strong> First-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. These are small sample test sets, and independent validation is pending.
+          </p>
           {main ? (
             <>
               <Metric

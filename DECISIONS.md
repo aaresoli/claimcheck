@@ -1111,3 +1111,9 @@ delegated to Gemini 3.8 Flash in separate worktrees; each diff is reviewed here 
   lines in Holdout I and no prior-set verdicts. The finite rules still need human review for unfamiliar single-word
   brands and novel relationship language. The integrated tree passed 615 Vitest tests, typecheck, lint and the default
   Next build. Two existing Turbopack filesystem-trace warnings are handled in the separate UI polish patch.
+
+### R5.11a Page polish and printable audit
+- **Pilot claims stay conditional.** The source connectors and owner refresh SLAs are proposed production integrations. The demo still runs on sample authority data; the data-sources and research summaries say what a pilot would require instead of implying that enterprise systems are connected now.
+- **First-run evidence stays visible.** The overview and research pages separate fresh-phrasing first runs (37/57) from first runs on new error types (16/42, including Holdout I at 0/12). Current post-fix benchmark results remain available, but are not presented as independent validation. The research detail table now includes Holdouts E, F and I.
+- **Printable audit is a snapshot.** `?format=print` renders an escaped, print-friendly report with the exact approved email, claim decisions, cited source versions and date windows, reviewer override, data version and hash-chain metadata. It does not claim that the local runtime store is immutable or that changing a source changes the approved-text hash; the report directs users to the pre-send recheck for source changes.
+- **UI verification.** The integrated patch passed 618 unit tests, TypeScript, ESLint and a default Turbopack build without the earlier filesystem-trace warnings. Two browser tests initially referenced labels intentionally renamed by this patch; after their selectors were updated, the full browser suite passed 45/45.
