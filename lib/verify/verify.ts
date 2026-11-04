@@ -402,7 +402,7 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
       checks.push(windowCheck("booking_window", "Booking window covers campaign", "booking", a.booking, s.bookingWindow, `booking ${formatWindow(campaign.bookingWindow)}`));
       checks.push(windowCheck("stay_window", "Stay window covers campaign", "stay", a.stay, s.stayWindow, `stay ${formatWindow(campaign.stayWindow)}`));
     }
-    const isLegal = claim.value.kind === "restricted_phrase";
+    const isLegal = claim.value.kind === "restricted_phrase" || (claim.value.kind === "partner_mark" && (claim.value.markKind === "protected_mark" || claim.value.markKind === "affiliation"));
     checks.push({
       id: "value_match",
       label: "Value matches",
@@ -447,15 +447,18 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
             : `For ${describeAudience(a.required)} (${a.source.id}), but this email goes to ${describeAudience(a.segment)} and the sentence doesn't limit it.`,
     });
   }
-  if (claim.value.kind === "restricted_phrase") {
+  if (claim.value.kind === "restricted_phrase" || (claim.value.kind === "partner_mark" && (claim.value.markKind === "protected_mark" || claim.value.markKind === "affiliation"))) {
+    const isAffiliation = claim.value.kind === "partner_mark" && claim.value.markKind === "affiliation";
+    const isProtectedMark = claim.value.kind === "partner_mark" && claim.value.markKind === "protected_mark";
+    const categoryName = isAffiliation ? "commercial affiliation" : isProtectedMark ? "protected mark" : claim.value.kind === "restricted_phrase" ? claim.value.category : "claim";
     checks.push({
       id: "legal",
       label: "Legal rule for region",
       status: analysis.flags.legalRule ? "fail" : "pass",
       detail: analysis.flags.legalRule
         ? analysis.legalReason === "requires_review"
-          ? `Legal review is required for ${claim.value.category} claims in ${campaign.region}.`
-          : `No approved substantiation for this ${claim.value.category} claim in ${campaign.region}.`
+          ? `Legal review is required for ${categoryName} claims in ${campaign.region}.`
+          : `No approved substantiation for this ${categoryName} claim in ${campaign.region}.`
         : "An approved substantiation covers this phrase in this region.",
     });
   }

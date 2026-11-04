@@ -170,3 +170,34 @@ export const VAGUE_PERIOD_PATTERNS = {
 
 /** Generic promotion cues that can make a time phrase a factual offer-period claim. */
 export const PROMOTION_CUE = /\b(?:\d{1,2}(?:\.\d+)?%\s*(?:off\b|discount\b)|save\s+(?:\$|€|\d)|flash\s+sale|special\s+offer|takeover|package|deal\b|promotion\b|double\s+points|triple\s+points|\d+x\s+points)\b/i;
+
+/** Unregistered third-party consumer, luxury and audio/tech brands commonly seen in hotel marketing. */
+export const UNREGISTERED_THIRD_PARTY_BRANDS = [
+  "Bose",
+  "Sonos",
+  "Technogym",
+  "Smeg",
+  "Illy",
+  "Byredo",
+  "Malin+Goetz",
+] as const;
+
+/** Commercial affiliation, sponsorship, or endorsement cues. */
+export const AFFILIATION_CUES = [
+  "official hotel partner of",
+  "official resort partner of",
+  "official partner of",
+  "official hotel of",
+  "official resort of",
+  "official sponsor of",
+  "official host of",
+  "official provider of",
+  "in partnership with",
+  "in association with",
+  "sponsored by",
+  "presented by",
+  "endorsed by",
+  "proud hotel partner of",
+  "proud partner of",
+  "proud sponsor of",
+] as const;

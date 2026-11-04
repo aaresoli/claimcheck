@@ -84,6 +84,35 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
         description: `No automatic fix: approved sources disagree. Escalate so ${ownerRole} can reconcile them, then re-check.`,
       };
     case "LEGAL_RULE": {
+      if (v.kind === "partner_mark") {
+        if (v.markKind === "protected_mark") {
+          const mark = ctx.registry.sources.find(
+            (s): s is SourceOf<"partner_mark"> =>
+              s.claimType === "partner_mark" &&
+              s.value.kind === "protected_mark" &&
+              (claim.subjectRefs.includes(s.id) ||
+                s.value.mark.toLowerCase() === v.name.toLowerCase() ||
+                s.matchTerms.some((t) => t.toLowerCase() === v.name.toLowerCase())),
+          );
+          const alt = mark && mark.value.kind === "protected_mark" ? mark.value.approvedAlternative : undefined;
+          if (mark && alt) {
+            return {
+              kind: "replace",
+              replacement: alt,
+              sourceIds: [mark.id],
+              description: `Replace the protected mark with the generic alternative "${alt}".`,
+            };
+          }
+          return {
+            kind: "none",
+            description: "Protected mark requires review by Legal & Compliance.",
+          };
+        }
+        return {
+          kind: "none",
+          description: "Relationship phrasing requires an executed agreement with affiliation rights.",
+        };
+      }
       const fp = analysis.fromPrice;
       if (!fp || v.kind !== "money") return removal(claim, "Restricted language without clearance in this region.");
       // The lowest approved price valid for the whole stay; where a mandatory fee applies, as the all-in total.
@@ -254,6 +283,20 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
             description: `"${v.term}" is a retired name; use the approved name from "${rule?.title ?? "the brand naming rules"}".`,
           };
         }
+        case "partner_mark": {
+          const validCand = analysis.matched.find(
+            (m) => m.assessment.valid && m.source.claimType === "partner_mark" && m.source.value.kind === "partner_agreement",
+          );
+          if (validCand && validCand.source.claimType === "partner_mark" && validCand.source.value.kind === "partner_agreement") {
+            return {
+              kind: "replace",
+              replacement: validCand.source.value.approvedCopy,
+              sourceIds: [validCand.source.id],
+              description: `Use the approved copy from "${validCand.source.title}".`,
+            };
+          }
+          return removal(claim, "No valid partner agreement copy to substitute.");
+        }
         default:
           return removal(claim, "An approved source contradicts this claim.");
       }
@@ -303,6 +346,12 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
       return { kind: "none", description: `The value matches; ask ${ownerRole} to re-verify the record before send, then re-check.` };
     case "PARTIAL_COVERAGE":
     case "NO_SOURCE":
+      if (v.kind === "partner_mark" || claim.claimType === "partner_mark") {
+        if (reason === "NO_SOURCE") {
+          return { kind: "none", description: "Third-party brand mentions require an approved partnership agreement." };
+        }
+        return removal(claim, "The partner agreement does not cover all campaign stay dates.");
+      }
       return removal(claim, `No current approved source for these dates — or request clarification from ${ownerRole}.`);
   }
 }

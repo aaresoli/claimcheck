@@ -112,6 +112,59 @@ export function evaluateLegal(claim: Claim, ctx: VerifyContext): LegalOutcome {
     const reviewRule = rules.find((r) => r.value.ruleKind === "claim_restriction" && r.value.requiresLegalReview);
     return { kind: "restricted", category: v.category, reviewRule, rules, substantiations };
   }
+  if (v.kind === "partner_mark") {
+    if (v.markKind === "protected_mark") {
+      const rules = ruleSet.filter((s) => s.value.ruleKind === "claim_restriction" && s.value.categories.includes("third_party_mark"));
+      const markSource = ctx.registry.sources.find(
+        (s) =>
+          s.claimType === "partner_mark" &&
+          s.value.kind === "protected_mark" &&
+          (claim.subjectRefs.includes(s.id) ||
+            s.value.mark.toLowerCase() === v.name.toLowerCase() ||
+            s.matchTerms.some((t) => t.toLowerCase() === v.name.toLowerCase())),
+      );
+      const substantiations = markSource
+        ? ctx.registry.sources
+            .filter(
+              (s): s is SourceOf<"partner_mark"> =>
+                s.claimType === "partner_mark" &&
+                s.value.kind === "partner_agreement" &&
+                s.value.coversMarkIds.includes(markSource.id) &&
+                assessSource(s, ctx.campaign, ctx.registry.participation).valid,
+            )
+            .map((s) => ({
+              source: s,
+              assessment: assessSource(s, ctx.campaign, ctx.registry.participation),
+              relation: "match" as const,
+              sourceValue: (s.value as import("@/lib/domain/schemas").PartnerAgreementValue).approvedCopy,
+            }))
+        : [];
+      return { kind: "restricted", category: "third_party_mark", rules, substantiations };
+    }
+    if (v.markKind === "affiliation") {
+      const rules = ruleSet.filter((s) => s.value.ruleKind === "claim_restriction" && s.value.categories.includes("affiliation"));
+      const partnerName = (v.partner ?? v.name).toLowerCase();
+      const substantiations = ctx.registry.sources
+        .filter(
+          (s): s is SourceOf<"partner_mark"> =>
+            s.claimType === "partner_mark" &&
+            s.value.kind === "partner_agreement" &&
+            (claim.subjectRefs.includes(s.id) ||
+              s.value.partner.toLowerCase() === partnerName ||
+              s.value.aliases.some((a) => a.toLowerCase() === partnerName) ||
+              s.matchTerms.some((t) => t.toLowerCase() === partnerName)) &&
+            s.value.permittedUses.includes("affiliation") &&
+            assessSource(s, ctx.campaign, ctx.registry.participation).valid,
+        )
+        .map((s) => ({
+          source: s,
+          assessment: assessSource(s, ctx.campaign, ctx.registry.participation),
+          relation: "match" as const,
+          sourceValue: (s.value as import("@/lib/domain/schemas").PartnerAgreementValue).approvedCopy,
+        }));
+      return { kind: "restricted", category: "affiliation", rules, substantiations };
+    }
+  }
   if (v.kind === "money" && PRICE_ROLES.has(v.role)) {
     const fee = mandatoryFee(ctx);
     const fromRule = v.qualifier === "from" ? ruleSet.find((s) => s.value.ruleKind === "from_price_availability") : undefined;

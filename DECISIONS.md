@@ -1087,3 +1087,27 @@ delegated to Gemini 3.8 Flash in separate worktrees; each diff is reviewed here 
   The integrated tree passed 594 Vitest tests, typecheck, lint, build and all 45 Playwright tests. Playwright now accepts
   `CLAIMCHECK_E2E_PORT`, so independent worktrees can test without sharing port 3210. The earlier R5.5c browser rerun
   is thereby complete.
+
+### R5.6b IP and partner-rights detector
+- **Policy execution.** The rule extractor finds rights-register partner names and approved copy, protected marks,
+  listed brands, commercial affiliation phrases and unfamiliar multiword names in attribution contexts. The existing
+  regional mark rules run before candidate matching. A protected mark or affiliation without an explicitly licensing,
+  valid agreement escalates to Legal; partner agreements use the existing status, hotel, region and date checks and route
+  to Brand Partnerships & IP. A listed brand with no agreement clarifies as no source. No decision row or reason code
+  was added.
+- **Scope of a name license.** A bare registered partner name may pass when the agreement permits name use. A new
+  attributed activity such as spa treatments by an amenities partner is compared with the agreement's approved copy
+  instead of inheriting permission from the name alone. Fixes use that exact approved copy, a registered generic
+  protected-mark alternative, or a manual/owner path; affiliation wording is never auto-written. A listed brand can
+  pass if an active agreement explicitly covers its mark ID or licenses its name.
+- **Integration review.** The delegated draft added one exact Holdout I brand name to a finite lexicon. It was removed;
+  a general multiword attribution rule still catches that case and an unfamiliar synthetic name. Affiliation cues now
+  allow variable whitespace, and internal hotel, brand, program, room and offer names are excluded from the generic
+  third-party heuristic. Extraction priorities moved into their own module to avoid a module cycle. Tests cover active
+  versus draft mark licenses, unknown names, novel partner uses and internal names.
+- **Evidence and limits.** Holdout I was preregistered and its first run recorded at 0/12 caught, 0/12 exact. The
+  implemented detector catches 12/12 with 12/12 expected verdicts and 1/63 false positives; that after score is
+  development feedback on the known policy, not a fresh blind generalization estimate. The snapshot changes 22 claim
+  lines in Holdout I and no prior-set verdicts. The finite rules still need human review for unfamiliar single-word
+  brands and novel relationship language. The integrated tree passed 615 Vitest tests, typecheck, lint and the default
+  Next build. Two existing Turbopack filesystem-trace warnings are handled in the separate UI polish patch.

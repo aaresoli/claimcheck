@@ -628,7 +628,17 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("link"), url: z.string(), host: z.string() }),
   /** A [NEEDS SOURCE: …] placeholder the drafter left instead of guessing. */
   z.object({ kind: z.literal("placeholder"), need: z.string() }),
+  /** A partner name, third-party brand, protected mark, or commercial affiliation. */
+  z.object({
+    kind: z.literal("partner_mark"),
+    name: z.string(),
+    markKind: z.enum(["partner", "protected_mark", "brand", "affiliation"]),
+    partner: z.string().optional(),
+    cue: z.string().optional(),
+  }),
 ]);
+export const PartnerMarkKind = z.enum(["partner", "protected_mark", "brand", "affiliation"]);
+export type PartnerMarkKind = z.infer<typeof PartnerMarkKind>;
 export type NormalizedValue = z.infer<typeof NormalizedValue>;
 
 export const Claim = z.object({

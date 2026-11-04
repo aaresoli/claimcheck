@@ -1,0 +1,20 @@
+/** Extraction precedence when rule families produce overlapping spans. */
+export const PRIORITY = {
+  placeholder: 120,
+  link: 110,
+  restricted: 100,
+  retiredTerm: 95,
+  offerRef: 90,
+  affiliation: 85,
+  money: 80,
+  partnerMark: 75,
+  mechanic: 70,
+  multiplier: 60,
+  points: 60,
+  percent: 60,
+  noFee: 55,
+  date: 50,
+  brandTerm: 40,
+  feature: 30,
+  genericFree: 20,
+} as const;

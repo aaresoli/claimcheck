@@ -3,7 +3,7 @@ import { formatMoney } from "@/lib/format";
 import { featureById, relatedFeatureIds } from "@/data/features";
 import { tierCovers } from "@/data/lexicon";
 import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
-import type { AmenityFact, Campaign, Claim, DateWindow, EmailDraft, Source, SourceOf, VerdictRecord } from "@/lib/domain/schemas";
+import type { AmenityFact, Campaign, Claim, DateWindow, EmailDraft, PartnerAgreementValue, Source, SourceOf, VerdictRecord } from "@/lib/domain/schemas";
 import type { Registry } from "@/lib/domain/registry";
 import { formatWindow } from "@/lib/dates";
 import { roomTypeKey } from "@/lib/extract/rules";
@@ -701,6 +701,50 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       return ofType(ctx, "brand_rule")
         .filter((s) => s.value.ruleKind === "retired_terms" && s.value.terms.some((t) => t.term.toLowerCase() === term))
         .map((s) => ({ source: s, relation: "mismatch" as const, sourceValue: `"${v.term}" is no longer in use; the approved name is "${v.replacement}"` }));
+    }
+    case "partner_mark": {
+      if (v.markKind === "protected_mark" || v.markKind === "affiliation") {
+        // Judged before candidate matching: regional legal rules (Precedence 0)
+        return [];
+      }
+      if (v.markKind === "brand") {
+        const mark = ofType(ctx, "partner_mark").find((s) =>
+          s.value.kind === "protected_mark" &&
+          (refs.includes(s.id) || s.value.mark.toLowerCase() === v.name.toLowerCase()),
+        );
+        return ofType(ctx, "partner_mark")
+          .filter((s) => s.value.kind === "partner_agreement" &&
+            ((mark && s.value.coversMarkIds.includes(mark.id)) ||
+              ((s.value.partner.toLowerCase() === v.name.toLowerCase() ||
+                s.value.aliases.some((alias) => alias.toLowerCase() === v.name.toLowerCase())) &&
+                s.value.permittedUses.includes("name"))))
+          .map((s) => ({ source: s, relation: "match" as const, sourceValue: s.value.kind === "partner_agreement" ? s.value.approvedCopy : s.title }));
+      }
+      const name = (v.partner ?? v.name).toLowerCase();
+      const agreements = ofType(ctx, "partner_mark").filter(
+        (s): s is SourceOf<"partner_mark"> =>
+          s.value.kind === "partner_agreement" &&
+          (refs.includes(s.id) ||
+            s.value.partner.toLowerCase() === name ||
+            s.value.aliases.some((a) => a.toLowerCase() === name) ||
+            s.matchTerms.some((t) => t.toLowerCase() === name || claim.text.toLowerCase().includes(t.toLowerCase())) ||
+            claim.text.toLowerCase().includes(s.value.approvedCopy.toLowerCase())),
+      );
+      return agreements.map((s) => {
+        const val = s.value as PartnerAgreementValue;
+        const stated = claim.text.toLowerCase().trim();
+        const bareName = [val.partner, ...val.aliases, ...s.matchTerms]
+          .some((term) => term.toLowerCase() === stated);
+        const matchesApproved =
+          stated.includes(val.approvedCopy.toLowerCase()) ||
+          (bareName && val.permittedUses.includes("name"));
+        return {
+          source: s,
+          relation: matchesApproved ? ("match" as const) : ("mismatch" as const),
+          sourceValue: val.approvedCopy,
+          compareKey: val.partner,
+        };
+      });
     }
     case "restricted_phrase":
     case "link":
