@@ -1,7 +1,9 @@
-import type { Campaign, Claim, ClaimCategory, Region, Source, SourceOf } from "@/lib/domain/schemas";
+import type { Campaign, Claim, ClaimCategory, LegalRuleValue, Region, Source, SourceOf } from "@/lib/domain/schemas";
 import type { Registry } from "@/lib/domain/registry";
 import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
 import { mandatoryFee, priceComparables, type PriceComparable, type VerifyContext } from "./candidates";
+import { roomTypeKey } from "@/lib/extract/rules";
+import { formatMoney } from "@/lib/format";
 
 /**
  * Regional legal rules (sponsor feedback F11). The campaign's region tag selects a legal rule set, and the verifier
@@ -164,6 +166,47 @@ export function evaluateLegal(claim: Claim, ctx: VerifyContext): LegalOutcome {
         }));
       return { kind: "restricted", category: "affiliation", rules, substantiations };
     }
+  }
+  if (v.kind === "money" && v.role === "reference") {
+    const rules = ruleSet.filter((s) => s.value.ruleKind === "claim_restriction" && s.value.categories.includes("reference_price"));
+    const substantiations = ctx.registry.sources
+      .filter(
+        (s): s is SourceOf<"legal_rule"> & { value: Extract<LegalRuleValue, { ruleKind: "substantiation" }> } =>
+          s.claimType === "legal_rule" &&
+          s.value.ruleKind === "substantiation" &&
+          s.value.category === "reference_price",
+      )
+      .filter((s) => {
+        const p = s.value.price;
+        if (!p) return false;
+        if (p.amount !== v.amount || p.currency !== v.currency) return false;
+        if (p.roomType && v.roomType && p.roomType.toLowerCase() !== v.roomType.toLowerCase()) return false;
+        return true;
+      })
+      .map((s) => ({
+        source: s,
+        assessment: assessSource(s, ctx.campaign, ctx.registry.participation),
+        relation: "match" as const,
+        sourceValue: s.title,
+      }));
+    // A "regular" price that is the rate this hotel currently charges for the room (approved, in scope and valid for these
+    // dates) is the genuine current price, so it substantiates itself; only other former prices need a record.
+    const currentRates = ctx.registry.sources.filter(
+      (r): r is SourceOf<"rate"> =>
+        r.claimType === "rate" &&
+        r.value.currency === v.currency &&
+        Math.abs(r.value.amount - v.amount) < 0.005 &&
+        (!v.roomType || roomTypeKey(r.value.roomType) === roomTypeKey(v.roomType)) &&
+        assessSource(r, ctx.campaign, ctx.registry.participation).valid,
+    );
+    const asRegularPrice: Cand[] = currentRates.map((r) => ({
+      source: r,
+      assessment: assessSource(r, ctx.campaign, ctx.registry.participation),
+      relation: "match",
+      sourceValue: `${formatMoney(r.value.amount, r.value.currency)} per night is the current approved ${r.value.roomType} rate`,
+    }));
+    const reviewRule = rules.find((r) => r.value.ruleKind === "claim_restriction" && r.value.requiresLegalReview);
+    return { kind: "restricted", category: "reference_price", reviewRule, rules, substantiations: [...substantiations, ...asRegularPrice] };
   }
   if (v.kind === "money" && PRICE_ROLES.has(v.role)) {
     const fee = mandatoryFee(ctx);

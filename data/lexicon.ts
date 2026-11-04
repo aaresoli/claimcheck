@@ -217,3 +217,50 @@ export const MERGE_FIELD_SAFE_LIST = [
   "view_in_browser_url",
   "member_number",
 ] as const;
+
+/** Phrases that signal a savings amount (role savings). Generic marketing vocabulary. */
+export const SAVINGS_BEFORE_CUES = [
+  "save",
+  "saves",
+  "saving",
+  "savings of",
+  "take",
+] as const;
+
+export const SAVINGS_AFTER_CUES = [
+  "off",
+  "dollars off",
+  "euros off",
+  "discount",
+  "savings",
+] as const;
+
+/** Phrases that signal a former or comparison reference price (role reference). */
+export const REFERENCE_PRICE_BEFORE_CUES = [
+  "was",
+  "were",
+  "previously",
+  "regularly",
+  "originally",
+  "normally",
+  "usually",
+  "prior price",
+  "former price",
+  "list price",
+  "standard rate",
+  "rack rate",
+  "rack rate of",
+  "compare at",
+  "valued at",
+  "retail value of",
+] as const;
+
+/** Phrases that signal a per-person rate or offer (role per_person). */
+export const PER_PERSON_CUES = [
+  "per person",
+  "per guest",
+  "per adult",
+  "per child",
+  "pp",
+  "a head",
+] as const;

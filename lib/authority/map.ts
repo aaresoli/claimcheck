@@ -158,6 +158,7 @@ const BY_CLAIM_TYPE: Record<ClaimType, ContentCategory> = {
  */
 export function categoryOf(claim: Pick<Claim, "claimType" | "value" | "subjectRefs">, sources: Pick<Source, "id" | "enterpriseCampaignId">[] = []): ContentCategory {
   if (claim.value.kind === "restricted_phrase") return "legal";
+  if (claim.value.kind === "money" && claim.value.role === "reference") return "legal";
   if (claim.value.kind === "link") return "links";
   if (claim.value.kind === "brand_term" || claim.value.kind === "retired_term") return "brand";
   if (claim.subjectRefs.some((id) => sources.find((s) => s.id === id)?.enterpriseCampaignId)) return "enterprise_campaign";

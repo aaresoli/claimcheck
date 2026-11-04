@@ -31,6 +31,7 @@ export function allowedValues(sources: Source[]): { money: Set<number>; numbers:
   const numbers = new Set<number>();
   const urls = new Set<string>();
   const fees: number[] = [];
+  const discounts: number[] = [];
   const prices: Array<{ amount: number; nights: number }> = [];
   for (const s of sources) {
     windowNumbers(s).forEach((n) => numbers.add(n));
@@ -42,9 +43,15 @@ export function allowedValues(sources: Source[]): { money: Set<number>; numbers:
     }
     if (s.claimType === "offer") {
       if (s.value.packagePrice) prices.push({ amount: s.value.packagePrice.amount, nights: s.value.packagePrice.nights });
-      if (s.value.discountPercent) numbers.add(s.value.discountPercent);
+      if (s.value.discountPercent) {
+        numbers.add(s.value.discountPercent);
+        discounts.push(s.value.discountPercent);
+      }
     }
-    if (s.claimType === "loyalty_perk") for (const k of ["multiplier", "percent", "points"]) if (typeof v[k] === "number") numbers.add(v[k] as number);
+    if (s.claimType === "loyalty_perk") {
+      for (const k of ["multiplier", "percent", "points"]) if (typeof v[k] === "number") numbers.add(v[k] as number);
+      if (s.value.kind === "member_discount" && s.value.percent) discounts.push(s.value.percent);
+    }
     // Any other amount or URL a source carries, at any depth (e.g., exception substitutes, link repository entries).
     const walk = (x: unknown): void => {
       if (typeof x === "string") for (const u of x.match(URL) ?? []) urls.add(u.replace(/[.,;:!?]+$/, ""));
@@ -62,6 +69,15 @@ export function allowedValues(sources: Source[]): { money: Set<number>; numbers:
     money.add(p.amount);
     numbers.add(p.nights);
     for (const f of fees) money.add(p.amount + f * p.nights);
+    for (const d of discounts) {
+      const saving = (p.amount * d) / 100;
+      const discounted = p.amount - saving;
+      for (const val of [saving, discounted]) {
+        money.add(Math.round(val));
+        money.add(Math.floor(val));
+        money.add(Math.round(val * 100) / 100);
+      }
+    }
   }
   for (const m of money) numbers.add(m);
   return { money, numbers, urls };

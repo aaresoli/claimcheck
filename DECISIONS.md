@@ -1255,3 +1255,33 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
   Acknowledge (that owner, reviewers or the admin). Monitoring only reads and alerts; nothing is sent.
 - **Snapshot:** 0 changes. Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint, Vitest 695/695,
   build, Playwright 49/49.
+
+### R6.3 Money roles, price parsing and fix safety
+- **Three new money roles.** Savings amounts ("save $X", "$X off", "a $X discount", "up to $X off"), former or
+  comparison prices ("was", "regularly", "compare at", "a $X value", struck-through) and per-person prices are no longer
+  read as room rates, so they never satisfy or trigger rate matching, fee disclosure or the "from" price test.
+- **Savings are checked against deals.** Deals named in the sentence, else in the email, else every valid percent deal
+  at the hotel (plus the Member Rate when the sentence or segment is members-only); saving = rate × percent, matched to the
+  cent, floored or rounded to the dollar. Unnamed amounts no deal supports are CLARIFY / NO_SOURCE; a named deal with a
+  different saving is CONTRADICTS_SOURCE with the floored saving as the fix. "Save $159 per night" no longer passes.
+- **Former prices are a legal check** (category `reference_price`): US `SRC-LEG-US-REFPRICE` (PUBLIC, 16 CFR § 233.1)
+  needs a substantiation record with the same amount, currency and room type (one SAMPLE record:
+  `SRC-LEG-SUBST-CYA-REFPRICE`, $154 King at the airport hotel); EU `SRC-LEG-EU-REFPRICE` (SAMPLE) always needs Legal.
+  Unsubstantiated former prices are ESCALATE / LEGAL_RULE (non-overridable), fix: remove the sentence. Review addition:
+  a "regular" price equal to the rate the hotel currently charges for that room (approved, in scope, valid for the
+  campaign) substantiates itself in the US, so "Regularly $159, now $135 with Work Week Ready" passes while "Regularly
+  $219" for a King room (the suite rate) still escalates; for that, room types are now attached to former prices and
+  savings as well as rates.
+- **Price parsing.** A spaced em dash never joins two prices into a range, and total wording after one punctuation mark
+  is read ("$324 per night, all-in"). Review addition: "off" followed by a hyphen ("off-peak") is not a discount cue.
+- **Fix safety.** One shared post-condition for every fix: after a replacement, a claim overlapping the edit must keep
+  the original claim type, value kind and money role (only exact/from → total is allowed, for fee fixes). No rate is
+  ever offered for a savings, former or per-person amount; rate fixes name the room type and source; a contradicted
+  discounted price is fixed to rate × (1 − percent), not the base rate. A fix-by-fix diff over every scenario and every
+  earlier corpus email (236 non-PASS rows) showed no existing fix withdrawn or changed.
+- **No-invention audit.** Allowed fix values now include savings and discounted prices derived from approved rates and
+  approved discounts; review change: only offer discounts and the member discount count as discounts (elite bonus
+  percentages are points, not prices).
+- **Snapshot:** 24 claim-level changes, all Holdout K, each matching its ground truth. Holdout K: 13/32 caught (was 12),
+  12/32 expected verdict (was 9), false positives 1/100 (was 7). No other set changed. Implemented by Gemini 3.8 Flash,
+  reviewed and extended here. Checks: typecheck, lint (0 warnings), Vitest 717/717, build, Playwright 49/49.

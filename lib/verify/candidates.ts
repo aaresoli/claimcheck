@@ -56,7 +56,7 @@ export function mandatoryFee(ctx: VerifyContext): SourceOf<"fee"> | undefined {
   );
 }
 
-function ofType<T extends Source["claimType"]>(ctx: VerifyContext, t: T): SourceOf<T>[] {
+export function ofType<T extends Source["claimType"]>(ctx: VerifyContext, t: T): SourceOf<T>[] {
   return ctx.registry.sources.filter((s): s is SourceOf<T> => s.claimType === t);
 }
 
@@ -67,7 +67,7 @@ function preferRefs<T extends Source>(list: T[], refs: string[]): T[] {
 }
 
 /** Offers / loyalty perks referenced anywhere in the email (by name). */
-function emailRefs(ctx: VerifyContext): string[] {
+export function emailRefs(ctx: VerifyContext): string[] {
   return [...new Set(ctx.claims.flatMap((c) => c.subjectRefs))];
 }
 
@@ -75,7 +75,7 @@ function emailRefs(ctx: VerifyContext): string[] {
  * An offer's inclusions are promised only to guests who book that offer, so they back a perk claim only when the
  * email names the offer (in the claim's sentence or anywhere else in the email).
  */
-function namesOffer(ctx: VerifyContext, refs: string[], offerId: string): boolean {
+export function namesOffer(ctx: VerifyContext, refs: string[], offerId: string): boolean {
   return refs.includes(offerId) || emailRefs(ctx).includes(offerId);
 }
 
@@ -209,6 +209,123 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
           };
         });
         return [...offers, ...substitutes];
+      }
+
+      if (v.role === "per_person" || v.role === "reference") {
+        return [];
+      }
+
+      if (v.role === "savings") {
+        const sentenceDeals: Array<SourceOf<"offer"> | SourceOf<"loyalty_perk">> = [
+          ...ofType(ctx, "offer").filter((s) => s.value.discountPercent && refs.includes(s.id)),
+          ...ofType(ctx, "loyalty_perk").filter((s) => s.value.kind === "member_discount" && s.value.percent && refs.includes(s.id)),
+        ];
+
+        const emailRefsList = emailRefs(ctx);
+        const emailDeals: Array<SourceOf<"offer"> | SourceOf<"loyalty_perk">> = [
+          ...ofType(ctx, "offer").filter((s) => s.value.discountPercent && emailRefsList.includes(s.id)),
+          ...ofType(ctx, "loyalty_perk").filter((s) => s.value.kind === "member_discount" && s.value.percent && emailRefsList.includes(s.id)),
+        ];
+
+        const includeMemberRate = Boolean(
+          claim.audienceMention?.members ||
+          ctx.campaign.audienceSegment?.kind === "members" ||
+          ctx.campaign.audienceSegment?.kind === "min_tier",
+        );
+        const validOffers = ofType(ctx, "offer").filter(
+          (s) => s.value.discountPercent && assessSource(s, ctx.campaign, ctx.registry.participation).valid,
+        );
+        const memberPerks = includeMemberRate
+          ? ofType(ctx, "loyalty_perk").filter(
+              (s) => s.value.kind === "member_discount" && s.value.percent && assessSource(s, ctx.campaign, ctx.registry.participation).valid,
+            )
+          : [];
+        const fallbackDeals: Array<SourceOf<"offer"> | SourceOf<"loyalty_perk">> = [...validOffers, ...memberPerks];
+
+        const isNamedDeal = sentenceDeals.length > 0 || emailDeals.length > 0;
+        const dealPool = sentenceDeals.length > 0 ? sentenceDeals : emailDeals.length > 0 ? emailDeals : fallbackDeals;
+        if (!dealPool.length) return [];
+
+        const allRates = ofType(ctx, "rate").filter(
+          (s) => s.value.currency === v.currency && assessSource(s, ctx.campaign, ctx.registry.participation).valid,
+        );
+        const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
+        const ratesToCheck = sameRoom.length ? sameRoom : allRates;
+        if (!ratesToCheck.length) return [];
+
+        interface DealSaving {
+          deal: SourceOf<"offer"> | SourceOf<"loyalty_perk">;
+          rate: SourceOf<"rate">;
+          rawSaving: number;
+          exact2: number;
+          floor: number;
+          round: number;
+          dealName: string;
+        }
+
+        const savingsCalculations: DealSaving[] = [];
+        for (const deal of dealPool) {
+          const pct = deal.claimType === "offer" ? deal.value.discountPercent! : deal.value.percent!;
+          const dealName = deal.claimType === "offer" ? deal.value.offerName : deal.value.perkName;
+          for (const r of ratesToCheck) {
+            const rawSaving = (r.value.amount * pct) / 100;
+            const exact2 = Math.round(rawSaving * 100) / 100;
+            const floor = Math.floor(rawSaving);
+            const round = Math.round(rawSaving);
+            savingsCalculations.push({ deal, rate: r, rawSaving, exact2, floor, round, dealName });
+          }
+        }
+
+        const isUpTo = Boolean(v.upTo || v.qualifier === "upper_bound");
+        if (isUpTo) {
+          const maxRaw = Math.max(...savingsCalculations.map((s) => s.rawSaving));
+          const best = savingsCalculations.find((s) => s.rawSaving === maxRaw) ?? savingsCalculations[0];
+          const matches = eq(v.amount, Math.round(maxRaw * 100) / 100) || eq(v.amount, Math.floor(maxRaw)) || eq(v.amount, Math.round(maxRaw));
+          if (matches) {
+            return [{
+              source: best.deal,
+              relation: "match",
+              assessment: assessSource(best.deal, ctx.campaign, ctx.registry.participation),
+              inputSources: [best.rate, best.deal],
+              sourceValue: `Save up to ${formatMoney(v.amount, v.currency)} with ${best.dealName}`,
+              compareKey: `${v.amount}`,
+            }];
+          }
+        } else {
+          const matching = savingsCalculations.filter(
+            (s) => eq(v.amount, s.exact2) || eq(v.amount, s.floor) || eq(v.amount, s.round),
+          );
+          if (matching.length) {
+            return matching.map((m) => ({
+              source: m.deal,
+              relation: "match" as const,
+              assessment: assessSource(m.deal, ctx.campaign, ctx.registry.participation),
+              inputSources: [m.rate, m.deal],
+              sourceValue: `${formatMoney(v.amount, v.currency)} off with ${m.dealName} (${m.rate.value.roomType})`,
+              compareKey: `${v.amount}`,
+            }));
+          }
+        }
+
+        // No match found
+        if (isNamedDeal) {
+          const hasCents = v.amount % 1 !== 0 || /\.\d{2}/.test(claim.text);
+          const best = isUpTo
+            ? (savingsCalculations.sort((a, b) => b.rawSaving - a.rawSaving)[0] ?? savingsCalculations[0])
+            : (savingsCalculations.sort((a, b) => Math.abs(a.rawSaving - v.amount) - Math.abs(b.rawSaving - v.amount))[0] ?? savingsCalculations[0]);
+          const fixSaving = hasCents ? best.exact2 : best.floor;
+          return [{
+            source: best.deal,
+            relation: "mismatch",
+            assessment: assessSource(best.deal, ctx.campaign, ctx.registry.participation),
+            inputSources: [best.rate, best.deal],
+            computedApprovedValue: fixSaving,
+            sourceValue: `${best.dealName} saves ${isUpTo ? "up to " : ""}${best.deal.claimType === "offer" ? best.deal.value.discountPercent : best.deal.value.percent}% (${best.rate.value.roomType}: ${formatMoney(fixSaving, v.currency)})`,
+            compareKey: `${fixSaving}`,
+          }];
+        }
+
+        return [];
       }
 
       if (v.featureId) {

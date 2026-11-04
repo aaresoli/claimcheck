@@ -9,8 +9,7 @@ import { authorityFor, categoryOf, type ContentCategory } from "@/lib/authority/
 import { routeVerdictOwner } from "@/lib/authority/routing";
 import { findCandidates, type Candidate, type VerifyContext } from "./candidates";
 import { decide, NO_FLAGS, type DecisionFlags } from "./decision-table";
-import { applyFix } from "./apply-fix";
-import { suggestFix } from "./fix";
+import { suggestFix, verifyCandidateFix } from "./fix";
 import { evaluateLegal, type FromPriceReason } from "./legal";
 import { freshnessPolicy, isStaleOn } from "@/lib/temporal/staleness";
 import { classifyDomain, registeredLinks, suggestLink, type DomainVerdict } from "./links";
@@ -439,7 +438,10 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
       checks.push(windowCheck("booking_window", "Booking window covers campaign", "booking", a.booking, s.bookingWindow, `booking ${formatWindow(campaign.bookingWindow)}`));
       checks.push(windowCheck("stay_window", "Stay window covers campaign", "stay", a.stay, s.stayWindow, `stay ${formatWindow(campaign.stayWindow)}`));
     }
-    const isLegal = claim.value.kind === "restricted_phrase" || (claim.value.kind === "partner_mark" && (claim.value.markKind === "protected_mark" || claim.value.markKind === "affiliation"));
+    const isLegal =
+      claim.value.kind === "restricted_phrase" ||
+      (claim.value.kind === "partner_mark" && (claim.value.markKind === "protected_mark" || claim.value.markKind === "affiliation")) ||
+      (claim.value.kind === "money" && claim.value.role === "reference");
     const valueMatchPass =
       claim.value.kind === "date_range"
         ? c.relation === "match" && claim.value.end >= campaign.sendDate
@@ -488,10 +490,20 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
             : `For ${describeAudience(a.required)} (${a.source.id}), but this email goes to ${describeAudience(a.segment)} and the sentence doesn't limit it.`,
     });
   }
-  if (claim.value.kind === "restricted_phrase" || (claim.value.kind === "partner_mark" && (claim.value.markKind === "protected_mark" || claim.value.markKind === "affiliation"))) {
+  if (
+    claim.value.kind === "restricted_phrase" ||
+    (claim.value.kind === "partner_mark" && (claim.value.markKind === "protected_mark" || claim.value.markKind === "affiliation")) ||
+    (claim.value.kind === "money" && claim.value.role === "reference")
+  ) {
     const isAffiliation = claim.value.kind === "partner_mark" && claim.value.markKind === "affiliation";
     const isProtectedMark = claim.value.kind === "partner_mark" && claim.value.markKind === "protected_mark";
-    const categoryName = isAffiliation ? "commercial affiliation" : isProtectedMark ? "protected mark" : claim.value.kind === "restricted_phrase" ? claim.value.category : "claim";
+    const categoryName = isAffiliation
+      ? "commercial affiliation"
+      : isProtectedMark
+        ? "protected mark"
+        : claim.value.kind === "restricted_phrase"
+          ? claim.value.category
+          : "reference price";
     checks.push({
       id: "legal",
       label: "Legal rule for region",
@@ -656,36 +668,6 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
   }
 }
 
-function verifyCandidateFix(claim: Claim, cand: SuggestedFix, ctx: VerifyContext): SuggestedFix {
-  if (cand.kind === "none" || ctx.skipFixVerification || !ctx.draft || !ctx.recheck) return cand;
-  const approvedCopy = "replacement" in cand ? cand.replacement : cand.description;
-  const manual: SuggestedFix = { kind: "none", description: `Needs a manual rewrite using the approved value/copy "${approvedCopy}".` };
-  const editedDraft = applyFix(ctx.draft, claim, cand);
-  const before = ctx.draft[claim.part];
-  const after = editedDraft[claim.part];
-  if (after === before) return manual;
-
-  let prefix = 0;
-  while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
-  let suffix = 0;
-  while (suffix < before.length - prefix && suffix < after.length - prefix && before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) suffix++;
-  const regionStart = prefix;
-  const regionEnd = after.length - suffix;
-
-  const { claims: editedClaims, verdicts: editedVerdicts } = ctx.recheck(editedDraft);
-  const touched = editedClaims
-    .map((c, i) => ({ c, v: editedVerdicts[i] }))
-    .filter(({ c }) => c.part === claim.part && c.start <= regionEnd && c.end >= regionStart);
-  if (touched.some(({ v }) => v?.result !== "PASS")) return manual;
-
-  const alreadyFlagged = new Set(
-    ctx.claims.flatMap((c, i) => (ctx.verdicts?.[i] && ctx.verdicts[i].result !== "PASS" ? [`${c.part}:${c.text}`] : [])),
-  );
-  const newProblem = editedClaims.some((c, i) => editedVerdicts[i]?.result !== "PASS" && !alreadyFlagged.has(`${c.part}:${c.text}`));
-  if (newProblem) return manual;
-  return cand;
-}
-
 export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
   const analysis = analyzeClaim(claim, ctx);
   const decision = decide(analysis.flags);
@@ -699,6 +681,7 @@ export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
     operatingModel: findProperty(ctx.campaign.propertyId, reg)?.operatingModel,
     focus: focus && { source: focus.source, inScopeForHotel: focus.assessment.brandInScope && focus.assessment.propertyInScope && focus.assessment.regionInScope },
     legalOwnerId: analysis.legalSource?.ownerId,
+    category: analysis.category,
   });
   const ownerId = routing.ownerId;
 
@@ -710,7 +693,7 @@ export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
 
   let fix = suggestFix(claim, analysis, decision.reasonCode, ctx) satisfies SuggestedFix;
   if (claim.value.kind === "date_range" && fix.kind === "replace") {
-    fix = verifyCandidateFix(claim, fix, ctx);
+    fix = verifyCandidateFix(claim, fix, ctx, decision.reasonCode);
   }
   let nextSteps = nextStepsFor(decision.reasonCode, ownerId, fix, reg);
 
@@ -725,7 +708,7 @@ export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
         sourceIds: [best.source.id],
         description: `Use the approved ${claim.value.role === "booking" ? "booking" : "stay"} dates from "${best.source.title}".`,
       };
-      fix = verifyCandidateFix(claim, cand, ctx);
+      fix = verifyCandidateFix(claim, cand, ctx, decision.reasonCode);
       const owner = reg.owners.find((o) => o.id === ownerId);
       const role = owner?.role ?? "the offer owner";
       const fixHint = fix.kind === "replace" ? " A suggested fix that uses only approved values is ready to apply." : "";

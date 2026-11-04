@@ -1,12 +1,13 @@
-import { formatApprovedDate, formatApprovedWindow, formatWindow } from "@/lib/dates";
+import { formatApprovedDate, formatWindow } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { defaultOwnerFor, findProperty, getOwner } from "@/lib/domain/registry";
 import type { Claim, ReasonCode, SourceOf, SuggestedFix } from "@/lib/domain/schemas";
-import type { Candidate, VerifyContext } from "./candidates";
+import { ofType, type Candidate, type VerifyContext } from "./candidates";
 import { suggestLink } from "./links";
 import type { Analysis } from "./verify";
 import { splitSentences } from "@/lib/extract/text";
 import { applyFix } from "./apply-fix";
+import { assessSource } from "@/lib/scope/assess";
 
 /**
  * Suggested fixes only ever use values taken from approved, in-scope, date-valid sources.
@@ -113,6 +114,9 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
           description: "Relationship phrasing requires an executed agreement with affiliation rights.",
         };
       }
+      if (v.kind === "money" && v.role === "reference") {
+        return removal(claim, "Former price without approved substantiation.");
+      }
       const fp = analysis.fromPrice;
       if (!fp || v.kind !== "money") return removal(claim, "Restricted language without clearance in this region.");
       // The lowest approved price valid for the whole stay; where a mandatory fee applies, as the all-in total.
@@ -120,8 +124,9 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
       const fee = analysis.feeSource;
       // A total stated in the same sentence is a claim of its own with its own fix; correct only the base price here.
       const totalNearby = ctx.claims.some((c) => c.id !== claim.id && c.sentenceId === claim.sentenceId && c.value.kind === "money" && c.value.qualifier === "total");
+      const roomTypeStr = s.claimType === "rate" && s.value.roomType ? `${s.value.roomType} ` : "";
       if (!fee || totalNearby) {
-        return { kind: "replace", replacement: replaceMoney(claim.text, formatMoney(fp.amount, v.currency)), sourceIds: fee ? [s.id, fee.id] : [s.id], description: `Use the lowest approved price valid for the whole stay ("${s.title}").` };
+        return { kind: "replace", replacement: replaceMoney(claim.text, formatMoney(fp.amount, v.currency)), sourceIds: fee ? [s.id, fee.id] : [s.id], description: `Use the lowest approved price valid for the whole stay (${roomTypeStr}from "${s.title}").` };
       }
       const f = fee.value;
       const total = fp.amount + f.amount * fp.nights;
@@ -130,12 +135,15 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
         kind: "replace",
         replacement: `${formatMoney(total, v.currency)} ${unit}, including the ${formatMoney(f.amount, f.currency)} nightly ${f.feeName}`,
         sourceIds: [s.id, fee.id],
-        description: `Use the lowest approved price valid for the whole stay ("${s.title}"), shown as the all-in total with the mandatory fee.`,
+        description: `Use the lowest approved price valid for the whole stay (${roomTypeStr}from "${s.title}"), shown as the all-in total with the mandatory fee.`,
       };
     }
     case "FEE_DISCLOSURE": {
       const fee = analysis.feeSource!.value;
       if (v.kind !== "money") return { kind: "none", description: "Show the total price including mandatory fees." };
+      if (v.role === "savings" || v.role === "reference" || v.role === "per_person") {
+        return { kind: "none", description: "Show the total price including mandatory fees." };
+      }
       const base = analysis.matched.find((m) => m.assessment.valid && m.relation === "match") ?? closestValid(analysis, v.amount);
       if (!base) {
         return {
@@ -151,7 +159,7 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
           kind: "replace",
           replacement: `${formatMoney(total, pp.currency)} total for ${pp.nights === 1 ? "one night" : `${pp.nights} nights`}, including the ${formatMoney(fee.amount, fee.currency)} nightly ${fee.feeName}`,
           sourceIds: [s.id, analysis.feeSource!.id],
-          description: "Show the all-in total (approved package price + mandatory fee).",
+          description: `Show the all-in total (approved package price from "${s.title}" + mandatory fee).`,
         };
       }
       if (s.claimType === "rate") {
@@ -160,7 +168,7 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
           kind: "replace",
           replacement: `${formatMoney(total, s.value.currency)} per night total, including the ${formatMoney(fee.amount, fee.currency)} nightly ${fee.feeName}`,
           sourceIds: [s.id, analysis.feeSource!.id],
-          description: "Show the all-in nightly total (approved rate + mandatory fee).",
+          description: `Show the all-in nightly total (${s.value.roomType} rate from "${s.title}" + mandatory fee).`,
         };
       }
       return { kind: "none", description: "Show the total price including mandatory fees." };
@@ -168,6 +176,27 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
     case "CONTRADICTS_SOURCE": {
       switch (v.kind) {
         case "money": {
+          if (v.role === "reference") {
+            return removal(claim, "Former price without approved substantiation.");
+          }
+          if (v.role === "per_person") {
+            return removal(claim, "No approved per-person rate on file.");
+          }
+          if (v.role === "savings") {
+            const best = analysis.matched.find((m) => m.computedApprovedValue !== undefined) ?? analysis.matched[0];
+            if (best && best.computedApprovedValue !== undefined) {
+              const cur = v.currency;
+              const ids = [...(best.inputSources?.map((x) => x.id) ?? [best.source.id])];
+              const savingAmt = best.computedApprovedValue;
+              return {
+                kind: "replace",
+                replacement: replaceMoney(claim.text, formatMoney(savingAmt, cur)),
+                sourceIds: ids,
+                description: `Use the approved savings from "${best.source.title}".`,
+              };
+            }
+            return removal(claim, "No approved savings amount to substitute.");
+          }
           if (v.qualifier === "upper_bound") {
             const best = analysis.matched[0] ?? closestValid(analysis, v.amount);
             const targetRate = best?.source;
@@ -198,6 +227,51 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
               description: `The approved rate is ${rateDesc}. Offer no auto-fix for degenerate or reversed range.`,
             };
           }
+
+          // Discounted second price check
+          if (v.role === "rate") {
+            const sentenceClaims = ctx.claims.filter((c) => c.id !== claim.id && c.sentenceId === claim.sentenceId);
+            const sentenceRefs = [...new Set([...claim.subjectRefs, ...sentenceClaims.flatMap((c) => c.subjectRefs)])];
+            const validOffers = ofType(ctx, "offer").filter(
+              (s) =>
+                Boolean(s.value.discountPercent) &&
+                sentenceRefs.includes(s.id) &&
+                assessSource(s, ctx.campaign, ctx.registry.participation).valid,
+            );
+            const otherRateClaims = sentenceClaims.filter(
+              (c): c is Claim & { value: Extract<Claim["value"], { kind: "money" }> } =>
+                c.value.kind === "money" && c.value.role === "rate",
+            );
+            const allRates = ofType(ctx, "rate").filter(
+              (r) => r.value.currency === v.currency && assessSource(r, ctx.campaign, ctx.registry.participation).valid,
+            );
+
+            let discountedFix: SuggestedFix | undefined;
+            for (const offer of validOffers) {
+              const pct = offer.value.discountPercent!;
+              for (const otherClaim of otherRateClaims) {
+                if (otherClaim.value.kind !== "money") continue;
+                const matchedRate = allRates.find((r) => Math.abs(r.value.amount - otherClaim.value.amount) < 0.005);
+                if (matchedRate) {
+                  const baseRate = matchedRate.value.amount;
+                  const rawDiscounted = baseRate * (1 - pct / 100);
+                  const hasCents = v.amount % 1 !== 0 || /\.\d{2}/.test(claim.text);
+                  const discountedPrice = hasCents ? Math.round(rawDiscounted * 100) / 100 : Math.round(rawDiscounted);
+                  const roomTypeStr = matchedRate.value.roomType ? `${matchedRate.value.roomType} ` : "";
+                  discountedFix = {
+                    kind: "replace",
+                    replacement: replaceMoney(claim.text, formatMoney(discountedPrice, v.currency)),
+                    sourceIds: [matchedRate.id, offer.id],
+                    description: `Use the discounted ${roomTypeStr}rate with ${offer.value.offerName} ("${matchedRate.title}").`,
+                  };
+                  break;
+                }
+              }
+              if (discountedFix) break;
+            }
+            if (discountedFix) return discountedFix;
+          }
+
           const best = closestValid(analysis, v.amount);
           if (!best) return removal(claim, "No approved value to substitute.");
           const s = best.source;
@@ -222,11 +296,15 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
             amount += fee.value.amount * nights;
             if (!ids.includes(fee.id)) ids.push(fee.id);
           }
+          const desc =
+            s.claimType === "rate"
+              ? `Use the approved ${s.value.roomType} rate from "${s.title}".`
+              : `Use the approved value from "${s.title}".`;
           return {
             kind: "replace",
             replacement: replaceMoney(claim.text, formatMoney(amount, currency)),
             sourceIds: ids,
-            description: `Use the approved value from "${s.title}".`,
+            description: desc,
           };
         }
         case "percent":
@@ -363,30 +441,42 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
   }
 }
 
-export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx: VerifyContext): SuggestedFix {
-  const cand = rawSuggestFix(claim, analysis, reason, ctx);
-
-  if (cand.kind === "none" || ctx.skipFixVerification || !ctx.draft) {
+export function verifyCandidateFix(
+  claim: Claim,
+  cand: SuggestedFix,
+  ctx: VerifyContext,
+  _reason?: ReasonCode,
+): SuggestedFix {
+  if (cand.kind === "none" || ctx.skipFixVerification || !ctx.draft || !ctx.recheck) {
     return cand;
   }
 
-  // Post-condition (R5.5): apply the candidate fix, re-check the edited email (no fixes computed in the re-check), and
-  // keep the fix only if (1) the text actually changes, (2) every claim touching the edited words passes, and (3) no
-  // claim that passed before stops passing anywhere in the email. Problems the email already had elsewhere don't block
-  // a fix: each has its own. Otherwise the fix is withdrawn and the next step quotes the approved value or copy.
-  const manual = (copy: string): SuggestedFix => ({ kind: "none", description: `Needs a manual rewrite using the approved value/copy "${copy}".` });
+  // Post-condition (R5.5, R6.3): apply the candidate fix, re-check the edited email (no fixes computed in the re-check), and
+  // keep the fix only if (1) the text actually changes, (2) every claim touching the edited words passes, (3) no
+  // claim that passed before stops passing anywhere in the email, and (4) for replacements, a claim overlapping the
+  // edited text must have the same claimType, value kind and (for money) role; the only allowed qualifier change is
+  // exact/from -> total for fee-disclosure fixes.
   const approvedCopy = "replacement" in cand ? cand.replacement : cand.description;
-  if (!ctx.recheck) return cand;
+  const manual: SuggestedFix = {
+    kind: "none",
+    description: `Needs a manual rewrite using the approved value/copy "${approvedCopy}".`,
+  };
+
   const editedDraft = applyFix(ctx.draft, claim, cand);
   const before = ctx.draft[claim.part];
   const after = editedDraft[claim.part];
-  if (after === before) return manual(approvedCopy);
+  if (after === before) return manual;
 
   // The edited region of this part: everything between the common prefix and the common suffix.
   let prefix = 0;
   while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
   let suffix = 0;
-  while (suffix < before.length - prefix && suffix < after.length - prefix && before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) suffix++;
+  while (
+    suffix < before.length - prefix &&
+    suffix < after.length - prefix &&
+    before[before.length - 1 - suffix] === after[after.length - 1 - suffix]
+  )
+    suffix++;
   const regionStart = prefix;
   const regionEnd = after.length - suffix;
 
@@ -394,13 +484,53 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
   const touched = editedClaims
     .map((c, i) => ({ c, v: editedVerdicts[i] }))
     .filter(({ c }) => c.part === claim.part && c.start <= regionEnd && c.end >= regionStart);
-  if (touched.some(({ v }) => v?.result !== "PASS")) return manual(approvedCopy);
+  if (touched.some(({ v }) => v?.result !== "PASS")) return manual;
+
+  // Invariant check on replacement fixes (R6.3 item 6):
+  // After applying a replacement, a claim overlapping the edited text must have the same claimType and value kind
+  // and, for money, the same role. The only allowed qualifier change is exact/from -> total for fee-disclosure fixes.
+  if (cand.kind === "replace") {
+    const editStart = claim.start;
+    const editEnd = claim.start + cand.replacement.length;
+    const overlapping = editedClaims.filter(
+      (c) => c.part === claim.part && c.start < editEnd && c.end > editStart,
+    );
+
+    const isNonValueClaim =
+      claim.value.kind === "partner_mark" ||
+      claim.value.kind === "retired_term" ||
+      claim.value.kind === "restricted_phrase";
+
+    if (!isNonValueClaim || overlapping.length > 0) {
+      const matchingClaim = overlapping.find((c) => {
+        if (c.claimType !== claim.claimType || c.value.kind !== claim.value.kind) return false;
+        if (c.value.kind === "money" && claim.value.kind === "money") {
+          if (c.value.role !== claim.value.role) return false;
+          if (c.value.qualifier !== claim.value.qualifier) {
+            const allowed =
+              (claim.value.qualifier === "exact" || claim.value.qualifier === "from" || !claim.value.qualifier) &&
+              c.value.qualifier === "total";
+            if (!allowed) return false;
+          }
+        }
+        return true;
+      });
+      if (!matchingClaim) return manual;
+    }
+  }
 
   // Claims that were already non-PASS (keyed by part and text) may stay non-PASS; anything else must still pass.
   const alreadyFlagged = new Set(
     ctx.claims.flatMap((c, i) => (ctx.verdicts?.[i] && ctx.verdicts[i].result !== "PASS" ? [`${c.part}:${c.text}`] : [])),
   );
-  const newProblem = editedClaims.some((c, i) => editedVerdicts[i]?.result !== "PASS" && !alreadyFlagged.has(`${c.part}:${c.text}`));
-  if (newProblem) return manual(approvedCopy);
+  const newProblem = editedClaims.some(
+    (c, i) => editedVerdicts[i]?.result !== "PASS" && !alreadyFlagged.has(`${c.part}:${c.text}`),
+  );
+  if (newProblem) return manual;
   return cand;
+}
+
+export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx: VerifyContext): SuggestedFix {
+  const cand = rawSuggestFix(claim, analysis, reason, ctx);
+  return verifyCandidateFix(claim, cand, ctx, reason);
 }

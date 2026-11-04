@@ -1,5 +1,6 @@
 import { routeOwner } from "@/data/owners";
 import type { ClaimType, OperatingModel, ReasonCode, Source } from "@/lib/domain/schemas";
+import type { ContentCategory } from "./map";
 
 export interface RoutingInput {
   reasonCode: ReasonCode;
@@ -11,6 +12,8 @@ export interface RoutingInput {
   focus?: { source: Pick<Source, "ownerId" | "claimType">; inScopeForHotel: boolean };
   /** Owner of the legal rule that fired, for legal results. */
   legalOwnerId?: string;
+  /** Content category of the claim. */
+  category?: ContentCategory;
 }
 
 export interface Routing {
@@ -40,6 +43,9 @@ export function routeVerdictOwner(i: RoutingInput): Routing {
     case "AUDIENCE_NOT_ELIGIBLE":
       return { ownerId: routeOwner("loyalty_perk", model), because: "Who is entitled to a loyalty benefit is decided by the loyalty program." };
     default:
+      if (i.category === "legal") {
+        return { ownerId: i.legalOwnerId ?? routeOwner("legal_rule", model), because: "A legal rule for this region applies, so Legal decides." };
+      }
       break;
   }
   if (i.focus?.inScopeForHotel) return { ownerId: i.focus.source.ownerId, because: "Owner of the source this result is based on." };

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkEmail } from "@/lib/pipeline";
 import { findDates } from "@/lib/extract/dates";
 import { cyNov, wHoliday } from "../helpers";
-import type { Campaign, EmailDraft } from "@/lib/domain/schemas";
+import type { EmailDraft } from "@/lib/domain/schemas";
 
 function emailWithBody(body: string): EmailDraft {
   return {

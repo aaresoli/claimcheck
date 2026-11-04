@@ -266,7 +266,7 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
       }
     }
     // "Wonderful King rooms are $289": a price is checked against the room type the sentence names.
-    if (value.kind === "money" && (value.role === "rate" || value.role === "package")) {
+    if (value.kind === "money" && (value.role === "rate" || value.role === "package" || value.role === "reference" || value.role === "savings")) {
       const sentence = sentences.find((s) => s.index === si);
       if (value.range) {
         const namedTypes = allRoomTypes(normalized, sentence, roomTypes);

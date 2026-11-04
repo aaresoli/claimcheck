@@ -1,4 +1,11 @@
-import { PLACEHOLDER_TYPE_HINTS, restrictedPhrasePatterns } from "@/data/lexicon";
+import {
+  PER_PERSON_CUES,
+  PLACEHOLDER_TYPE_HINTS,
+  REFERENCE_PRICE_BEFORE_CUES,
+  restrictedPhrasePatterns,
+  SAVINGS_AFTER_CUES,
+  SAVINGS_BEFORE_CUES,
+} from "@/data/lexicon";
 import type { Brand, Currency, Feature, NormalizedValue, Source } from "@/lib/domain/schemas";
 import { dateRole, findDates } from "./dates";
 import { escapeRegExp, findPhrase, parseCount, parseNumberWords, type Sentence } from "./text";
@@ -131,8 +138,6 @@ const FEE_BEFORE = /\b(destination|resort|amenity|facility|urban|service|parking
 const PARKING_BEFORE = /\b(valet|parking)\b[^$€]*$/i;
 const CREDIT_AFTER =
   /^\s*(?:(?:daily|nightly|per night|per stay)\s+)?(?:(dining|food and beverage|f&b|bistro|restaurant|spa|resort|property|hotel|bar)\s+)?credit\b/i;
-const TOTAL_AFTER =
-  /^\s*(?:total\b|all[- ]in\b|inclusive\b|includ(?:ing|es)\s+(?:the\s+|all\s+)?(?:taxes|fees|mandatory|destination|resort)\b|with\s+(?:the\s+)?[a-z\s]*fee\b)/i;
 const TOTAL_BEFORE =
   /\b(?:total(?:\s+price|\s+cost)?|all[- ]in(?:\s+price)?|(?:total\s+)?with\s+(?:the\s+)?[a-z\s]*fee|includ(?:ing|es)\s+(?:the\s+|all\s+)?fees)\s*(?:(?:is|of|at|for|:)\s*)?(?:(?:just|only)\s*)?$/i;
 const PRODUCT_AFTER =
@@ -153,6 +158,16 @@ const WORDS_MONEY_RE = new RegExp(
 const DIRECT_NEGATION_BEFORE = /\b(?:not|isn't|is not|aren't|are not|wasn't|was not|weren't|were not)\s*(?:(?:just|only)\s*)?$/i;
 const UPPER_BOUND_BEFORE = /\b(under|less than|below|up to)\s*(?:(?:just|only)\s*)?$/i;
 const RANGE_SEP = /^\s*(?:[–—-]|to)\s*$/i;
+
+const PER_PERSON_AFTER = new RegExp(`^\\s*(?:${PER_PERSON_CUES.map(escapeRegExp).join("|")}|pp\\b|a\\s+head\\b)`, "i");
+const REF_PRICE_BEFORE = new RegExp(`\\b(?:${REFERENCE_PRICE_BEFORE_CUES.map(escapeRegExp).join("|")})\\s*$`, "i");
+const SAVINGS_BEFORE = new RegExp(
+  `\\b(?:${SAVINGS_BEFORE_CUES.map(escapeRegExp).join("|")})\\s*(?:(?:up\\s+to|as\\s+much\\s+as)\\s*)?$`,
+  "i",
+);
+const SAVINGS_AFTER = new RegExp(`^\\s*(?:(?:dollars|euros|usd|eur)\\s+)?(?:${SAVINGS_AFTER_CUES.map(escapeRegExp).join("|")})\\b(?!-)`, "i");
+const TOTAL_CUE_AFTER =
+  /^\s*(?:(?:per|a|each)\s+(?:room\s+)?night\b|nightly\b)?\s*[,(—–-]?\s*(?:total\b|all[- ]in\b|all in\b|inclusive\b|includ(?:ing|es)\s+(?:the\s+|all\s+)?(?:taxes|fees|mandatory|destination|resort)\b|with\s+(?:the\s+)?(?!(?:no|zero)\b)[a-z\s]*fee\b)\)?/i;
 
 interface MoneyMatchToken {
   start: number;
@@ -208,17 +223,26 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
       // Price ranges ("$159–$169", "$159 to $169", "between $159 and $169")
       const nextToken = resolvedTokens[i + 1];
       const between = nextToken ? s.text.slice(token.end, nextToken.start) : "";
+      const isSpacedEmDash = /^\s+[—\u2014]\s+$/.test(between);
+      const nextMoney = resolvedTokens[i + 2]?.start ?? s.text.length;
+      const afterNext = nextToken ? s.text.slice(nextToken.end, nextMoney) : "";
+      const nextHasTotal = TOTAL_CUE_AFTER.test(afterNext);
+      const curHasTotal = TOTAL_CUE_AFTER.test(between);
+
       const isRange =
         Boolean(nextToken) &&
+        !isSpacedEmDash &&
+        !nextHasTotal &&
+        !curHasTotal &&
         (RANGE_SEP.test(between) ||
           (/^\s*and\s*$/i.test(between) && /\b(?:between|range|from)\b/i.test(before)));
 
       const activeToken = isRange ? nextToken! : token;
-      const nextMoney = resolvedTokens[isRange ? i + 2 : i + 1]?.start ?? s.text.length;
+      const nextMoneyStart = resolvedTokens[isRange ? i + 2 : i + 1]?.start ?? s.text.length;
 
-      const localStart = token.start;
+      let localStart = token.start;
       let localEnd = activeToken.end;
-      const after = s.text.slice(activeToken.end, nextMoney);
+      const after = s.text.slice(activeToken.end, nextMoneyStart);
 
       const fee = FEE_AFTER.exec(after);
       const credit = CREDIT_AFTER.exec(after);
@@ -228,20 +252,37 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
       const prodBefore = PRODUCT_BEFORE.exec(before);
       const prodName = prodAfter ? prodAfter[1].toLowerCase() : prodBefore ? prodBefore[1].toLowerCase() : undefined;
 
+      const perPersonMatch = PER_PERSON_AFTER.exec(after);
+      const refBeforeMatch = REF_PRICE_BEFORE.exec(before);
+      const isStruck = /~~$/.test(before) && /^~~/.test(after);
+      const isAValue = /\ba\s*$/i.test(before) && /^\s*value\b/i.test(after);
+
+      const saveBeforeMatch = SAVINGS_BEFORE.exec(before);
+      const saveAfterMatch = SAVINGS_AFTER.exec(after);
+      const isADiscount = /\ba\s*$/i.test(before) && /^\s*discount\b/i.test(after);
+      const isUpToSavings = Boolean(
+        UPPER_BOUND_BEFORE.test(before) ||
+          /\b(?:up\s+to|as\s+much\s+as)\b/i.test(before) ||
+          /\b(?:up\s+to|as\s+much\s+as)\b/i.test(s.text.slice(Math.max(0, token.start - 30), token.start)),
+      );
+
+      const totalAfterMatch = TOTAL_CUE_AFTER.exec(after);
       const suffix = SUFFIX_RE.exec(after)?.[0] ?? "";
       const suffixText = suffix.toLowerCase();
-      const hasTotalSuffix = /\b(?:total|all[- ]in)\b/i.test(suffixText);
+      const hasTotalSuffix = /\b(?:total|all[- ]in|all in)\b/i.test(suffixText);
       const hasTotalBefore = TOTAL_BEFORE.test(before);
-      const hasTotalAfter = TOTAL_AFTER.test(after) || (suffix.length > 0 && TOTAL_AFTER.test(after.slice(suffix.length)));
+      const hasTotalAfter = Boolean(totalAfterMatch);
       const hasTotalWording = hasTotalSuffix || hasTotalBefore || hasTotalAfter;
+
       let per: "night" | "stay" | "unspecified" = "unspecified";
       let nights: number | undefined;
-      if (/night\b|\/nt|nightly/.test(suffixText) && !/nights/.test(suffixText) && !/-night/.test(suffixText)) per = "night";
-      const nightsMatch = /(\w+)[- ]nights?/.exec(suffixText) ?? /for\s+(\w+)\s+nights/.exec(suffixText);
+      const scanText = totalAfterMatch ? totalAfterMatch[0].toLowerCase() : suffixText;
+      if (/night\b|\/nt|nightly/.test(scanText) && !/nights/.test(scanText) && !/-night/.test(scanText)) per = "night";
+      const nightsMatch = /(\w+)[- ]nights?/.exec(scanText) ?? /for\s+(\w+)\s+nights/.exec(scanText);
       if (nightsMatch && parseCount(nightsMatch[1])) {
         per = "stay";
         nights = parseCount(nightsMatch[1]);
-      } else if (/per stay|weekend/.test(suffixText)) per = "stay";
+      } else if (/per stay|weekend/.test(scanText)) per = "stay";
 
       if (!nights) {
         const sentenceNights = /(\w+)[- ]nights?(?:\s+stay)?\b|\bfor\s+(\w+)\s+nights\b/i.exec(s.text);
@@ -254,9 +295,10 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
         }
       }
 
-      let role: "rate" | "package" | "fee" | "credit" = "rate";
+      let role: "rate" | "package" | "fee" | "credit" | "savings" | "reference" | "per_person" = "rate";
       let feeName: string | undefined;
       let featureId: string | undefined;
+      let isUpTo = false;
 
       if (prodName) {
         featureId = /spa/.test(prodName)
@@ -268,16 +310,49 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
               : prodName;
       }
 
-      if (hasTotalWording) {
-        role = "rate";
-        if (!hasTotalSuffix) {
-          const afterSuffix = suffix.length > 0 ? after.slice(suffix.length) : after;
-          const totalAfterMatch = TOTAL_AFTER.exec(afterSuffix);
-          if (totalAfterMatch) {
-            localEnd += suffix.length + totalAfterMatch[0].replace(/\s+$/, "").length;
-          } else {
-            localEnd += suffix.replace(/\s+$/, "").length;
+      if (perPersonMatch) {
+        role = "per_person";
+        localEnd += perPersonMatch[0].length;
+      } else if (refBeforeMatch) {
+        role = "reference";
+        localStart -= refBeforeMatch[0].length;
+        if (suffix.length > 0) localEnd += suffix.replace(/\s+$/, "").length;
+      } else if (isStruck) {
+        role = "reference";
+        localStart -= 2;
+        localEnd += 2;
+        if (suffix.length > 0) localEnd += suffix.replace(/\s+$/, "").length;
+      } else if (isAValue) {
+        role = "reference";
+        const aMatch = /\ba\s*$/i.exec(before)!;
+        const valMatch = /^\s*value\b/i.exec(after)!;
+        localStart -= aMatch[0].length;
+        localEnd += valMatch[0].length;
+        if (suffix.length > 0) localEnd += suffix.replace(/\s+$/, "").length;
+      } else if (saveBeforeMatch || saveAfterMatch || isADiscount) {
+        role = "savings";
+        isUpTo = isUpToSavings;
+        if (saveBeforeMatch) localStart -= saveBeforeMatch[0].length;
+        if (isADiscount) {
+          const aMatch = /\ba\s*$/i.exec(before)!;
+          localStart -= aMatch[0].length;
+        }
+        if (saveAfterMatch) {
+          localEnd += saveAfterMatch[0].length;
+          const afterSavings = after.slice(saveAfterMatch[0].length);
+          const savingsSuffix = SUFFIX_RE.exec(afterSavings)?.[0] ?? "";
+          if (savingsSuffix.length > 0) {
+            localEnd += savingsSuffix.replace(/\s+$/, "").length;
+            if (/night\b|\/nt|nightly/.test(savingsSuffix) && !/nights/.test(savingsSuffix) && !/-night/.test(savingsSuffix)) per = "night";
           }
+        } else if (suffix.length > 0) {
+          localEnd += suffix.replace(/\s+$/, "").length;
+        }
+      } else if (hasTotalWording) {
+        role = "rate";
+        if (totalAfterMatch) {
+          localEnd += totalAfterMatch[0].replace(/\s+$/, "").length;
+          if (/(?:per|a|each)\s+(?:room\s+)?night\b|nightly\b/i.test(totalAfterMatch[0])) per = "night";
         } else {
           localEnd += suffix.replace(/\s+$/, "").length;
         }
@@ -305,9 +380,14 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
       }
 
       let qualifier: "from" | "exact" | "total" | "upper_bound" = "exact";
-      if (hasTotalWording) qualifier = "total";
-      else if (UPPER_BOUND_BEFORE.test(before)) qualifier = "upper_bound";
+      if (hasTotalWording && role !== "savings" && role !== "reference" && role !== "per_person") qualifier = "total";
+      else if (isUpTo || UPPER_BOUND_BEFORE.test(before)) qualifier = "upper_bound";
       else if (FROM_BEFORE.test(before)) qualifier = "from";
+
+      let claimType: import("@/lib/domain/schemas").ClaimType = "rate";
+      if (role === "fee") claimType = "fee";
+      else if (role === "rate" || role === "reference") claimType = "rate";
+      else claimType = "offer";
 
       const start = s.start + localStart;
       const end = s.start + localEnd;
@@ -318,7 +398,7 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
       out.push({
         start,
         end,
-        claimType: role === "fee" ? "fee" : role === "rate" ? "rate" : "offer",
+        claimType,
         value: {
           kind: "money",
           amount: range ? range.min : token.amount,
@@ -327,6 +407,7 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
           role,
           qualifier,
           ...(upperBound ? { boundInclusive: upperBound[1].toLowerCase() === "up to" } : {}),
+          ...(isUpTo ? { upTo: true } : {}),
           nights,
           feeName,
           featureId,

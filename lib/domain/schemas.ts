@@ -348,7 +348,7 @@ export const BrandRuleValue = z.discriminatedUnion("ruleKind", [
   }),
 ]);
 /** Restricted marketing language: guarantees, superlatives, price comparisons and environmental ("green") claims, plus third-party marks and affiliations. */
-export const ClaimCategory = z.enum(["guarantee", "superlative", "comparison", "environmental", "third_party_mark", "affiliation"]);
+export const ClaimCategory = z.enum(["guarantee", "superlative", "comparison", "environmental", "third_party_mark", "affiliation", "reference_price"]);
 export type ClaimCategory = z.infer<typeof ClaimCategory>;
 export const LegalRuleValue = z.discriminatedUnion("ruleKind", [
   /** Prices must be shown as the total including mandatory fees. */
@@ -364,13 +364,19 @@ export const LegalRuleValue = z.discriminatedUnion("ruleKind", [
     summary: z.string().min(1),
   }),
   /** An approved substantiation for a specific restricted phrase (e.g., a rate-guarantee program). */
-  z.object({ ruleKind: z.literal("substantiation"), category: ClaimCategory, summary: z.string().min(1) }),
+  z.object({
+    ruleKind: z.literal("substantiation"),
+    category: ClaimCategory,
+    summary: z.string().min(1),
+    price: z.object({ amount: z.number().positive(), currency: Currency, roomType: z.string().optional() }).optional(),
+  }),
   /**
    * Elements every commercial email must contain in this region (e.g., an opt-out and a postal address under US
    * CAN-SPAM). Element ids refer to the shared required-element definitions; checked once per email, not per claim.
    */
   z.object({ ruleKind: z.literal("email_requirements"), requires: z.array(z.string().min(1)).min(1), summary: z.string().min(1) }),
 ]);
+export type LegalRuleValue = z.infer<typeof LegalRuleValue>;
 
 export const LinkPurpose = z.enum(["property", "booking", "offer", "loyalty", "terms", "preferences", "faq"]);
 export type LinkPurpose = z.infer<typeof LinkPurpose>;
@@ -566,10 +572,12 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     currency: Currency,
     per: z.enum(["night", "stay", "unspecified"]),
     /** What the amount describes, inferred from surrounding words. */
-    role: z.enum(["rate", "package", "fee", "credit"]),
+    role: z.enum(["rate", "package", "fee", "credit", "savings", "reference", "per_person"]),
     qualifier: z.enum(["from", "exact", "total", "upper_bound"]),
     /** "Up to" includes the stated amount; "under", "below", and "less than" do not. */
     boundInclusive: z.boolean().optional(),
+    /** "up to $X" upper-bound money claim (savings/discount). */
+    upTo: z.boolean().optional(),
     nights: z.number().int().positive().optional(),
     feeName: z.string().optional(),
     featureId: z.string().optional(),
