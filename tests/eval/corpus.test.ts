@@ -31,7 +31,21 @@ describe("main test corpus", () => {
     // The original error types (corpus v2 types are covered by the v2 corpus below; holdout-i types are pre-registered).
     const V2_TYPES = ["unapproved_link", "invented_link", "exception_overridden_perk", "not_participating", "unresolved_placeholder", "added_after_edit", "audience_not_eligible", "misleading_from_price"];
     const HOLDOUT_I_TYPES = ["unlicensed_mark", "implied_affiliation", "partner_agreement_expired", "partner_not_yet_valid", "partner_out_of_scope", "partner_partial_coverage", "unregistered_third_party_name"];
-    for (const t of ErrorType.options.filter((x) => x !== "not_yet_valid_offer" && !V2_TYPES.includes(x) && !HOLDOUT_I_TYPES.includes(x))) {
+    const HOLDOUT_K_TYPES = [
+      "past_deadline",
+      "invalid_date",
+      "unsupported_savings",
+      "fictitious_reference_price",
+      "offer_terms_violation",
+      "false_tax_claim",
+      "unsubstantiated_review_claim",
+      "false_urgency",
+      "unbacked_location_claim",
+      "unbacked_property_claim",
+      "unapproved_contact",
+      "unsafe_link",
+    ];
+    for (const t of ErrorType.options.filter((x) => x !== "not_yet_valid_offer" && !V2_TYPES.includes(x) && !HOLDOUT_I_TYPES.includes(x) && !HOLDOUT_K_TYPES.includes(x))) {
       expect(counts.get(t) ?? 0, t).toBeGreaterThanOrEqual(2);
     }
   });
@@ -59,7 +73,7 @@ describe("main test corpus", () => {
 
 describe("all corpus sets", () => {
   it("loads every set and validates the new holdout ID prefixes", () => {
-    const prefixes: Record<string, string> = { "holdout-e": "HE-", "holdout-f": "HF-", "holdout-d": "HD-", "holdout-i": "HI-", "holdout-j": "HJ-" };
+    const prefixes: Record<string, string> = { "holdout-e": "HE-", "holdout-f": "HF-", "holdout-d": "HD-", "holdout-i": "HI-", "holdout-j": "HJ-", "holdout-k": "HK-" };
     for (const set of ALL_CORPUS_SETS) {
       const items = loadCorpus(set);
       if (prefixes[set]) for (const { email } of items) expect(email.id, set).toMatch(new RegExp(`^${prefixes[set]}\\d{2}$`));
@@ -73,6 +87,26 @@ describe("Holdout J preregistration", () => {
     expect(items).toHaveLength(8);
     expect(items.flatMap(({ truth }) => truth.planted)).toHaveLength(6);
     expect(items.filter(({ truth }) => truth.planted.length === 0)).toHaveLength(2);
+    for (const { email, truth } of items) {
+      for (const m of truth.planted) for (const s of m.spans) expect(locateSpan(email.email, s), `${m.id}: ${s.text}`).not.toBeNull();
+      for (const c of truth.correct) expect(locateSpan(email.email, c), `${email.id}: ${c.text}`).not.toBeNull();
+      expect(sources.some((s) => assessSource(s, email.campaign).valid), email.id).toBe(true);
+    }
+  });
+});
+
+describe("Holdout K preregistration", () => {
+  it("has 24 emails, 32 planted mistakes, four controls (HK-21..HK-24) and resolvable ground-truth spans", () => {
+    const items = loadCorpus("holdout-k");
+    expect(items).toHaveLength(24);
+    expect(items.flatMap(({ truth }) => truth.planted)).toHaveLength(32);
+    const controls = ["HK-21", "HK-22", "HK-23", "HK-24"];
+    for (const id of controls) {
+      const item = items.find(({ email }) => email.id === id);
+      expect(item, `missing control email ${id}`).toBeDefined();
+      expect(item!.truth.planted, `${id} should have no planted mistakes`).toHaveLength(0);
+    }
+    expect(items.filter(({ truth }) => truth.planted.length === 0)).toHaveLength(4);
     for (const { email, truth } of items) {
       for (const m of truth.planted) for (const s of m.spans) expect(locateSpan(email.email, s), `${m.id}: ${s.text}`).not.toBeNull();
       for (const c of truth.correct) expect(locateSpan(email.email, c), `${email.id}: ${c.text}`).not.toBeNull();

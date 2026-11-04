@@ -36,6 +36,19 @@ export const ErrorType = z.enum([
   "partner_out_of_scope",
   "partner_partial_coverage",
   "unregistered_third_party_name",
+  // Release 6 (holdout-k)
+  "past_deadline",
+  "invalid_date",
+  "unsupported_savings",
+  "fictitious_reference_price",
+  "offer_terms_violation",
+  "false_tax_claim",
+  "unsubstantiated_review_claim",
+  "false_urgency",
+  "unbacked_location_claim",
+  "unbacked_property_claim",
+  "unapproved_contact",
+  "unsafe_link",
 ]);
 export type ErrorType = z.infer<typeof ErrorType>;
 
@@ -69,6 +82,18 @@ export const ERROR_TYPE_LABEL: Record<ErrorType, string> = {
   partner_out_of_scope: "Partner agreement out of scope",
   partner_partial_coverage: "Partner agreement partial coverage",
   unregistered_third_party_name: "Unregistered third-party name or brand",
+  past_deadline: "Deadline or stay end already past or before the offer opens",
+  invalid_date: "Impossible calendar date",
+  unsupported_savings: "Savings amount no approved deal supports",
+  fictitious_reference_price: 'Unsubstantiated former ("was") price',
+  offer_terms_violation: "Offer terms contradicted (nights, advance purchase, refunds, blackouts)",
+  false_tax_claim: "False tax statement",
+  unsubstantiated_review_claim: "Unsubstantiated review or rating claim",
+  false_urgency: "False urgency or scarcity",
+  unbacked_location_claim: "Unbacked location or distance claim",
+  unbacked_property_claim: "Unbacked hotel fact (e.g. renovation)",
+  unapproved_contact: "Unapproved phone number or email address",
+  unsafe_link: "Unsafe link (http, unapproved parameter, redirect)",
 };
 
 export const SpanRef = z.object({
@@ -80,7 +105,7 @@ export const SpanRef = z.object({
 export type SpanRef = z.infer<typeof SpanRef>;
 
 export const CorpusEmail = z.object({
-  id: z.string().regex(/^(TE-[WC]\d{2}|CTL-[WC]\d|HO-\d{2}|HB-\d{2}|HC-\d{2}|V2-\d{2}|HV-\d{2}|HE-\d{2}|HF-\d{2}|HD-\d{2}|HI-\d{2}|HJ-\d{2})$/),
+  id: z.string().regex(/^(TE-[WC]\d{2}|CTL-[WC]\d|HO-\d{2}|HB-\d{2}|HC-\d{2}|V2-\d{2}|HV-\d{2}|HE-\d{2}|HF-\d{2}|HD-\d{2}|HI-\d{2}|HJ-\d{2}|HK-\d{2})$/),
   kind: z.enum(["planted", "control", "holdout"]),
   brandId: BrandId,
   campaign: Campaign,
@@ -116,9 +141,9 @@ export interface CorpusItem {
   truth: GroundTruth;
 }
 
-export type CorpusSet = "main" | "holdout" | "holdout-b" | "holdout-c" | "v2" | "holdout-v2" | "holdout-e" | "holdout-f" | "holdout-d" | "holdout-i" | "holdout-j";
+export type CorpusSet = "main" | "holdout" | "holdout-b" | "holdout-c" | "v2" | "holdout-v2" | "holdout-e" | "holdout-f" | "holdout-d" | "holdout-i" | "holdout-j" | "holdout-k";
 export const ORIGINAL_SIX_SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2"];
-export const ALL_CORPUS_SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2", "holdout-e", "holdout-f", "holdout-d", "holdout-i", "holdout-j"];
+export const ALL_CORPUS_SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2", "holdout-e", "holdout-f", "holdout-d", "holdout-i", "holdout-j", "holdout-k"];
 
 export function corpusDir(set: CorpusSet, root = process.cwd()): string {
   return path.join(root, "data", "corpus", set);
