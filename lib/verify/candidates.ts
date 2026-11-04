@@ -308,6 +308,88 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
         });
       }
 
+      // Price ranges (Bug 4)
+      if (v.range) {
+        const { min: claimedMin, max: claimedMax } = v.range;
+        const allRates = ofType(ctx, "rate").filter((s) => s.value.currency === v.currency);
+        const roomTypesToCheck = v.roomTypes && v.roomTypes.length > 0 ? v.roomTypes : v.roomType ? [v.roomType] : [];
+        const applicableRates = roomTypesToCheck.length
+          ? allRates.filter((s) => roomTypesToCheck.some((rt) => roomTypeKey(s.value.roomType) === roomTypeKey(rt)))
+          : allRates;
+        if (!applicableRates.length) return [];
+
+        const validRates = applicableRates.filter((s) => assessSource(s, ctx.campaign, ctx.registry.participation).valid);
+        const missingRoom = roomTypesToCheck.find((rt) =>
+          !validRates.some((s) => roomTypeKey(s.value.roomType) === roomTypeKey(rt)),
+        );
+        if (missingRoom) {
+          const unavailable = applicableRates.find((s) => roomTypeKey(s.value.roomType) === roomTypeKey(missingRoom));
+          if (!unavailable) return [];
+          return [{
+            source: unavailable,
+            relation: "mismatch",
+            assessment: assessSource(unavailable, ctx.campaign, ctx.registry.participation),
+            inputSources: [unavailable],
+            sourceValue: `No currently approved rate for ${missingRoom}`,
+          }];
+        }
+        const appAmounts = validRates.map((s) => s.value.amount);
+        const appMin = appAmounts.length ? Math.min(...appAmounts) : undefined;
+        const appMax = appAmounts.length ? Math.max(...appAmounts) : undefined;
+
+        const match =
+          claimedMin < claimedMax &&
+          appMin !== undefined &&
+          appMax !== undefined &&
+          eq(claimedMin, appMin) &&
+          eq(claimedMax, appMax);
+
+        const primarySource = validRates[0] ?? applicableRates[0];
+        const sA = primarySource ? assessSource(primarySource, ctx.campaign, ctx.registry.participation) : undefined;
+
+        return [
+          {
+            source: primarySource,
+            relation: match ? ("match" as const) : ("mismatch" as const),
+            assessment: sA,
+            inputSources: validRates.length ? validRates : primarySource ? [primarySource] : [],
+            sourceValue:
+              appMin !== undefined && appMax !== undefined
+                ? `${formatMoney(appMin, v.currency)}–${formatMoney(appMax, v.currency)}`
+                : "No approved rates",
+            compareKey: `${claimedMin}:${claimedMax}`,
+          },
+        ];
+      }
+
+      // Upper-bound comparison (Bug 3)
+      if (v.qualifier === "upper_bound") {
+        const allRates = ofType(ctx, "rate").filter((s) => s.value.currency === v.currency);
+        const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
+        const ratesToCheck = v.roomType ? sameRoom : allRates;
+        if (!ratesToCheck.length) return [];
+        const validRates = ratesToCheck.filter((s) => assessSource(s, ctx.campaign, ctx.registry.participation).valid);
+        const minRate = validRates.length ? Math.min(...validRates.map((s) => s.value.amount)) : undefined;
+
+        const primarySource = validRates.sort((a, b) => a.value.amount - b.value.amount)[0] ?? ratesToCheck[0];
+        const sA = primarySource ? assessSource(primarySource, ctx.campaign, ctx.registry.participation) : undefined;
+
+        const satisfies = minRate !== undefined && (v.boundInclusive ? minRate <= v.amount : minRate < v.amount);
+        return [
+          {
+            source: primarySource,
+            relation: satisfies ? ("match" as const) : ("mismatch" as const),
+            assessment: sA,
+            inputSources: primarySource ? [primarySource] : [],
+            sourceValue:
+              minRate !== undefined
+                ? `${formatMoney(minRate, v.currency)} per night (${primarySource.value.roomType})`
+                : "No approved rates",
+            compareKey: `${v.amount}`,
+          },
+        ];
+      }
+
       // Nightly rate (also the fallback for a package price with no package source). When the sentence names a room
       // type, only that room type's rates count: the King price never backs a "Two Queens" claim.
       const linked = [...refs, ...emailRefs(ctx)];
@@ -426,6 +508,27 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
           compareKey: s.value.kind,
         }));
     case "percent": {
+      if (v.upTo) {
+        const offers = ofType(ctx, "offer").filter((s) => s.value.discountPercent);
+        const refOffers = offers.filter((s) => refs.includes(s.id));
+        const pool = refOffers.length ? refOffers : offers;
+        const validOffers = pool.filter((s) => assessSource(s, ctx.campaign, ctx.registry.participation).valid);
+        const maxPct = validOffers.length ? Math.max(...validOffers.map((s) => s.value.discountPercent!)) : undefined;
+        const bestOffer = validOffers.find((s) => s.value.discountPercent === maxPct) ?? validOffers[0] ?? pool[0];
+        const sA = bestOffer ? assessSource(bestOffer, ctx.campaign, ctx.registry.participation) : undefined;
+        const ok = maxPct !== undefined && eq(v.value, maxPct);
+        return [
+          {
+            source: bestOffer,
+            relation: ok ? ("match" as const) : ("mismatch" as const),
+            assessment: sA,
+            inputSources: bestOffer ? [bestOffer] : [],
+            sourceValue: maxPct !== undefined ? `Up to ${maxPct}% off (${bestOffer.value.offerName})` : "No valid offer",
+            compareKey: `${v.value}`,
+          },
+        ];
+      }
+
       if (v.bonusPoints) {
         // An elite earning bonus: checked against the tier the copy names, else against every tier.
         const elite = ofType(ctx, "loyalty_perk").filter((s) => s.value.kind === "elite_bonus" && s.value.percent);
@@ -495,6 +598,27 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       // Related entries (E9): a general claim ("pool") is answered by any of its kinds (rooftop or indoor pool); a claim
       // about a kind ("rooftop pool") is also contradicted when the sheet says the hotel has none of the general feature.
       const { kinds, parent } = relatedFeatureIds(fid, ctx.registry.features);
+
+      if (v.negated) {
+        for (const s of ofType(ctx, "property_fact")) {
+          if (s.scope.propertyIds.length && !s.scope.propertyIds.includes(ctx.campaign.propertyId)) continue;
+          const related = s.value.amenities.filter(
+            (a) => a.featureId === fid || kinds.includes(a.featureId) || (parent !== undefined && a.featureId === parent),
+          );
+          if (!related.length) continue;
+          const hasAvailable = related.some((a) => a.available);
+          const ok = !hasAvailable;
+          const entryLabel = ctx.registry.features.find((f) => f.id === fid)?.label ?? label;
+          out.push({
+            source: s,
+            relation: ok ? "match" : "mismatch",
+            sourceValue: `${entryLabel}: ${hasAvailable ? "available" : "not available"}`,
+            compareKey: `negated:${hasAvailable}`,
+          });
+        }
+        return out;
+      }
+
       const fits = (a: AmenityFact) => a.available && (!v.complimentary || a.complimentary);
       for (const s of ofType(ctx, "property_fact")) {
         if (s.scope.propertyIds.length && !s.scope.propertyIds.includes(ctx.campaign.propertyId)) continue;

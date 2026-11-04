@@ -567,7 +567,9 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     per: z.enum(["night", "stay", "unspecified"]),
     /** What the amount describes, inferred from surrounding words. */
     role: z.enum(["rate", "package", "fee", "credit"]),
-    qualifier: z.enum(["from", "exact", "total"]),
+    qualifier: z.enum(["from", "exact", "total", "upper_bound"]),
+    /** "Up to" includes the stated amount; "under", "below", and "less than" do not. */
+    boundInclusive: z.boolean().optional(),
     nights: z.number().int().positive().optional(),
     feeName: z.string().optional(),
     featureId: z.string().optional(),
@@ -575,6 +577,10 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     tier: z.string().optional(),
     /** Room type the sentence names ("Wonderful King rooms are $289"); a nightly rate is then checked against that room type. */
     roomType: z.string().optional(),
+    /** Room types named in the sentence for ranges ("King and Two Queens rooms range $159–$169"). */
+    roomTypes: z.array(z.string()).optional(),
+    /** Price range endpoints in written order ("$159–$169"). */
+    range: z.object({ min: z.number(), max: z.number() }).optional(),
   }),
   z.object({ kind: z.literal("no_fee"), feeName: z.string() }),
   z.object({
@@ -585,6 +591,8 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     bonusPoints: z.boolean().optional(),
     /** Member tier the copy ties the percentage to ("Platinum Elite members earn N% bonus points"). */
     tier: z.string().optional(),
+    /** "up to N% off" upper-bound discount claim. */
+    upTo: z.boolean().optional(),
   }),
   z.object({ kind: z.literal("multiplier"), value: z.number() }),
   z.object({ kind: z.literal("points"), value: z.number() }),
@@ -600,6 +608,8 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     unreviewed: z.boolean().optional(),
     /** Member tier the copy ties the perk to ("Platinum Elite members get…"); tier-limited benefits need it. */
     tier: z.string().optional(),
+    /** Negated amenity/feature ("no pool", "A pool is not available"). */
+    negated: z.boolean().optional(),
   }),
   z.object({
     kind: z.literal("date_range"),

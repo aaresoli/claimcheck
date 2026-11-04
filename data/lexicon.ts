@@ -26,10 +26,12 @@ export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern:
   { category: "superlative", pattern: "(?:the )?(?:best|lowest) (?:price|rate|deal)s? (?:anywhere|in town|in the city|online|around|on the market)" },
   { category: "superlative", pattern: "(?:the )?best (?:price|rate|deal)s? (?:you(?:'ll| will) find|available)" },
   { category: "superlative", pattern: "cheapest (?:rooms?|rates?|prices?|stay|hotel)" },
-  { category: "superlative", pattern: "unbeatable (?:price|rate|deal|value)s?" },
+  { category: "superlative", pattern: "cheapest in (?:town|the city|the area)" },
+  { category: "superlative", pattern: "(?:the )?cheapest (?:hotel|stay|rooms?|rates?|prices?|deals?)? in (?:town|the city|the area)" },
+  { category: "superlative", pattern: "unbeatable (?:nightly )?(?:price|rate|deal|value|offer)s?" },
   { category: "superlative", pattern: "nowhere (?:cheaper|better value)" },
   { category: "superlative", pattern: "(?:#1|number one|no\\. 1) hotel" },
-  { category: "superlative", pattern: "(?:won't|will not|can't|cannot) find (?:a |any )?(?:better|lower|cheaper) (?:price|rate|deal)s?(?: anywhere(?: else)?)?" },
+  { category: "superlative", pattern: "(?:you )?(?:won't|will not|can't|cannot) find (?:it |a |any )?(?:better|lower|cheaper|more affordable)(?: (?:price|rate|deal)s?)?(?: anywhere(?: else)?)?" },
   { category: "superlative", pattern: "(?:better|lower|cheaper) (?:price|rate|deal)s? anywhere(?: else)?" },
   { category: "superlative", pattern: "(?:at |for )?the (?:best|lowest) (?:price|rate)s?" },
   { category: "superlative", pattern: "best hotel in (?:town|the city|[A-Z][a-z]+)" },
@@ -44,6 +46,7 @@ export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern:
   // (Release 4, from a mutation-test survivor; see DECISIONS.md).
   { category: "comparison", pattern: "(?:nobody|no one|no other (?:hotel|property|site|website|booking site)|no (?:hotel|property|site|website))\\b[\\w\\s'’-]{0,40}?\\b(?:beats?|match(?:es)?|tops?|undercuts?)\\b(?:\\s+[\\w'’-]+){0,3}?\\s+(?:price|rate|deal|fare|value)s?" },
   // Comparisons
+  { category: "comparison", pattern: "(?:you )?(?:can't|cannot|won't|will not|hard to) beat (?:this|these|our|the) (?:price|rate|deal|offer)s?" },
   { category: "comparison", pattern: "(?:cheaper|lower|less) than (?:(?:on|at|via|through|with) )?(?:any|other|third[- ]party|online|booking|the competition|competitors?)[\\w\\s'.-]{0,30}" },
   { category: "comparison", pattern: "\\d{1,2}\\s?% (?:cheaper|less) than [\\w\\s'.-]{3,30}" },
   { category: "comparison", pattern: "beats? (?:any|every|other) (?:price|rate|site|booking site)s?" },

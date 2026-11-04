@@ -19,7 +19,7 @@ import {
   extractRetiredTerms,
   type RawClaim,
 } from "./families";
-import { escapeRegExp, splitSentences, type Sentence } from "./text";
+import { escapeRegExp, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
 
 export interface ExtractOptions {
   registry?: Registry;
@@ -108,6 +108,8 @@ const unreviewed = (start: number, end: number, free: boolean, facility: boolean
   priority: 0,
 });
 
+const DIRECTLY_NEGATED_PRICE = /\b(?:not|isn't|is not|aren't|are not|won't be|will not be)\s*(?:(?:only|just)\s*)?$/i;
+
 /**
  * Promise wording in a sentence that has claims, which none of them accounts for (E8). Before, a sentence was trusted
  * to its claims: "Kids eat free at the rooftop bar." passed on the rooftop bar, and "Late checkout is guaranteed for
@@ -120,6 +122,10 @@ function unaccountedWording(s: Sentence, text: string, claims: RawClaim[], accou
   const inside = claims.map((c) => ({ ...c, start: c.start - s.start, end: c.end - s.start }));
   for (const { re, kind } of RISK_WORDING) {
     for (const m of text.matchAll(re)) {
+      if (kind === "price") {
+        const beforeMatch = text.slice(Math.max(0, m.index! - 30), m.index!);
+        if (DIRECTLY_NEGATED_PRICE.test(beforeMatch)) continue;
+      }
       const [from, to] = [m.index!, m.index! + m[0].length];
       if (inside.some((c) => c.start < to && from < c.end)) continue;
       let [lo, hi] = [from, to];
@@ -156,7 +162,9 @@ export function unreviewedSentences(sentences: Sentence[], claims: RawClaim[], r
     }
     const free = NET_FREE.test(text);
     const facility = NET_FACILITY.test(text) || NET_OUR_ACCESS.test(text);
-    if (!(free || facility || NET_SUPERLATIVE.test(text) || NET_GUARANTEE.test(text) || NET_PRICE.test(text))) continue;
+    const priceMatch = NET_PRICE.exec(text);
+    const hasAffirmativePrice = priceMatch && !DIRECTLY_NEGATED_PRICE.test(text.slice(Math.max(0, priceMatch.index - 30), priceMatch.index));
+    if (!(free || facility || NET_SUPERLATIVE.test(text) || NET_GUARANTEE.test(text) || hasAffirmativePrice)) continue;
     out.push(unreviewed(s.start, s.end, free, facility, "unreviewed sentence"));
   }
   return out;
@@ -171,18 +179,26 @@ export function roomTypeKey(roomType: string): string {
  * The registry room type named closest before `offset` in the sentence (else the first one after it); the longest name
  * wins where names overlap ("Wonderful King" over "King"). Plural forms count ("Spectacular Suites").
  */
-function nearestRoomType(text: string, sentence: Sentence | undefined, offset: number, roomTypes: string[]): string | undefined {
-  if (!sentence) return undefined;
+function roomTypeHits(text: string, sentence: Sentence | undefined, roomTypes: string[]): Array<{ start: number; end: number; name: string }> {
+  if (!sentence) return [];
   const hits: Array<{ start: number; end: number; name: string }> = [];
   for (const name of roomTypes) {
     const re = new RegExp(`(?<![\\w])${escapeRegExp(name)}s?(?![\\w])`, "gi");
     for (const m of text.slice(sentence.start, sentence.end).matchAll(re)) hits.push({ start: sentence.start + m.index!, end: sentence.start + m.index! + m[0].length, name });
   }
-  const kept = hits
+  return hits
     .sort((a, b) => b.end - b.start - (a.end - a.start))
     .filter((h, i, all) => !all.slice(0, i).some((k) => h.start < k.end && k.start < h.end));
+}
+
+function nearestRoomType(text: string, sentence: Sentence | undefined, offset: number, roomTypes: string[]): string | undefined {
+  const kept = roomTypeHits(text, sentence, roomTypes);
   const before = kept.filter((h) => h.end <= offset).sort((a, b) => b.end - a.end)[0];
   return (before ?? kept.filter((h) => h.start >= offset).sort((a, b) => a.start - b.start)[0])?.name;
+}
+
+function allRoomTypes(text: string, sentence: Sentence | undefined, roomTypes: string[]): string[] {
+  return [...new Set(roomTypeHits(text, sentence, roomTypes).map((h) => h.name))];
 }
 
 function sentenceIndex(sentences: Sentence[], offset: number): number {
@@ -194,24 +210,25 @@ function sentenceIndex(sentences: Sentence[], offset: number): number {
 export function extractPart(text: string, part: EmailPart, opts: ExtractOptions = {}): Claim[] {
   const registry = opts.registry ?? staticRegistry;
   const reference = opts.referenceDate ?? opts.campaign?.sendDate ?? new Date().toISOString().slice(0, 10);
-  const sentences = splitSentences(text);
+  const { normalized, toOriginalSpan } = normalizeTextWithOffsets(text);
+  const sentences = splitSentences(normalized);
 
   const raw: RawClaim[] = [
-    ...extractPlaceholders(text),
-    ...extractLinks(text),
-    ...extractRestricted(text, sentences),
-    ...extractOfferRefs(text, registry.sources),
-    ...extractMoney(text, sentences),
-    ...extractMechanics(text),
-    ...extractMultipliers(text),
-    ...extractPoints(text),
-    ...extractPercent(text, sentences),
-    ...extractNoFee(text),
-    ...extractDates(text, sentences, reference, { region: opts.campaign?.region, sources: registry.sources }),
-    ...extractBrandTerms(text, registry.brands),
-    ...extractRetiredTerms(text, registry.sources),
-    ...extractFeatures(text, sentences, registry.features),
-    ...extractGenericFree(text, registry.features),
+    ...extractPlaceholders(normalized),
+    ...extractLinks(normalized),
+    ...extractRestricted(normalized, sentences),
+    ...extractOfferRefs(normalized, registry.sources),
+    ...extractMoney(normalized, sentences),
+    ...extractMechanics(normalized),
+    ...extractMultipliers(normalized),
+    ...extractPoints(normalized),
+    ...extractPercent(normalized, sentences),
+    ...extractNoFee(normalized),
+    ...extractDates(normalized, sentences, reference, { region: opts.campaign?.region, sources: registry.sources }),
+    ...extractBrandTerms(normalized, registry.brands),
+    ...extractRetiredTerms(normalized, registry.sources),
+    ...extractFeatures(normalized, sentences, registry.features),
+    ...extractGenericFree(normalized, registry.features),
   ];
   const kept = resolveOverlaps(raw);
   if (opts.safetyNet !== false) kept.push(...unreviewedSentences(sentences, kept, registry));
@@ -246,7 +263,12 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
     }
     // "Wonderful King rooms are $289": a price is checked against the room type the sentence names.
     if (value.kind === "money" && (value.role === "rate" || value.role === "package")) {
-      const roomType = nearestRoomType(text, sentences.find((s) => s.index === si), c.start, roomTypes);
+      const sentence = sentences.find((s) => s.index === si);
+      if (value.range) {
+        const namedTypes = allRoomTypes(normalized, sentence, roomTypes);
+        if (namedTypes.length) value = { ...value, roomTypes: namedTypes };
+      }
+      const roomType = nearestRoomType(normalized, sentence, c.start, roomTypes);
       if (roomType) value = { ...value, roomType };
     }
     // "Platinum Elite members get …": tier-limited benefits and exception substitutes need the tier the copy names.
@@ -262,16 +284,17 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
         claimType = "offer";
       }
     }
-    const textSlice = text.slice(c.start, c.end);
+    const origSpan = toOriginalSpan(c.start, c.end);
+    const textSlice = text.slice(origSpan.start, origSpan.end);
     // Who the sentence addresses (E10): a named elite tier, and whether it limits the promise to members at all.
     const sentenceText = sentences.find((s) => s.index === si)?.text ?? "";
     const mentionedTier = TIER_MENTION.exec(sentenceText)?.[1];
     const audienceMention = { ...(mentionedTier ? { tier: mentionedTier } : {}), members: Boolean(mentionedTier) || MEMBER_MENTION.test(sentenceText) };
     return {
-      id: `${part}-${c.start}-${c.end}`,
+      id: `${part}-${origSpan.start}-${origSpan.end}`,
       part,
-      start: c.start,
-      end: c.end,
+      start: origSpan.start,
+      end: origSpan.end,
       text: textSlice,
       sentenceId: `${part}:${si}`,
       claimType,

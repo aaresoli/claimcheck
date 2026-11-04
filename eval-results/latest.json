@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-03T22:22:16.000Z",
+  "generatedAt": "2026-11-04T03:58:22.158Z",
   "mode": "mock",
   "main": {
     "set": "main",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:22:16.000Z",
+    "generatedAt": "2026-11-04T03:58:22.158Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -3661,7 +3661,7 @@
   "v2": {
     "set": "v2",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:22:16.141Z",
+    "generatedAt": "2026-11-04T03:58:22.324Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -4902,7 +4902,7 @@
   "combined": {
     "set": "combined",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:22:16.294Z",
+    "generatedAt": "2026-11-04T03:58:22.516Z",
     "metrics": {
       "emails": 41,
       "plantedTotal": 60,
@@ -9751,7 +9751,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:22:16.036Z",
+    "generatedAt": "2026-11-04T03:58:22.200Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -10837,7 +10837,7 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:22:16.064Z",
+    "generatedAt": "2026-11-04T03:58:22.232Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -11827,7 +11827,7 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:22:16.093Z",
+    "generatedAt": "2026-11-04T03:58:22.267Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -11839,13 +11839,13 @@
       "correctExtracted": 45,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 66,
-      "provenanceComplete": 66,
-      "provenanceWithSource": 60,
+      "verdictsTotal": 67,
+      "provenanceComplete": 67,
+      "provenanceWithSource": 61,
       "provenanceNoSourceExplicit": 6,
       "provenanceCoverage": 1,
-      "sourcedClaims": 50,
-      "sourcedClaimShare": 0.7575757575757576,
+      "sourcedClaims": 51,
+      "sourcedClaimShare": 0.7611940298507462,
       "unlabeledFlags": 0,
       "byErrorType": [
         {
@@ -12253,17 +12253,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
-          "PASS": 5,
+          "PASS": 6,
           "CLARIFY": 1,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7,
-        "provenanceWithSource": 6,
+        "provenanceComplete": 8,
+        "provenanceWithSource": 7,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 5
+        "sourcedClaims": 6
       },
       {
         "id": "HC-04",
@@ -12786,7 +12786,7 @@
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:22:16.332Z",
+    "generatedAt": "2026-11-04T03:58:22.562Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -13872,7 +13872,7 @@
   "holdoutE": {
     "set": "holdout-e",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:22:16.360Z",
+    "generatedAt": "2026-11-04T03:58:22.596Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -14685,7 +14685,7 @@
   "holdoutF": {
     "set": "holdout-f",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:22:16.375Z",
+    "generatedAt": "2026-11-04T03:58:22.615Z",
     "metrics": {
       "emails": 4,
       "plantedTotal": 5,
@@ -15096,7 +15096,7 @@
   "holdoutI": {
     "set": "holdout-i",
     "mode": "mock",
-    "generatedAt": "2026-11-03T22:22:16.395Z",
+    "generatedAt": "2026-11-04T03:58:22.638Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -15108,13 +15108,13 @@
       "correctExtracted": 54,
       "falsePositives": 1,
       "falsePositiveRate": 0.015873015873015872,
-      "verdictsTotal": 70,
-      "provenanceComplete": 70,
-      "provenanceWithSource": 70,
+      "verdictsTotal": 71,
+      "provenanceComplete": 71,
+      "provenanceWithSource": 71,
       "provenanceNoSourceExplicit": 0,
       "provenanceCoverage": 1,
-      "sourcedClaims": 66,
-      "sourcedClaimShare": 0.9428571428571428,
+      "sourcedClaims": 67,
+      "sourcedClaimShare": 0.9436619718309859,
       "unlabeledFlags": 3,
       "byErrorType": [
         {
@@ -15839,17 +15839,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 5,
+        "claims": 6,
         "verdictCounts": {
-          "PASS": 5,
+          "PASS": 6,
           "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 5,
-        "provenanceWithSource": 5,
+        "provenanceComplete": 6,
+        "provenanceWithSource": 6,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 5
+        "sourcedClaims": 6
       },
       {
         "id": "HI-06",

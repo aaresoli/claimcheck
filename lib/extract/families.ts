@@ -1,7 +1,7 @@
 import { PLACEHOLDER_TYPE_HINTS, restrictedPhrasePatterns } from "@/data/lexicon";
 import type { Brand, Currency, Feature, NormalizedValue, Source } from "@/lib/domain/schemas";
 import { dateRole, findDates } from "./dates";
-import { escapeRegExp, findPhrase, parseCount, type Sentence } from "./text";
+import { escapeRegExp, findPhrase, parseCount, parseNumberWords, type Sentence } from "./text";
 
 /**
  * Rule-based pattern families. Each family scans one email part and returns raw claims with offsets
@@ -155,21 +155,83 @@ const PRODUCT_BEFORE =
 const FROM_BEFORE = /\b(?:from|starting at|starts at|start at|as low as|rates from|starting from)\s*(?:(?:just|only)\s*)?$/i;
 const PACKAGE_WORDS = /\bpackage\b/i;
 
+const NUMBER_WORDS_STR =
+  "(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|a|an|and)";
+
+const WORDS_MONEY_RE = new RegExp(
+  `(?:(US\\$|\\$|€|\\bUSD\\s?|\\bEUR\\s?)\\s*(${NUMBER_WORDS_STR}(?:[\\s-]+${NUMBER_WORDS_STR})*)(?![a-z]))|(?:\\b(${NUMBER_WORDS_STR}(?:[\\s-]+${NUMBER_WORDS_STR})*)\\s+(dollars|euros|USD|EUR)\\b)`,
+  "gi",
+);
+
+const DIRECT_NEGATION_BEFORE = /\b(?:not|isn't|is not|aren't|are not|wasn't|was not|weren't|were not)\s*(?:(?:just|only)\s*)?$/i;
+const UPPER_BOUND_BEFORE = /\b(under|less than|below|up to)\s*(?:(?:just|only)\s*)?$/i;
+const RANGE_SEP = /^\s*(?:[–—-]|to)\s*$/i;
+
+interface MoneyMatchToken {
+  start: number;
+  end: number;
+  amount: number;
+  currency: Currency;
+  raw: string;
+}
+
 export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
   const out: RawClaim[] = [];
   for (const s of sentences) {
-    const matches = [...s.text.matchAll(MONEY_RE)];
-    matches.forEach((m, i) => {
+    const tokens: MoneyMatchToken[] = [];
+    for (const m of s.text.matchAll(MONEY_RE)) {
       const amountStr = (m[2] ?? m[4]).replace(/,/g, "");
       const cents = m[3] ?? m[5];
       const amount = Number(cents ? `${amountStr}.${cents}` : amountStr);
       const currency = currencyOf(m[1] ?? m[6] ?? m[7]);
-      const localStart = m.index!;
-      let localEnd = localStart + m[0].replace(/\s+$/, "").length;
-      const nextMoney = matches[i + 1]?.index ?? s.text.length;
-      const prevMoneyEnd = i > 0 ? matches[i - 1].index! + matches[i - 1][0].length : 0;
-      const before = s.text.slice(Math.max(prevMoneyEnd, localStart - 40), localStart);
-      let after = s.text.slice(localEnd, nextMoney);
+      const start = m.index!;
+      const end = start + m[0].replace(/\s+$/, "").length;
+      tokens.push({ start, end, amount, currency, raw: m[0] });
+    }
+    for (const m of s.text.matchAll(WORDS_MONEY_RE)) {
+      const words = (m[2] ?? m[3])?.trim();
+      const amount = words ? parseNumberWords(words) : undefined;
+      if (amount !== undefined) {
+        const currency = currencyOf(m[1] ?? m[4]);
+        const start = m.index!;
+        const end = start + m[0].replace(/\s+$/, "").length;
+        // "a USD 20 credit" contains a valid numeric price starting inside the
+        // incidental "a USD" word match. Keep the numeric amount.
+        if (!tokens.some((t) => start < t.end && t.start < end)) {
+          tokens.push({ start, end, amount, currency, raw: m[0] });
+        }
+      }
+    }
+    tokens.sort((a, b) => a.start - b.start);
+    const resolvedTokens = tokens.filter((t, idx) => {
+      if (idx === 0) return true;
+      return t.start >= tokens[idx - 1].end;
+    });
+
+    for (let i = 0; i < resolvedTokens.length; i++) {
+      const token = resolvedTokens[i];
+      const prevMoneyEnd = i > 0 ? resolvedTokens[i - 1].end : 0;
+      const before = s.text.slice(Math.max(prevMoneyEnd, token.start - 40), token.start);
+
+      // Directly negated price is not asserted as a price claim
+      if (DIRECT_NEGATION_BEFORE.test(before)) {
+        continue;
+      }
+
+      // Price ranges ("$159–$169", "$159 to $169", "between $159 and $169")
+      const nextToken = resolvedTokens[i + 1];
+      const between = nextToken ? s.text.slice(token.end, nextToken.start) : "";
+      const isRange =
+        Boolean(nextToken) &&
+        (RANGE_SEP.test(between) ||
+          (/^\s*and\s*$/i.test(between) && /\b(?:between|range|from)\b/i.test(before)));
+
+      const activeToken = isRange ? nextToken! : token;
+      const nextMoney = resolvedTokens[isRange ? i + 2 : i + 1]?.start ?? s.text.length;
+
+      const localStart = token.start;
+      let localEnd = activeToken.end;
+      const after = s.text.slice(activeToken.end, nextMoney);
 
       const fee = FEE_AFTER.exec(after);
       const credit = CREDIT_AFTER.exec(after);
@@ -195,7 +257,7 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
       } else if (/per stay|weekend/.test(suffixText)) per = "stay";
 
       if (!nights) {
-        const sentenceNights = /(\w+)[- ]nights?(?:\\s+stay)?\b|\bfor\\s+(\w+)\s+nights\b/i.exec(s.text);
+        const sentenceNights = /(\w+)[- ]nights?(?:\s+stay)?\b|\bfor\s+(\w+)\s+nights\b/i.exec(s.text);
         if (sentenceNights) {
           const n = parseCount(sentenceNights[1] ?? sentenceNights[2]);
           if (n) {
@@ -254,22 +316,43 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
         localEnd += suffix.replace(/\s+$/, "").length;
         if (per === "stay" || PACKAGE_WORDS.test(before) || PACKAGE_WORDS.test(after.slice(0, 30))) role = "package";
       }
-      after = s.text.slice(localStart + m[0].length, nextMoney);
 
-      let qualifier: "from" | "exact" | "total" = "exact";
+      let qualifier: "from" | "exact" | "total" | "upper_bound" = "exact";
       if (hasTotalWording) qualifier = "total";
+      else if (UPPER_BOUND_BEFORE.test(before)) qualifier = "upper_bound";
       else if (FROM_BEFORE.test(before)) qualifier = "from";
 
       const start = s.start + localStart;
+      const end = s.start + localEnd;
+      // Preserve the written order so a descending range cannot verify as an ascending one.
+      const range = isRange ? { min: token.amount, max: activeToken.amount } : undefined;
+      const upperBound = qualifier === "upper_bound" ? UPPER_BOUND_BEFORE.exec(before) : null;
+
       out.push({
         start,
-        end: s.start + localEnd,
+        end,
         claimType: role === "fee" ? "fee" : role === "rate" ? "rate" : "offer",
-        value: { kind: "money", amount, currency, per, role, qualifier, nights, feeName, featureId },
+        value: {
+          kind: "money",
+          amount: range ? range.min : token.amount,
+          currency: token.currency,
+          per,
+          role,
+          qualifier,
+          ...(upperBound ? { boundInclusive: upperBound[1].toLowerCase() === "up to" } : {}),
+          nights,
+          feeName,
+          featureId,
+          ...(range ? { range } : {}),
+        },
         confidence: 0.95,
         priority: PRIORITY.money,
       });
-    });
+
+      if (isRange) {
+        i++;
+      }
+    }
   }
   return out;
 }
@@ -295,6 +378,7 @@ const PERCENT_RE =
   /\b(\d{1,2}(?:\.\d+)?|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[\s-](?:one|two|three|four|five|six|seven|eight|nine))?|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|five)\s?(?:%|percent\b|per cent\b)(\s+off\b)?/gi;
 
 const BONUS_POINTS_AFTER = /^\s*(?:more|extra|bonus|additional)\s+(?:bonus\s+)?(?:marriott\s+bonvoy\s+|bonvoy\s+)?points\b/i;
+const UP_TO_BEFORE = /\bup\s+to\s*$/i;
 
 export function extractPercent(text: string, sentences: Sentence[]): RawClaim[] {
   const out: RawClaim[] = [];
@@ -307,12 +391,21 @@ export function extractPercent(text: string, sentences: Sentence[]): RawClaim[] 
       const member = /\bmembers?\b/i.test(before) || /^\s*(?:\w+\s+){0,3}member rates?\b/i.test(after);
       // "N% bonus points" / "N% more points": a bonus on earned points (elite benefit), not a price discount.
       const bonusPoints = !m[2] && BONUS_POINTS_AFTER.test(after);
-      const start = s.start + m.index!;
+      const upToMatch = UP_TO_BEFORE.exec(before);
+      const upTo = Boolean(upToMatch);
+      const localStart = upToMatch ? m.index! - upToMatch[0].length : m.index!;
+      const start = s.start + localStart;
       out.push({
         start,
-        end: start + m[0].length + (bonusPoints ? BONUS_POINTS_AFTER.exec(after)![0].length : 0),
+        end: s.start + m.index! + m[0].length + (bonusPoints ? BONUS_POINTS_AFTER.exec(after)![0].length : 0),
         claimType: member || bonusPoints ? "loyalty_perk" : "offer",
-        value: { kind: "percent", value: wordsToNumber(m[1]) ?? Number(m[1]), member, ...(bonusPoints ? { bonusPoints } : {}) },
+        value: {
+          kind: "percent",
+          value: wordsToNumber(m[1]) ?? Number(m[1]),
+          member,
+          ...(bonusPoints ? { bonusPoints } : {}),
+          ...(upTo ? { upTo: true } : {}),
+        },
         confidence: 0.9,
         priority: PRIORITY.percent,
       });
@@ -534,6 +627,13 @@ function transportToAirport(phrase: string, after: string, features: Feature[]):
   return features.find((f) => f.id === "airport_shuttle");
 }
 
+const CLAUSE_DELIM_GLOBAL = /[,;:.!?—–]|\b(?:but|however|although|while)\b/gi;
+const CLAUSE_DELIM_FIRST = /[,;:.!?—–]|\b(?:but|however|although|while)\b/i;
+const NEG_BEFORE = /\b(?:no|without|lacks?|lacking)\s+(?:an?\s+|the\s+|our\s+|any\s+)?$/i;
+const VERB_NEG_BEFORE = /\b(?:don't|doesn't|didn't|do\s+not|does\s+not|did\s+not)\s+(?:offer|have|provide|include|feature)\s+(?:an?\s+|the\s+|our\s+|any\s+)?$/i;
+const THERE_IS_NO_BEFORE = /\bthere(?:'s|\s+is|\s+are)\s+no\s+(?:an?\s+|the\s+|our\s+|any\s+)?$/i;
+const NEG_AFTER = /^\s*(?:is|are|was|were)?\s*(?:not|never)\s*(?:available|offered|provided|open)\b|^\s*(?:is|are|was|were)?\s*(?:unavailable|closed)\b/i;
+
 /** Amenities and perks from the feature lexicon, flagged complimentary when free/included cues are nearby. */
 export function extractFeatures(text: string, sentences: Sentence[], features: Feature[]): RawClaim[] {
   const synonyms = features
@@ -548,6 +648,30 @@ export function extractFeatures(text: string, sentences: Sentence[], features: F
       const s = sentences.find((x) => hit.start >= x.start && hit.start < x.end);
       const sStart = s?.start ?? 0;
       const sEnd = s?.end ?? text.length;
+      const sText = s ? s.text : text.slice(sStart, sEnd);
+      const localStart = hit.start - sStart;
+      const localEnd = hit.end - sStart;
+
+      // Find clause boundaries within sentence
+      let clauseStart = 0;
+      for (const m of sText.slice(0, localStart).matchAll(CLAUSE_DELIM_GLOBAL)) {
+        clauseStart = m.index! + m[0].length;
+      }
+      let clauseEnd = sText.length;
+      const afterSlice = sText.slice(localEnd);
+      const nextDelim = CLAUSE_DELIM_FIRST.exec(afterSlice);
+      if (nextDelim) {
+        clauseEnd = localEnd + nextDelim.index;
+      }
+      const clauseBefore = sText.slice(clauseStart, localStart);
+      const clauseAfter = sText.slice(localEnd, clauseEnd);
+
+      const isNegated =
+        NEG_BEFORE.test(clauseBefore) ||
+        VERB_NEG_BEFORE.test(clauseBefore) ||
+        THERE_IS_NO_BEFORE.test(clauseBefore) ||
+        NEG_AFTER.test(clauseAfter);
+
       const pre = text.slice(Math.max(sStart, hit.start - 28), hit.start);
       const post = text.slice(hit.end, Math.min(sEnd, hit.end + 22));
       const adjacent = COMP_ADJACENT.exec(pre);
@@ -561,7 +685,14 @@ export function extractFeatures(text: string, sentences: Sentence[], features: F
         start,
         end: hit.end,
         claimType: f.kind === "amenity" ? "property_fact" : "offer",
-        value: { kind: "feature", featureId: f.id, name: name.toLowerCase(), complimentary, ...(universal ? { universal } : {}) },
+        value: {
+          kind: "feature",
+          featureId: f.id,
+          name: name.toLowerCase(),
+          complimentary,
+          ...(universal ? { universal } : {}),
+          ...(isNegated ? { negated: true } : {}),
+        },
         confidence: 0.85,
         priority: PRIORITY.feature,
       });

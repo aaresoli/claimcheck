@@ -1,7 +1,7 @@
 import { formatDate, formatWindow } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { defaultOwnerFor, findProperty, getOwner } from "@/lib/domain/registry";
-import type { Claim, ReasonCode, SuggestedFix } from "@/lib/domain/schemas";
+import type { Claim, ReasonCode, SourceOf, SuggestedFix } from "@/lib/domain/schemas";
 import type { Candidate, VerifyContext } from "./candidates";
 import { suggestLink } from "./links";
 import type { Analysis } from "./verify";
@@ -14,7 +14,13 @@ import { applyFix } from "./apply-fix";
  */
 
 const MONEY_TOKEN =
-  /(?:US\$|\$|€|\bUSD\s?|\bEUR\s?)\s?\d[\d,]*(?:\.\d{1,2})?|\b\d[\d,]*(?:\.\d{1,2})?\s?(?:(?:dollars|euros|USD|EUR)\b|€)/i;
+  /(?:US\$|\$|€|＄|\bUSD\s?|\bEUR\s?)\s*[\d\uFF10-\uFF19\u200B-\u200D\u2060\uFEFF,]+(?:\.[\d\uFF10-\uFF19\u200B-\u200D\u2060\uFEFF]+)?|[\d\uFF10-\uFF19\u200B-\u200D\u2060\uFEFF,]+(?:\.[\d\uFF10-\uFF19\u200B-\u200D\u2060\uFEFF]+)?\s*(?:(?:dollars|euros|USD|EUR)\b|€|＄)|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|a|an|and|[\s-])+\s+(?:dollars|euros|USD|EUR)\b|(?:US\$|\$|€|＄|\bUSD\s?|\bEUR\s?)\s*(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|a|an|and|[\s-])+/i;
+
+const RANGE_TOKEN = new RegExp(
+  `(?:${MONEY_TOKEN.source})\\s*(?:[–—-]|to|and)\\s*(?:${MONEY_TOKEN.source})`,
+  "i",
+);
+
 const NUMBER_TOKEN = /\d[\d,]*(?:\.\d+)?/;
 const MULTIPLIER_WORDS: Record<number, string> = { 2: "double", 3: "triple", 4: "quadruple" };
 const UNIVERSAL_QUANTIFIERS = /\b(every\s+guest|all\s+guests|everyone|anyone|each\s+guest)\b/i;
@@ -45,6 +51,10 @@ function closestValid(analysis: Analysis, claimed: number): Candidate | undefine
 
 function replaceMoney(text: string, replacement: string): string {
   return MONEY_TOKEN.test(text) ? text.replace(MONEY_TOKEN, replacement) : replacement;
+}
+
+function replaceRange(text: string, replacement: string): string {
+  return RANGE_TOKEN.test(text) ? text.replace(RANGE_TOKEN, replacement) : replacement;
 }
 
 function removal(claim: Claim, why: string): SuggestedFix {
@@ -129,6 +139,36 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
     case "CONTRADICTS_SOURCE": {
       switch (v.kind) {
         case "money": {
+          if (v.qualifier === "upper_bound") {
+            const best = analysis.matched[0] ?? closestValid(analysis, v.amount);
+            const targetRate = best?.source;
+            const rateStr = targetRate && targetRate.claimType === "rate" ? formatMoney(targetRate.value.amount, targetRate.value.currency) : "the approved rate";
+            return {
+              kind: "none",
+              description: `The approved rate is ${rateStr}. Upper-bound comparison claims cannot be auto-fixed by substituting exact rates.`,
+            };
+          }
+          if (v.range) {
+            const allRates = analysis.matched.map((m) => m.source).filter((s): s is SourceOf<"rate"> => s.claimType === "rate");
+            const appAmounts = allRates.map((s) => s.value.amount);
+            const appMin = appAmounts.length ? Math.min(...appAmounts) : undefined;
+            const appMax = appAmounts.length ? Math.max(...appAmounts) : undefined;
+            if (appMin !== undefined && appMax !== undefined && appMin < appMax) {
+              const cur = v.currency;
+              const rep = `${formatMoney(appMin, cur)}–${formatMoney(appMax, cur)}`;
+              return {
+                kind: "replace",
+                replacement: replaceRange(claim.text, rep),
+                sourceIds: allRates.map((s) => s.id),
+                description: `Use the approved price range ${rep}.`,
+              };
+            }
+            const rateDesc = appMin !== undefined ? formatMoney(appMin, v.currency) : "the approved rate";
+            return {
+              kind: "none",
+              description: `The approved rate is ${rateDesc}. Offer no auto-fix for degenerate or reversed range.`,
+            };
+          }
           const best = closestValid(analysis, v.amount);
           if (!best) return removal(claim, "No approved value to substitute.");
           const s = best.source;

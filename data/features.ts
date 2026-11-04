@@ -11,7 +11,7 @@ export const features: Feature[] = [
   // "rooftop pool". "Outdoor pool" stays generic: no hotel's fact sheet says whether its pool is outdoors.
   { id: "rooftop_pool", label: "Rooftop pool", kind: "amenity", parent: "pool", synonyms: ["rooftop pool", "rooftop swimming pool", "rooftop pools"] },
   { id: "indoor_pool", label: "Indoor pool", kind: "amenity", parent: "pool", synonyms: ["indoor pool", "heated indoor pool", "indoor heated pool", "indoor swimming pool"] },
-  { id: "pool", label: "Pool", kind: "amenity", synonyms: ["swimming pool", "heated pool", "pool deck", "outdoor pool", "pool"] },
+  { id: "pool", label: "Pool", kind: "amenity", synonyms: ["swimming pool", "heated pool", "pool deck", "outdoor pool", "pool", "take a dip", "taking a dip", "swim laps", "swimming laps", "poolside", "pool side", "dip in the pool", "lounge by the pool", "relax by the pool"] },
   { id: "spa", label: "Spa", kind: "amenity", synonyms: ["spa treatments", "spa treatment", "massage", "spa"] },
   { id: "valet", label: "Valet parking", kind: "amenity", synonyms: ["valet parking", "valet"] },
   { id: "self_parking", label: "Self-parking", kind: "amenity", synonyms: ["self-parking", "self parking", "on-site parking", "garage parking", "parking"] },

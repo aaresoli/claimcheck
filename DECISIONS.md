@@ -1065,5 +1065,25 @@ delegated to Gemini 3.8 Flash in separate worktrees; each diff is reviewed here 
   sender's registered address rather than relying on plausibility alone.
 - **Review evidence.** The staged worktree patch had zero claim-level changes across the committed corpus. Thirteen
   Lisbon footer checks changed from fail to pass, all for the registered sample address. Evaluation headline catch and
-  false-positive counts did not change. On integration, 572 unit tests, typecheck, lint and build passed. A full browser
-  run overlapped another delegated test server on port 3210, so it is rerun after those independent tasks finish.
+  false-positive counts did not change. On integration, 572 unit tests, typecheck, lint and build passed. The first
+  full browser run overlapped another worktree's server on port 3210; the integrated R5.5b+c tree passed all 45 tests
+  on an isolated port.
+
+### R5.5b Normalized wording and price comparisons
+- **Price interpretation.** Numeric Unicode compatibility characters and invisible separators are normalized before
+  extraction, with claim spans mapped back to the original email for highlighting and fixes. Written number amounts,
+  ranges, strict bounds ("under") and inclusive bounds ("up to") are checked against approved rates. Ranges preserve
+  the quoted endpoint order and require a valid rate for every room type named in the sentence; a missing named room
+  cannot be satisfied by another room's rate. An unsupported bound gets no automatic price substitution.
+- **Other wording.** Directly negated prices are not treated as asserted rates. Negated amenities are checked against
+  the property fact sheet. Generic pool phrases and several restricted comparison phrases enter the rule pass.
+- **Integration review.** The delegated patch sorted the endpoints of a descending range and fell back to all rooms
+  when a named room had no rate; both could make an unsupported claim pass. Those behaviors were corrected. Numeric
+  ISO currency amounts now outrank overlapping word-price matches: otherwise "a USD 20 credit" became a $1 claim and
+  broke four currency-invariance mutants. Offset mapping also covers Unicode characters that expand under NFKC.
+- **Evidence.** The corpus snapshot has six line differences: two legal highlights include the leading "you", and
+  "poolside" and "take a dip" are newly extracted as verified pool facts. Existing verdicts, planted-catch rates and
+  false-positive rates did not change. Mutation preservation is 266/266; the directional score remains 1157/1311.
+  The integrated tree passed 594 Vitest tests, typecheck, lint, build and all 45 Playwright tests. Playwright now accepts
+  `CLAIMCHECK_E2E_PORT`, so independent worktrees can test without sharing port 3210. The earlier R5.5c browser rerun
+  is thereby complete.

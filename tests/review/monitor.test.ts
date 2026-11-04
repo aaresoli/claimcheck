@@ -178,7 +178,7 @@ describe("post-approval drift monitoring", () => {
  */
 describe("LLM-found claims stay monitored after approval", () => {
   const FACT_SHEET = "SRC-FACT-WRV";
-  const LINE = "Swim laps above the skyline";
+  const LINE = "Do a backstroke above the skyline";
   const s = byId("w-holiday-clean");
   // The pool is mentioned only in wording the rules don't extract, so the LLM claim is the only one on the fact sheet.
   const draft = { ...s.draft, body: s.draft.body.replace("Spend the day at the heated rooftop pool", LINE) };

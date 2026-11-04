@@ -52,7 +52,7 @@ import { driftReport } from "@/lib/review/drift";
 import { asPersona } from "../helpers";
 
 const byId = (id: string) => scenarios.find((s) => s.id === id)!;
-const LINE = "Swim laps above the skyline";
+const LINE = "Do a backstroke above the skyline";
 const holiday = byId("w-holiday-clean");
 // Pool wording the rules don't extract: only the LLM finds this claim (see tests/review/monitor.test.ts).
 const draft = { ...holiday.draft, body: holiday.draft.body.replace("Spend the day at the heated rooftop pool", LINE) };

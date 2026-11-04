@@ -66,3 +66,107 @@ export function parseCount(word: string): number | undefined {
   if (/^\d+$/.test(w)) return Number(w);
   return NUMBER_WORDS[w];
 }
+
+const ZERO_WIDTH_CHARS = /[\u200B-\u200D\u2060\uFEFF]/;
+const SPACES_TO_NORMALIZE = /[\u00A0\u202F\u2007]/;
+
+export interface NormalizedText {
+  normalized: string;
+  toOriginalOffset: (normOffset: number) => number;
+  toOriginalSpan: (normStart: number, normEnd: number) => { start: number; end: number };
+}
+
+/**
+ * Normalize compatibility characters (NFKC), strip zero-width and format characters
+ * (U+200B–U+200D, U+2060, U+FEFF), and map NBSP/narrow NBSP/figure space to a regular space.
+ * Builds an offset map that maps any span in the normalized string back to original character offsets.
+ */
+export function normalizeTextWithOffsets(original: string): NormalizedText {
+  let normalized = "";
+  const normToOrigStart: number[] = [];
+  const normToOrigEnd: number[] = [];
+
+  let origIdx = 0;
+  while (origIdx < original.length) {
+    const code = original.charCodeAt(origIdx);
+    let charLen = 1;
+    if (code >= 0xd800 && code <= 0xdbff && origIdx + 1 < original.length) {
+      charLen = 2;
+    }
+    const rawChar = original.slice(origIdx, origIdx + charLen);
+    const startOfChar = origIdx;
+    origIdx += charLen;
+
+    if (ZERO_WIDTH_CHARS.test(rawChar)) {
+      continue;
+    }
+
+    let n = rawChar.normalize("NFKC");
+    if (SPACES_TO_NORMALIZE.test(n)) {
+      n = " ";
+    }
+
+    for (let k = 0; k < n.length; k++) {
+      normToOrigStart.push(startOfChar);
+      normToOrigEnd.push(origIdx);
+      normalized += n[k];
+    }
+  }
+
+  const toOriginalOffset = (normOffset: number): number => {
+    if (normOffset >= normalized.length) return original.length;
+    return normToOrigStart[Math.max(0, normOffset)] ?? original.length;
+  };
+
+  const toOriginalSpan = (normStart: number, normEnd: number): { start: number; end: number } => {
+    const start = toOriginalOffset(normStart);
+    const end = normEnd > normStart
+      ? normToOrigEnd[Math.min(normalized.length, normEnd) - 1] ?? start
+      : start;
+    return { start, end };
+  };
+
+  return {
+    normalized,
+    toOriginalOffset,
+    toOriginalSpan,
+  };
+}
+
+const SMALL_NUMBER_WORDS: Record<string, number> = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+  seventeen: 17, eighteen: 18, nineteen: 19,
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+  a: 1, an: 1,
+};
+
+/**
+ * Small generic number-word parser up to the thousands.
+ * Handles "one hundred twenty-nine", "a hundred and twenty-nine", "two hundred", "ninety-nine", etc.
+ */
+export function parseNumberWords(text: string): number | undefined {
+  const clean = text.toLowerCase().replace(/[^a-z\s-]/g, "");
+  const tokens = clean.split(/[\s-]+/).filter((t) => t && t !== "and");
+  if (!tokens.length) return undefined;
+  if (tokens.length === 1 && (tokens[0] === "a" || tokens[0] === "an")) return undefined;
+
+  let total = 0;
+  let current = 0;
+
+  for (const token of tokens) {
+    if (SMALL_NUMBER_WORDS[token] !== undefined) {
+      current += SMALL_NUMBER_WORDS[token];
+    } else if (token === "hundred") {
+      if (current === 0) current = 1;
+      current *= 100;
+    } else if (token === "thousand") {
+      if (current === 0) current = 1;
+      total += current * 1000;
+      current = 0;
+    } else {
+      return undefined;
+    }
+  }
+  return total + current;
+}
