@@ -59,10 +59,24 @@ describe("main test corpus", () => {
 
 describe("all corpus sets", () => {
   it("loads every set and validates the new holdout ID prefixes", () => {
-    const prefixes: Record<string, string> = { "holdout-e": "HE-", "holdout-f": "HF-", "holdout-d": "HD-", "holdout-i": "HI-" };
+    const prefixes: Record<string, string> = { "holdout-e": "HE-", "holdout-f": "HF-", "holdout-d": "HD-", "holdout-i": "HI-", "holdout-j": "HJ-" };
     for (const set of ALL_CORPUS_SETS) {
       const items = loadCorpus(set);
       if (prefixes[set]) for (const { email } of items) expect(email.id, set).toMatch(new RegExp(`^${prefixes[set]}\\d{2}$`));
+    }
+  });
+});
+
+describe("Holdout J preregistration", () => {
+  it("has six planted mistakes, two controls and resolvable ground-truth spans", () => {
+    const items = loadCorpus("holdout-j");
+    expect(items).toHaveLength(8);
+    expect(items.flatMap(({ truth }) => truth.planted)).toHaveLength(6);
+    expect(items.filter(({ truth }) => truth.planted.length === 0)).toHaveLength(2);
+    for (const { email, truth } of items) {
+      for (const m of truth.planted) for (const s of m.spans) expect(locateSpan(email.email, s), `${m.id}: ${s.text}`).not.toBeNull();
+      for (const c of truth.correct) expect(locateSpan(email.email, c), `${email.id}: ${c.text}`).not.toBeNull();
+      expect(sources.some((s) => assessSource(s, email.campaign).valid), email.id).toBe(true);
     }
   });
 });

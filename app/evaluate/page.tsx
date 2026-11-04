@@ -585,16 +585,17 @@ function evalTabs(file: EvalFile): EvalTab[] {
     file.holdoutV2
       ? {
           key: "holdout-v2",
-          label: "Freshest unseen test emails (Holdout v2)",
+          label: "Earlier untouched test emails (Holdout v2)",
           report: file.holdoutV2,
           fresh: true,
-          note: "Written after the sponsor-feedback detectors, phrased differently, and committed before its first run (15/15, 4/54 false positives). Not tuned; the Oct 22 registry expansion (the W fact sheet now lists its DJ programming) cleared one of the documented false positives. Still the freshest estimate, though the same team wrote both the emails and the detectors.",
+          note: "Written after the sponsor-feedback detectors, phrased differently, and committed before its first run (15/15, 4/54 false positives). Not tuned; the Oct 22 registry expansion (the W fact sheet now lists its DJ programming) cleared one of the documented false positives. The same team wrote the emails and the detectors.",
         }
       : null,
     file.holdoutE ? { key: "holdout-e", label: "New audience-eligibility emails (Holdout E)", report: file.holdoutE, note: "Written blind by a different model before the audience-eligibility check existed. Its first run is recorded in eval-results/first-runs.json; misses then drove detector changes." } : null,
     file.holdoutF ? { key: "holdout-f", label: 'New "from"-price test emails (Holdout F)', report: file.holdoutF, note: 'Written blind by a different model before the "from"-price check existed. Its first run is recorded in eval-results/first-runs.json; current results include later fixes.' } : null,
     file.holdoutD ? { key: "holdout-d", label: "Unseen emails written by teammates (Holdout D)", report: file.holdoutD, fresh: true, note: "Written by teammates who have not read the extractor; committed before its first run." } : null,
     file.holdoutI ? { key: "holdout-i", label: "Partner rights & IP claims (Holdout I)", report: file.holdoutI, note: "Written before the partner rights detector; its first run is recorded in eval-results/first-runs.json." } : null,
+    file.holdoutJ ? { key: "holdout-j", label: "Fresh AI-authored test emails (Holdout J)", report: file.holdoutJ, fresh: true, note: "Written by Codex after the Release 5 checker changes and committed before its first run. This is outcome-blind synthetic copy, not an external or human blind test. See docs/HOLDOUT_J_PROTOCOL.md." } : null,
     file.holdoutC ? { key: "holdout-c", label: "Earlier unseen test emails (Holdout C)", report: file.holdoutC, note: "Written before the holdout-B fixes (first run 3/15), but its phrasings were visible while those fixes were written. Its last miss ('dedicated concierge') closed when the Oct 22 registry expansion added concierge to the fact-sheet vocabulary, so it is not unseen data for that item." } : null,
     file.holdoutB ? { key: "holdout-b", label: "Second test iteration emails (Holdout B)", report: file.holdoutB, note: "First run 8/12 (66.7%); its misses then drove the holdout-B fixes, so it is no longer unseen data." } : null,
     file.holdout ? { key: "holdout", label: "First test iteration emails (Holdout A)", report: file.holdout, note: "Changes made after the first test run were guided by these misses, so its current numbers are no longer an unseen-data estimate." } : null,
