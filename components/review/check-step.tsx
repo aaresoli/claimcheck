@@ -1,9 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { AudienceSegment, Campaign, EmailDraft, Verdict } from "@/lib/domain/schemas";
 import type { CheckResponse } from "@/lib/review/types";
 import type { AudienceSweepResult } from "@/lib/review/audiences";
+import type { AppliedFix, RemainingItem } from "@/lib/review/apply-all";
 import { properties } from "@/data/properties";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +37,10 @@ export function CheckStep({
   scenarioEdit,
   onRecheck,
   onApplyFix,
+  onApplyAllFixes,
+  appliedFixesResult,
+  onDismissAppliedFixes,
+  onRequestAllFromOwners,
   onTicket,
   onMoveSendDate,
   onSelectAudienceSegment,
@@ -51,6 +58,10 @@ export function CheckStep({
   scenarioEdit: { label: string; onApply: () => void } | null;
   onRecheck: () => void;
   onApplyFix: (claimId: string) => void;
+  onApplyAllFixes?: () => void;
+  appliedFixesResult?: { applied: AppliedFix[]; remaining: RemainingItem[] } | null;
+  onDismissAppliedFixes?: () => void;
+  onRequestAllFromOwners?: (note: string) => Promise<void>;
   onTicket: (claimId: string, kind: "clarification" | "escalation", note: string) => void;
   /** Move the campaign's send date (from the send-window analysis) and re-check. */
   onMoveSendDate: (sendDate: string) => void;
@@ -59,7 +70,61 @@ export function CheckStep({
   onBack: () => void;
   onNext: () => void;
 }) {
+  const router = useRouter();
   const [focused, setFocused] = useState<string | null>(null);
+  const [showBatchModal, setShowBatchModal] = useState(false);
+  const [batchNote, setBatchNote] = useState("");
+  const [submittingBatch, setSubmittingBatch] = useState(false);
+  const [batchSuccess, setBatchSuccess] = useState(false);
+  const [batchError, setBatchError] = useState<string | null>(null);
+
+  const safeFixCount = useMemo(() => {
+    if (!check) return 0;
+    return check.claims.reduce((acc, c, idx) => {
+      const v = check.verdicts[idx];
+      if (v && v.result !== "PASS" && (v.fix.kind === "replace" || v.fix.kind === "replace_sentence")) {
+        return acc + 1;
+      }
+      return acc;
+    }, 0);
+  }, [check]);
+
+  const ownersBreakdown = useMemo(() => {
+    if (!check) return [];
+    const map = new Map<string, { ownerId: string; role: string; team: string; hasEscalation: boolean; items: { text: string; result: Verdict }[] }>();
+    for (let i = 0; i < check.claims.length; i++) {
+      const c = check.claims[i];
+      const v = check.verdicts[i];
+      if (!v || v.result === "PASS") continue;
+      const owner = check.owners[v.ownerId] ?? { id: v.ownerId, role: v.ownerId, team: "" };
+      const current = map.get(v.ownerId) ?? {
+        ownerId: v.ownerId,
+        role: owner.role,
+        team: owner.team ?? "",
+        hasEscalation: false,
+        items: [],
+      };
+      if (v.result === "ESCALATE") current.hasEscalation = true;
+      current.items.push({ text: c.text, result: v.result });
+      map.set(v.ownerId, current);
+    }
+    return [...map.values()];
+  }, [check]);
+
+  const handleBatchRequestSubmit = async () => {
+    if (!onRequestAllFromOwners) return;
+    setSubmittingBatch(true);
+    setBatchError(null);
+    try {
+      await onRequestAllFromOwners(batchNote);
+      setBatchSuccess(true);
+      router.push("/inbox");
+    } catch {
+      setBatchError("Couldn't create requests. Please verify your permissions.");
+      setSubmittingBatch(false);
+    }
+  };
+
   const counts = useMemo(() => {
     const c: Record<Verdict, number> = { PASS: 0, CLARIFY: 0, ESCALATE: 0 };
     check?.verdicts.forEach((v) => (c[v.result] += 1));
@@ -130,6 +195,16 @@ export function CheckStep({
             <ReviewTimer startedAt={timer.startedAt} stoppedAt={timer.stoppedAt} />
             <span className="hidden text-[11px] text-muted xl:inline">{check.mode === "llm" ? "LLM + rules" : "Rules"}</span>
           </span>
+          {safeFixCount > 0 && onApplyAllFixes && (
+            <Button size="sm" onClick={onApplyAllFixes} disabled={checking}>
+              Apply all safe fixes ({safeFixCount})
+            </Button>
+          )}
+          {attention > 0 && onRequestAllFromOwners && (
+            <Button size="sm" variant="secondary" onClick={() => setShowBatchModal(true)} disabled={checking || stale}>
+              Request all from owners
+            </Button>
+          )}
           {!stale && <Button size="sm" variant="secondary" onClick={onRecheck} disabled={checking}>
             {checking ? "Checking…" : "Re-check"}
           </Button>}
@@ -137,6 +212,133 @@ export function CheckStep({
             Approval →
           </Button>
         </div>
+        {appliedFixesResult && (
+          <div className="mt-3 rounded-md bg-canvas p-3 text-xs text-ink ring-1 ring-line space-y-2" role="status">
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-ink">
+                Applied safe {appliedFixesResult.applied.length === 1 ? "fix" : "fixes"} ({appliedFixesResult.applied.length}):
+              </strong>
+              {onDismissAppliedFixes && (
+                <button
+                  type="button"
+                  onClick={onDismissAppliedFixes}
+                  className="text-muted hover:text-ink text-xs underline"
+                >
+                  Dismiss
+                </button>
+              )}
+            </div>
+            {appliedFixesResult.applied.length > 0 && (
+              <ul className="space-y-1 pl-4 list-disc text-muted">
+                {appliedFixesResult.applied.map((a, idx) => (
+                  <li key={idx}>
+                    <span className="font-semibold text-ink">{a.part}:</span> &ldquo;{a.before}&rdquo; &rarr; &ldquo;{a.after}&rdquo; ({a.description})
+                  </li>
+                ))}
+              </ul>
+            )}
+            {appliedFixesResult.remaining.length > 0 ? (
+              <div className="mt-2 pt-2 border-t border-line">
+                <strong className="text-ink">
+                  Remaining ({appliedFixesResult.remaining.length}) needing human review:
+                </strong>
+                <ul className="mt-1 space-y-1 pl-4 list-disc text-muted">
+                  {appliedFixesResult.remaining.map((r, idx) => (
+                    <li key={idx}>
+                      <span className="font-semibold text-ink">&ldquo;{r.claimText}&rdquo;</span> ({r.result}): {r.why}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="text-pass font-medium">All safe fixes applied. No remaining issues.</p>
+            )}
+          </div>
+        )}
+        {showBatchModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+            <div className="w-full max-w-lg rounded-xl border border-line bg-paper p-5 shadow-xl space-y-4" role="dialog" aria-modal="true" aria-labelledby="batch-req-title">
+              <div className="flex items-center justify-between">
+                <h3 id="batch-req-title" className="text-base font-semibold text-ink">
+                  Request all from owners
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowBatchModal(false)}
+                  className="text-muted hover:text-ink text-sm"
+                  aria-label="Close"
+                >
+                  &times;
+                </button>
+              </div>
+
+              <p className="text-xs text-muted">
+                Non-PASS claims are grouped by owner. Below is the breakdown of owners and how many items will be requested:
+              </p>
+
+              <div className="rounded-lg border border-line bg-canvas/40 p-3 space-y-2">
+                <ul className="divide-y divide-line text-xs">
+                  {ownersBreakdown.map((ob) => (
+                    <li key={ob.ownerId} className="py-2 first:pt-0 last:pb-0 flex items-center justify-between">
+                      <div>
+                        <span className="font-semibold text-ink">{ob.role}</span>
+                        {ob.team && <span className="text-muted ml-1.5">({ob.team})</span>}
+                      </div>
+                      <Badge tone={ob.hasEscalation ? "escalate" : "clarify"}>
+                        {ob.items.length} {ob.items.length === 1 ? "item" : "items"}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <label htmlFor="batch-req-note" className="block text-xs font-medium text-ink mb-1">
+                  Optional note to owners:
+                </label>
+                <textarea
+                  id="batch-req-note"
+                  rows={2}
+                  value={batchNote}
+                  onChange={(e) => setBatchNote(e.target.value)}
+                  placeholder="e.g., Please review and clarify these items before send date."
+                  className="w-full rounded-md border border-line-strong bg-paper p-2 text-xs"
+                />
+              </div>
+
+              {batchError && <p className="text-xs text-escalate">{batchError}</p>}
+
+              {batchSuccess ? (
+                <div className="rounded-md bg-pass-soft p-3 text-xs text-pass ring-1 ring-pass-line flex items-center justify-between">
+                  <span>Tickets created successfully!</span>
+                  <Link href="/inbox" className="font-semibold underline ml-2">
+                    Go to Owner inbox &rarr;
+                  </Link>
+                </div>
+              ) : (
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    type="button"
+                    onClick={() => setShowBatchModal(false)}
+                    disabled={submittingBatch}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    size="sm"
+                    type="button"
+                    onClick={handleBatchRequestSubmit}
+                    disabled={submittingBatch || ownersBreakdown.length === 0}
+                  >
+                    {submittingBatch ? "Creating requests…" : "Send to owners & open inbox"}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         {scenarioEdit && (
           <div className="mt-2 flex flex-wrap items-center gap-3 rounded-md bg-canvas px-3 py-2 text-xs text-ink-soft ring-1 ring-line">
             <span>Demo: the marketer {scenarioEdit.label} after this check.</span>

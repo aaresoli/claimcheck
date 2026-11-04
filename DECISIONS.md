@@ -1375,3 +1375,15 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
 - **Holdout K:** 16/32 caught (was 13), 16/32 expected verdict (was 12), all four offer-term mistakes with the expected
   reason; false positives unchanged at 1/100. Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint
   (0 warnings), Vitest 806/806, build, Playwright 51/51.
+
+### R6.9a Apply all safe fixes; one request per owner
+- **Apply all safe fixes** applies only fixes the verifier already proved (replace and replace-sentence; never
+  removals), last offset first, skipping overlaps, up to five rounds; a round that makes any previously passing claim or
+  email check fail is undone and stops the run. The result lists what changed and what still needs a person, and the
+  check goes stale and re-runs like a single fix. On the destination-fee scene it reaches 0 ESCALATE.
+- **Request all from owners** recomputes verdicts on the server (with the LLM claims stored on the check record) rather
+  than trusting the browser, groups open items by routed owner and creates one ticket per owner, skipping items already
+  in an open ticket for the same text. Tickets carry `items[]` (the first mirrored in the old fields, so single-claim
+  tickets work unchanged). Resolving a multi-item ticket approves every draft source in it that belongs to that owner.
+- **Snapshot:** 0 changes. Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0 warnings), Vitest
+  818/818, build, Playwright 53/53. The claim library and fallback copy (R6.9b) follow after R6.7.

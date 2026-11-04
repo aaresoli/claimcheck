@@ -10,16 +10,19 @@ import type { RiskKind } from "@/lib/generate/template";
 import { applyFix } from "@/lib/review/apply-fix";
 import { applyScenarioEdit, diffSegments } from "@/lib/review/staleness";
 import {
+  applyAllSafeFixesAction,
   approveAction,
   checkAction,
   createTicketAction,
   generateAction,
   rateAction,
+  requestAllFromOwnersAction,
   scopeAction,
   submitDraftAction,
   resubmitDraftAction,
   returnSubmissionAction,
 } from "@/app/actions/review";
+import type { AppliedFix, RemainingItem } from "@/lib/review/apply-all";
 import type { SubmissionRecord } from "@/lib/runtime/types";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -80,6 +83,7 @@ export function ReviewWorkspace({
   const [error, setError] = useState<string | null>(null);
   const [pendingOverride, setPendingOverride] = useState<{ requestId: string; message: string } | null>(null);
   const [modeNote, setModeNote] = useState<string | undefined>();
+  const [appliedFixesResult, setAppliedFixesResult] = useState<{ applied: AppliedFix[]; remaining: RemainingItem[] } | null>(null);
   // Persist the in-progress review (so you can visit the owner inbox and come back).
   useEffect(() => {
     if (study || submission) return;
@@ -198,6 +202,29 @@ export function ReviewWorkspace({
     const next = applyFix(s.draft, s.check.claims[i], s.check.verdicts[i].fix);
     patch({ draft: next });
     runCheck(s.campaign, next);
+  };
+
+  const onApplyAllFixes = () => {
+    const s = state;
+    if (!s.check) return;
+    setBusyWhat("check");
+    startTransition(async () => {
+      try {
+        const res = await applyAllSafeFixesAction({ campaign: s.campaign, draft: s.draft });
+        setAppliedFixesResult({ applied: res.applied, remaining: res.remaining });
+        patch({ draft: res.draft });
+        runCheck(s.campaign, res.draft);
+      } catch {
+        setError("Couldn't apply all safe fixes. Please try again.");
+      }
+      setBusyWhat(null);
+    });
+  };
+
+  const onRequestAllFromOwners = async (note: string) => {
+    const s = state;
+    if (!s.check) return;
+    await requestAllFromOwnersAction({ campaign: s.campaign, draft: s.draft, note });
   };
 
   /** From the send-window analysis: move only the send date (booking and stay stay as they are) and re-check. */
@@ -535,6 +562,10 @@ export function ReviewWorkspace({
             scenarioEdit={scenarioEdit}
             onRecheck={() => runCheck(state.campaign, state.draft)}
             onApplyFix={onApplyFix}
+            onApplyAllFixes={onApplyAllFixes}
+            appliedFixesResult={appliedFixesResult}
+            onDismissAppliedFixes={() => setAppliedFixesResult(null)}
+            onRequestAllFromOwners={onRequestAllFromOwners}
             onTicket={onTicket}
             onMoveSendDate={onMoveSendDate}
             onSelectAudienceSegment={(audienceSegment) => patch({ campaign: { ...state.campaign, audienceSegment } })}

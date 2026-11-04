@@ -78,12 +78,32 @@ export function TicketCard({
           <strong>Auto-escalated</strong> to {t.escalation.to} — {t.escalation.reason}
         </p>
       )}
-      <p className="mt-2 text-sm font-medium text-ink">“{t.claimText}”</p>
+      {t.items && t.items.length > 0 ? (
+        <div className="mt-2 space-y-2">
+          <p className="text-xs font-semibold text-ink">Items ({t.items.length}):</p>
+          <ul className="divide-y divide-line rounded-md border border-line bg-canvas/40 text-xs">
+            {t.items.map((item, idx) => (
+              <li key={idx} className="p-2 space-y-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <VerdictChip verdict={item.result} size="sm" />
+                  <span className="font-medium text-ink">“{item.claimText}”</span>
+                  <span className="text-muted">({REASON_LABEL[item.reasonCode]})</span>
+                </div>
+                <p className="text-muted text-[11px] leading-relaxed">{item.explanation}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <>
+          <p className="mt-2 text-sm font-medium text-ink">“{t.claimText}”</p>
+          <p className="mt-2 text-xs leading-5 text-muted">{t.explanation}</p>
+        </>
+      )}
       <p className="text-xs text-muted">
         {property} · stay {formatWindow(t.campaign.stayWindow)} · requested by {t.requestedBy}
       </p>
       {t.requestNote && <p className="mt-2 rounded-md bg-canvas px-3 py-2 text-sm text-ink-soft ring-1 ring-line">{t.requestNote}</p>}
-      <p className="mt-2 text-xs leading-5 text-muted">{t.explanation}</p>
       {sources.length > 0 && (
         <ul className="mt-2 space-y-1">
           {sources.map((s) => (

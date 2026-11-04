@@ -26,6 +26,16 @@ export const TicketResolution = z.object({
   byId: z.string().optional(),
 });
 
+export const TicketItem = z.object({
+  claimText: z.string(),
+  claimType: ClaimType,
+  result: Verdict,
+  reasonCode: ReasonCode,
+  explanation: z.string(),
+  sourceIds: z.array(z.string()),
+});
+export type TicketItem = z.infer<typeof TicketItem>;
+
 export const Ticket = z.object({
   id: z.string(),
   kind: z.enum(["clarification", "escalation"]),
@@ -38,6 +48,8 @@ export const Ticket = z.object({
   reasonCode: ReasonCode,
   explanation: z.string(),
   sourceIds: z.array(z.string()),
+  /** Optional batch items for multi-item owner requests (R6.9). The first item stays mirrored in the top-level fields. */
+  items: z.array(TicketItem).optional(),
   campaign: Campaign,
   requestNote: z.string(),
   requestedBy: z.string(),

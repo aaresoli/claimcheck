@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { Campaign, Claim, ClaimType, EmailDraft, ReasonCode, Verdict } from "@/lib/domain/schemas";
+import { Campaign, Claim, ClaimType, EmailDraft, ReasonCode, Verdict, type VerdictRecord } from "@/lib/domain/schemas";
 import { selectSources } from "@/lib/scope/assess";
 import { generateDraft, RISKS, type GeneratedDraft, type RiskKind } from "@/lib/generate/template";
 import { checkEmail } from "@/lib/pipeline";
@@ -9,7 +9,8 @@ import { scoreVoice } from "@/lib/voice/heuristic";
 import { effectiveRegistry, logActivity, newId, readState, updateState } from "@/lib/runtime/store";
 import { buildAuditRecord, auditToMarkdown, emailToHtml } from "@/lib/review/audit";
 import type { CheckResponse, ScopeResponse } from "@/lib/review/types";
-import type { AuditRecord, OverrideRequest, SubmissionRecord, SubmissionRevision, Ticket } from "@/lib/runtime/types";
+import type { AuditRecord, OverrideRequest, SubmissionRecord, SubmissionRevision, Ticket, TicketItem } from "@/lib/runtime/types";
+import { applyAllSafeFixes, type ApplyAllSafeFixesResult } from "@/lib/review/apply-all";
 import { REASON_LABEL } from "@/lib/domain/labels";
 import { getOwner } from "@/lib/domain/registry";
 import { properties } from "@/data/properties";
@@ -217,6 +218,128 @@ export async function createTicketAction(input: unknown): Promise<Ticket> {
     );
     for (const e of autoEscalate(state, now, registry.owners)) logActivity(state, "sla", `SLA passed for ${e.id}: auto-escalated to ${e.escalation!.to}`);
     return ticket;
+  });
+}
+
+const ApplyAllSafeFixesInput = z.object({
+  campaign: Campaign,
+  draft: EmailDraft,
+  extraClaims: z.array(Claim).optional(),
+});
+
+export async function applyAllSafeFixesAction(input: unknown): Promise<ApplyAllSafeFixesResult> {
+  const { campaign, draft, extraClaims } = ApplyAllSafeFixesInput.parse(input);
+  const persona = await currentPersona();
+  const perm = can(persona, "check", { propertyId: campaign.propertyId, campaign });
+  if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
+
+  const state = readState();
+  const hash = textHash(draft);
+  const key = campaignKey(campaign);
+  const latestCheck = state.checks.find((c) => c.hash === hash && c.campaignKey === key);
+  const extra = extraClaims ?? latestCheck?.llmClaims ?? [];
+  const registry = effectiveRegistry();
+  return applyAllSafeFixes(draft, campaign, registry, extra);
+}
+
+const RequestAllFromOwnersInput = z.object({
+  campaign: Campaign,
+  draft: EmailDraft,
+  note: z.string().max(2000).optional().default(""),
+});
+
+export async function requestAllFromOwnersAction(input: unknown): Promise<Ticket[]> {
+  const { campaign, draft, note } = RequestAllFromOwnersInput.parse(input);
+  const persona = await currentPersona();
+  const perm = can(persona, "requestOwner", { propertyId: campaign.propertyId, campaign });
+  if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
+
+  const state = readState();
+  const hash = textHash(draft);
+  const key = campaignKey(campaign);
+  const latestCheck = state.checks.find((c) => c.hash === hash && c.campaignKey === key);
+  const extra = latestCheck?.llmClaims ?? [];
+  const registry = effectiveRegistry();
+  const { claims, verdicts } = checkEmail(draft, campaign, registry, extra);
+
+  const openTickets = state.tickets.filter((t) => t.status === "open");
+  const openClaimTexts = new Set<string>();
+  for (const t of openTickets) {
+    if (t.items && t.items.length > 0) {
+      for (const it of t.items) openClaimTexts.add(it.claimText);
+    } else {
+      openClaimTexts.add(t.claimText);
+    }
+  }
+
+  const claimsByOwner = new Map<string, { claim: Claim; verdict: VerdictRecord }[]>();
+  for (let i = 0; i < claims.length; i++) {
+    const c = claims[i];
+    const v = verdicts[i];
+    if (v.result === "PASS") continue;
+    if (openClaimTexts.has(c.text)) continue;
+
+    const list = claimsByOwner.get(v.ownerId) ?? [];
+    list.push({ claim: c, verdict: v });
+    claimsByOwner.set(v.ownerId, list);
+  }
+
+  if (claimsByOwner.size === 0) return [];
+
+  return updateState((st) => {
+    const now = demoNow(st);
+    const createdTickets: Ticket[] = [];
+
+    for (const [ownerId, itemsList] of claimsByOwner.entries()) {
+      const owner = getOwner(ownerId, registry);
+      const items: TicketItem[] = itemsList.map(({ claim, verdict }) => ({
+        claimText: claim.text,
+        claimType: claim.claimType,
+        result: verdict.result,
+        reasonCode: verdict.reasonCode,
+        explanation: verdict.explanation,
+        sourceIds: verdict.matchedSourceIds,
+      }));
+
+      const hasEscalation = items.some((it) => it.result === "ESCALATE");
+      const kind: "escalation" | "clarification" = hasEscalation ? "escalation" : "clarification";
+      const allSourceIds = [...new Set(items.flatMap((it) => it.sourceIds))];
+
+      const ticket: Ticket = {
+        id: newId(kind === "clarification" ? "CLR" : "ESC"),
+        kind,
+        status: "open",
+        createdAt: new Date(now).toISOString(),
+        dueAt: new Date(addBusinessHours(now, owner.slaHours)).toISOString(),
+        ownerId: owner.id,
+        claimText: items[0].claimText,
+        claimType: items[0].claimType,
+        result: items[0].result,
+        reasonCode: items[0].reasonCode,
+        explanation: items[0].explanation,
+        sourceIds: allSourceIds,
+        items,
+        campaign,
+        requestNote: note,
+        requestedBy: persona.label,
+        requestedById: persona.id,
+      };
+
+      st.tickets.unshift(ticket);
+      createdTickets.push(ticket);
+
+      logActivity(
+        st,
+        kind,
+        `${persona.label} requested ${kind} (${items.length} items) → ${owner.role} (due within ${owner.slaHours} business hours)`,
+      );
+    }
+
+    for (const e of autoEscalate(st, now, registry.owners)) {
+      logActivity(st, "sla", `SLA passed for ${e.id}: auto-escalated to ${e.escalation!.to}`);
+    }
+
+    return createdTickets;
   });
 }
 

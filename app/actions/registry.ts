@@ -169,25 +169,55 @@ export async function resolveTicketAction(input: unknown): Promise<{ ok: true }>
     if (!ticket) throw new Error("Unknown ticket");
     const by = persona.label;
     const byId = persona.id;
+    let approvedAny = false;
+    let primarySourceId: string | undefined = undefined;
+
     if (r.approveSourceId) {
-      const base = staticRegistry.sources.find((s) => s.id === r.approveSourceId);
-      if (!base || !ticket.sourceIds.includes(base.id)) throw new Error("Source is not part of this ticket");
-      if (base.ownerId !== ticket.ownerId) throw new Error("Only the source's owner can approve it");
-      st.overrides[base.id] = {
-        ...st.overrides[base.id],
-        status: "approved",
-        note: `Approved by ${by} via ticket ${ticket.id}: ${r.note}`,
-        updatedAt: new Date().toISOString(),
-        by,
-        byId,
-      };
-      logActivity(st, "override", `${by} approved ${base.id} ("${base.title}")`);
+      const allCandidateIds = [...new Set([...ticket.sourceIds, ...(ticket.items?.flatMap((it) => it.sourceIds) ?? [])])];
+
+      if (r.approveSourceId !== "all") {
+        const base = staticRegistry.sources.find((s) => s.id === r.approveSourceId);
+        if (!base || !allCandidateIds.includes(base.id)) throw new Error("Source is not part of this ticket");
+        if (base.ownerId !== ticket.ownerId) throw new Error("Only the source's owner can approve it");
+        st.overrides[base.id] = {
+          ...st.overrides[base.id],
+          status: "approved",
+          note: `Approved by ${by} via ticket ${ticket.id}: ${r.note}`,
+          updatedAt: new Date().toISOString(),
+          by,
+          byId,
+        };
+        logActivity(st, "override", `${by} approved ${base.id} ("${base.title}")`);
+        approvedAny = true;
+        primarySourceId = base.id;
+      }
+
+      // For multi-item tickets, also approve every other draft source belonging to this ticket's items
+      if (ticket.items && ticket.items.length > 0) {
+        for (const sId of allCandidateIds) {
+          if (sId === primarySourceId) continue;
+          const other = staticRegistry.sources.find((s) => s.id === sId);
+          if (other && other.status === "draft" && other.ownerId === ticket.ownerId) {
+            st.overrides[other.id] = {
+              ...st.overrides[other.id],
+              status: "approved",
+              note: `Approved by ${by} via ticket ${ticket.id}: ${r.note}`,
+              updatedAt: new Date().toISOString(),
+              by,
+              byId,
+            };
+            logActivity(st, "override", `${by} approved ${other.id} ("${other.title}")`);
+            approvedAny = true;
+            if (!primarySourceId) primarySourceId = other.id;
+          }
+        }
+      }
     }
     ticket.status = "resolved";
     ticket.resolution = {
       note: r.note,
-      action: r.approveSourceId ? "approved_source" : "none",
-      sourceId: r.approveSourceId ?? undefined,
+      action: approvedAny ? "approved_source" : "none",
+      sourceId: primarySourceId,
       at: new Date().toISOString(),
       by,
       byId,
