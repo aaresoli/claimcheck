@@ -1196,3 +1196,23 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
   deadlines, impossible dates, savings read as rates, offer terms, taxes, urgency and scarcity, rankings, reviews and
   awards, competitor comparisons, renovation and location claims, contacts and link parameters. The other ten sets
   were unchanged.
+
+### R6.2 Dates and deadlines
+- **End-only date claims** ("by D", "through D") match a source only when D lies inside its window; a claimed range
+  matches only when it is a real range (start ≤ end) inside the window. `windowContains` also refuses inverted inner
+  windows. This closes the audit bug where a deadline before an offer's window start passed.
+- **Deadline before the send date** fails as ESCALATE / CONTRADICTS_SOURCE through the existing row, with a new
+  `send_date_deadline` check line and an explanation naming both dates. The fix replaces the date with the approved
+  window end and keeps the cue word ("by Dec 15", "through Dec 20"); date fixes go through the same apply-and-recheck
+  verification as other fixes. Earlier date fixes replaced "through Jan 3" with a bare "Dec 20, 2026", dropping the cue.
+- **Impossible month-name dates** ("November 31", "February 30") are flagged invalid like numeric ones (CLARIFY /
+  NO_SOURCE) instead of being clamped; an explicit past year is kept and fails. Feb 29 without a year rolls to the next
+  leap year.
+- **ISO dates and holiday names.** ISO dates are read in ranges, "between … and …" and bound phrases. Ten holidays
+  resolve to their next occurrence on or after the send date, only after a date preposition, never inside a registered
+  offer or perk name, and not when followed by an offer word ("Christmas Sale"). Review change: the delegate's skip rule
+  also dropped any holiday followed by "in <word>", which lost "through Christmas in Riverton"; it now checks for an
+  offer word only.
+- **Snapshot:** 5 claim-level changes, all Holdout K, each matching its ground truth (HK-01, HK-02 ×2, HK-03 ×2).
+  Holdout K: 12/32 caught (was 8), 9/32 expected verdict (was 5), false positives unchanged at 7/100. No other set
+  changed. Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint, Vitest 648/648, build.

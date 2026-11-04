@@ -199,9 +199,16 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
   }
   if (conflictGroup) flags.sourceConflict = true;
 
+  const isPastDeadline =
+    claim.value.kind === "date_range" &&
+    !claim.value.invalid &&
+    claim.value.end < ctx.campaign.sendDate;
+
   /* Rows 6 and 15 */
-  if (support.length) flags.verified = true;
-  else if (contra.length) {
+  if (support.length) {
+    if (isPastDeadline) flags.contradictsSource = true;
+    else flags.verified = true;
+  } else if (contra.length) {
     if (claim.value.kind === "date_range" && claim.value.vague) flags.partialCoverage = true;
     else flags.contradictsSource = true;
   }
@@ -300,7 +307,11 @@ function windowCheck(
 }
 
 /** Date claims are checked against their own dates (see usableForDateClaim), so the window checks say so. */
-function dateClaimChecks(v: Extract<NormalizedValue, { kind: "date_range" }>, c: Candidate): Check[] {
+function dateClaimChecks(
+  v: Extract<NormalizedValue, { kind: "date_range" }>,
+  c: Candidate,
+  campaign: Campaign,
+): Check[] {
   const isBooking = v.role === "booking";
   const w = isBooking ? c.source.bookingWindow : c.source.stayWindow;
   const claimed = v.start ? formatWindow({ start: v.start, end: v.end }) : `by ${formatDate(v.end)}`;
@@ -316,7 +327,16 @@ function dateClaimChecks(v: Extract<NormalizedValue, { kind: "date_range" }>, c:
     status: "na",
     detail: "A date claim is checked against its own dates; whether the campaign dates fit the offer is checked on the offer's own claim.",
   };
-  return isBooking ? [own, other] : [other, own];
+  const deadlinePass = v.end >= campaign.sendDate;
+  const deadlineCheck: Check = {
+    id: "send_date_deadline",
+    label: "Deadline is on or after the send date",
+    status: deadlinePass ? "pass" : "fail",
+    detail: deadlinePass
+      ? `Stated deadline (${formatDate(v.end)}) is on or after the send date (${formatDate(campaign.sendDate)}).`
+      : `Stated deadline (${formatDate(v.end)}) is before the send date (${formatDate(campaign.sendDate)}).`,
+  };
+  return isBooking ? [own, other, deadlineCheck] : [other, own, deadlineCheck];
 }
 
 function linkDomainCheck(link: NonNullable<Analysis["link"]>, campaign: Campaign, reg: Registry): Check {
@@ -370,6 +390,19 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
     ] as const) {
       checks.push({ id, label, status: "na", detail: "No source to check against." });
     }
+    if (claim.value.kind === "date_range") {
+      const deadlinePass = !claim.value.invalid && claim.value.end >= campaign.sendDate;
+      checks.push({
+        id: "send_date_deadline",
+        label: "Deadline is on or after the send date",
+        status: claim.value.invalid ? "na" : deadlinePass ? "pass" : "fail",
+        detail: claim.value.invalid
+          ? "Invalid date."
+          : deadlinePass
+            ? `Stated deadline (${formatDate(claim.value.end)}) is on or after the send date (${formatDate(campaign.sendDate)}).`
+            : `Stated deadline (${formatDate(claim.value.end)}) is before the send date (${formatDate(campaign.sendDate)}).`,
+      });
+    }
   } else {
     const a: SourceAssessment = c.assessment;
     const s = c.source;
@@ -397,16 +430,20 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
         : `Valid only in ${s.scope.regions.join(", ")}, not ${campaign.region}.`,
     });
     checks.push(windowCheck("publish_window", "Publish window covers send date", "publish", a.publish, s.publishWindow, `send ${formatDate(campaign.sendDate)}`));
-    if (claim.value.kind === "date_range") checks.push(...dateClaimChecks(claim.value, c));
+    if (claim.value.kind === "date_range") checks.push(...dateClaimChecks(claim.value, c, campaign));
     else {
       checks.push(windowCheck("booking_window", "Booking window covers campaign", "booking", a.booking, s.bookingWindow, `booking ${formatWindow(campaign.bookingWindow)}`));
       checks.push(windowCheck("stay_window", "Stay window covers campaign", "stay", a.stay, s.stayWindow, `stay ${formatWindow(campaign.stayWindow)}`));
     }
     const isLegal = claim.value.kind === "restricted_phrase" || (claim.value.kind === "partner_mark" && (claim.value.markKind === "protected_mark" || claim.value.markKind === "affiliation"));
+    const valueMatchPass =
+      claim.value.kind === "date_range"
+        ? c.relation === "match" && claim.value.end >= campaign.sendDate
+        : c.relation === "match";
     checks.push({
       id: "value_match",
       label: "Value matches",
-      status: isLegal ? "na" : c.relation === "match" ? "pass" : "fail",
+      status: isLegal ? "na" : valueMatchPass ? "pass" : "fail",
       detail: isLegal ? "Not a value claim." : `Source says: ${bare(c.sourceValue)}.`,
     });
   }
@@ -530,8 +567,14 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
     }
     case "SOURCE_CONFLICT":
       return `Approved, current sources disagree: ${(analysis.conflictValues ?? []).join(" vs. ")}. ClaimCheck will not pick one — the owner must reconcile the sources.`;
-    case "CONTRADICTS_SOURCE":
+    case "CONTRADICTS_SOURCE": {
+      if (claim.value.kind === "date_range" && !claim.value.invalid && claim.value.end < campaign.sendDate) {
+        const w = s && (claim.value.role === "booking" ? s.bookingWindow : s.stayWindow);
+        const validThrough = w ? ` The approved source "${s!.title}" is valid through ${formatDate(w.end)}.` : s ? ` Approved source: "${s.title}".` : "";
+        return `The stated deadline (${formatDate(claim.value.end)}) is before the send date (${formatDate(campaign.sendDate)}).${validThrough}`;
+      }
       return `The email says "${claim.text}", but the approved source "${s!.title}" says: ${bare(c!.sourceValue)}.`;
+    }
     case "EXPIRED":
       if (c?.failingInput) {
         const f = c.failingInput.source;
@@ -660,6 +703,9 @@ export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
   ].filter((id, i, arr) => arr.indexOf(id) === i);
 
   let fix = suggestFix(claim, analysis, decision.reasonCode, ctx) satisfies SuggestedFix;
+  if (claim.value.kind === "date_range" && fix.kind === "replace") {
+    fix = verifyCandidateFix(claim, fix, ctx);
+  }
   let nextSteps = nextStepsFor(decision.reasonCode, ownerId, fix, reg);
 
   if (claim.value.kind === "date_range" && claim.value.vague && decision.reasonCode === "PARTIAL_COVERAGE") {

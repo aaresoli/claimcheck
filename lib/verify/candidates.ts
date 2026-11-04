@@ -668,10 +668,13 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       if (!pool.length) pool = datable.filter((s) => s.claimType === "rate" || s.claimType === "offer");
       return pool.map((s) => {
         const w = windowOf(s)!;
-        const inner = { start: claimed.start ?? w.start, end: claimed.end };
+        const matches =
+          claimed.start === null
+            ? w.start <= claimed.end && claimed.end <= w.end
+            : claimed.start <= claimed.end && windowContains(w, { start: claimed.start, end: claimed.end });
         return {
           source: s,
-          relation: windowContains(w, inner) ? "match" : "mismatch",
+          relation: matches ? "match" : "mismatch",
           sourceValue: `${claimed.role === "booking" ? "Book" : "Stay"} ${formatWindow(w)} (${s.title})`,
           compareKey: `${w.start}/${w.end}`,
         };

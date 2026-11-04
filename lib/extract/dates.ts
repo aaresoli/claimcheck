@@ -1,7 +1,7 @@
 import { addDays, isoDate, lastDayOfMonth } from "@/lib/dates";
 import type { Region, Source } from "@/lib/domain/schemas";
 import { PROMOTION_CUE, VAGUE_PERIOD_PATTERNS } from "@/data/lexicon";
-import { escapeRegExp } from "./text";
+import { escapeRegExp, findPhrase } from "./text";
 
 /** Date-expression parsing for the rule-based extractor. Month names are matched capitalized (as written in copy). */
 
@@ -15,6 +15,71 @@ const DAY = "(\\d{1,2})(?:st|nd|rd|th)?";
 const YEAR = "(?:,?\\s+(\\d{4}))?";
 const DASH = "\\s*(?:–|—|-|to|through|thru|until|till)\\s*";
 const BOUND_CUE = "(?:valid\\s+(?:until|through|thru|till|by|to)|by|before|through|thru|until|till|ends?|ending)";
+
+const ISO_RE = "(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])";
+
+function parseIso(yearStr: string, monthStr: string, dayStr: string): string | null {
+  const y = Number(yearStr);
+  const m = Number(monthStr);
+  const d = Number(dayStr);
+  if (m < 1 || m > 12 || d < 1 || d > lastDayOfMonth(y, m)) return null;
+  return isoDate(y, m, d);
+}
+
+function thanksgivingDay(year: number): number {
+  const dow = new Date(Date.UTC(year, 10, 1)).getUTCDay(); // Nov 1
+  const firstThu = 1 + ((4 - dow + 7) % 7);
+  return firstThu + 21;
+}
+
+function laborDayDay(year: number): number {
+  const dow = new Date(Date.UTC(year, 8, 1)).getUTCDay(); // Sep 1
+  const firstMon = 1 + ((1 - dow + 7) % 7);
+  return firstMon;
+}
+
+function memorialDayDay(year: number): number {
+  const dow = new Date(Date.UTC(year, 4, 31)).getUTCDay(); // May 31
+  const lastMon = 31 - ((dow - 1 + 7) % 7);
+  return lastMon;
+}
+
+interface HolidayDef {
+  nameRe: string;
+  calc: (year: number) => { month: number; day: number };
+}
+
+const HOLIDAY_DEFS: HolidayDef[] = [
+  // Christmas Eve (Dec 24)
+  { nameRe: "Christmas\\s+Eve", calc: () => ({ month: 12, day: 24 }) },
+  // Christmas / Christmas Day (Dec 25)
+  { nameRe: "Christmas(?:\\s+Day)?", calc: () => ({ month: 12, day: 25 }) },
+  // New Year's Eve (Dec 31)
+  { nameRe: "New\\s+Year(?:'s|’s)?\\s+Eve", calc: () => ({ month: 12, day: 31 }) },
+  // New Year's Day / New Year's (Jan 1)
+  { nameRe: "New\\s+Year(?:'s|’s)(?:\\s+Day)?", calc: () => ({ month: 1, day: 1 }) },
+  // Thanksgiving (4th Thursday of November)
+  { nameRe: "Thanksgiving(?:\\s+Day)?", calc: (y) => ({ month: 11, day: thanksgivingDay(y) }) },
+  // Black Friday (the day after Thanksgiving)
+  { nameRe: "Black\\s+Friday", calc: (y) => ({ month: 11, day: thanksgivingDay(y) + 1 }) },
+  // Valentine's Day (Feb 14)
+  { nameRe: "Valentine(?:'s|’s)(?:\\s+Day)?", calc: () => ({ month: 2, day: 14 }) },
+  // Labor Day (1st Monday of September)
+  { nameRe: "Labor\\s+Day", calc: (y) => ({ month: 9, day: laborDayDay(y) }) },
+  // Memorial Day (last Monday of May)
+  { nameRe: "Memorial\\s+Day", calc: (y) => ({ month: 5, day: memorialDayDay(y) }) },
+  // July 4th / Independence Day (July 4)
+  { nameRe: "(?:July\\s+4(?:th)?|Independence\\s+Day)", calc: () => ({ month: 7, day: 4 }) },
+];
+
+function resolveHoliday(calc: (year: number) => { month: number; day: number }, reference: string): string {
+  const refYear = Number(reference.slice(0, 4));
+  const candInRefYear = calc(refYear);
+  const iso1 = isoDate(refYear, candInRefYear.month, candInRefYear.day);
+  if (iso1 >= reference) return iso1;
+  const candNext = calc(refYear + 1);
+  return isoDate(refYear + 1, candNext.month, candNext.day);
+}
 
 export function monthNumber(name: string): number {
   for (const [re, n] of MONTHS) if (re.test(name)) return n;
@@ -46,9 +111,13 @@ export function inferYear(month: number, day: number, reference: string): number
   return candidate < floor ? refYear + 1 : refYear;
 }
 
-function mk(year: number | undefined, month: number, day: number, reference: string): string {
-  const y = year ?? inferYear(month, day, reference);
-  return isoDate(y, month, Math.min(day, lastDayOfMonth(y, month)));
+function mk(year: number | undefined, month: number, day: number, reference: string): string | null {
+  let y = year ?? inferYear(month, day, reference);
+  if (!year && month === 2 && day === 29) {
+    while (lastDayOfMonth(y, month) < day) y++;
+  }
+  if (day < 1 || day > lastDayOfMonth(y, month)) return null;
+  return isoDate(y, month, day);
 }
 
 function rollEnd(start: string, end: string): string {
@@ -122,8 +191,13 @@ export function findDates(
     const mo1 = monthNumber(m1);
     const mo2 = m2 ? monthNumber(m2) : mo1;
     const s = mk(y1 ? Number(y1) : undefined, mo1, Number(d1), reference);
-    const e = rollEnd(s, mk(y2 ? Number(y2) : y1 ? Number(y1) : undefined, mo2, Number(d2), reference));
-    add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e });
+    const endCand = mk(y2 ? Number(y2) : y1 ? Number(y1) : undefined, mo2, Number(d2), reference);
+    if (s && endCand) {
+      const e = rollEnd(s, endCand);
+      add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e });
+    } else {
+      add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: reference, invalid: true });
+    }
   }
 
   // 1b. "between December 18 and January 3"
@@ -131,8 +205,13 @@ export function findDates(
   for (const m of text.matchAll(between)) {
     const [, m1, d1, y1, m2, d2, y2] = m;
     const s = mk(y1 ? Number(y1) : undefined, monthNumber(m1), Number(d1), reference);
-    const e = rollEnd(s, mk(y2 ? Number(y2) : undefined, m2 ? monthNumber(m2) : monthNumber(m1), Number(d2), reference));
-    add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e });
+    const endCand = mk(y2 ? Number(y2) : undefined, m2 ? monthNumber(m2) : monthNumber(m1), Number(d2), reference);
+    if (s && endCand) {
+      const e = rollEnd(s, endCand);
+      add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e });
+    } else {
+      add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: reference, invalid: true });
+    }
   }
 
   // 1c. Numeric ranges: "12/18–1/3", "12/18 - 12/20"
@@ -159,6 +238,32 @@ export function findDates(
     } else add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: reference, invalid: true });
   }
 
+  // 1e. ISO date range: "2026-12-18 to 2027-01-03", "2026-12-18 – 2027-01-03"
+  const isoRange = new RegExp(`\\b${ISO_RE}${DASH}${ISO_RE}(?![\\d:])`, "g");
+  for (const m of text.matchAll(isoRange)) {
+    const [, y1, mo1, d1, y2, mo2, d2] = m;
+    const s = parseIso(y1, mo1, d1);
+    const endCand = parseIso(y2, mo2, d2);
+    if (s && endCand && s <= endCand) {
+      add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: endCand });
+    } else {
+      add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: reference, invalid: true });
+    }
+  }
+
+  // 1f. ISO between: "between 2026-12-18 and 2027-01-03"
+  const isoBetween = new RegExp(`\\bbetween\\s+${ISO_RE}\\s+and\\s+${ISO_RE}(?![\\d:])`, "gi");
+  for (const m of text.matchAll(isoBetween)) {
+    const [, y1, mo1, d1, y2, mo2, d2] = m;
+    const s = parseIso(y1, mo1, d1);
+    const endCand = parseIso(y2, mo2, d2);
+    if (s && endCand && s <= endCand) {
+      add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: endCand });
+    } else {
+      add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: reference, invalid: true });
+    }
+  }
+
   // 2. "18–20 December", "18 December – 3 January"
   const rangeDM = new RegExp(`\\b${DAY}(?:\\s+(${MONTH_RE}))?${DASH}${DAY}\\s+(${MONTH_RE})${YEAR}`, "g");
   for (const m of text.matchAll(rangeDM)) {
@@ -166,22 +271,41 @@ export function findDates(
     const mo2 = monthNumber(m2);
     const mo1 = m1 ? monthNumber(m1) : mo2;
     const s = mk(y ? Number(y) : undefined, mo1, Number(d1), reference);
-    const e = rollEnd(s, mk(y ? Number(y) : undefined, mo2, Number(d2), reference));
-    add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e });
+    const endCand = mk(y ? Number(y) : undefined, mo2, Number(d2), reference);
+    if (s && endCand) {
+      const e = rollEnd(s, endCand);
+      add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e });
+    } else {
+      add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: reference, invalid: true });
+    }
   }
 
   // 3. Bound phrases with month names: "by December 15", "valid until January 3", "ends Dec 1"
   const endOnly = new RegExp(`\\b${BOUND_CUE}\\s+(${MONTH_RE})\\s+${DAY}${YEAR}(?![\\d:])`, "gi");
   for (const m of text.matchAll(endOnly)) {
     const [, mo, d, y] = m;
-    add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: mk(y ? Number(y) : undefined, monthNumber(mo), Number(d), reference) });
+    const end = mk(y ? Number(y) : undefined, monthNumber(mo), Number(d), reference);
+    add({
+      start: m.index!,
+      end: m.index! + m[0].length,
+      startDate: null,
+      endDate: end ?? reference,
+      ...(!end ? { invalid: true } : {}),
+    });
   }
 
   // 3b. EU order: "by 15 December", "valid until 15 December"
   const endOnlyDM = new RegExp(`\\b${BOUND_CUE}\\s+${DAY}\\s+(${MONTH_RE})${YEAR}`, "gi");
   for (const m of text.matchAll(endOnlyDM)) {
     const [, d, mo, y] = m;
-    add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: mk(y ? Number(y) : undefined, monthNumber(mo), Number(d), reference) });
+    const end = mk(y ? Number(y) : undefined, monthNumber(mo), Number(d), reference);
+    add({
+      start: m.index!,
+      end: m.index! + m[0].length,
+      startDate: null,
+      endDate: end ?? reference,
+      ...(!end ? { invalid: true } : {}),
+    });
   }
 
   // 3c. Bound phrases with numeric dates: "valid until 12/31", "ends 12/31", "by 12/1"
@@ -192,18 +316,64 @@ export function findDates(
     add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: endDate ?? reference, ...(!endDate ? { invalid: true } : {}) });
   }
 
-  // 3d. Holiday bounds: "through New Year's", "by New Year’s"
-  const newYearBound = new RegExp(`\\b(?:through|thru|until|till|by)\\s+New Year(?:'s|’s)?\\b`, "gi");
-  for (const m of text.matchAll(newYearBound)) {
-    const refYear = Number(reference.slice(0, 4));
-    const refMonth = Number(reference.slice(5, 7));
-    const y = refMonth >= 10 ? refYear + 1 : refYear;
-    add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: isoDate(y, 1, 1), inlineRole: "stay" });
+  // 3d. ISO bound: "by 2026-11-25", "through 2026-11-25", "valid until 2026-12-28"
+  const isoEndOnly = new RegExp(`\\b${BOUND_CUE}\\s+${ISO_RE}(?![\\d:])`, "gi");
+  for (const m of text.matchAll(isoEndOnly)) {
+    const [, y, mo, d] = m;
+    const end = parseIso(y, mo, d);
+    add({
+      start: m.index!,
+      end: m.index! + m[0].length,
+      startDate: null,
+      endDate: end ?? reference,
+      ...(!end ? { invalid: true } : {}),
+    });
+  }
+
+  // 3e. Holiday bounds: "through Christmas", "by Black Friday"
+  // Must only match after date prepositions: (through, until, till, by, before, ends)
+  // Must never be read inside offer names (matching registry terms)
+  const offerTerms =
+    options?.sources?.flatMap((s) =>
+      s.claimType === "offer" || s.claimType === "loyalty_perk" ? s.matchTerms : [],
+    ) ?? [];
+
+  const HOLIDAY_PREP = "(?:through|thru|until|till|by|before|ends?|ending)";
+  for (const hDef of HOLIDAY_DEFS) {
+    const holidayRegex = new RegExp(`\\b(${HOLIDAY_PREP})\\s+(?:the\\s+)?(${hDef.nameRe})(?![\\w])`, "gi");
+    for (const m of text.matchAll(holidayRegex)) {
+      const matchStart = m.index!;
+      const matchEnd = matchStart + m[0].length;
+
+      // Reject if overlapping an offer/perk match term from registry
+      const inOfferTerm = offerTerms.some((term) => {
+        for (const hit of findPhrase(text, term)) {
+          if (matchStart < hit.end && hit.start < matchEnd) return true;
+        }
+        return false;
+      });
+      if (inOfferTerm) continue;
+
+      // Reject if immediately followed by offer/package words
+      const after = text.slice(matchEnd);
+      // An unregistered offer name built on a holiday (e.g. a "Christmas Sale" or a holiday party package) is not a date.
+      if (/^\s*(?:[A-Za-z][\w'’-]*\s+)?(?:sale|package|escape|getaway|takeover|special|deal|offer|promotion|party|celebration)\b/i.test(after)) {
+        continue;
+      }
+
+      const resolved = resolveHoliday(hDef.calc, reference);
+      add({
+        start: matchStart,
+        end: matchEnd,
+        startDate: null,
+        endDate: resolved,
+      });
+    }
   }
 
   // 4. Month-only expressions tied to stays: "January stays", "stays in December", "through December"
   const monthWindow = (mo: number): [string, string] => {
-    const s = mk(undefined, mo, 1, reference);
+    const s = mk(undefined, mo, 1, reference)!;
     const y = Number(s.slice(0, 4));
     return [s, isoDate(y, mo, lastDayOfMonth(y, mo))];
   };

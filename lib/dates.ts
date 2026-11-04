@@ -26,6 +26,7 @@ export function pointCoverage(source: DateWindow | undefined, date: string): Cov
 }
 
 export function windowContains(outer: DateWindow, inner: DateWindow): boolean {
+  if (inner.start > inner.end) return false;
   return outer.start <= inner.start && inner.end <= outer.end;
 }
 
@@ -54,6 +55,12 @@ export function formatWindow(w: DateWindow): string {
     return `${s} – ${formatDate(w.end)}`;
   }
   return `${formatDate(w.start)} – ${formatDate(w.end)}`;
+}
+
+/** "2026-12-15" → "Dec 15" (used for suggested fixes on end dates). */
+export function formatApprovedDate(iso: string): string {
+  const [, m, d] = iso.split("-").map(Number);
+  return `${MONTHS_SHORT[m - 1]} ${d}`;
 }
 
 /** Format dates from a source window without years, e.g. "Dec 18 – Jan 3" (used for suggested fixes). */

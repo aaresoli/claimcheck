@@ -1,4 +1,4 @@
-import { formatDate, formatWindow } from "@/lib/dates";
+import { formatApprovedDate, formatApprovedWindow, formatWindow } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { defaultOwnerFor, findProperty, getOwner } from "@/lib/domain/registry";
 import type { Claim, ReasonCode, SourceOf, SuggestedFix } from "@/lib/domain/schemas";
@@ -263,9 +263,13 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
           const best = analysis.matched.find((m) => m.assessment.valid);
           const w = best && (v.role === "booking" ? best.source.bookingWindow : best.source.stayWindow);
           if (!best || !w) return removal(claim, "No approved dates to substitute.");
+          const formattedEnd = formatApprovedDate(w.end);
+          const cueMatch = claim.text.match(/^(\s*(?:valid\s+(?:until|through|thru|till|by|to)|by|before|through|thru|until|till|ends?|ending)\s+)/i);
+          const prefix = cueMatch ? cueMatch[1] : "";
+          const replacement = v.start === null ? `${prefix}${formattedEnd}` : formatWindow(w);
           return {
             kind: "replace",
-            replacement: v.start === null ? formatDate(w.end) : formatWindow(w),
+            replacement,
             sourceIds: [best.source.id],
             description: `Use the approved ${v.role === "booking" ? "booking" : "stay"} dates from "${best.source.title}".`,
           };

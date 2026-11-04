@@ -671,6 +671,7 @@ export const CheckId = z.enum([
   "publish_window",
   "booking_window",
   "stay_window",
+  "send_date_deadline",
   "value_match",
   "legal",
   "fee_disclosure",
