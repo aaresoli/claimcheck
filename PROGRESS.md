@@ -168,3 +168,25 @@ reviewed before commit, and every logic or data change gets a verdict-snapshot d
 - [x] R5.12 LLM-mode rerun on every then-existing set: local Ollama `nemotron-3.5-lightning:30b`, loaded fully on the GPU after a successful single-email check. CLI now accepts local or hosted providers and saves provider/model provenance; the evaluation page labels the local run honestly. Across 93 distinct emails, rules and LLM both caught 146/146 planted mistakes (144/146 exact); LLM extraction found 569/580 correct claims versus 565/580 for rules, with 6/580 false positives versus 5/580 for rules and 0 failed model calls. These are post-fix results, not independent generalization. Typecheck, lint, 634 unit tests, default build, 21 review browser tests and 22 accessibility tests passed on the integrated tree.
 - [x] R5.13 Fresh AI-authored Holdout J: eight emails committed at `f1070a9` before scoring, six planted issues and two controls. Its untouched first run caught 6/6 with 6/6 expected severity, 5/6 expected policy reason and 0/28 false positives. The breakfast case took the audience-eligibility reason under existing precedence; no corpus or checker tuning followed. The post-corpus local Ollama run finished all 101 emails with zero failures: both modes caught 152/152 and matched 150/152 severities; LLM extracted 597/608 correct claims versus 593/608 for rules but added one false positive and 28 unlabeled flags. The result is synthetic and does not replace an external blind set.
 - [x] R5.14 Docs and final checks: README, write-up, technical report, feedback trace, audit report and demo script reconciled with the ten-set results, first runs and Holdout J; expected-policy-reason metric added. Final review fixes: the overview's Holdout J tile reads the frozen first run (not the live re-run), the MCP stdio test compares against the effective registry (leftover demo state no longer fails it), and two browser selectors follow the renamed step hints. Final checks (Nov 4): typecheck, lint, Vitest 636/636 (66 files), `npm audit --omit=dev` 0 vulnerabilities, build with 0 warnings, Playwright 47/47, `npm run eval` reproduces `latest.json` exactly (timestamps aside). Merge to `main` and push await the owner's decision.
+
+## Release 6 — audit fixes and new features (branch `improvements/release-6`, from Nov 4, 2026)
+
+Planned from the Nov 4 end-to-end audit; the specification is `RELEASE_6_PLAN.md`. Code is implemented by Gemini 3.8
+Flash (high) in separate worktrees and reviewed before every commit; every logic or data change gets a verdict-snapshot
+diff. Decisions: DECISIONS.md "Release 6". To resume, follow "Resuming after an interruption" in the plan.
+
+- [x] R6.0 Plan (`RELEASE_6_PLAN.md`), branch, this checklist, auto-resume schedule
+- [ ] R6.1 Holdout K pre-registered (24 red-team emails + inert wiring), then its first run recorded as-is
+- [ ] R6.2 Dates and deadlines (Track A)
+- [ ] R6.3 Money roles, price parsing and fix safety (Track A)
+- [ ] R6.4 LLM claims checked against the quote and kept out of legal evidence (Track A)
+- [ ] R6.5 Offer conditions (Track A)
+- [ ] R6.6 New claim families: taxes, location, renovation, reviews and awards, competitors, urgency and scarcity (Track A)
+- [ ] R6.7 Contact points and stricter link policy (Track A)
+- [ ] R6.8 HTML canonicalization, pre-send lookup, Paste HTML, merge fields (Track B)
+- [ ] R6.9 Claim library, fallback copy, Apply all safe fixes, one request per owner (Track A)
+- [ ] R6.10 Approval valid-until and scheduled monitoring with owner alerts (Track B)
+- [ ] R6.11 Audience check (Track B)
+- [ ] R6.12 Governance and operations: co-signed escalation overrides, store recovery, access code and API auth, Docker, guards (Track B)
+- [ ] R6.13 Evaluation reruns, Holdout K after fixes, fresh blind Holdout L
+- [ ] R6.14 Docs and final checks
