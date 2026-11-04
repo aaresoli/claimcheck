@@ -124,48 +124,6 @@ export function CampaignStep({
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="scenarios-h">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 id="scenarios-h" className="text-sm font-semibold text-ink">
-            One-click checks
-          </h2>
-          <p className="text-xs text-muted">Each loads a campaign and a sample draft, then jumps to Step 2.</p>
-        </div>
-        {(
-          [
-            ["core", "Demo path"],
-            ["more", "More checks"],
-          ] as const
-        ).map(([group, heading]) => {
-          const list = scenarios.filter((s) => (s.group ?? "core") === group);
-          if (!list.length) return null;
-          return (
-            <div key={group} role="group" aria-labelledby={`scenario-group-${group}`} className="mb-4 last:mb-0">
-              <h3 id={`scenario-group-${group}`} className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
-                {heading} <span className="font-normal normal-case tracking-normal">· {list.length} {group === "core" ? "scenes" : "checks"}</span>
-              </h3>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {list.map((s) => (
-                  <ScenarioCard key={s.id} scenario={s} active={activeScenario === s.id} onPick={() => onScenario(s)} />
-                ))}
-              </div>
-            </div>
-          );
-        })}
-        {scenarios.some((s) => s.group === "edge") && (
-          <details className="mb-4 rounded-xl border border-line-strong bg-paper p-4">
-            <summary className="cursor-pointer text-[11px] font-semibold tracking-wider text-muted uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              Edge cases <span className="font-normal normal-case tracking-normal">· {scenarios.filter((s) => s.group === "edge").length}</span>
-            </summary>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {scenarios.filter((s) => s.group === "edge").map((s) => (
-                <ScenarioCard key={s.id} scenario={s} active={activeScenario === s.id} onPick={() => onScenario(s)} />
-              ))}
-            </div>
-          </details>
-        )}
-      </section>
-
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -327,6 +285,48 @@ export function CampaignStep({
           </Button>
         </div>
       </Card>
+
+      <section aria-labelledby="scenarios-h">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 id="scenarios-h" className="text-sm font-semibold text-ink">
+            Try a sample email
+          </h2>
+          <p className="text-xs text-muted">Each loads a campaign and a sample draft, then jumps to Step 2.</p>
+        </div>
+        {(
+          [
+            ["core", "Demo path"],
+            ["more", "More checks"],
+          ] as const
+        ).map(([group, heading]) => {
+          const list = scenarios.filter((s) => (s.group ?? "core") === group);
+          if (!list.length) return null;
+          return (
+            <div key={group} role="group" aria-labelledby={`scenario-group-${group}`} className="mb-4 last:mb-0">
+              <h3 id={`scenario-group-${group}`} className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
+                {heading} <span className="font-normal normal-case tracking-normal">· {list.length} {group === "core" ? "scenes" : "checks"}</span>
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {list.map((s) => (
+                  <ScenarioCard key={s.id} scenario={s} active={activeScenario === s.id} onPick={() => onScenario(s)} />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+        {scenarios.some((s) => s.group === "edge") && (
+          <details className="mb-4 rounded-xl border border-line-strong bg-paper p-4">
+            <summary className="cursor-pointer text-[11px] font-semibold tracking-wider text-muted uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              Edge cases <span className="font-normal normal-case tracking-normal">· {scenarios.filter((s) => s.group === "edge").length}</span>
+            </summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {scenarios.filter((s) => s.group === "edge").map((s) => (
+                <ScenarioCard key={s.id} scenario={s} active={activeScenario === s.id} onPick={() => onScenario(s)} />
+              ))}
+            </div>
+          </details>
+        )}
+      </section>
     </div>
   );
 }

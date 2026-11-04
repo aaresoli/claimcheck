@@ -2,11 +2,11 @@ import { cn } from "@/lib/cn";
 import type { Step } from "./state";
 
 const STEPS: Array<{ n: Step; label: string; hint: string }> = [
-  { n: 1, label: "Campaign", hint: "Brand, hotel, dates" },
-  { n: 2, label: "Sources", hint: "Approved & in scope" },
-  { n: 3, label: "Draft", hint: "Generate or paste" },
-  { n: 4, label: "Check", hint: "Every claim verified" },
-  { n: 5, label: "Approve", hint: "Human decision" },
+  { n: 1, label: "Campaign", hint: "Set dates" },
+  { n: 2, label: "Sources", hint: "Check scope" },
+  { n: 3, label: "Draft", hint: "Write email" },
+  { n: 4, label: "Check", hint: "Verify claims" },
+  { n: 5, label: "Approve", hint: "Make decision" },
 ];
 
 export function Stepper({ step, reachable, onGo }: { step: Step; reachable: (s: Step) => boolean; onGo: (s: Step) => void }) {
@@ -40,7 +40,7 @@ export function Stepper({ step, reachable, onGo }: { step: Step; reachable: (s: 
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold">{s.label}</span>
-                  <span className={cn("hidden truncate text-xs md:block", active ? "text-white/70" : "text-muted")}>{s.hint}</span>
+                  <span className={cn("hidden text-xs md:block", active ? "text-white/70" : "text-muted")}>{s.hint}</span>
                 </span>
               </button>
             </li>

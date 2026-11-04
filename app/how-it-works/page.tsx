@@ -367,7 +367,7 @@ export default function HowItWorksPage() {
               <li>The same team wrote every corpus and the extractor; numbers are optimistic. First runs of fresh sets are the better estimate, and a blind holdout by someone else is the next check.</li>
               <li>Link checks match registered pages; they don&apos;t fetch them. SLAs, helplines and FAQ pages are sample values.</li>
               <li>Fee disclosure is checked by matching stated totals, not by layout prominence.</li>
-              <li>Email-level checks look for an opt-out and a postal address in the text; consent records and sender headers live in the CRM and email platform, outside this POC.</li>
+              <li>Email-level checks look for an opt-out and a postal address in the text; consent records and sender headers live in the CRM and email platform, outside this prototype.</li>
               <li>Campaign dates are authoritative; dates written in the copy are checked as separate claims.</li>
               <li>Legal rules are simplified team policies, not legal advice.</li>
             </ul>

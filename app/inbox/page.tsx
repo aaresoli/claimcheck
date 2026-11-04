@@ -102,7 +102,7 @@ export default async function InboxPage() {
             ))}
           </ol>
           <p className="mt-2 text-xs text-muted">
-            Runtime overrides are visible in the <Link className="text-accent underline" href="/sources">authority registry</Link>.
+            Changes made for this demo are visible in the <Link className="text-accent underline" href="/sources">authority registry</Link>.
           </p>
         </section>
       )}

@@ -46,7 +46,7 @@ function SourceRow({ s, overridden, reasons }: { s: Source; overridden: boolean;
           </Badge>
         ))}
         {!reasons && <StatusBadge status={s.status} />}
-        {overridden && <Badge tone="accent">Runtime override</Badge>}
+        {overridden && <Badge tone="accent">Changed for this demo</Badge>}
         <ProvenanceBadge provenance={s.provenance} />
       </div>
     </li>
@@ -81,22 +81,28 @@ export function SourcesStep({ scope, loading, onBack, onNext }: { scope: ScopeRe
             const list = scope.included.filter((x) => x.source.claimType === t);
             if (!list.length) return null;
             return (
-              <section key={t}>
-                <h3 className="text-xs font-semibold tracking-wider text-muted uppercase">
-                  {CLAIM_TYPE_LABEL[t]} · {ownerRole(list[0].source.ownerId)}
-                </h3>
-                <ul className="divide-y divide-line">
+              <details key={t} className="rounded-lg border border-line bg-paper">
+                <summary className="cursor-pointer px-3 py-2.5 text-xs font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                  {CLAIM_TYPE_LABEL[t]} <span className="font-normal text-muted">· {list.length} sources · {ownerRole(list[0].source.ownerId)}</span>
+                </summary>
+                <ul className="divide-y divide-line border-t border-line px-3">
                   {list.map(({ source }) => (
                     <SourceRow key={source.id} s={source} overridden={overridden.has(source.id)} />
                   ))}
                 </ul>
-              </section>
+              </details>
             );
           })}
         </CardBody>
       </Card>
 
       <div className="space-y-4 lg:col-span-2">
+        <div className="flex justify-between gap-3 rounded-xl border border-line bg-paper p-3 shadow-sm">
+          <Button variant="secondary" onClick={onBack}>
+            ← Campaign
+          </Button>
+          <Button onClick={onNext}>Draft the email →</Button>
+        </div>
         <Card className="border-accent/30 bg-accent-soft/40">
           <CardBody>
             <p className="text-sm font-semibold text-ink">Temporal authority</p>
@@ -107,10 +113,10 @@ export function SourcesStep({ scope, loading, onBack, onNext }: { scope: ScopeRe
           </CardBody>
         </Card>
         <Card>
-          <details open>
+          <details>
             <summary className="cursor-pointer list-none px-5 py-4">
               <span className="text-sm font-semibold text-ink">Excluded sources ({excluded.length})</span>
-              <span className="ml-2 text-xs text-muted">click to collapse</span>
+              <span className="ml-2 text-xs text-muted">Show reasons</span>
             </summary>
             <div className="border-t border-line px-5">
               <ul className="divide-y divide-line">
@@ -125,12 +131,6 @@ export function SourcesStep({ scope, loading, onBack, onNext }: { scope: ScopeRe
             </div>
           </details>
         </Card>
-        <div className="flex justify-between">
-          <Button variant="secondary" onClick={onBack}>
-            ← Campaign
-          </Button>
-          <Button onClick={onNext}>Draft the email →</Button>
-        </div>
       </div>
     </div>
   );

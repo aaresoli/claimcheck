@@ -197,7 +197,7 @@ export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Per
           <span className="text-lg font-bold tracking-tight text-ink">
             Claim<span className="text-accent">Check</span>
           </span>
-          <span className="hidden text-xs text-muted xl:inline">POC</span>
+          <span className="hidden text-xs text-muted xl:inline">Prototype</span>
         </Link>
         <nav aria-label="Main" className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
           {links.map((l) => {
@@ -230,7 +230,7 @@ export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Per
             mode === "mock" ? "bg-canvas text-ink-soft ring-line-strong" : "bg-accent-soft text-accent ring-accent/30",
           )}
         >
-          {mode === "mock" ? "Mock mode" : "LLM mode"}
+          {mode === "mock" ? "Sample-data mode" : "LLM mode"}
         </span>
       </div>
     </header>

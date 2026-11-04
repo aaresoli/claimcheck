@@ -82,21 +82,20 @@ export function DraftStep({
           {tab === "generate" ? (
             <div className="space-y-3">
               <p className="text-sm text-ink-soft">
-                {llm ? "LLM drafting constrained to in-scope approved sources (falls back to templates on error)." : "Template generator (mock mode): fills brand templates only with values from in-scope approved sources."}
+                {llm ? "LLM drafting constrained to in-scope approved sources (falls back to templates on error)." : "Template generator (sample-data mode): fills brand templates only with values from in-scope approved sources."}
               </p>
-              <div>
-                <label htmlFor="risk" className="mb-1 block text-xs font-medium text-ink-soft">
-                  Demo: inject a planted error
-                </label>
-                <select id="risk" value={risk} onChange={(e) => setRisk(e.target.value as RiskKind | "")} className={cn(field, "h-10 py-0")}>
-                  <option value="">None — clean draft</option>
-                  {Object.entries(RISKS).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <details className="rounded-lg border border-line px-3 py-2">
+                <summary className="cursor-pointer text-xs font-medium text-ink-soft">Try a review scenario: add a mistake</summary>
+                <div className="mt-2">
+                  <label htmlFor="risk" className="mb-1 block text-xs font-medium text-ink-soft">Mistake to add</label>
+                  <select id="risk" value={risk} onChange={(e) => setRisk(e.target.value as RiskKind | "")} className={cn(field, "h-10 py-0")}>
+                    <option value="">None — clean draft</option>
+                    {Object.entries(RISKS).map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </select>
+                </div>
+              </details>
               <Button onClick={() => onGenerate(risk || null)} disabled={generating} className="w-full">
                 {generating ? "Generating…" : origin === "generated" ? "Regenerate draft" : "Generate draft"}
               </Button>

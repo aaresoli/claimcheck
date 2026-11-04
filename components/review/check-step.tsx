@@ -96,8 +96,19 @@ export function CheckStep({
   return (
     <div className="space-y-4">
       <div className="sticky top-14 z-20 -mx-1 rounded-xl border border-line bg-paper/95 px-4 py-3 shadow-sm backdrop-blur">
+        {stale && (
+          <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify ring-1 ring-clarify-line" role="status">
+            <span className="flex-1">
+              <strong>Stale: re-check needed.</strong> The draft or campaign changed. The results below describe the previous version; approval stays locked until you re-check.
+            </span>
+            <Button size="sm" onClick={onRecheck} disabled={checking}>
+              {checking ? "Checking…" : "Re-check now"}
+            </Button>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2" aria-label="Verdict summary">
+          <div className={cn("flex flex-wrap items-center gap-2", stale && "opacity-60")} aria-label="Verdict summary">
+            {stale && <span className="text-xs font-semibold text-muted">Previous check</span>}
             {(["PASS", "CLARIFY", "ESCALATE"] as Verdict[]).map((v) => (
               <span key={v} className={cn("inline-flex items-baseline gap-1.5 rounded-lg px-3 py-1 ring-1 ring-inset", VERDICT_STYLE[v].chip)}>
                 <span className="text-lg font-bold tabular-nums">{counts[v]}</span>
@@ -111,28 +122,17 @@ export function CheckStep({
             stale={stale}
           />
           <span className="flex-1" />
-          <span className="flex items-center gap-2" title={check.mode === "llm" ? `LLM + rules (${check.llmClaims} LLM-found claims); the verifier is deterministic` : "Mock mode: rule-based extraction; the verifier is deterministic in every mode"}>
+          <span className="flex items-center gap-2" title={check.mode === "llm" ? `LLM + rules (${check.llmClaims} LLM-found claims); the verifier is deterministic` : "Sample-data mode: rule-based extraction; the verifier is deterministic in every mode"}>
             <ReviewTimer startedAt={timer.startedAt} stoppedAt={timer.stoppedAt} />
             <span className="hidden text-[11px] text-muted xl:inline">{check.mode === "llm" ? "LLM + rules" : "Rules"}</span>
           </span>
-          <Button size="sm" variant="secondary" onClick={onRecheck} disabled={checking}>
+          {!stale && <Button size="sm" variant="secondary" onClick={onRecheck} disabled={checking}>
             {checking ? "Checking…" : "Re-check"}
-          </Button>
+          </Button>}
           <Button size="sm" onClick={onNext}>
             Approval →
           </Button>
         </div>
-        {stale && (
-          <div className="mt-2 flex flex-wrap items-center gap-3 rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify ring-1 ring-clarify-line" role="status">
-            <span>
-              <strong>Stale: re-check needed.</strong> The text or campaign changed after the last check, so these results no longer describe it. Changed text is
-              highlighted; approval stays locked until you re-check.
-            </span>
-            <Button size="sm" onClick={onRecheck} disabled={checking}>
-              {checking ? "Checking…" : "Re-check now"}
-            </Button>
-          </div>
-        )}
         {scenarioEdit && (
           <div className="mt-2 flex flex-wrap items-center gap-3 rounded-md bg-canvas px-3 py-2 text-xs text-ink-soft ring-1 ring-line">
             <span>Demo: the marketer {scenarioEdit.label} after this check.</span>
@@ -155,7 +155,7 @@ export function CheckStep({
             {stale
               ? "Highlighted text was added or changed after the last check; struck-through text was removed. Re-check to verify the new text."
               : "Click any highlight to see its claim card. Claims are re-extracted from this final text and verified from scratch — generator tags are never trusted. The verifier is deterministic in every mode."}{" "}
-            Checked text SHA-256 <code className="text-[11px]">{check.textHash.slice(0, 12)}…</code>
+            Last checked draft fingerprint <code className="text-[11px]">{check.textHash.slice(0, 12)}…</code>
           </p>
           {emailChecks.length > 0 && <EmailChecksPanel checks={emailChecks} owners={check.owners} stale={stale} />}
           {check.sendWindow && <SendWindowPanel report={check.sendWindow} campaign={check.campaign} stale={stale} busy={checking} onMove={onMoveSendDate} />}

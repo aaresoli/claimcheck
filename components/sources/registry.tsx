@@ -386,7 +386,7 @@ function Drawer({
           <div className="flex flex-wrap gap-1.5">
             <StatusBadge status={s.status} />
             <ProvenanceBadge provenance={s.provenance} />
-            {override && <Badge tone="accent">Runtime override</Badge>}
+            {override && <Badge tone="accent">Changed for this demo</Badge>}
           </div>
           <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 text-sm">
             <dt className="text-muted">Says</dt>

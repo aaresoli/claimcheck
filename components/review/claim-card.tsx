@@ -18,7 +18,7 @@ function DecisionTrace({ decision }: { decision: NonNullable<VerdictRecord["deci
   const rows = DECISION_TABLE.filter((r) => decision.flags.includes(r.flag) || r.rule === decision.rule);
   return (
     <details className="text-xs">
-      <summary className="cursor-pointer text-muted hover:text-ink">Why this result? Decision table row {decision.rule}</summary>
+      <summary className="cursor-pointer text-muted hover:text-ink">How ClaimCheck reached this result</summary>
       <ol className="mt-1.5 space-y-1 rounded-lg bg-canvas p-2.5 ring-1 ring-line">
         {rows.map((r) => {
           const fired = r.rule === decision.rule;
@@ -120,53 +120,6 @@ export function ClaimCard({
         <div className="space-y-3 border-t border-line px-4 py-3 text-sm">
           <p className="leading-6 text-ink-soft">{verdict.explanation}</p>
 
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="rounded-lg bg-canvas p-2.5 ring-1 ring-line">
-              <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Source</p>
-              {matched.length ? (
-                matched.slice(0, 3).map((s) => (
-                  <div key={s.id} className="mt-1">
-                    <p className="text-xs font-medium text-ink">{s.title}</p>
-                    <div className="mt-1 flex flex-wrap items-center gap-1">
-                      <span className="text-[11px] text-muted">
-                        {s.id} {s.version}
-                      </span>
-                      <StatusBadge status={s.status} />
-                      <ProvenanceBadge provenance={s.provenance} />
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <p className="mt-1 text-xs font-medium text-escalate">No source found</p>
-              )}
-            </div>
-            <div className="rounded-lg bg-canvas p-2.5 ring-1 ring-line">
-              <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Owner</p>
-              <p className="mt-1 text-xs font-medium text-ink">{owner?.role}</p>
-              <p className="text-[11px] text-muted">{owner?.team}</p>
-              {verdict.routedBecause && <p className="mt-1 text-[11px] leading-4 text-muted">{verdict.routedBecause}</p>}
-            </div>
-          </div>
-
-          {verdict.authority && (
-            <p className="text-[11px] text-muted">
-              Authority: <span className="font-medium text-ink-soft">{verdict.authority.authorityLabel}</span> · {verdict.authority.label}
-            </p>
-          )}
-          <ul className="space-y-1" aria-label="Checks">
-            {verdict.checks.map((k) => (
-              <li key={k.id} className="flex gap-2 text-xs">
-                <span aria-hidden className={cn("w-3 font-bold", CHECK_COLOR[k.status])}>
-                  {CHECK_ICON[k.status]}
-                </span>
-                <span className="sr-only">{k.status}: </span>
-                <span>
-                  <span className="font-medium text-ink">{k.label}.</span> <span className="text-muted">{k.detail}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-
           {verdict.nextSteps && (
             <div className="rounded-lg bg-accent-soft p-2.5 text-xs ring-1 ring-accent/20">
               <p className="text-[11px] font-semibold tracking-wide text-accent uppercase">What to do next</p>
@@ -221,7 +174,57 @@ export function ClaimCard({
             </div>
           )}
 
-          {verdict.decision && <DecisionTrace decision={verdict.decision} />}
+          <details className="rounded-lg border border-line p-2.5 text-xs">
+            <summary className="cursor-pointer font-medium text-ink-soft">Evidence and check details</summary>
+            <div className="mt-3 space-y-3">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="rounded-lg bg-canvas p-2.5 ring-1 ring-line">
+                  <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Source</p>
+                  {matched.length ? (
+                    matched.slice(0, 3).map((s) => (
+                      <div key={s.id} className="mt-1">
+                        <p className="text-xs font-medium text-ink">{s.title}</p>
+                        <div className="mt-1 flex flex-wrap items-center gap-1">
+                          <StatusBadge status={s.status} />
+                          <ProvenanceBadge provenance={s.provenance} />
+                          <span className="text-[11px] text-muted">{s.id} {s.version}</span>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="mt-1 text-xs font-medium text-escalate">No source found</p>
+                  )}
+                </div>
+                <div className="rounded-lg bg-canvas p-2.5 ring-1 ring-line">
+                  <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Owner</p>
+                  <p className="mt-1 text-xs font-medium text-ink">{owner?.role}</p>
+                  <p className="text-[11px] text-muted">{owner?.team}</p>
+                  {verdict.routedBecause && <p className="mt-1 text-[11px] leading-4 text-muted">{verdict.routedBecause}</p>}
+                </div>
+              </div>
+
+              {verdict.authority && (
+                <p className="text-[11px] text-muted">
+                  Authority: <span className="font-medium text-ink-soft">{verdict.authority.authorityLabel}</span> · {verdict.authority.label}
+                </p>
+              )}
+              <ul className="space-y-1" aria-label="Checks">
+                {verdict.checks.map((k) => (
+                  <li key={k.id} className="flex gap-2 text-xs">
+                    <span aria-hidden className={cn("w-3 font-bold", CHECK_COLOR[k.status])}>
+                      {CHECK_ICON[k.status]}
+                    </span>
+                    <span className="sr-only">{k.status}: </span>
+                    <span>
+                      <span className="font-medium text-ink">{k.label}.</span> <span className="text-muted">{k.detail}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              {verdict.decision && <DecisionTrace decision={verdict.decision} />}
+            </div>
+          </details>
 
           {composing && (
             <form
