@@ -14,6 +14,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/badges";
 import { SlaCountdown } from "./sla";
+import { can } from "@/lib/auth/permissions";
+import type { Persona } from "@/data/personas";
+import { RolePrompt } from "@/components/auth/role-prompt";
 
 export function TicketCard({
   ticket: t,
@@ -21,18 +24,22 @@ export function TicketCard({
   ownerRole,
   slaHours,
   clockOffsetMs,
+  persona,
 }: {
   ticket: Ticket;
   sources: Source[];
   ownerRole: string;
   slaHours: number;
   clockOffsetMs: number;
+  persona?: Persona;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [note, setNote] = useState("");
   const draftSource = sources.find((s) => s.status === "draft" && s.ownerId === t.ownerId);
   const property = properties.find((p) => p.id === t.campaign.propertyId)?.name;
+  const canResolve = persona ? can(persona, "resolveTicket", { ownerId: t.ownerId, ticket: t }) : { ok: true as const };
+  const disabledReason = !canResolve.ok ? `Only ${ownerRole} can answer this request.` : undefined;
 
   const resolve = (approve: boolean) =>
     start(async () => {
@@ -51,6 +58,13 @@ export function TicketCard({
         <Badge tone={t.kind === "clarification" ? "clarify" : "escalate"}>{t.kind === "clarification" ? "Clarification" : "Escalation"}</Badge>
         <VerdictChip verdict={t.result} size="sm" />
         <span className="text-xs text-muted">{REASON_LABEL[t.reasonCode]}</span>
+        {t.status === "open" && (
+          canResolve.ok ? (
+            <Badge tone="pass">You can answer</Badge>
+          ) : (
+            <span className="text-[11px] text-muted">Awaiting {ownerRole}</span>
+          )
+        )}
         <span className="flex-1" />
         <span className="text-[11px] text-muted">
           {t.id} · {new Date(t.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
@@ -105,6 +119,13 @@ export function TicketCard({
             resolve(false);
           }}
         >
+          {!canResolve.ok && (
+            <RolePrompt
+              message={`Only ${ownerRole} can answer this request.`}
+              suggestPersonaId={canResolve.suggestPersonaId}
+              className="mb-2"
+            />
+          )}
           <label htmlFor={`res-${t.id}`} className="sr-only">
             Resolution note
           </label>
@@ -112,17 +133,19 @@ export function TicketCard({
             id={`res-${t.id}`}
             rows={2}
             value={note}
+            disabled={!canResolve.ok || pending}
+            title={disabledReason}
             onChange={(e) => setNote(e.target.value)}
             placeholder={draftSource ? "e.g., December rates are confirmed." : "Resolution note"}
-            className="w-full rounded-md border border-line-strong bg-paper p-2 text-sm"
+            className="w-full rounded-md border border-line-strong bg-paper p-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
           />
           <div className="flex flex-wrap gap-2">
             {draftSource && (
-              <Button size="sm" disabled={pending} onClick={() => resolve(true)}>
+              <Button size="sm" disabled={!canResolve.ok || pending} title={disabledReason} onClick={() => resolve(true)}>
                 Approve draft source & resolve
               </Button>
             )}
-            <Button size="sm" variant="secondary" type="submit" disabled={pending}>
+            <Button size="sm" variant="secondary" type="submit" disabled={!canResolve.ok || pending} title={disabledReason}>
               Resolve with note
             </Button>
           </div>

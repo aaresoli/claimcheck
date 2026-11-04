@@ -1035,3 +1035,19 @@ delegated to Gemini 3.8 Flash in separate worktrees; each diff is reviewed here 
 - **Not persona-gated.** It is a read-only preview for brand or enterprise teams; approval still happens per hotel in
   the review workspace ("Open in Review" prefills that hotel's text and campaign).
 - The delegated e2e selector matched chip text that renders as "✓PassVerified" with no word boundary; fixed on review.
+
+### R5.7 Simulated personas and server-enforced permissions
+- **Purpose.** A hotel marketer can draft and check only that hotel's email; a brand reviewer can approve; the owner
+  of a record alone can edit or re-verify it and answer its tickets; only the demo administrator can run the tamper
+  demonstration. Server actions apply these rules independently of the UI and use the selected persona for actor fields
+  instead of trusting a typed name. The UI offers a one-click role switch when a task needs another role.
+- **Scope.** This is a demonstration of the approval handoff, not authentication. The role switch is intentionally open
+  to anyone using the local demo; its cookie is not a signed identity. A production deployment needs SSO, trusted
+  sessions, a real identity directory and centrally enforced roles before these permissions provide access control.
+- **Study exception.** Participants are not personas. The tool-condition check skips hotel scope only for the current
+  assigned email's exact text and campaign; its recorded evidence uses those same checks. During review, the campaign
+  binding was added so the assigned text cannot be checked under another hotel's campaign to bypass scope or distort
+  the study result.
+- **Verification.** The two broken browser paths were repaired by switching to the Lisbon marketer and by having the
+  two actual record owners re-verify the three sources blocking a pre-send check. The stale Holdout I test was updated
+  to assert its eight preregistered email/truth pairs. Typecheck, lint, 561 unit tests, build and 45 browser tests pass.

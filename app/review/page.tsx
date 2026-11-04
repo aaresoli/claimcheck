@@ -4,11 +4,13 @@ import { llmConfigured } from "@/lib/llm/config";
 import { ReviewLoader } from "@/components/review/review-loader";
 import { openStudyTask, readStudy } from "@/lib/eval/study-store";
 import { loadCorpus } from "@/lib/eval/corpus";
+import { currentPersona } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Review workspace" };
 export const dynamic = "force-dynamic";
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ study?: string; email?: string }> }) {
+  const persona = await currentPersona();
   const { study: id, email } = await searchParams;
   const session = id ? readStudy(id) : null;
   const next = session?.assignments[session.responses.length];
@@ -16,5 +18,5 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   if (session && studyItem && next) {
     await openStudyTask(session.id, next.emailId);
   }
-  return <ReviewLoader scenarios={scenarios} llm={llmConfigured()} study={studyItem && session ? { sessionId: session.id, participantCode: session.participantCode, emailId: studyItem.email.id, campaign: studyItem.email.campaign, draft: studyItem.email.email } : undefined} />;
+  return <ReviewLoader persona={persona} scenarios={scenarios} llm={llmConfigured()} study={studyItem && session ? { sessionId: session.id, participantCode: session.participantCode, emailId: studyItem.email.id, campaign: studyItem.email.campaign, draft: studyItem.email.email } : undefined} />;
 }

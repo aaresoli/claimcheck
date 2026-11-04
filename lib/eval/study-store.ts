@@ -13,7 +13,7 @@ import {
 } from "@/lib/eval/study";
 import { effectiveRegistry } from "@/lib/runtime/store";
 import { checkEmail } from "@/lib/pipeline";
-import { resultDigest, textHash } from "@/lib/review/hash";
+import { campaignKey, resultDigest, textHash } from "@/lib/review/hash";
 
 export const STUDY_SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-v2"];
 const dir = (root: string) => path.join(root, ".study");
@@ -168,15 +168,29 @@ export function openStudyTask(sessionId: string, emailId: string, root = process
 }
 
 /**
+ * True when (sessionId, emailId) is a participant's current task, in the tool condition, and `checkedTextHash` is the
+ * assigned email's exact text and campaign. Used to let a study participant (not a persona) run the check on that one email.
+ */
+export function isCurrentStudyToolTask(sessionId: string, emailId: string, checkedTextHash: string, checkedCampaignKey: string, root = process.cwd()): boolean {
+  const session = readStudy(sessionId, root);
+  const current = session?.assignments[session.responses.length];
+  if (!session || !current || current.emailId !== emailId || current.condition !== "tool") return false;
+  const item = loadCorpus(current.set, root).find((x) => x.email.id === emailId);
+  return Boolean(item && textHash(item.email.email) === checkedTextHash && campaignKey(item.email.campaign) === checkedCampaignKey);
+}
+
+/**
  * Store the check's result digest on the current task when ClaimCheck runs in the tool condition. It counts only for
  * the participant's current task, only in the tool condition, and only if the checked text is the assigned email's
- * exact text (an edited draft is not evidence that the assigned email was checked). Otherwise nothing is recorded.
+ * exact text and campaign (an edited draft or campaign is not evidence that the assigned email was checked).
+ * Otherwise nothing is recorded.
  */
 export function recordStudyCheck(
   sessionId: string,
   emailId: string,
   checkDigest: string,
   checkedTextHash: string,
+  checkedCampaignKey: string,
   root = process.cwd(),
 ): Promise<{ recorded: boolean }> {
   return serialize(() => {
@@ -185,7 +199,7 @@ export function recordStudyCheck(
     const current = session.assignments[session.responses.length];
     if (!current || current.emailId !== emailId || current.condition !== "tool") return { recorded: false };
     const item = loadCorpus(current.set, root).find((x) => x.email.id === emailId);
-    if (!item || textHash(item.email.email) !== checkedTextHash) return { recorded: false };
+    if (!item || textHash(item.email.email) !== checkedTextHash || campaignKey(item.email.campaign) !== checkedCampaignKey) return { recorded: false };
     current.checkDigest = checkDigest;
     writeStudy(session, root);
     return { recorded: true };

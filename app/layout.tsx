@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SiteNav } from "@/components/site-nav";
 import { llmConfigured } from "@/lib/llm/config";
+import { currentPersona } from "@/lib/auth/session";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,7 +12,8 @@ export const metadata: Metadata = {
   other: { "darkreader-lock": "" },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const persona = await currentPersona();
   return (
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
@@ -27,7 +29,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Sample data for a university capstone — not Marriott data or systems.
         </div>
-        <SiteNav mode={llmConfigured() ? "llm" : "mock"} />
+        <SiteNav mode={llmConfigured() ? "llm" : "mock"} persona={persona} />
         <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
           {children}
         </main>

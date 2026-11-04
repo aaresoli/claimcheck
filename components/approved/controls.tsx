@@ -6,6 +6,9 @@ import type { Campaign, EmailDraft } from "@/lib/domain/schemas";
 import { tamperDemoAction } from "@/app/actions/registry";
 import { initialState, STORAGE_KEY, type ReviewState } from "@/components/review/state";
 import { Button } from "@/components/ui/button";
+import { can } from "@/lib/auth/permissions";
+import type { Persona } from "@/data/personas";
+import { RolePrompt } from "@/components/auth/role-prompt";
 
 /** Load an approved email (its exact text and campaign) into the review workspace; the check re-runs on arrival. */
 export function ReopenButton({ campaign, draft, reviewer, label = "Re-open in review" }: { campaign: Campaign; draft: EmailDraft; reviewer: string; label?: string }) {
@@ -29,22 +32,34 @@ export function ReopenButton({ campaign, draft, reviewer, label = "Re-open in re
 }
 
 /** Demo only: edit the oldest sealed audit record in place, so the chain check visibly fails. */
-export function TamperButton() {
+export function TamperButton({ persona }: { persona?: Persona }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const canTamper = persona ? can(persona, "tamperDemo") : { ok: true as const };
+  const disabledReason = !canTamper.ok ? canTamper.reason : undefined;
+
   return (
-    <Button
-      size="sm"
-      variant="secondary"
-      disabled={pending}
-      onClick={() =>
-        start(async () => {
-          await tamperDemoAction();
-          router.refresh();
-        })
-      }
-    >
-      {pending ? "Editing…" : "Simulate tampering (demo)"}
-    </Button>
+    <div className="space-y-2">
+      {!canTamper.ok && (
+        <RolePrompt
+          message="Tampering with the audit trail is restricted to administrators."
+          suggestPersonaId={canTamper.suggestPersonaId}
+        />
+      )}
+      <Button
+        size="sm"
+        variant="secondary"
+        disabled={pending || !canTamper.ok}
+        title={disabledReason}
+        onClick={() =>
+          start(async () => {
+            await tamperDemoAction();
+            router.refresh();
+          })
+        }
+      >
+        {pending ? "Editing…" : "Simulate tampering (demo)"}
+      </Button>
+    </div>
   );
 }

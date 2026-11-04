@@ -10,6 +10,9 @@ import { sendWindowLine } from "@/lib/review/audit";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { VerdictChip } from "@/components/verdict";
+import { RolePrompt } from "@/components/auth/role-prompt";
+import { can } from "@/lib/auth/permissions";
+import type { Persona } from "@/data/personas";
 import { cn } from "@/lib/cn";
 import { formatDuration, ReviewTimer } from "./timer";
 import type { ReviewState } from "./state";
@@ -26,13 +29,14 @@ function download(name: string, content: string, type: string) {
 export function ApproveStep({
   check,
   stale,
-  reviewer,
+  persona,
+  reviewer: _reviewer,
   timer,
   approval,
   rated,
   approving,
   error,
-  onReviewer,
+  onReviewer: _onReviewer,
   onApprove,
   onRate,
   onBack,
@@ -40,13 +44,14 @@ export function ApproveStep({
 }: {
   check: CheckResponse | null;
   stale: boolean;
-  reviewer: string;
+  persona?: Persona;
+  reviewer?: string;
   timer: ReviewState["timer"];
   approval: ReviewState["approval"];
   rated: boolean;
   approving: boolean;
   error: string | null;
-  onReviewer: (r: string) => void;
+  onReviewer?: (r: string) => void;
   onApprove: (justification: string | null) => void;
   onRate: (score: number, comment: string) => void;
   onBack: () => void;
@@ -67,8 +72,25 @@ export function ApproveStep({
   const legal = check ? nonOverridable(check.verdicts, check.emailChecks ?? []) : { claims: 0, elements: 0 };
   const legalCount = legal.claims + legal.elements;
   const noSegment = Boolean(check) && !check?.campaign.audienceSegment;
+  const permission = can(persona, "approve", { propertyId: check?.campaign.propertyId });
   const canApprove =
-    Boolean(check) && !stale && !noSegment && reviewer.trim().length > 0 && (unresolved.length === 0 || (legalCount === 0 && override && justification.trim().length >= MIN_JUSTIFICATION));
+    Boolean(check) &&
+    !stale &&
+    !noSegment &&
+    permission.ok &&
+    (unresolved.length === 0 || (legalCount === 0 && override && justification.trim().length >= MIN_JUSTIFICATION));
+
+  const disabledReason = !check
+    ? "Run the check first"
+    : !permission.ok
+      ? permission.reason
+      : stale
+        ? "Stale: re-check needed"
+        : noSegment
+          ? "Audience segment not set"
+          : unresolved.length && (!override || justification.trim().length < MIN_JUSTIFICATION)
+            ? `Unresolved claims require a written justification (at least ${MIN_JUSTIFICATION} characters)`
+            : undefined;
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -165,18 +187,24 @@ export function ApproveStep({
               {error}
             </p>
           )}
-          <div>
-            <label htmlFor="reviewer" className="mb-1 block text-xs font-medium text-ink-soft">
-              Reviewer (name or role)
-            </label>
-            <input id="reviewer" value={reviewer} onChange={(e) => onReviewer(e.target.value)} className="h-10 w-full max-w-sm rounded-md border border-line-strong bg-paper px-3 text-sm" />
+          {!permission.ok && (
+            <RolePrompt message={permission.reason} suggestPersonaId={permission.suggestPersonaId} />
+          )}
+          <div className="rounded-md bg-canvas px-3 py-2 text-xs text-ink-soft ring-1 ring-line">
+            <span className="text-muted">Approving as: </span>
+            <span className="font-semibold text-ink">{persona?.label ?? "Brand marketing reviewer"}</span>
           </div>
         </CardBody>
         <div className="flex items-center justify-between border-t border-line px-5 py-3">
           <Button variant="secondary" onClick={onBack}>
             ← Back to check
           </Button>
-          <Button onClick={() => onApprove(unresolved.length ? justification : null)} disabled={!canApprove || approving} variant={unresolved.length && override && !legalCount ? "danger" : "primary"}>
+          <Button
+            onClick={() => onApprove(unresolved.length ? justification : null)}
+            disabled={!canApprove || approving}
+            title={disabledReason}
+            variant={unresolved.length && override && !legalCount ? "danger" : "primary"}
+          >
             {approving ? "Approving…" : unresolved.length && override && !legalCount ? "Approve with override" : "Approve for send"}
           </Button>
         </div>

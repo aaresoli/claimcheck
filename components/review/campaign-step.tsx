@@ -10,6 +10,8 @@ import { Campaign as CampaignSchema, type Campaign, type DateWindow } from "@/li
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { BrandChip } from "@/components/badges";
+import { RolePrompt } from "@/components/auth/role-prompt";
+import type { Persona } from "@/data/personas";
 import { cn } from "@/lib/cn";
 
 const input =
@@ -92,6 +94,7 @@ export function CampaignStep({
   campaign,
   scenarios,
   activeScenario,
+  persona,
   onChange,
   onScenario,
   onNext,
@@ -99,6 +102,7 @@ export function CampaignStep({
   campaign: Campaign;
   scenarios: Scenario[];
   activeScenario: string | null;
+  persona?: Persona;
   onChange: (c: Campaign) => void;
   onScenario: (s: Scenario) => void;
   onNext: () => void;
@@ -111,6 +115,12 @@ export function CampaignStep({
   ].filter(Boolean) as string[];
   const brandProps = properties.filter((p) => p.brandId === campaign.brandId);
   const set = (patch: Partial<Campaign>) => onChange({ ...campaign, ...patch });
+
+  const isMarketer = persona?.kind === "marketer";
+  const inScope = !isMarketer || (persona?.propertyIds && persona.propertyIds.includes(campaign.propertyId));
+  const currentHotel = properties.find((p) => persona?.propertyIds?.includes(p.id));
+  const targetHotel = properties.find((p) => p.id === campaign.propertyId);
+  const scopeMessage = `You're signed in as the ${currentHotel?.name ?? "another hotel"} marketer.`;
 
   return (
     <div className="space-y-6">
@@ -291,6 +301,14 @@ export function CampaignStep({
             <span className={label}>Stay window (start – end)</span>
             <WindowInput id="stay" value={campaign.stayWindow} onChange={(w) => set({ stayWindow: w })} />
           </div>
+          {!inScope && (
+            <RolePrompt
+              message={scopeMessage}
+              suggestPersonaId={`mkt-${campaign.propertyId}`}
+              suggestLabel={targetHotel ? `Property marketer · ${targetHotel.name}` : undefined}
+              className="md:col-span-2 rounded-md bg-canvas p-3 ring-1 ring-line text-xs"
+            />
+          )}
           {(errors.length > 0 || windowErrors.length > 0) && (
             <ul className="space-y-1 rounded-md bg-escalate-soft px-3 py-2 text-xs text-escalate md:col-span-2" role="alert">
               {[...new Set([...windowErrors, ...errors])].map((e) => (
@@ -300,7 +318,11 @@ export function CampaignStep({
           )}
         </CardBody>
         <div className="flex justify-end border-t border-line px-5 py-3">
-          <Button onClick={onNext} disabled={!parsed.success}>
+          <Button
+            onClick={onNext}
+            disabled={!parsed.success || !inScope}
+            title={!inScope ? scopeMessage : !parsed.success ? "Check campaign details" : undefined}
+          >
             Pull approved sources →
           </Button>
         </div>

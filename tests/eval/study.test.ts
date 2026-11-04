@@ -16,6 +16,7 @@ import {
 import {
   allStudies,
   createStudy,
+  isCurrentStudyToolTask,
   openStudyTask,
   readStudy,
   recordStudyCheck,
@@ -25,7 +26,7 @@ import {
   submitStudy,
 } from "@/lib/eval/study-store";
 import { resetState } from "@/lib/runtime/store";
-import { textHash } from "@/lib/review/hash";
+import { campaignKey, textHash } from "@/lib/review/hash";
 import { staticRegistry } from "@/lib/domain/registry";
 import { hostedEvalCommand, hostedKeyMessage } from "@/lib/eval/commands";
 import { loadHostedEval } from "@/lib/eval/load";
@@ -291,7 +292,7 @@ describe("controlled human study", () => {
 
     mkdirSync(path.join(root, ".runtime"));
     writeFileSync(path.join(root, ".runtime", "state.json"), "{}");
-    vi.spyOn(process, "cwd").mockReturnValue(root);
+    const cwdSpy = vi.spyOn(process, "cwd").mockReturnValue(root);
     resetState();
 
     expect(readStudy(session.id, root)?.responses).toHaveLength(1);
@@ -319,6 +320,7 @@ describe("controlled human study", () => {
     const jsonData = await jsonResponse.json();
     expect(jsonData.sessions[0].id).toBe(session.id);
     expect(jsonData.sessions[0].version).toBe(2);
+    cwdSpy.mockRestore();
     expect(readStudy(session.id, root)?.blind?.correct).toBe(1);
 
     // Backward compatibility: reading unversioned legacy file with string marks
@@ -421,19 +423,25 @@ describe("study check evidence is bound to the assigned text", () => {
     const task = tool.assignments[0];
     expect(task.condition).toBe("tool");
     const item = loadCorpus(task.set, root).find((x) => x.email.id === task.emailId)!;
+    const exactCampaign = campaignKey(item.email.campaign);
+    const changedCampaign = campaignKey({ ...item.email.campaign, audience: `${item.email.campaign.audience} (changed)` });
+
+    expect(isCurrentStudyToolTask(tool.id, task.emailId, textHash(item.email.email), changedCampaign, root)).toBe(false);
+    expect(isCurrentStudyToolTask(tool.id, task.emailId, textHash(item.email.email), exactCampaign, root)).toBe(true);
+    expect(await recordStudyCheck(tool.id, task.emailId, "digest-wrong-campaign", textHash(item.email.email), changedCampaign, root)).toEqual({ recorded: false });
 
     // An edited draft is not evidence that the assigned email was checked.
     const edited = { ...item.email.email, body: `${item.email.email.body} Free valet for everyone.` };
-    expect(await recordStudyCheck(tool.id, task.emailId, "digest-of-edited", textHash(edited), root)).toEqual({ recorded: false });
+    expect(await recordStudyCheck(tool.id, task.emailId, "digest-of-edited", textHash(edited), exactCampaign, root)).toEqual({ recorded: false });
     expect(readStudy(tool.id, root)!.assignments[0].checkDigest).toBeUndefined();
 
     // A task that isn't the current one doesn't record either.
     const later = tool.assignments[5];
     const laterItem = loadCorpus(later.set, root).find((x) => x.email.id === later.emailId)!;
-    expect(await recordStudyCheck(tool.id, later.emailId, "digest-later", textHash(laterItem.email.email), root)).toEqual({ recorded: false });
+    expect(await recordStudyCheck(tool.id, later.emailId, "digest-later", textHash(laterItem.email.email), campaignKey(laterItem.email.campaign), root)).toEqual({ recorded: false });
 
     // The exact assigned text records the digest on the current task.
-    expect(await recordStudyCheck(tool.id, task.emailId, "digest-exact", textHash(item.email.email), root)).toEqual({ recorded: true });
+    expect(await recordStudyCheck(tool.id, task.emailId, "digest-exact", textHash(item.email.email), exactCampaign, root)).toEqual({ recorded: true });
     expect(readStudy(tool.id, root)!.assignments[0].checkDigest).toBe("digest-exact");
   });
 

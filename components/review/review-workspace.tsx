@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import type { Scenario } from "@/data/scenarios";
+import type { Persona } from "@/data/personas";
+import { can } from "@/lib/auth/permissions";
+import { RolePrompt } from "@/components/auth/role-prompt";
 import { Campaign as CampaignSchema, type Campaign, type EmailDraft } from "@/lib/domain/schemas";
 import type { RiskKind } from "@/lib/generate/template";
 import { applyFix } from "@/lib/review/apply-fix";
@@ -29,7 +32,17 @@ function restore(): ReviewState | null {
   }
 }
 
-export function ReviewWorkspace({ scenarios, llm, study }: { scenarios: Scenario[]; llm: boolean; study?: { sessionId: string; participantCode?: string; emailId: string; campaign: Campaign; draft: EmailDraft } }) {
+export function ReviewWorkspace({
+  scenarios,
+  llm,
+  study,
+  persona,
+}: {
+  scenarios: Scenario[];
+  llm: boolean;
+  study?: { sessionId: string; participantCode?: string; emailId: string; campaign: Campaign; draft: EmailDraft };
+  persona?: Persona;
+}) {
   // Rendered client-only (see review-loader.tsx), so the saved review can be restored in the initializer.
   const [state, setState] = useState<ReviewState>(() => study ? { ...initialState(study.campaign), draft: study.draft, draftOrigin: "pasted", step: 2 } : restore() ?? initialState(scenarios[0].campaign));
   const [busy, startTransition] = useTransition();
@@ -48,14 +61,29 @@ export function ReviewWorkspace({ scenarios, llm, study }: { scenarios: Scenario
 
   const patch = useCallback((p: Partial<ReviewState>) => setState((s) => ({ ...s, ...p })), []);
 
+  // Can the signed-in persona work on this hotel? (A marketer works only on their own hotel; the server enforces the same
+  // rule — this check just avoids calling it, and offers a one-click switch instead.) Study participants aren't personas.
+  const hotelAccess = study ? ({ ok: true } as const) : can(persona, "scope", { propertyId: state.campaign.propertyId });
+
   const loadScope = useCallback((campaign: Campaign) => {
+    if (!study && !can(persona, "scope", { propertyId: campaign.propertyId }).ok) return; // banner below offers the switch
     setBusyWhat("scope");
     startTransition(async () => {
-      const scope = await scopeAction(campaign);
-      setState((s) => ({ ...s, scope, scopeKey: keyOf(campaign) }));
+      try {
+        const scope = await scopeAction(campaign);
+        setState((s) => ({ ...s, scope, scopeKey: keyOf(campaign) }));
+      } catch {
+        setError("Couldn't load the sources for this hotel. Check who you're signed in as, then try again.");
+      }
       setBusyWhat(null);
     });
-  }, []);
+  }, [persona, study]);
+
+  // After switching persona (the page refreshes with the new one), load the sources the previous persona couldn't.
+  useEffect(() => {
+    if (state.step >= 2 && hotelAccess.ok && state.scopeKey !== keyOf(state.campaign)) queueMicrotask(() => loadScope(state.campaign));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the persona (and so access) changes
+  }, [persona?.id]);
 
   useEffect(() => {
     if (study) queueMicrotask(() => loadScope(study.campaign));
@@ -117,13 +145,17 @@ export function ReviewWorkspace({ scenarios, llm, study }: { scenarios: Scenario
   const onGenerate = (risk: RiskKind | null) => {
     setBusyWhat("generate");
     startTransition(async () => {
-      const g = await generateAction({ campaign: state.campaign, risk, useLlm: true });
-      setModeNote(g.modeNote);
-      patch({
-        draft: g.draft,
-        draftOrigin: "generated",
-        generator: { usedSourceIds: g.usedSourceIds, notes: g.notes, injected: g.injected, generator: g.generator },
-      });
+      try {
+        const g = await generateAction({ campaign: state.campaign, risk, useLlm: true });
+        setModeNote(g.modeNote);
+        patch({
+          draft: g.draft,
+          draftOrigin: "generated",
+          generator: { usedSourceIds: g.usedSourceIds, notes: g.notes, injected: g.injected, generator: g.generator },
+        });
+      } catch {
+        setError("Couldn't draft the email. Check who you're signed in as, then try again.");
+      }
       setBusyWhat(null);
     });
   };
@@ -152,7 +184,9 @@ export function ReviewWorkspace({ scenarios, llm, study }: { scenarios: Scenario
     const c = s.check.claims[i];
     const v = s.check.verdicts[i];
     startTransition(async () => {
-      const t = await createTicketAction({
+      let t: Awaited<ReturnType<typeof createTicketAction>>;
+      try {
+        t = await createTicketAction({
         kind,
         campaign: s.campaign,
         claimText: c.text,
@@ -164,7 +198,11 @@ export function ReviewWorkspace({ scenarios, llm, study }: { scenarios: Scenario
         ownerId: v.ownerId,
         note,
         requestedBy: s.reviewer,
-      });
+        });
+      } catch {
+        setError("Couldn't send the request. Only the hotel's marketer or a brand reviewer can ask an owner.");
+        return;
+      }
       setState((st) => ({ ...st, tickets: { ...st.tickets, [ticketKey(c, v.reasonCode)]: { id: t.id, kind } } }));
     });
   };
@@ -174,16 +212,20 @@ export function ReviewWorkspace({ scenarios, llm, study }: { scenarios: Scenario
     setBusyWhat("approve");
     setError(null);
     startTransition(async () => {
-      const res = await approveAction({
-        campaign: s.campaign,
-        draft: s.draft,
-        reviewer: s.reviewer,
-        overrideJustification: justification,
-        startedAt: s.timer.startedAt,
-        checkedHash: s.check?.textHash ?? null,
-      });
-      if (res.ok) patch({ approval: res, timer: { startedAt: s.timer.startedAt, stoppedAt: Date.now() } });
-      else setError(res.error);
+      try {
+        const res = await approveAction({
+          campaign: s.campaign,
+          draft: s.draft,
+          reviewer: s.reviewer,
+          overrideJustification: justification,
+          startedAt: s.timer.startedAt,
+          checkedHash: s.check?.textHash ?? null,
+        });
+        if (res.ok) patch({ approval: res, timer: { startedAt: s.timer.startedAt, stoppedAt: Date.now() } });
+        else setError(res.error);
+      } catch {
+        setError("Approval was refused. Approval needs a brand reviewer.");
+      }
       setBusyWhat(null);
     });
   };
@@ -226,6 +268,14 @@ export function ReviewWorkspace({ scenarios, llm, study }: { scenarios: Scenario
         )}
       </div>
 
+      {!hotelAccess.ok && (
+        <RolePrompt
+          className="mb-4 rounded-lg bg-clarify-soft p-3 text-sm ring-1 ring-clarify-line"
+          message={`${hotelAccess.reason} Marketers work on their own hotel's emails only.`}
+          suggestPersonaId={hotelAccess.suggestPersonaId}
+        />
+      )}
+
       <Stepper step={state.step} reachable={reachable} onGo={go} />
 
       {study && <div className="mb-6"><p className="mb-2 text-sm text-muted">Human study: inspect this email with ClaimCheck, then record your decision.</p><StudyDecisionForm sessionId={study.sessionId} emailId={study.emailId} condition="tool" participantCode={study.participantCode} draft={study.draft} ready={Boolean(state.check && state.checkedKey === keyOf(study.campaign, study.draft))} /></div>}
@@ -236,6 +286,7 @@ export function ReviewWorkspace({ scenarios, llm, study }: { scenarios: Scenario
             campaign={state.campaign}
             scenarios={scenarios}
             activeScenario={state.scenarioId}
+            persona={persona}
             onChange={(campaign) => patch({ campaign, scenarioId: null })}
             onScenario={onScenario}
             onNext={() => go(2)}
@@ -288,6 +339,7 @@ export function ReviewWorkspace({ scenarios, llm, study }: { scenarios: Scenario
             rated={state.rated}
             approving={busyWhat === "approve"}
             error={error}
+            persona={persona}
             onReviewer={(reviewer) => patch({ reviewer })}
             onApprove={onApprove}
             onRate={onRate}

@@ -14,6 +14,7 @@ import { freshnessReport } from "@/lib/sme/freshness";
 import { inventoryBreakdowns, portfolioMatrix, smePackMarkdown, type PropertyPortfolioRow } from "@/lib/sme/pack";
 import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { currentPersona } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Data sources" };
 export const dynamic = "force-dynamic";
@@ -201,7 +202,8 @@ function HotelComparison({ rows }: { rows: PropertyPortfolioRow[] }) {
   );
 }
 
-export default function DataSourcesPage() {
+export default async function DataSourcesPage() {
+  const persona = await currentPersona();
   const state = readState();
   const registry = effectiveRegistry(state);
   const breakdownMap = inventoryBreakdowns(registry, state.overrides);
@@ -297,7 +299,7 @@ export default function DataSourcesPage() {
             title="Freshness and coverage"
             intro="A source only counts if it is valid on the dates in the email. Move the date forward to see which records lapse, which drafts start to block emails, and which hotel-months have no approved rate yet. Approving a draft in the owner inbox updates this view."
           >
-            <FreshnessPanel today={today} sources={registry.sources} properties={registry.properties} owners={registry.owners} inventoryNames={inventoryNames} />
+            <FreshnessPanel today={today} sources={registry.sources} properties={registry.properties} owners={registry.owners} inventoryNames={inventoryNames} persona={persona} />
           </Section>
 
           <Section

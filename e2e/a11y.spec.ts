@@ -51,12 +51,14 @@ test("no serious accessibility violations: approved emails with a drifted approv
   await page.getByRole("button", { name: "Draft the email →" }).click();
   await page.getByRole("button", { name: "Check every claim →" }).click();
   await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: /Act as Brand marketing reviewer/i }).click();
   await page.getByRole("button", { name: "Approve for send" }).click();
   await expect(page.getByText(/Approved for send by/)).toBeVisible();
   await page.goto("/sources?source=SRC-OFF-WRV-HOLIDAY");
+  await page.getByRole("dialog").getByRole("button", { name: /^Act as /i }).click();
   await page.getByRole("dialog").getByLabel("Status").selectOption("retired");
   await page.getByRole("button", { name: "Save override" }).click();
-  await expect(page.getByRole("dialog").getByText(/Override by Demo editor/)).toBeVisible();
+  await expect(page.getByRole("dialog").getByText(/Override by Regional \/ Property Marketing/)).toBeVisible();
   await page.goto("/approved");
   await expect(page.getByText(/Drifted/).first()).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();

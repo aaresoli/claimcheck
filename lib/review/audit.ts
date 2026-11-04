@@ -11,6 +11,7 @@ export const NEVER_SENDS = "ClaimCheck never sends email. This record documents 
 export function buildAuditRecord(input: {
   id: string;
   reviewer: string;
+  approvedBy?: { personaId: string; label: string; kind: string };
   campaign: Campaign;
   draft: EmailDraft;
   claims: Claim[];
@@ -31,6 +32,7 @@ export function buildAuditRecord(input: {
     id: input.id,
     approvedAt: new Date().toISOString(),
     reviewer: input.reviewer,
+    ...(input.approvedBy ? { approvedBy: input.approvedBy } : {}),
     campaign,
     propertyName: getProperty(campaign.propertyId, registry).name,
     brandName: getBrand(campaign.brandId, registry).name,

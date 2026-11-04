@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { DateWindow, SourceStatus } from "@/lib/domain/schemas";
-import { staticRegistry, getOwner } from "@/lib/domain/registry";
+import { staticRegistry } from "@/lib/domain/registry";
 import { effectiveRegistry, logActivity, readState, resetState, updateState } from "@/lib/runtime/store";
 import { addBusinessHours, autoEscalate, demoNow } from "@/lib/runtime/sla";
 import type { RuntimeState, SourceOverride } from "@/lib/runtime/types";
 import { impactOf } from "@/lib/review/drift";
+import { currentPersona } from "@/lib/auth/session";
+import { can, PermissionDeniedError } from "@/lib/auth/permissions";
 
 /** Demo editing of the registry. Writes runtime overrides to /.runtime — never to /data. */
 
@@ -18,11 +20,11 @@ const OverrideInput = z.object({
   bookingWindow: DateWindow.nullable(),
   stayWindow: DateWindow.nullable(),
   note: z.string().max(500),
-  by: z.string().max(120).default("Demo editor"),
+  by: z.string().max(120).optional(),
 });
 type OverrideInput = z.infer<typeof OverrideInput>;
 
-function toOverride(o: OverrideInput): SourceOverride {
+function toOverride(o: OverrideInput, personaLabel: string, personaId?: string): SourceOverride {
   const base = staticRegistry.sources.find((s) => s.id === o.sourceId);
   if (!base) throw new Error("Unknown source");
   return {
@@ -32,13 +34,14 @@ function toOverride(o: OverrideInput): SourceOverride {
     stayWindow: base.stayWindow ? (o.stayWindow ?? base.stayWindow) : undefined,
     note: o.note || "Edited in the authority registry (demo)",
     updatedAt: new Date().toISOString(),
-    by: o.by,
+    by: personaLabel,
+    byId: personaId,
   };
 }
 
 /** Approved emails that the proposed override would change, compared with the registry as it is now. */
-function impactFor(state: RuntimeState, o: OverrideInput) {
-  const next: RuntimeState = { ...state, overrides: { ...state.overrides, [o.sourceId]: toOverride(o) } };
+function impactFor(state: RuntimeState, o: OverrideInput, personaLabel: string, personaId?: string) {
+  const next: RuntimeState = { ...state, overrides: { ...state.overrides, [o.sourceId]: toOverride(o, personaLabel, personaId) } };
   return impactOf(state.audits, effectiveRegistry(state), effectiveRegistry(next));
 }
 
@@ -46,16 +49,31 @@ export type ImpactPreview = ReturnType<typeof impactOf>;
 
 /** Preview, before saving: which approved emails would drift if this edit were saved (no state is written). */
 export async function impactPreviewAction(input: unknown): Promise<ImpactPreview> {
-  return impactFor(readState(), OverrideInput.parse(input));
+  const o = OverrideInput.parse(input);
+  const persona = await currentPersona();
+  return impactFor(readState(), o, persona.label, persona.id);
 }
 
 export async function saveOverrideAction(input: unknown): Promise<{ ok: true }> {
   const o = OverrideInput.parse(input);
+  const base = staticRegistry.sources.find((s) => s.id === o.sourceId);
+  if (!base) throw new Error("Unknown source");
+
+  const persona = await currentPersona();
+  const perm = can(persona, "editSource", { ownerId: base.ownerId, source: base });
+  if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
+
   await updateState((state) => {
-    const affected = impactFor(state, o).filter((x) => x.worse > 0);
-    state.overrides[o.sourceId] = toOverride(o);
-    logActivity(state, "override", `${o.by} edited ${o.sourceId}: status ${o.status}`);
-    for (const x of affected) logActivity(state, "drift", `Drift: "${x.subject}" (approved, send ${x.sendDate}) has ${x.worse} claim(s) that no longer pass after the edit to ${o.sourceId} — re-check before it is sent`);
+    const affected = impactFor(state, o, persona.label, persona.id).filter((x) => x.worse > 0);
+    state.overrides[o.sourceId] = toOverride(o, persona.label, persona.id);
+    logActivity(state, "override", `${persona.label} edited ${o.sourceId}: status ${o.status}`);
+    for (const x of affected) {
+      logActivity(
+        state,
+        "drift",
+        `Drift: "${x.subject}" (approved, send ${x.sendDate}) has ${x.worse} claim(s) that no longer pass after the edit to ${o.sourceId} — re-check before it is sent`,
+      );
+    }
   });
   revalidatePath("/sources");
   revalidatePath("/approved");
@@ -67,12 +85,16 @@ export async function saveOverrideAction(input: unknown): Promise<{ ok: true }> 
  * The approved-emails page then shows the chain breaking at that record. Reset demo restores a clean state.
  */
 export async function tamperDemoAction(): Promise<{ ok: boolean; id?: string }> {
+  const persona = await currentPersona();
+  const perm = can(persona, "tamperDemo");
+  if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
+
   const id = await updateState((state) => {
     const target = [...state.audits].reverse().find((a) => a.recordHash);
     if (!target) return undefined;
     target.reviewer = `${target.reviewer} (edited later)`;
     target.draft = { ...target.draft, body: target.draft.body.replace(/\n\n/, " Valet parking is free.\n\n") };
-    logActivity(state, "tamper", `Demo: audit record ${target.id} edited in place without re-sealing`);
+    logActivity(state, "tamper", `${persona.label} simulated tampering on audit record ${target.id}`);
     return target.id;
   });
   revalidatePath("/approved");
@@ -81,9 +103,16 @@ export async function tamperDemoAction(): Promise<{ ok: boolean; id?: string }> 
 
 export async function clearOverrideAction(sourceId: unknown): Promise<{ ok: true }> {
   const id = z.string().parse(sourceId);
+  const base = staticRegistry.sources.find((s) => s.id === id);
+  if (!base) throw new Error("Unknown source");
+
+  const persona = await currentPersona();
+  const perm = can(persona, "editSource", { ownerId: base.ownerId, source: base });
+  if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
+
   await updateState((state) => {
     delete state.overrides[id];
-    logActivity(state, "override", `Override cleared for ${id}`);
+    logActivity(state, "override", `${persona.label} cleared override for ${id}`);
   });
   revalidatePath("/sources");
   revalidatePath("/approved");
@@ -95,15 +124,21 @@ export async function reverifySource(sourceId: unknown): Promise<{ ok: true }> {
   const id = z.string().parse(sourceId);
   const base = staticRegistry.sources.find((s) => s.id === id);
   if (!base) throw new Error("Unknown source");
+
+  const persona = await currentPersona();
+  const perm = can(persona, "reverify", { ownerId: base.ownerId, source: base });
+  if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
+
   await updateState((state) => {
     state.overrides[id] = {
       ...state.overrides[id],
       lastVerified: new Date().toISOString().slice(0, 10),
       note: "Re-verified by the record owner",
       updatedAt: new Date().toISOString(),
-      by: "demo reviewer",
+      by: persona.label,
+      byId: persona.id,
     };
-    logActivity(state, "override", `demo reviewer re-verified ${id} (${base.title})`);
+    logActivity(state, "override", `${persona.label} re-verified ${id} (${base.title})`);
   });
   revalidatePath("/data-sources");
   revalidatePath("/sources");
@@ -115,39 +150,49 @@ const ResolveInput = z.object({
   ticketId: z.string(),
   note: z.string().trim().min(1).max(2000),
   approveSourceId: z.string().nullable(),
-  by: z.string().max(120),
+  by: z.string().max(120).optional(),
 });
 
 /** Owner resolves a ticket; optionally approves a draft source (the closed loop: re-check then passes). */
 export async function resolveTicketAction(input: unknown): Promise<{ ok: true }> {
   const r = ResolveInput.parse(input);
-  await updateState((state) => {
-    const t = state.tickets.find((x) => x.id === r.ticketId);
-    if (!t) throw new Error("Unknown ticket");
-    const owner = getOwner(t.ownerId);
-    const by = r.by || owner.role;
+  const state = readState();
+  const t = state.tickets.find((x) => x.id === r.ticketId);
+  if (!t) throw new Error("Unknown ticket");
+
+  const persona = await currentPersona();
+  const perm = can(persona, "resolveTicket", { ownerId: t.ownerId, ticket: t });
+  if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
+
+  await updateState((st) => {
+    const ticket = st.tickets.find((x) => x.id === r.ticketId);
+    if (!ticket) throw new Error("Unknown ticket");
+    const by = persona.label;
+    const byId = persona.id;
     if (r.approveSourceId) {
       const base = staticRegistry.sources.find((s) => s.id === r.approveSourceId);
-      if (!base || !t.sourceIds.includes(base.id)) throw new Error("Source is not part of this ticket");
-      if (base.ownerId !== t.ownerId) throw new Error("Only the source's owner can approve it");
-      state.overrides[base.id] = {
-        ...state.overrides[base.id],
+      if (!base || !ticket.sourceIds.includes(base.id)) throw new Error("Source is not part of this ticket");
+      if (base.ownerId !== ticket.ownerId) throw new Error("Only the source's owner can approve it");
+      st.overrides[base.id] = {
+        ...st.overrides[base.id],
         status: "approved",
-        note: `Approved by ${owner.role} via ticket ${t.id}: ${r.note}`,
+        note: `Approved by ${by} via ticket ${ticket.id}: ${r.note}`,
         updatedAt: new Date().toISOString(),
         by,
+        byId,
       };
-      logActivity(state, "override", `${owner.role} approved ${base.id} ("${base.title}")`);
+      logActivity(st, "override", `${by} approved ${base.id} ("${base.title}")`);
     }
-    t.status = "resolved";
-    t.resolution = {
+    ticket.status = "resolved";
+    ticket.resolution = {
       note: r.note,
       action: r.approveSourceId ? "approved_source" : "none",
       sourceId: r.approveSourceId ?? undefined,
       at: new Date().toISOString(),
       by,
+      byId,
     };
-    logActivity(state, "resolution", `${owner.role} resolved ${t.id}: ${r.note}`);
+    logActivity(st, "resolution", `${by} resolved ${ticket.id}: ${r.note}`);
   });
   revalidatePath("/inbox");
   revalidatePath("/sources");
@@ -157,11 +202,15 @@ export async function resolveTicketAction(input: unknown): Promise<{ ok: true }>
 
 /** Demo: move the clock forward by 24 business hours; open tickets past their SLA are auto-escalated (F10). */
 export async function simulateTimeAction(): Promise<{ ok: true; escalated: number }> {
+  const persona = await currentPersona();
+  const perm = can(persona, "demoControls");
+  if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
+
   const escalated = await updateState((state) => {
     const from = demoNow(state);
     const to = addBusinessHours(from, 24);
     state.clockOffsetMs += to - from;
-    logActivity(state, "clock", `Demo clock moved forward 24 business hours (${Math.round((to - from) / 3_600_000)} clock hours)`);
+    logActivity(state, "clock", `${persona.label} moved demo clock forward 24 business hours (${Math.round((to - from) / 3_600_000)} clock hours)`);
     const done = autoEscalate(state, to, staticRegistry.owners);
     for (const e of done) logActivity(state, "sla", `SLA passed for ${e.id}: auto-escalated to ${e.escalation!.to}`);
     return done.length;
@@ -171,6 +220,10 @@ export async function simulateTimeAction(): Promise<{ ok: true; escalated: numbe
 }
 
 export async function resetDemoAction(): Promise<{ ok: true }> {
+  const persona = await currentPersona();
+  const perm = can(persona, "demoControls");
+  if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
+
   resetState();
   revalidatePath("/", "layout");
   return { ok: true };

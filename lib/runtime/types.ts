@@ -13,6 +13,7 @@ export const SourceOverride = z.object({
   note: z.string(),
   updatedAt: z.string(),
   by: z.string(),
+  byId: z.string().optional(),
 });
 export type SourceOverride = z.infer<typeof SourceOverride>;
 
@@ -22,6 +23,7 @@ export const TicketResolution = z.object({
   sourceId: z.string().optional(),
   at: z.string(),
   by: z.string(),
+  byId: z.string().optional(),
 });
 
 export const Ticket = z.object({
@@ -39,6 +41,7 @@ export const Ticket = z.object({
   campaign: Campaign,
   requestNote: z.string(),
   requestedBy: z.string(),
+  requestedById: z.string().optional(),
   resolution: TicketResolution.optional(),
   /** Response due (owner SLA in business hours, demo clock); absent on tickets created before SLAs existed. */
   dueAt: z.string().optional(),
@@ -107,6 +110,7 @@ export const AuditRecord = z.object({
   id: z.string(),
   approvedAt: z.string(),
   reviewer: z.string(),
+  approvedBy: z.object({ personaId: z.string(), label: z.string(), kind: z.string() }).optional(),
   campaign: Campaign,
   propertyName: z.string(),
   brandName: z.string(),

@@ -7,6 +7,9 @@ import type { Owner, Property, Source } from "@/lib/domain/schemas";
 import { addDays, formatDate, formatWindow } from "@/lib/dates";
 import { FRESHNESS_META, freshnessReport, monthWindow, type CoverageState, type FreshnessState } from "@/lib/sme/freshness";
 import { cn } from "@/lib/cn";
+import { can } from "@/lib/auth/permissions";
+import type { Persona } from "@/data/personas";
+import { RolePrompt } from "@/components/auth/role-prompt";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const monthLabel = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
@@ -34,12 +37,14 @@ export function FreshnessPanel({
   properties,
   owners,
   inventoryNames,
+  persona,
 }: {
   today: string;
   sources: Source[];
   properties: Property[];
   owners: Owner[];
   inventoryNames: Record<string, string>;
+  persona?: Persona;
 }) {
   const [asOf, setAsOf] = useState(today);
   const [showAll, setShowAll] = useState(false);
@@ -58,6 +63,12 @@ export function FreshnessPanel({
   const gaps = report.coverage.flatMap((row) => row.cells.filter((c) => c.state !== "covered").map((c) => ({ row, cell: c })));
   const rows = showAll ? report.attention : report.attention.slice(0, VISIBLE_ROWS);
   const staleItems = report.attention.filter((item) => item.state === "stale");
+  const canReverifyAll =
+    staleItems.length > 0 &&
+    staleItems.every((item) => {
+      const src = sources.find((s) => s.id === item.id);
+      return persona ? can(persona, "reverify", { ownerId: src?.ownerId }).ok : true;
+    });
   const reverify = (ids: string[]) => startTransition(async () => {
     for (const id of ids) await reverifySource(id);
     router.refresh();
@@ -168,7 +179,17 @@ export function FreshnessPanel({
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-lg font-semibold text-ink">Needs an owner&apos;s attention</h3>
           <p className="text-sm text-ink-soft">Lapsed, stale, expiring within {report.horizonDays} days of {formatDate(asOf)}, or still in draft.</p>
-          {staleItems.length > 1 && <button type="button" disabled={pending} onClick={() => reverify(staleItems.map((item) => item.id))} className="no-print rounded-md border border-line-strong px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50">Re-verify all stale records</button>}
+          {staleItems.length > 1 && (
+            <button
+              type="button"
+              disabled={pending || !canReverifyAll}
+              title={!canReverifyAll ? "Re-verifying all records requires permission for every stale record." : undefined}
+              onClick={() => reverify(staleItems.map((item) => item.id))}
+              className="no-print rounded-md border border-line-strong px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Re-verify all stale records
+            </button>
+          )}
         </div>
         {report.attention.length === 0 ? (
           <p className="rounded-xl border border-line bg-paper px-5 py-6 text-sm text-ink-soft">Nothing lapsed, stale, expiring or waiting for approval on this date.</p>
@@ -217,7 +238,32 @@ export function FreshnessPanel({
                     <td className="px-3 py-3 text-ink-soft">
                       <p>Last verified {formatDate(item.lastVerified)}</p>
                       <p className="mt-0.5 text-[13px] text-muted">{item.maxAgeDays === null ? "No age limit" : `Re-verify every ${item.maxAgeDays} days`} · {item.maintainedBy === "system" ? "kept current by a system" : "re-attested by a person"}</p>
-                      {item.state === "stale" && <button type="button" disabled={pending} aria-label={`Re-verify ${item.title}`} onClick={() => reverify([item.id])} className="no-print mt-2 rounded-md border border-line-strong px-2 py-1 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50">Re-verify</button>}
+                      {item.state === "stale" && (() => {
+                        const src = sources.find((s) => s.id === item.id);
+                        const canReverify = persona ? can(persona, "reverify", { ownerId: src?.ownerId }) : { ok: true as const };
+                        const disabledReason = !canReverify.ok ? `Only ${item.ownerRole} can change this record.` : undefined;
+                        return (
+                          <div>
+                            <button
+                              type="button"
+                              disabled={pending || !canReverify.ok}
+                              aria-label={`Re-verify ${item.title}`}
+                              title={disabledReason}
+                              onClick={() => reverify([item.id])}
+                              className="no-print mt-2 rounded-md border border-line-strong px-2 py-1 text-sm font-medium text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              Re-verify
+                            </button>
+                            {!canReverify.ok && (
+                              <RolePrompt
+                                message={`Only ${item.ownerRole} can change this record.`}
+                                suggestPersonaId={canReverify.suggestPersonaId}
+                                className="mt-1"
+                              />
+                            )}
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="px-4 py-3">
                       <p className="text-ink">{item.ownerRole}</p>

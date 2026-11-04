@@ -19,7 +19,9 @@ import { campaignKey, resultDigest, textHash } from "@/lib/review/hash";
 import { draftAcceptance } from "@/lib/generate/accept";
 import { sendWindowReport, sendWindowSummary } from "@/lib/temporal/send-window";
 import { GENESIS, sealAudit } from "@/lib/review/chain";
-import { recordStudyCheck } from "@/lib/eval/study-store";
+import { isCurrentStudyToolTask, recordStudyCheck } from "@/lib/eval/study-store";
+import { currentPersona } from "@/lib/auth/session";
+import { can, PermissionDeniedError } from "@/lib/auth/permissions";
 
 /**
  * Server actions for the review workspace. Every input is validated; verdicts are always recomputed on the
@@ -28,6 +30,9 @@ import { recordStudyCheck } from "@/lib/eval/study-store";
 
 export async function scopeAction(input: unknown): Promise<ScopeResponse> {
   const campaign = Campaign.parse(input);
+  const persona = await currentPersona();
+  const perm = can(persona, "scope", { propertyId: campaign.propertyId, campaign });
+  if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
   const state = readState();
   const registry = effectiveRegistry(state);
   const { included, excluded } = selectSources(campaign, registry.sources);
@@ -42,6 +47,9 @@ const GenerateInput = z.object({
 
 export async function generateAction(input: unknown): Promise<GeneratedDraft & { modeNote?: string }> {
   const { campaign, risk, useLlm } = GenerateInput.parse(input);
+  const persona = await currentPersona();
+  const perm = can(persona, "draft", { propertyId: campaign.propertyId, campaign });
+  if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
   const registry = effectiveRegistry();
   if (useLlm && llmConfigured() && !risk) {
     const res = await llmGenerateDraft(campaign, registry);
@@ -73,6 +81,13 @@ const CheckInput = z.object({
 
 export async function checkAction(input: unknown): Promise<CheckResponse> {
   const { campaign, draft, useLlm, study } = CheckInput.parse(input);
+  // Human-study participants are not personas: a check of a participant's current tool task, on exactly the assigned
+  // email, skips the marketer-scope rule. Every other check needs a persona allowed to check this hotel.
+  if (!(study && isCurrentStudyToolTask(study.sessionId, study.emailId, textHash(draft), campaignKey(campaign)))) {
+    const persona = await currentPersona();
+    const perm = can(persona, "check", { propertyId: campaign.propertyId, campaign });
+    if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
+  }
   const registry = effectiveRegistry();
   let extra: Claim[] = [];
   let mode: "mock" | "llm" = "mock";
@@ -107,7 +122,7 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
   });
   if (study) {
     // Counts as the study task's check only if this is the assigned email's exact text (see recordStudyCheck).
-    await recordStudyCheck(study.sessionId, study.emailId, digest, hash);
+    await recordStudyCheck(study.sessionId, study.emailId, digest, hash, campaignKey(campaign));
   }
   return {
     claims,
@@ -139,11 +154,14 @@ const TicketInput = z.object({
   sourceIds: z.array(z.string()).max(20),
   ownerId: z.string(),
   note: z.string().max(2000),
-  requestedBy: z.string().max(120),
+  requestedBy: z.string().max(120).optional(),
 });
 
 export async function createTicketAction(input: unknown): Promise<Ticket> {
   const t = TicketInput.parse(input);
+  const persona = await currentPersona();
+  const perm = can(persona, "requestOwner", { propertyId: t.campaign.propertyId, campaign: t.campaign });
+  if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
   const registry = effectiveRegistry();
   const owner = getOwner(t.ownerId, registry);
   return updateState((state) => {
@@ -163,10 +181,15 @@ export async function createTicketAction(input: unknown): Promise<Ticket> {
       sourceIds: t.sourceIds,
       campaign: t.campaign,
       requestNote: t.note,
-      requestedBy: t.requestedBy || "Reviewer",
+      requestedBy: persona.label,
+      requestedById: persona.id,
     };
     state.tickets.unshift(ticket);
-    logActivity(state, t.kind, `${t.kind === "clarification" ? "Clarification requested" : "Escalated"}: "${t.claimText}" → ${owner.role} (due within ${owner.slaHours} business hours)`);
+    logActivity(
+      state,
+      t.kind,
+      `${persona.label} requested ${t.kind === "clarification" ? "clarification" : "escalation"}: "${t.claimText}" → ${owner.role} (due within ${owner.slaHours} business hours)`,
+    );
     for (const e of autoEscalate(state, now, registry.owners)) logActivity(state, "sla", `SLA passed for ${e.id}: auto-escalated to ${e.escalation!.to}`);
     return ticket;
   });
@@ -175,7 +198,7 @@ export async function createTicketAction(input: unknown): Promise<Ticket> {
 const ApproveInput = z.object({
   campaign: Campaign,
   draft: EmailDraft,
-  reviewer: z.string().trim().min(1).max(120),
+  reviewer: z.string().trim().max(120).optional(),
   overrideJustification: z.string().trim().max(2000).nullable(),
   startedAt: z.number().int().positive().nullable(),
   /** The hash the reviewer's last check returned; approval is refused unless it matches the text being approved. */
@@ -184,10 +207,20 @@ const ApproveInput = z.object({
 
 export type ApproveResult =
   | { ok: true; audit: AuditRecord; markdown: string; html: string }
-  | { ok: false; error: string };
+  | { ok: false; error: string; requiredRole?: string; suggestPersonaId?: string };
 
 export async function approveAction(input: unknown): Promise<ApproveResult> {
   const a = ApproveInput.parse(input);
+  const persona = await currentPersona();
+  const perm = can(persona, "approve", { propertyId: a.campaign.propertyId, campaign: a.campaign });
+  if (!perm.ok) {
+    return {
+      ok: false,
+      error: perm.reason,
+      requiredRole: perm.requiredRole,
+      suggestPersonaId: perm.suggestPersonaId,
+    };
+  }
   // Without a recipient segment, member- and tier-limited perks aren't checked against who receives the email (E10).
   if (!a.campaign.audienceSegment) {
     return { ok: false, error: "Choose an audience segment in Step 1 and re-check before approving: without one, member and elite-tier perks aren't checked against who receives the email." };
@@ -213,7 +246,8 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
   const durationMs = a.startedAt ? Math.max(0, Date.now() - a.startedAt) : null;
   const audit = buildAuditRecord({
     id: newId("AUD"),
-    reviewer: a.reviewer,
+    reviewer: persona.label,
+    approvedBy: { personaId: persona.id, label: persona.label, kind: persona.kind },
     campaign: a.campaign,
     draft: a.draft,
     claims,
@@ -245,7 +279,7 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
     logActivity(
       state,
       "approval",
-      `Approved for send by ${a.reviewer}: "${a.draft.subject}" (text SHA-256 ${currentHash.slice(0, 12)}…)${unresolved ? ` (override: ${unresolved} unresolved)` : ""}`,
+      `${persona.label} approved for send: "${a.draft.subject}" (text SHA-256 ${currentHash.slice(0, 12)}…)${unresolved ? ` (override: ${unresolved} unresolved)` : ""}`,
     );
     return record;
   });
@@ -256,9 +290,10 @@ const RateInput = z.object({ score: z.number().int().min(1).max(5), comment: z.s
 
 export async function rateAction(input: unknown): Promise<{ ok: true }> {
   const r = RateInput.parse(input);
+  const persona = await currentPersona();
   await updateState((state) => {
     state.ratings.unshift({ id: newId("RAT"), at: new Date().toISOString(), score: r.score, comment: r.comment, auditId: r.auditId });
-    logActivity(state, "rating", `Usefulness rating ${r.score}/5`);
+    logActivity(state, "rating", `${persona.label} rated usefulness ${r.score}/5`);
   });
   return { ok: true };
 }

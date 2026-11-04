@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
+import { DEFAULT_PERSONA_ID, getPersona, PERSONAS, type Persona, type PersonaKind } from "@/data/personas";
+import { switchPersonaAction } from "@/app/actions/auth";
 
 /** Primary pages in workflow order: write and check → owners answer → approved emails stay watched → governance → evidence. */
 const links = [
@@ -75,7 +77,117 @@ function MoreMenu({ pathname }: { pathname: string }) {
   );
 }
 
-export function SiteNav({ mode }: { mode: "mock" | "llm" }) {
+const KIND_BADGE: Record<PersonaKind, string> = {
+  marketer: "bg-blue-50 text-blue-700 ring-blue-700/20",
+  reviewer: "bg-purple-50 text-purple-700 ring-purple-700/20",
+  owner: "bg-amber-50 text-amber-800 ring-amber-700/20",
+  admin: "bg-rose-50 text-rose-700 ring-rose-700/20",
+};
+
+function ActingAsMenu({ persona }: { persona?: Persona }) {
+  const current = persona ?? getPersona(DEFAULT_PERSONA_ID);
+  const [open, setOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const selectPersona = (id: string) => {
+    if (id === current.id) {
+      setOpen(false);
+      return;
+    }
+    startTransition(async () => {
+      await switchPersonaAction(id);
+      setOpen(false);
+      router.refresh();
+    });
+  };
+
+  const groups: Array<{ heading: string; kind: PersonaKind; list: typeof PERSONAS }> = [
+    { heading: "Marketers", kind: "marketer", list: PERSONAS.filter((p) => p.kind === "marketer") },
+    { heading: "Reviewer", kind: "reviewer", list: PERSONAS.filter((p) => p.kind === "reviewer") },
+    { heading: "Owners", kind: "owner", list: PERSONAS.filter((p) => p.kind === "owner") },
+    { heading: "Admin", kind: "admin", list: PERSONAS.filter((p) => p.kind === "admin") },
+  ];
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen(!open)}
+        disabled={pending}
+        className={cn(
+          "flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 text-xs transition-colors hover:bg-canvas",
+          open && "border-line-strong bg-canvas ring-1 ring-line-strong",
+        )}
+      >
+        <span className="hidden text-muted lg:inline">Acting as:</span>
+        <span className="max-w-[120px] truncate font-semibold text-ink sm:max-w-[160px]">{current.label}</span>
+        <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-medium capitalize ring-1 ring-inset", KIND_BADGE[current.kind])}>
+          {current.kind}
+        </span>
+        <span aria-hidden className="text-muted">▾</span>
+      </button>
+
+      {open && (
+        <div className="absolute right-0 z-40 mt-2 max-h-[85vh] w-80 overflow-y-auto rounded-xl border border-line bg-paper shadow-xl">
+          <div className="p-1.5">
+            {groups.map((g) => (
+              <div key={g.heading} className="mb-2 last:mb-0">
+                <div className="px-2.5 py-1 text-[10px] font-semibold tracking-wider text-muted uppercase">
+                  {g.heading}
+                </div>
+                <div className="space-y-0.5">
+                  {g.list.map((p) => {
+                    const active = p.id === current.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => selectPersona(p.id)}
+                        className={cn(
+                          "w-full rounded-lg px-2.5 py-1.5 text-left transition-colors hover:bg-canvas",
+                          active && "bg-canvas",
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={cn("text-xs font-medium", active ? "font-semibold text-accent" : "text-ink")}>
+                            {p.label}
+                          </span>
+                          {active && <span className="text-xs text-accent">✓</span>}
+                        </div>
+                        <div className="text-[11px] text-muted">{p.note}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="border-t border-line bg-canvas/50 px-3 py-2 text-[11px] text-muted">
+            Simulated sign-in for this demo — production uses SSO; no passwords here.
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Persona }) {
   const pathname = usePathname();
   return (
     <header className="no-print sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur">
@@ -105,6 +217,7 @@ export function SiteNav({ mode }: { mode: "mock" | "llm" }) {
           })}
         </nav>
         <MoreMenu pathname={pathname} />
+        <ActingAsMenu persona={persona} />
         <span
           title={
             mode === "mock"

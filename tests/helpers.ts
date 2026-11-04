@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import type { Campaign, Claim, NormalizedValue } from "@/lib/domain/schemas";
 import { loadCorpus, type CorpusItem, type CorpusSet } from "@/lib/eval/corpus";
+import { setTestPersona } from "@/lib/auth/session";
 
 let n = 0;
 
@@ -81,8 +82,12 @@ export const lisbonDec: Campaign = {
   stayWindow: { start: "2026-12-01", end: "2026-12-20" },
 };
 
-/** What the pre-send check is asked about: the campaign's hotel and segment, on its planned send date unless given. */
 export function sendIntent(campaign: Campaign, sendDate: string = campaign.sendDate) {
   if (!campaign.audienceSegment) throw new Error("sendIntent needs a campaign with an audience segment");
   return { sendDate, propertyId: campaign.propertyId, audienceSegment: campaign.audienceSegment };
+}
+
+/** Inject a persona into the test environment for server actions and permissions. */
+export function asPersona(id: string | null) {
+  setTestPersona(id);
 }

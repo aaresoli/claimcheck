@@ -5,11 +5,13 @@ import { Registry } from "@/components/sources/registry";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import { ClaimType } from "@/lib/domain/schemas";
 import { effectiveRegistry, readState } from "@/lib/runtime/store";
+import { currentPersona } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Authority registry" };
 export const dynamic = "force-dynamic";
 
 export default async function SourcesPage({ searchParams }: { searchParams: Promise<{ inventory?: string; source?: string }> }) {
+  const persona = await currentPersona();
   const { inventory, source } = await searchParams;
   const state = readState();
   const registry = effectiveRegistry(state);
@@ -52,6 +54,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
         initialInventory={inventory ?? ""}
         initialSelected={registry.sources.some((s) => s.id === source) ? source : undefined}
         citedBy={citedBy}
+        persona={persona}
       />
     </>
   );

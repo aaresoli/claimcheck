@@ -49,6 +49,7 @@ import { scenarios } from "@/data/scenarios";
 import { approveAction, checkAction } from "@/app/actions/review";
 import { staticRegistry } from "@/lib/domain/registry";
 import { driftReport } from "@/lib/review/drift";
+import { asPersona } from "../helpers";
 
 const byId = (id: string) => scenarios.find((s) => s.id === id)!;
 const LINE = "Swim laps above the skyline";
@@ -64,6 +65,7 @@ const approve = (campaign: unknown, d: unknown, checkedHash: string, overrideJus
   approveAction({ campaign, draft: d, reviewer: "Test reviewer", overrideJustification, startedAt: null, checkedHash });
 
 beforeEach(() => {
+  asPersona("rev-brand");
   mem.state = null;
   mem.extract.calls = 0;
   mem.extract.next = () => ({ ok: true, value: [llmClaim] });

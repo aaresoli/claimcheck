@@ -218,8 +218,10 @@ describe("data source inventory (F3) and grounded sample data (F4)", () => {
     expect(sources.filter((s) => s.provenance.kind === "SAMPLE").length).toBeGreaterThan(40);
   });
 
-  it("holdout-i loads empty without throwing", () => {
-    expect(loadCorpus("holdout-i")).toEqual([]);
+  it("holdout-i loads the preregistered emails and matching ground truth", () => {
+    const items = loadCorpus("holdout-i");
+    expect(items.map(({ email }) => email.id)).toEqual(Array.from({ length: 8 }, (_, i) => `HI-${String(i + 1).padStart(2, "0")}`));
+    for (const { email, truth } of items) expect(truth.emailId).toBe(email.id);
   });
 
   it("rights register has partner agreements and protected marks backed by INV-RIGHTS and owned by own-ip", () => {

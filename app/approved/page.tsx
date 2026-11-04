@@ -17,6 +17,7 @@ import { sendWindowLine } from "@/lib/review/audit";
 import { verifyChain } from "@/lib/review/chain";
 import { driftReport, type DriftReport, type DriftStatus } from "@/lib/review/drift";
 import { cn } from "@/lib/cn";
+import { currentPersona } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Approved emails" };
 export const dynamic = "force-dynamic";
@@ -44,7 +45,8 @@ function Stat({ label, value, note, tone }: { label: string; value: number | str
   );
 }
 
-export default function ApprovedPage() {
+export default async function ApprovedPage() {
+  const persona = await currentPersona();
   const state = readState();
   const registry = effectiveRegistry(state);
   const today = new Date(demoNow(state)).toISOString().slice(0, 10);
@@ -146,7 +148,7 @@ export default function ApprovedPage() {
             {!chain.ok ? (
               <p className="text-xs text-escalate">Done — the chain check above caught it. Reset demo to start clean.</p>
             ) : state.audits.some((a) => a.recordHash) ? (
-              <TamperButton />
+              <TamperButton persona={persona} />
             ) : (
               <p className="text-xs text-muted">Approve an email first.</p>
             )}

@@ -22,6 +22,9 @@ import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/cn";
 import { Timeline } from "./timeline";
 import { STORAGE_KEY } from "@/components/review/state";
+import { can } from "@/lib/auth/permissions";
+import type { Persona } from "@/data/personas";
+import { RolePrompt } from "@/components/auth/role-prompt";
 
 const ownerRole = (id: string) => owners.find((o) => o.id === id)?.role ?? id;
 const field = "h-9 rounded-md border border-line-strong bg-paper px-2.5 text-sm";
@@ -52,6 +55,7 @@ export function Registry({
   initialInventory = "",
   initialSelected,
   citedBy = {},
+  persona,
 }: {
   sources: Source[];
   overrides: Record<string, SourceOverride>;
@@ -60,6 +64,7 @@ export function Registry({
   initialSelected?: string;
   /** Approved emails whose audit record cites each source. */
   citedBy?: CitedBy;
+  persona?: Persona;
 }) {
   const [view, setView] = useState<"table" | "timeline">("table");
   const [q, setQ] = useState("");
@@ -281,24 +286,64 @@ export function Registry({
           </table>
         </div>
       )}
-      {sel && <Drawer key={sel.id} source={sel} override={overrides[sel.id]} citedBy={citedBy[sel.id] ?? []} onClose={() => setSelected(null)} />}
+      {sel && <Drawer key={sel.id} source={sel} override={overrides[sel.id]} citedBy={citedBy[sel.id] ?? []} onClose={() => setSelected(null)} persona={persona} />}
     </div>
   );
 }
 
-function WindowEdit({ label, value, onChange }: { label: string; value: DateWindow; onChange: (w: DateWindow) => void }) {
+function WindowEdit({
+  label,
+  value,
+  onChange,
+  disabled,
+  title,
+}: {
+  label: string;
+  value: DateWindow;
+  onChange: (w: DateWindow) => void;
+  disabled?: boolean;
+  title?: string;
+}) {
   return (
     <fieldset className="text-xs text-ink-soft">
       <legend className="mb-1 font-medium">{label}</legend>
       <div className="flex gap-2">
-        <input type="date" aria-label={`${label} start`} className={field} value={value.start} onChange={(e) => onChange({ ...value, start: e.target.value })} />
-        <input type="date" aria-label={`${label} end`} className={field} value={value.end} onChange={(e) => onChange({ ...value, end: e.target.value })} />
+        <input
+          type="date"
+          aria-label={`${label} start`}
+          className={cn(field, disabled && "cursor-not-allowed opacity-60")}
+          value={value.start}
+          disabled={disabled}
+          title={title}
+          onChange={(e) => onChange({ ...value, start: e.target.value })}
+        />
+        <input
+          type="date"
+          aria-label={`${label} end`}
+          className={cn(field, disabled && "cursor-not-allowed opacity-60")}
+          value={value.end}
+          disabled={disabled}
+          title={title}
+          onChange={(e) => onChange({ ...value, end: e.target.value })}
+        />
       </div>
     </fieldset>
   );
 }
 
-function Drawer({ source: s, override, citedBy, onClose }: { source: Source; override?: SourceOverride; citedBy: CitedBy[string]; onClose: () => void }) {
+function Drawer({
+  source: s,
+  override,
+  citedBy,
+  onClose,
+  persona,
+}: {
+  source: Source;
+  override?: SourceOverride;
+  citedBy: CitedBy[string];
+  onClose: () => void;
+  persona?: Persona;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [status, setStatus] = useState<SourceStatus>(s.status);
@@ -311,6 +356,9 @@ function Drawer({ source: s, override, citedBy, onClose }: { source: Source; ove
   const unchanged = formKey === JSON.stringify([s.status, s.publishWindow, s.bookingWindow, s.stayWindow]);
   const [impact, setImpact] = useState<{ key: string; rows: ImpactPreview } | null>(null);
   const edit = { sourceId: s.id, status, publishWindow: publish, bookingWindow: booking ?? null, stayWindow: stay ?? null, note, by: "Demo editor" };
+  const roleName = ownerRole(s.ownerId);
+  const canEdit = persona ? can(persona, "editSource", { ownerId: s.ownerId, source: s }) : { ok: true as const };
+  const disabledReason = !canEdit.ok ? `Only ${roleName} can change this record.` : undefined;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -436,20 +484,40 @@ function Drawer({ source: s, override, citedBy, onClose }: { source: Source; ove
           >
             <p className="text-sm font-semibold text-ink">Edit for the demo</p>
             <p className="text-xs text-muted">Saved as a runtime override in /.runtime — the committed registry in /data is never changed.</p>
+            {!canEdit.ok && (
+              <RolePrompt
+                message={`Only ${roleName} can change this record.`}
+                suggestPersonaId={canEdit.suggestPersonaId}
+                className="mb-2"
+              />
+            )}
             <label className="flex flex-col text-xs font-medium text-ink-soft">
               Status
-              <select className={cn(field, "mt-1 w-40")} value={status} onChange={(e) => setStatus(e.target.value as SourceStatus)}>
+              <select
+                className={cn(field, "mt-1 w-40", !canEdit.ok && "cursor-not-allowed opacity-60")}
+                value={status}
+                disabled={!canEdit.ok || pending}
+                title={disabledReason}
+                onChange={(e) => setStatus(e.target.value as SourceStatus)}
+              >
                 <option value="approved">Approved</option>
                 <option value="draft">Draft</option>
                 <option value="retired">Retired</option>
               </select>
             </label>
-            <WindowEdit label="Publish window" value={publish} onChange={setPublish} />
-            {booking && <WindowEdit label="Booking window" value={booking} onChange={setBooking} />}
-            {stay && <WindowEdit label="Stay window" value={stay} onChange={setStay} />}
+            <WindowEdit label="Publish window" value={publish} onChange={setPublish} disabled={!canEdit.ok || pending} title={disabledReason} />
+            {booking && <WindowEdit label="Booking window" value={booking} onChange={setBooking} disabled={!canEdit.ok || pending} title={disabledReason} />}
+            {stay && <WindowEdit label="Stay window" value={stay} onChange={setStay} disabled={!canEdit.ok || pending} title={disabledReason} />}
             <label className="flex flex-col text-xs font-medium text-ink-soft">
               Note
-              <input className={cn(field, "mt-1")} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why the change?" />
+              <input
+                className={cn(field, "mt-1", !canEdit.ok && "cursor-not-allowed opacity-60")}
+                value={note}
+                disabled={!canEdit.ok || pending}
+                title={disabledReason}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Why the change?"
+              />
             </label>
             {invalid && <p className="text-xs text-escalate">A window starts after it ends.</p>}
             {impact && impact.key === formKey && (
@@ -489,8 +557,8 @@ function Drawer({ source: s, override, citedBy, onClose }: { source: Source; ove
               <Button
                 size="sm"
                 variant="secondary"
-                disabled={pending || invalid || unchanged}
-                title={unchanged ? "Change the status or a window first" : undefined}
+                disabled={!canEdit.ok || pending || invalid || unchanged}
+                title={!canEdit.ok ? disabledReason : unchanged ? "Change the status or a window first" : undefined}
                 onClick={() =>
                   start(async () => {
                     setImpact({ key: formKey, rows: await impactPreviewAction(edit) });
@@ -499,14 +567,15 @@ function Drawer({ source: s, override, citedBy, onClose }: { source: Source; ove
               >
                 Preview impact
               </Button>
-              <Button type="submit" size="sm" disabled={pending || invalid}>
+              <Button type="submit" size="sm" disabled={!canEdit.ok || pending || invalid} title={disabledReason}>
                 {pending ? "Saving…" : "Save override"}
               </Button>
               {override && (
                 <Button
                   size="sm"
                   variant="secondary"
-                  disabled={pending}
+                  disabled={!canEdit.ok || pending}
+                  title={disabledReason}
                   onClick={() =>
                     start(async () => {
                       await clearOverrideAction(s.id);

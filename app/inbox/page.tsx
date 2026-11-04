@@ -9,11 +9,13 @@ import { Badge } from "@/components/ui/badge";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import { effectiveRegistry, readState } from "@/lib/runtime/store";
 import { DemoClock, SimulateTimeButton } from "@/components/inbox/sla";
+import { currentPersona } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Owner inbox" };
 export const dynamic = "force-dynamic";
 
-export default function InboxPage() {
+export default async function InboxPage() {
+  const persona = await currentPersona();
   const state = readState();
   const registry = effectiveRegistry(state);
   const open = state.tickets.filter((t) => t.status === "open").length;
@@ -43,6 +45,7 @@ export default function InboxPage() {
             .filter((o) => state.tickets.some((t) => t.ownerId === o.id))
             .map((o) => {
             const tickets = state.tickets.filter((t) => t.ownerId === o.id).sort((a, b) => Number(a.status === "resolved") - Number(b.status === "resolved"));
+            const canAnswer = persona.kind === "owner" && Boolean(persona.ownerIds?.includes(o.id));
             return (
               <section key={o.id} aria-labelledby={`owner-${o.id}`}>
                 <div className="mb-3 flex flex-wrap items-baseline gap-2 border-b border-line pb-2">
@@ -53,6 +56,7 @@ export default function InboxPage() {
                     {o.team} · owns {o.owns.map((t) => CLAIM_TYPE_LABEL[t]).join(", ")} · SLA {o.slaHours} business hours · escalates to {o.escalatesTo}
                   </span>
                   <span className="flex-1" />
+                  {canAnswer && <Badge tone="pass">You can answer</Badge>}
                   <Badge tone={tickets.some((t) => t.status === "open") ? "clarify" : "neutral"}>{tickets.filter((t) => t.status === "open").length} open</Badge>
                 </div>
                 {tickets.length === 0 ? (
@@ -67,6 +71,7 @@ export default function InboxPage() {
                         slaHours={o.slaHours}
                         clockOffsetMs={state.clockOffsetMs}
                         sources={t.sourceIds.map((id) => registry.sources.find((s) => s.id === id)!).filter(Boolean)}
+                        persona={persona}
                       />
                     ))}
                   </ul>
