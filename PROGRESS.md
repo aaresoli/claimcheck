@@ -184,6 +184,7 @@ diff. Decisions: DECISIONS.md "Release 6". To resume, follow "Resuming after an 
 - [ ] R6.6 New claim families: taxes, location, renovation, reviews and awards, competitors, urgency and scarcity (Track A)
   - Interrupted Nov 4 ~18:10 ET: the Antigravity (Gemini 3.8 Flash) quota ran out mid-task. Partial work (13 files + `lib/extract/new-families.ts`, no tests yet) is saved at `.git/r66-partial.patch` (base `61a4aa8`). A retry applies it first, reviews it and finishes items 1–9 with tests. R6.9a was done ahead of R6.6 (independent).
 - [ ] R6.7 Contact points and stricter link policy (Track A)
+  - Not started: its first attempt (Nov 4 ~18:10 ET) stopped on the same Antigravity quota before any change. Restart from `RELEASE_6_PLAN.md` R6.7 after R6.6 (or in parallel).
 - [x] R6.8 HTML canonicalization, pre-send lookup, Paste HTML, merge fields (Track B). Review fixed a ReDoS in the tag pattern and kept Outlook-only, noscript and no-alt image content visible to the check. Snapshot 0 changes; Vitest 672/672; Playwright 48/48
 - [ ] R6.9 Claim library, fallback copy, Apply all safe fixes, one request per owner (Track A) — R6.9a (Apply all safe fixes, one request per owner) done at `a557bbb`; R6.9b (claim library, fallback copy) after R6.7
 - [x] R6.10 Approval valid-until and scheduled monitoring with owner alerts (Track B): pre-send blocks expired approvals; drift/expiry/stale alerts by owner; button, `npm run monitor`, API route, optional timer. Snapshot 0; Vitest 695/695; Playwright 49/49
