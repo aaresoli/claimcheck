@@ -518,6 +518,43 @@ export function extractPoints(text: string): RawClaim[] {
   return out;
 }
 
+const NUMBER_WORDS_SEQ = new RegExp(
+  `\\b${NUMBER_WORDS_STR}(?:[\\s-]+${NUMBER_WORDS_STR})*\\b`,
+  "gi",
+);
+
+/**
+ * Cross-check helper for LLM claims: extracts every number written in the text span.
+ * Reuses the rule extractor's number/money regexes, number-word parser, multiplier words and multiplier notation.
+ */
+export function numbersWrittenIn(text: string): number[] {
+  const nums: number[] = [];
+  // 1. Digits with optional thousands separators and decimals
+  for (const m of text.matchAll(/(?:^|[^0-9a-zA-Z.])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![0-9a-zA-Z.])/g)) {
+    const raw = m[1].replace(/,/g, "");
+    const val = Number(raw);
+    if (!Number.isNaN(val)) nums.push(val);
+  }
+  // 2. Multipliers with x/X: e.g. 2X, 2x, 3x
+  for (const m of text.matchAll(/\b(\d+(?:\.\d+)?)\s*[x\u00d7]\b/gi)) {
+    const val = Number(m[1]);
+    if (!Number.isNaN(val)) nums.push(val);
+  }
+  // 3. Multiplier words: double, twice, triple, quadruple
+  for (const m of text.matchAll(/\b(double|twice|triple|quadruple)\b/gi)) {
+    const val = MULT_WORDS[m[1].toLowerCase()];
+    if (val !== undefined) nums.push(val);
+  }
+  // 4. Number words parsed via parseNumberWords and wordsToNumber
+  for (const m of text.matchAll(NUMBER_WORDS_SEQ)) {
+    const parsed = parseNumberWords(m[0]);
+    if (parsed !== undefined) nums.push(parsed);
+    const wVal = wordsToNumber(m[0]);
+    if (wVal !== undefined && !Number.isNaN(wVal)) nums.push(wVal);
+  }
+  return [...new Set(nums)];
+}
+
 export function extractMechanics(text: string): RawClaim[] {
   const out: RawClaim[] = [];
   const families: Array<[RegExp, "third_night_free" | "two_for_one"]> = [

@@ -101,6 +101,8 @@ function accounts(registry: Registry): Record<(typeof RISK_WORDING)[number]["kin
   };
 }
 
+export const UNREVIEWED_LLM_VALUE = "value not written in the text";
+
 const unreviewed = (start: number, end: number, free: boolean, facility: boolean, name: string): RawClaim => ({
   start,
   end,

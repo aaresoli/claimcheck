@@ -123,7 +123,7 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
       const s = fp.lowest.source;
       const fee = analysis.feeSource;
       // A total stated in the same sentence is a claim of its own with its own fix; correct only the base price here.
-      const totalNearby = ctx.claims.some((c) => c.id !== claim.id && c.sentenceId === claim.sentenceId && c.value.kind === "money" && c.value.qualifier === "total");
+      const totalNearby = ctx.claims.some((c) => c.id !== claim.id && c.extractor !== "llm" && c.sentenceId === claim.sentenceId && c.value.kind === "money" && c.value.qualifier === "total");
       const roomTypeStr = s.claimType === "rate" && s.value.roomType ? `${s.value.roomType} ` : "";
       if (!fee || totalNearby) {
         return { kind: "replace", replacement: replaceMoney(claim.text, formatMoney(fp.amount, v.currency)), sourceIds: fee ? [s.id, fee.id] : [s.id], description: `Use the lowest approved price valid for the whole stay (${roomTypeStr}from "${s.title}").` };
@@ -230,7 +230,7 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
 
           // Discounted second price check
           if (v.role === "rate") {
-            const sentenceClaims = ctx.claims.filter((c) => c.id !== claim.id && c.sentenceId === claim.sentenceId);
+            const sentenceClaims = ctx.claims.filter((c) => c.id !== claim.id && c.extractor !== "llm" && c.sentenceId === claim.sentenceId);
             const sentenceRefs = [...new Set([...claim.subjectRefs, ...sentenceClaims.flatMap((c) => c.subjectRefs)])];
             const validOffers = ofType(ctx, "offer").filter(
               (s) =>

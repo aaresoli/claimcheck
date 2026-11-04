@@ -1,4 +1,4 @@
-import { extractClaims } from "@/lib/extract";
+import { extractClaims, UNREVIEWED_LLM_VALUE } from "@/lib/extract";
 import { formatApprovedWindow, formatDate, formatWindow, isValidCoverage, type Coverage } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
@@ -660,6 +660,8 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
         return "content inserted at send time can't be checked; replace it with approved copy or ask Brand Standards to add it to the safe list";
       if (claim.value.kind === "date_range" && claim.value.invalid)
         return `"${claim.text}" is not a valid calendar date. Correct the date, then re-check it against the approved offer window.`;
+      if (claim.value.kind === "feature" && claim.value.unreviewed && claim.value.name === UNREVIEWED_LLM_VALUE)
+        return "The AI extraction pass read a value that isn't written in this text, so nothing was checked against the registry. A person must confirm it or it must be removed.";
       if (claim.value.kind === "feature" && claim.value.unreviewed && claim.value.name === "unreviewed wording")
         return `Unreviewed wording: "${claim.text}" promises something (free or included, a guarantee, a superlative, a price or one of "our" facilities) that none of the checked claims in its sentence covers, so nothing backs it. ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must confirm it or it must be removed.`;
       if (claim.value.kind === "feature" && claim.value.unreviewed)

@@ -179,7 +179,7 @@ diff. Decisions: DECISIONS.md "Release 6". To resume, follow "Resuming after an 
 - [x] R6.1 Holdout K pre-registered (24 red-team emails + inert wiring), then its first run recorded as-is: 8/32 caught, 5/32 expected verdict, 2/32 expected reason, 7/100 FP (`eval-results/first-run-k.json`)
 - [x] R6.2 Dates and deadlines (Track A): inverted and past deadlines, impossible and past-year dates, ISO and holiday dates. Snapshot: 5 changes, all Holdout K; Holdout K 12/32 caught. Vitest 648/648
 - [x] R6.3 Money roles, price parsing and fix safety (Track A): savings, former and per-person prices; role-preserving fixes; em-dash and all-in parsing. Snapshot: 24 changes, all Holdout K (13/32 caught, FP 7 → 1); 0 existing fixes changed. Vitest 717/717; Playwright 49/49
-- [ ] R6.4 LLM claims checked against the quote and kept out of legal evidence (Track A)
+- [x] R6.4 LLM claims checked against the quote and kept out of legal evidence (Track A): a misread total can no longer clear fee disclosure. Snapshot 0; Vitest 732/732
 - [ ] R6.5 Offer conditions (Track A)
 - [ ] R6.6 New claim families: taxes, location, renovation, reviews and awards, competitors, urgency and scarcity (Track A)
 - [ ] R6.7 Contact points and stricter link policy (Track A)

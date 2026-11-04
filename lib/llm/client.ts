@@ -5,6 +5,8 @@ import { featureById, features } from "@/data/features";
 import { restrictedLanguageCues } from "@/data/lexicon";
 import { getBrand, getProperty, staticRegistry, type Registry } from "@/lib/domain/registry";
 import { NormalizedValue, type BrandId, type Campaign, type Claim, type EmailDraft, type EmailPart } from "@/lib/domain/schemas";
+import { extractClaims, numbersWrittenIn, UNREVIEWED_LLM_VALUE } from "@/lib/extract";
+import { findDates } from "@/lib/extract/dates";
 import { splitSentences } from "@/lib/extract/text";
 import { formatWindow } from "@/lib/dates";
 import type { GeneratedDraft } from "@/lib/generate/template";
@@ -215,23 +217,84 @@ const restrictedCue = new RegExp(
 );
 
 /** Second extraction pass. Claims are located verbatim in the text; anything unlocatable or invalid is dropped. */
-export async function llmExtractClaims(draft: EmailDraft, campaign: Campaign, _registry: Registry): Promise<LlmResult<Claim[]>> {
+export async function llmExtractClaims(draft: EmailDraft, campaign: Campaign, _registry: Registry = staticRegistry): Promise<LlmResult<Claim[]>> {
   const system =
     "You extract factual marketing claims from hotel emails: prices, fees, 'no fee' statements, discounts, points multipliers, bonus points, perks and amenities, date ranges, and superlative/guarantee/comparison language (wording such as 'best', 'lowest', 'guaranteed', 'cheaper than'; slogans and taglines without such wording are not claims). Quote each claim exactly as written (a short span, verbatim). Do not judge truth. Dates as YYYY-MM-DD; infer years relative to the send date.";
   const user = `Send date: ${campaign.sendDate}.\n\nSUBJECT: ${draft.subject}\nPREHEADER: ${draft.preheader}\nBODY:\n${draft.body}`;
   const r = await structured(ExtractOut, system, user);
   if (!r.ok) return r;
+
+  const ruleClaims = extractClaims(draft, { registry: _registry, campaign });
   const out: Claim[] = [];
+
   for (const c of r.value.claims) {
     const text: string = draft[c.part as EmailPart];
-    const start = text.indexOf(c.quote);
+    if (!text || !c.quote.trim()) continue;
+
+    const occurrences: number[] = [];
+    let idx = 0;
+    while (true) {
+      const pos = text.indexOf(c.quote, idx);
+      if (pos === -1) break;
+      occurrences.push(pos);
+      idx = pos + 1;
+    }
+    if (!occurrences.length) continue;
+
+    const quoteLen = c.quote.length;
+    const ruleClaimsInPart = ruleClaims.filter((rc) => rc.part === c.part);
+    let start: number | undefined;
+    if (occurrences.length > 1) {
+      start = occurrences.find((occStart) => {
+        const occEnd = occStart + quoteLen;
+        return !ruleClaimsInPart.some((rc) => occStart < rc.end && rc.start < occEnd);
+      });
+      if (start === undefined) continue;
+    } else {
+      start = occurrences[0];
+    }
+
     const value = toValue(c);
-    if (start < 0 || !c.quote.trim() || !value) continue;
+    if (!value) continue;
+
     const sentences = splitSentences(text);
     const si = sentences.find((s) => start >= s.start && start < s.end)?.index ?? 0;
     if (value.kind === "feature" && value.featureId && !featureById.has(value.featureId)) continue;
     // The LLM's label is not trusted on its own: restricted language must actually appear in the quote.
     if (value.kind === "restricted_phrase" && !restrictedCue.test(c.quote)) continue;
+
+    let claimValue = value;
+    let claimType = c.claimType;
+
+    let crossCheckFailed = false;
+    if (c.kind === "money") {
+      const nums = numbersWrittenIn(c.quote);
+      if (c.amount == null || !nums.some((n) => Math.abs(n - c.amount!) < 0.005)) {
+        crossCheckFailed = true;
+      }
+    } else if (c.kind === "percent" || c.kind === "multiplier" || c.kind === "points") {
+      const nums = numbersWrittenIn(c.quote);
+      if (c.number == null || !nums.some((n) => Math.abs(n - c.number!) < 0.005)) {
+        crossCheckFailed = true;
+      }
+    } else if (c.kind === "date_range") {
+      const hits = findDates(c.quote, campaign.sendDate);
+      if (!c.endDate || !hits.some((h) => !h.invalid && h.endDate === c.endDate)) {
+        crossCheckFailed = true;
+      }
+    }
+
+    if (crossCheckFailed) {
+      claimValue = {
+        kind: "feature",
+        featureId: null,
+        name: UNREVIEWED_LLM_VALUE,
+        complimentary: false,
+        unreviewed: true,
+      };
+      claimType = "property_fact";
+    }
+
     out.push({
       id: `llm-${c.part}-${start}-${start + c.quote.length}`,
       part: c.part,
@@ -239,8 +302,8 @@ export async function llmExtractClaims(draft: EmailDraft, campaign: Campaign, _r
       end: start + c.quote.length,
       text: c.quote,
       sentenceId: `${c.part}:${si}`,
-      claimType: c.claimType,
-      value,
+      claimType,
+      value: claimValue,
       subjectRefs: [],
       confidence: 0.7,
       extractor: "llm",

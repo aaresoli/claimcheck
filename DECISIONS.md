@@ -1300,3 +1300,17 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
   makes the check stale until re-run (the existing approval lock applies). `POST /api/v1/check` returns `audiences`.
 - **Snapshot:** 0 changes. Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0 warnings), Vitest
   723/723, build, Playwright 50/50.
+
+### R6.4 LLM claims: checked against the quote, kept out of legal evidence
+- **Numbers must be written in the quote.** For money, percent, multiplier and points claims from the AI extraction pass,
+  the model's number must appear in its own quote (digits with separators or decimals, number words, "2X", double /
+  twice / triple / quadruple), parsed with the rule extractor's vocabulary (`numbersWrittenIn`). Date claims must parse
+  to the same end date with the rule date parser. A claim that fails is kept as an unreviewed claim → CLARIFY /
+  NO_SOURCE with its own explanation ("the AI extraction pass read a value that isn't written in this text"), so a
+  misread is visible instead of silently verified or silently dropped.
+- **Legal evidence is rule-extracted only.** `statesTotal` (fee disclosure), the fee-fix "total nearby" test, the
+  discounted-price fix and the email-wide offer references ignore `extractor: "llm"` claims. The audit's simulated case
+  (an AI reading of "all-in nightly price" as a $324 total) now leaves "$289 per night" at ESCALATE / FEE_DISCLOSURE.
+- **Occurrences.** A quote that appears more than once maps to its first occurrence that doesn't overlap a rule claim.
+- **Snapshot:** 0 changes (rules-only). Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0
+  warnings), Vitest 732/732, build.

@@ -84,6 +84,7 @@ function statesTotal(claim: Claim, ctx: VerifyContext, feePerNight: number): boo
   return ctx.claims.some(
     (c) =>
       c.id !== claim.id &&
+      c.extractor !== "llm" &&
       c.value.kind === "money" &&
       PRICE_ROLES.has(c.value.role) &&
       c.value.qualifier === "total" &&

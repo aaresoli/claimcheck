@@ -68,7 +68,7 @@ function preferRefs<T extends Source>(list: T[], refs: string[]): T[] {
 
 /** Offers / loyalty perks referenced anywhere in the email (by name). */
 export function emailRefs(ctx: VerifyContext): string[] {
-  return [...new Set(ctx.claims.flatMap((c) => c.subjectRefs))];
+  return [...new Set(ctx.claims.filter((c) => c.extractor !== "llm").flatMap((c) => c.subjectRefs))];
 }
 
 /**
