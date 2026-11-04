@@ -176,7 +176,7 @@ Flash (high) in separate worktrees and reviewed before every commit; every logic
 diff. Decisions: DECISIONS.md "Release 6". To resume, follow "Resuming after an interruption" in the plan.
 
 - [x] R6.0 Plan (`RELEASE_6_PLAN.md`), branch, this checklist, auto-resume schedule
-- [ ] R6.1 Holdout K pre-registered (24 red-team emails + inert wiring), then its first run recorded as-is
+- [x] R6.1 Holdout K pre-registered (24 red-team emails + inert wiring), then its first run recorded as-is: 8/32 caught, 5/32 expected verdict, 2/32 expected reason, 7/100 FP (`eval-results/first-run-k.json`)
 - [ ] R6.2 Dates and deadlines (Track A)
 - [ ] R6.3 Money roles, price parsing and fix safety (Track A)
 - [ ] R6.4 LLM claims checked against the quote and kept out of legal evidence (Track A)

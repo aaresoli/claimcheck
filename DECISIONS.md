@@ -1165,3 +1165,34 @@ delegated to Gemini 3.8 Flash in separate worktrees; each diff is reviewed here 
   The MCP stdio test compared the spawned server (which applies `/.runtime` demo overrides) with the static registry;
   it now compares with the effective registry, so leftover demo state from a browser run can't fail it. Two browser
   selectors matched both the Sources step ("Check scope") and the Check step; they now use the Check step's hint.
+
+## Release 6 — audit fixes and new features (Nov 4, 2026, branch `improvements/release-6`)
+
+Specification: `RELEASE_6_PLAN.md`. Source: the Nov 4 end-to-end audit (all checks green at `5f99eb1`; about 110 fresh
+probe emails found checker bugs, missing claim families and eight feature gaps).
+
+### R6.0 Planning decisions
+- **No new decision-table rows.** Every new behavior maps to an existing reason code (CONTRADICTS_SOURCE, NO_SOURCE,
+  LEGAL_RULE, LINK_NOT_REGISTERED, UNAPPROVED_LINK, OUT_OF_SCOPE), so the 17-row table, its documentation and the
+  decision traces stay valid. New checks may add `CheckId` lines.
+- **Data fixed before the test set.** The registry values the new checks rely on (offer conditions, fact-sheet tax,
+  location and renovation entries, contact points, one former-price substantiation, link-parameter allow-list) were
+  written into the plan before Holdout K, so the data can't be tuned to the set. New amounts avoid every corpus amount.
+- **Citations.** The three new US rules cite Cornell LII pages that were loaded and checked on Nov 4: 16 CFR § 233.1
+  (former price comparisons), 16 CFR Part 465 (consumer reviews and testimonials) and 15 U.S.C. § 45 (FTC Act § 5).
+  eCFR redirected automated requests and EUR-Lex returned empty responses, so the new EU price-reduction rule is SAMPLE,
+  grounded in Directive (EU) 2019/2161 Art. 2; EU review and scarcity claims join the existing PUBLIC UCPD rule.
+- **Delegation.** Implementation by Gemini 3.8 Flash (high) in separate worktrees, two tracks (checker logic; workflow
+  and operations); every diff reviewed and verified here before commit. An hourly scheduled check resumes the work after
+  an interruption and deletes itself when the release is done.
+
+### R6.1 Holdout K (red-team regression set)
+- **Authorship and limits.** 24 emails (32 planted issues, 4 controls, 100 labeled correct claims) written by the
+  auditor (Claude Opus 5.5) from the Nov 4 probes after reading the checker. Adversarial regression evidence, not a
+  blind estimate (`docs/HOLDOUT_K_PROTOCOL.md`). Corpus committed at `0ccac8e`, inert wiring at `a45760c`.
+- **First run preserved** (`eval-results/first-run-k.json`, checker unchanged since `5f99eb1`): 8/32 planted issues
+  caught (25.0%), 5/32 with the expected verdict, 2/32 with the expected reason, 7/100 false positives, 76/100 correct
+  claims extracted, 92/92 verdicts with source and owner. Misses cluster where the audit predicted: past or inverted
+  deadlines, impossible dates, savings read as rates, offer terms, taxes, urgency and scarcity, rankings, reviews and
+  awards, competitor comparisons, renovation and location claims, contacts and link parameters. The other ten sets
+  were unchanged.
