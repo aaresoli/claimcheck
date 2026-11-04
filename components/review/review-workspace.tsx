@@ -533,6 +533,7 @@ export function ReviewWorkspace({
             onApplyFix={onApplyFix}
             onTicket={onTicket}
             onMoveSendDate={onMoveSendDate}
+            onSelectAudienceSegment={(audienceSegment) => patch({ campaign: { ...state.campaign, audienceSegment } })}
             onBack={() => go(3)}
             onNext={() => go(5)}
           />

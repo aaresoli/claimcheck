@@ -20,6 +20,7 @@ import { campaignKey, resultDigest, textHash } from "@/lib/review/hash";
 import { computeRevisionDiff } from "@/lib/review/revisions";
 import { draftAcceptance } from "@/lib/generate/accept";
 import { sendWindowReport, sendWindowSummary } from "@/lib/temporal/send-window";
+import { audienceSweep } from "@/lib/review/audiences";
 import { GENESIS, sealAudit } from "@/lib/review/chain";
 import { isCurrentStudyToolTask, recordStudyCheck } from "@/lib/eval/study-store";
 import { currentPersona } from "@/lib/auth/session";
@@ -162,6 +163,7 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     textHash: hash,
     // The same claims (rules + any LLM-found ones), judged on every candidate send date.
     sendWindow: sendWindowReport(claims, campaign, registry),
+    audiences: audienceSweep(draft, campaign, registry, extra),
   };
 }
 

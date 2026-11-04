@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { Campaign, EmailDraft, Verdict } from "@/lib/domain/schemas";
+import type { AudienceSegment, Campaign, EmailDraft, Verdict } from "@/lib/domain/schemas";
 import type { CheckResponse } from "@/lib/review/types";
+import type { AudienceSweepResult } from "@/lib/review/audiences";
 import { properties } from "@/data/properties";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +36,7 @@ export function CheckStep({
   onApplyFix,
   onTicket,
   onMoveSendDate,
+  onSelectAudienceSegment,
   onBack,
   onNext,
 }: {
@@ -52,6 +54,8 @@ export function CheckStep({
   onTicket: (claimId: string, kind: "clarification" | "escalation", note: string) => void;
   /** Move the campaign's send date (from the send-window analysis) and re-check. */
   onMoveSendDate: (sendDate: string) => void;
+  /** Select an audience segment from the audience sweep card (marks check stale). */
+  onSelectAudienceSegment?: (segment: AudienceSegment) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
@@ -157,6 +161,14 @@ export function CheckStep({
               : "Click any highlight to see its claim card. Claims are re-extracted from this final text and verified from scratch — generator tags are never trusted. The verifier is deterministic in every mode."}{" "}
             Last checked draft fingerprint <code className="text-[11px]">{check.textHash.slice(0, 12)}…</code>
           </p>
+          {check.audiences && (
+            <AudienceSweepCard
+              audiences={check.audiences}
+              currentSegment={campaign.audienceSegment}
+              stale={stale}
+              onSelectSegment={onSelectAudienceSegment}
+            />
+          )}
           {emailChecks.length > 0 && <EmailChecksPanel checks={emailChecks} owners={check.owners} stale={stale} />}
           {check.sendWindow && <SendWindowPanel report={check.sendWindow} campaign={check.campaign} stale={stale} busy={checking} onMove={onMoveSendDate} />}
           <div className="flex justify-start">
@@ -308,5 +320,114 @@ function EmailChecksPanel({ checks, owners, stale }: { checks: NonNullable<Check
         ))}
       </ul>
     </section>
+  );
+}
+
+function sameSegment(a?: AudienceSegment, b?: AudienceSegment): boolean {
+  if (!a || !b) return false;
+  if (a.kind !== b.kind) return false;
+  if (a.kind === "min_tier" && b.kind === "min_tier") {
+    return a.minTier === b.minTier;
+  }
+  return true;
+}
+
+/** Card showing who can receive this email across recipient segments (R6.11). */
+function AudienceSweepCard({
+  audiences,
+  currentSegment,
+  stale: _stale,
+  onSelectSegment,
+}: {
+  audiences: AudienceSweepResult;
+  currentSegment?: AudienceSegment;
+  stale: boolean;
+  onSelectSegment?: (segment: AudienceSegment) => void;
+}) {
+  return (
+    <details className="group rounded-xl border border-line bg-paper p-4 text-xs" id="audience-sweep-card">
+      <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        <span className="flex items-center gap-2">
+          <span className="text-sm">Who can receive this email?</span>
+        </span>
+        <span className="text-xs font-normal text-muted">
+          {audiences.summary} <span aria-hidden className="ml-1 text-muted">▾</span>
+        </span>
+      </summary>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[500px] text-left text-xs" aria-label="Audience eligibility by segment">
+          <caption className="sr-only">Audience eligibility and blocking claims by segment</caption>
+          <thead className="border-b border-line bg-canvas text-xs text-muted">
+            <tr>
+              <th scope="col" className="px-3 py-2 font-medium">Segment</th>
+              <th scope="col" className="px-3 py-2 font-medium">Result</th>
+              <th scope="col" className="px-3 py-2 font-medium">Claims that block it</th>
+              <th scope="col" className="px-3 py-2 font-medium text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line align-top">
+            {audiences.segments.map((row) => {
+              const isCurrent = sameSegment(currentSegment, row.segment);
+              return (
+                <tr key={row.label} className={cn(isCurrent && "bg-canvas/50")}>
+                  <td className="px-3 py-2.5 font-medium text-ink">
+                    <span className="capitalize">{row.label}</span>
+                    {isCurrent && <span className="ml-2 text-[11px] font-normal text-muted">(current)</span>}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    {row.ok ? (
+                      <span className="inline-flex items-center gap-1 rounded bg-pass-soft px-1.5 py-0.5 text-[11px] font-semibold text-pass ring-1 ring-pass-line">
+                        Safe
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded bg-escalate-soft px-1.5 py-0.5 text-[11px] font-semibold text-escalate ring-1 ring-escalate-line">
+                        Blocked
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-3 py-2.5 text-ink-soft">
+                    {row.blocking.length === 0 ? (
+                      <span className="text-muted">—</span>
+                    ) : (
+                      <ul className="space-y-1">
+                        {row.blocking.map((b) => (
+                          <li key={b.claimId}>
+                            <span className="font-medium text-ink">&ldquo;{b.text}&rdquo;</span>
+                            <span className="text-muted"> (requires {b.requiredAudience})</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </td>
+                  <td className="px-3 py-2.5 text-right">
+                    {row.ok ? (
+                      isCurrent ? (
+                        <span className="text-muted text-[11px]">Active</span>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => onSelectSegment?.(row.segment)}
+                        >
+                          Use this segment
+                        </Button>
+                      )
+                    ) : (
+                      <span className="text-muted text-[11px]">—</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-[11px] text-muted">
+        <span>{audiences.summary}</span>
+        {audiences.independent.length > 0 && (
+          <span>{audiences.independent.length} independent non-PASS claim(s) not affected by audience</span>
+        )}
+      </div>
+    </details>
   );
 }

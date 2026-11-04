@@ -11,6 +11,7 @@ import { exclusionReasons, selectSources } from "@/lib/scope/assess";
 import { sendWindowReport } from "@/lib/temporal/send-window";
 import { freshnessPolicy, isStaleOn } from "@/lib/temporal/staleness";
 import { canonicalizeHtmlEmail } from "@/lib/extract/html";
+import { audienceSweep } from "@/lib/review/audiences";
 
 /**
  * Integration API, version 1: ClaimCheck as a pre-send gate another system can call (an email platform's pre-send hook,
@@ -61,6 +62,38 @@ export const ScopeRequest = z.object({ campaign: Campaign });
 
 const SourceRef = z.object({ id: z.string(), title: z.string(), version: z.string(), status: SourceStatus });
 
+export const AudienceBlockingClaim = z.object({
+  claimId: z.string(),
+  text: z.string(),
+  requiredAudience: z.string(),
+});
+export type AudienceBlockingClaim = z.infer<typeof AudienceBlockingClaim>;
+
+export const AudienceSegmentSweep = z.object({
+  segment: AudienceSegment,
+  label: z.string(),
+  ok: z.boolean(),
+  blocking: z.array(AudienceBlockingClaim),
+});
+export type AudienceSegmentSweep = z.infer<typeof AudienceSegmentSweep>;
+
+export const AudienceIndependentClaim = z.object({
+  claimId: z.string(),
+  text: z.string(),
+  result: Verdict,
+  reasonCode: ReasonCode,
+  explanation: z.string(),
+});
+export type AudienceIndependentClaim = z.infer<typeof AudienceIndependentClaim>;
+
+export const AudienceSweep = z.object({
+  segments: z.array(AudienceSegmentSweep),
+  independent: z.array(AudienceIndependentClaim),
+  safeFrom: AudienceSegment.nullable(),
+  summary: z.string(),
+});
+export type AudienceSweep = z.infer<typeof AudienceSweep>;
+
 export const CheckResponse = z.object({
   apiVersion: z.literal(API_VERSION),
   checkedAt: z.string(),
@@ -105,6 +138,7 @@ export const CheckResponse = z.object({
       persistentClaimIds: z.array(z.string()),
     })
     .optional(),
+  audiences: AudienceSweep,
 });
 export type CheckResponse = z.infer<typeof CheckResponse>;
 
@@ -382,6 +416,7 @@ export function apiCheck(req: CheckRequest, registry: Registry, now: Date = new 
     }),
     emailChecks: emailChecks.map(({ id, label, status, basis, detail }) => ({ id, label, status, basis, detail })),
     ...(sw ? { sendWindow: { planned: sw.planned, range: sw.range, window: sw.window, nearest: sw.nearest, persistentClaimIds: sw.persistent.map((p) => p.claimId) } } : {}),
+    audiences: audienceSweep(draftToCheck, req.campaign, registry),
   };
 }
 

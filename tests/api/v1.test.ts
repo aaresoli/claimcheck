@@ -50,6 +50,21 @@ describe("integration API v1 (pure functions)", () => {
     expect(apiCheck(req("w-holiday-clean"), staticRegistry).summary.approvable).toBe(true);
   });
 
+  it("check response includes the audience sweep across recipient segments", () => {
+    const res = apiCheck(req("w-upgrade-wrong-audience"), staticRegistry);
+    expect(res.audiences).toBeDefined();
+    expect(res.audiences.segments).toHaveLength(7);
+    expect(res.audiences.safeFrom).toEqual({ kind: "min_tier", minTier: "Gold" });
+    expect(res.audiences.summary).toBe("Safe to send to Gold Elite members and above");
+    const [allGuests, members, silver, gold] = res.audiences.segments;
+    expect(allGuests.ok).toBe(false);
+    expect(allGuests.blocking.length).toBe(2);
+    expect(members.ok).toBe(false);
+    expect(silver.ok).toBe(false);
+    expect(gold.ok).toBe(true);
+    expect(gold.blocking.length).toBe(0);
+  });
+
   it("scope lists the valid sources and this brand's excluded ones with reasons", () => {
     const c = byId("cy-december-rates").campaign;
     const res = apiScope(c, staticRegistry);
@@ -148,7 +163,7 @@ describe("integration API v1 (pure functions)", () => {
     expect(presend.filter((p) => p.required).map((p) => p.name)).toEqual(["textSha256", "sendDate", "propertyId", "segment"]);
     const schemas = doc.components.schemas as Record<string, { properties?: Record<string, unknown> }>;
     expect(Object.keys(schemas.CheckRequest.properties ?? {})).toEqual(expect.arrayContaining(["campaign", "draft", "options"]));
-    expect(Object.keys(schemas.CheckResponse.properties ?? {})).toEqual(expect.arrayContaining(["summary", "claims", "emailChecks", "sendWindow", "textSha256"]));
+    expect(Object.keys(schemas.CheckResponse.properties ?? {})).toEqual(expect.arrayContaining(["summary", "claims", "emailChecks", "sendWindow", "audiences", "textSha256"]));
     for (const name of ["CheckRequest", "ScopeRequest"] as const) {
       const campaign = (schemas[name].properties?.campaign as { required: string[]; properties: Record<string, { description?: string; properties?: Record<string, { enum?: string[] }> }> });
       const segment = campaign.properties.audienceSegment;

@@ -3,6 +3,7 @@ import type { SourceAssessment, ExclusionReason } from "@/lib/scope/assess";
 import type { VoiceScore } from "@/lib/voice/heuristic";
 import type { EmailCheck } from "@/lib/verify/email-checks";
 import type { SendWindowReport } from "@/lib/temporal/send-window";
+import type { AudienceSweepResult } from "@/lib/review/audiences";
 
 /** Shapes passed from server actions to the review UI (plain, serializable objects). */
 
@@ -27,6 +28,8 @@ export interface CheckResponse {
   textHash: string;
   /** Verdicts across send dates (booking and stay held fixed); absent on checks saved before it existed. */
   sendWindow?: SendWindowReport;
+  /** Audience sweep across segments (R6.11). */
+  audiences?: AudienceSweepResult;
 }
 
 export interface ScopeResponse {

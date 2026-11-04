@@ -12,7 +12,7 @@ const ENDPOINTS = [
     method: "POST",
     path: "/api/v1/check",
     when: "While drafting, or as the email platform's pre-send hook",
-    what: "Every claim with its verdict, reason, source and owner; the email-level checks; whether anything blocks approval; the send window; and textSha256, the hash approval is locked to.",
+    what: "Every claim with its verdict, reason, source and owner; the email-level checks; whether anything blocks approval; the send window; the audience sweep (who can receive this email); and textSha256, the hash approval is locked to.",
     errors: "400 invalid JSON, schema violation or unknown brand/hotel · 413 body over the limit",
   },
   {

@@ -41,7 +41,7 @@ export function openApiDocument(exampleRequest?: unknown) {
           operationId: "checkEmail",
           summary: "Check every claim in a promotional email",
           description:
-            "Extracts every price, fee, offer, loyalty perk, hotel fact and link from the draft and verifies each against the authority registry for this hotel, region and the send, booking and stay dates. Returns one verdict per claim with its source and owner, the email-level checks, whether anything blocks approval, and the send window.",
+            "Extracts every price, fee, offer, loyalty perk, hotel fact and link from the draft and verifies each against the authority registry for this hotel, region and the send, booking and stay dates. Returns one verdict per claim with its source and owner, the email-level checks, whether anything blocks approval, the send window, and the audience sweep (who can receive this email).",
           requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/CheckRequest" }, ...(exampleRequest ? { example: exampleRequest } : {}) } } },
           responses: {
             "200": { description: "Verdicts", content: json("CheckResponse") },

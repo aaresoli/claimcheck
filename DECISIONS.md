@@ -1285,3 +1285,18 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
 - **Snapshot:** 24 claim-level changes, all Holdout K, each matching its ground truth. Holdout K: 13/32 caught (was 12),
   12/32 expected verdict (was 9), false positives 1/100 (was 7). No other set changed. Implemented by Gemini 3.8 Flash,
   reviewed and extended here. Checks: typecheck, lint (0 warnings), Vitest 717/717, build, Playwright 49/49.
+
+### R6.11 Audience check: who can receive this email
+- **One extraction, seven verifications.** `lib/review/audiences.ts` extracts claims once (with the check's LLM claims)
+  and verifies them for all guests, members and each elite tier without a draft, so fix verification is skipped
+  (about 3 ms for the W elite-perks scene). Per segment it lists the claims blocked on audience grounds; the broadest
+  segment with none is the summary.
+- **Problems behind audience blockers (review change).** The delegate listed other problems from the all-guests run
+  only, but audience eligibility (decision row 6) can mask a later row: a perk blocked for all guests may be stale or
+  expired for the tiers that are eligible. Other problems are now collected across every segment, and the summary says
+  "No audience blockers for …, but N other claims need attention" instead of "Safe to send" when any remain. A test
+  makes the elite upgrade record stale and checks that it surfaces.
+- **UI and API.** Step 4 shows "Who can receive this email?" with "Use this segment", which changes the campaign and so
+  makes the check stale until re-run (the existing approval lock applies). `POST /api/v1/check` returns `audiences`.
+- **Snapshot:** 0 changes. Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0 warnings), Vitest
+  723/723, build, Playwright 50/50.
