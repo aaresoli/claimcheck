@@ -187,6 +187,6 @@ diff. Decisions: DECISIONS.md "Release 6". To resume, follow "Resuming after an 
 - [ ] R6.9 Claim library, fallback copy, Apply all safe fixes, one request per owner (Track A)
 - [x] R6.10 Approval valid-until and scheduled monitoring with owner alerts (Track B): pre-send blocks expired approvals; drift/expiry/stale alerts by owner; button, `npm run monitor`, API route, optional timer. Snapshot 0; Vitest 695/695; Playwright 49/49
 - [x] R6.11 Audience check (Track B): per-segment sweep in Step 4 and the v1 API; problems hidden behind audience blockers are listed. Snapshot 0; Vitest 723/723; Playwright 50/50
-- [ ] R6.12 Governance and operations: co-signed escalation overrides, store recovery, access code and API auth, Docker, guards (Track B)
+- [x] R6.12 Governance and operations: co-signed escalation overrides, store recovery, access code and API auth, Docker, guards (Track B). Review fixed a session-key bug that broke the app's own API calls under an API key, an open-redirect and a rate-limit bypass, and duplicate co-sign requests. Snapshot 0; Vitest 783/783; Playwright 51/51; Docker built, run as node, healthy
 - [ ] R6.13 Evaluation reruns, Holdout K after fixes, fresh blind Holdout L
 - [ ] R6.14 Docs and final checks

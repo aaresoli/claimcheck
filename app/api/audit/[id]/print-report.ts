@@ -348,6 +348,11 @@ export function renderPrintableAudit(r: AuditRecord): string {
           <span class="meta-label">Approved By</span>
           <span class="meta-val">${escHtml(reviewerLabel)}</span>
         </div>
+        ${r.overrideCosignedBy ? `
+        <div class="meta-item">
+          <span class="meta-label">Co-signed By</span>
+          <span class="meta-val">${escHtml(r.overrideCosignedBy.label)}</span>
+        </div>` : ""}
         ${r.submissionId ? `<div class="meta-item"><span class="meta-label">Franchise Submission</span><span class="meta-val">${escHtml(r.submissionId)}</span></div>` : ""}
         <div class="meta-item">
           <span class="meta-label">Verification Mode & Time</span>
@@ -366,6 +371,10 @@ export function renderPrintableAudit(r: AuditRecord): string {
         <p style="margin: 0; font-size: 13px; color: ${hasOverride ? "#78350f" : "#64748b"};">
           ${hasOverride ? `Justification: “${escHtml(r.overrideJustification)}” — recorded by ${escHtml(reviewerLabel)}` : "The reviewer did not record an override for this decision."}
         </p>
+        ${r.overrideCosignedBy ? `
+        <p style="margin: 6px 0 0 0; font-size: 13px; color: #78350f;">
+          Co-signed by: <strong>${escHtml(r.overrideCosignedBy.label)}</strong>${r.overrideCosignNote ? ` — “${escHtml(r.overrideCosignNote)}”` : ""}
+        </p>` : ""}
       </div>
     </section>
 

@@ -1339,3 +1339,19 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
   were replaced with generic examples (no pattern changed).
 - **Snapshot:** 0 changes. Implemented by Gemini 3.8 Flash, reviewed and fixed here. Checks: typecheck, lint (0
   warnings), Vitest 770/770, build, Playwright 50/50.
+
+### R6.12a Co-signed escalation overrides and runtime store recovery
+- **Four eyes for escalations.** An override that waives any (necessarily non-legal) ESCALATE item no longer seals:
+  approval creates an override request, and a different reviewer co-signs it in `/queue` (new persona `rev-lead`,
+  "Brand marketing lead"). Co-signing re-runs, in one serialized state update, the check record, results lock against a
+  fresh recomputation, the gate with the stored justification and the franchise-submission checks, then seals the audit
+  through the same shared function as `approveAction`, naming both reviewers (`overrideCosignedBy`). Requests can be
+  rejected. Overrides of CLARIFY items or brand-standard email elements stay single-reviewer; legal items stay
+  non-overridable. Review change: one open request per exact text and campaign — a second approve click returns the
+  open request, so a double click can't end in two sealed approvals.
+- **Store recovery.** An unparseable or schema-invalid `.runtime/state.json` is moved to
+  `state.corrupt-<timestamp>.json`, recorded in `.runtime/recovered.json` and reported by `/api/health`, instead of being
+  overwritten by the next write; every write keeps `state.prev.json`. Review change: a failed read (permissions, a busy
+  file) is logged and served as an empty state without moving the file, since it isn't corruption.
+- **Snapshot:** 0 changes. Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0 warnings), Vitest
+  783/783, build, Playwright 51/51.

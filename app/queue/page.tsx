@@ -53,7 +53,11 @@ export default async function QueuePage() {
         </div>
       </div>
 
-      <QueueList items={queueItems} persona={persona} />
+      <QueueList
+        items={queueItems}
+        persona={persona}
+        overrideRequests={state.overrideRequests ?? []}
+      />
     </>
   );
 }

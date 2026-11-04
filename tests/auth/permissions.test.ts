@@ -78,6 +78,8 @@ describe("Permissions Matrix (can)", () => {
   describe("approve action", () => {
     it("allows reviewer", () => {
       expect(can(reviewer, "approve")).toEqual({ ok: true });
+      const reviewerLead = getPersona("rev-lead")!;
+      expect(can(reviewerLead, "approve")).toEqual({ ok: true });
     });
 
     it("rejects marketer, owner, and admin", () => {
@@ -98,6 +100,25 @@ describe("Permissions Matrix (can)", () => {
 
       const res = can(reviewer, "approve", { submitterId: "rev-brand" });
       expect(res.ok).toBe(false);
+    });
+  });
+
+  describe("cosignOverride and rejectOverride actions", () => {
+    it("allows brand reviewers and lead", () => {
+      const reviewerLead = getPersona("rev-lead")!;
+      expect(can(reviewer, "cosignOverride")).toEqual({ ok: true });
+      expect(can(reviewerLead, "cosignOverride")).toEqual({ ok: true });
+      expect(can(reviewer, "rejectOverride")).toEqual({ ok: true });
+      expect(can(reviewerLead, "rejectOverride")).toEqual({ ok: true });
+    });
+
+    it("rejects marketer, owner, and admin", () => {
+      for (const p of [marketerA, ownerPersonaA, admin]) {
+        const cosignRes = can(p, "cosignOverride");
+        expect(cosignRes.ok).toBe(false);
+        const rejectRes = can(p, "rejectOverride");
+        expect(rejectRes.ok).toBe(false);
+      }
     });
   });
 

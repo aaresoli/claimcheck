@@ -40,6 +40,7 @@ export function ApproveStep({
   rated,
   approving,
   error,
+  pendingOverride,
   submission,
   submitting,
   onSubmitForReview,
@@ -60,6 +61,7 @@ export function ApproveStep({
   rated: boolean;
   approving: boolean;
   error: string | null;
+  pendingOverride?: { requestId: string; message: string } | null;
   submission?: SubmissionRecord | null;
   submitting?: boolean;
   onSubmitForReview?: () => void;
@@ -99,6 +101,7 @@ export function ApproveStep({
 
   const canApprove =
     Boolean(check) &&
+    !pendingOverride &&
     !stale &&
     !noSegment &&
     permission.ok &&
@@ -106,21 +109,23 @@ export function ApproveStep({
     !selfApprovalBlocked &&
     (unresolved.length === 0 || (legalCount === 0 && override && justification.trim().length >= MIN_JUSTIFICATION));
 
-  const disabledReason = !check
-    ? "Run the check first"
-    : !permission.ok
-      ? permission.reason
-      : franchiseGateBlocked
-        ? `Franchise emails (${prop?.name}) require a pending submission from the property marketer before brand approval`
-        : selfApprovalBlocked
-          ? "Approver cannot be the same persona as the submitter (self-approval not permitted)"
-          : stale
-            ? "Stale: re-check needed"
-            : noSegment
-              ? "Audience segment not set"
-              : unresolved.length && (!override || justification.trim().length < MIN_JUSTIFICATION)
-                ? `Unresolved claims require a written justification (at least ${MIN_JUSTIFICATION} characters)`
-                : undefined;
+  const disabledReason = pendingOverride
+    ? "Sent for co-sign: a second reviewer must confirm the override in the review queue"
+    : !check
+      ? "Run the check first"
+      : !permission.ok
+        ? permission.reason
+        : franchiseGateBlocked
+          ? `Franchise emails (${prop?.name}) require a pending submission from the property marketer before brand approval`
+          : selfApprovalBlocked
+            ? "Approver cannot be the same persona as the submitter (self-approval not permitted)"
+            : stale
+              ? "Stale: re-check needed"
+              : noSegment
+                ? "Audience segment not set"
+                : unresolved.length && (!override || justification.trim().length < MIN_JUSTIFICATION)
+                  ? `Unresolved claims require a written justification (at least ${MIN_JUSTIFICATION} characters)`
+                  : undefined;
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -130,6 +135,22 @@ export function ApproveStep({
           <p className="mt-1 text-sm text-muted">A person makes the final send decision. ClaimCheck never sends email — approving exports the draft and an audit record.</p>
         </CardHeader>
         <CardBody className="space-y-4">
+          {pendingOverride && (
+            <div className="rounded-lg bg-clarify-soft p-4 ring-1 ring-clarify-line space-y-2" role="status">
+              <div className="flex items-center justify-between">
+                <p className="font-semibold text-ink">Sent for co-sign: a second reviewer must confirm the override in the review queue</p>
+                <Badge tone="clarify">Awaiting Co-Sign</Badge>
+              </div>
+              <p className="text-xs text-ink-soft">
+                Overrides that waive an escalation require a second reviewer. This override request ({pendingOverride.requestId}) has been sent to the review queue for co-signing.
+              </p>
+              <div className="pt-1 flex items-center gap-2">
+                <ButtonLink href="/queue" variant="secondary" size="sm">
+                  Open review queue →
+                </ButtonLink>
+              </div>
+            </div>
+          )}
           {!check ? (
             <p className="text-sm text-muted">Run the check first.</p>
           ) : unresolved.length === 0 ? (
@@ -367,7 +388,13 @@ export function ApproveStep({
             title={disabledReason}
             variant={unresolved.length && override && !legalCount ? "danger" : "primary"}
           >
-            {approving ? "Approving…" : unresolved.length && override && !legalCount ? "Approve with override" : "Approve for send"}
+            {approving
+              ? "Approving…"
+              : pendingOverride
+                ? "Awaiting co-sign in queue"
+                : unresolved.length && override && !legalCount
+                  ? "Approve with override"
+                  : "Approve for send"}
           </Button>
         </div>
       </Card>

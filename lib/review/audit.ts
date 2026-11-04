@@ -27,6 +27,8 @@ export function buildAuditRecord(input: {
   sendWindow?: AuditRecord["sendWindow"];
   validUntil?: string | null;
   submissionId?: string;
+  overrideCosignedBy?: { personaId: string; label: string };
+  overrideCosignNote?: string;
 }): AuditRecord {
   const { campaign, registry } = input;
   const summary = { pass: 0, clarify: 0, escalate: 0 };
@@ -42,6 +44,8 @@ export function buildAuditRecord(input: {
     approvedAt: new Date().toISOString(),
     reviewer: input.reviewer,
     ...(input.approvedBy ? { approvedBy: input.approvedBy } : {}),
+    ...(input.overrideCosignedBy ? { overrideCosignedBy: input.overrideCosignedBy } : {}),
+    ...(input.overrideCosignNote ? { overrideCosignNote: input.overrideCosignNote } : {}),
     campaign,
     propertyName: getProperty(campaign.propertyId, registry).name,
     brandName: getBrand(campaign.brandId, registry).name,
@@ -116,6 +120,7 @@ export function auditToMarkdown(r: AuditRecord): string {
     `- **Result:** ${r.summary.pass} pass · ${r.summary.clarify} clarify · ${r.summary.escalate} escalate`,
     ...(r.submissionId ? [`- **Franchise submission:** ${r.submissionId}`] : []),
     `- **Reviewer override:** ${r.overrideJustification ? `YES — "${r.overrideJustification}"` : "no"}`,
+    ...(r.overrideCosignedBy ? [`- **Override co-signed by:** **${r.overrideCosignedBy.label}**${r.overrideCosignNote ? ` — "${r.overrideCosignNote}"` : ""}`] : []),
     `- **Review time:** ${r.reviewDurationMs != null ? `${Math.round(r.reviewDurationMs / 1000)} s` : "—"} · mode ${r.mode} · data ${r.dataVersion}`,
     `- **Approved text SHA-256:** ${r.textHash ?? "—"}${r.checkedAt ? ` (checked ${r.checkedAt})` : ""}`,
     ...(r.sendWindow ? [`- **Send window:** ${sendWindowLine(r.sendWindow)}`] : []),

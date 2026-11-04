@@ -10,15 +10,19 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { RolePrompt } from "@/components/auth/role-prompt";
 import { formatDate } from "@/lib/dates";
 import { diffSegments } from "@/lib/review/staleness";
-import { returnSubmissionAction } from "@/app/actions/review";
+import { cosignOverrideAction, rejectOverrideAction, returnSubmissionAction } from "@/app/actions/review";
+import { properties } from "@/data/properties";
+import type { OverrideRequest } from "@/lib/runtime/types";
 import { cn } from "@/lib/cn";
 
 export function QueueList({
   items,
   persona,
+  overrideRequests = [],
 }: {
   items: QueueItem[];
   persona?: Persona;
+  overrideRequests?: OverrideRequest[];
 }) {
   const router = useRouter();
   const [filter, setFilter] = useState<"all" | "pending" | "returned" | "approved">("all");
@@ -26,7 +30,16 @@ export function QueueList({
   const [returningId, setReturningId] = useState<string | null>(null);
   const [returnComment, setReturnComment] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [cosigningId, setCosigningId] = useState<string | null>(null);
+  const [cosignNote, setCosignNote] = useState("");
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [rejectNote, setRejectNote] = useState("");
+  const [overrideError, setOverrideError] = useState<string | null>(null);
+  const [targetRequestId, setTargetRequestId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  const isReviewer = persona?.kind === "reviewer";
+  const pendingOverrides = overrideRequests.filter((r) => r.status === "awaiting_cosign");
 
   const filtered = items.filter((item) => {
     if (filter === "all") return true;
@@ -35,6 +48,52 @@ export function QueueList({
 
   const toggleHistory = (id: string) => {
     setExpandedHistory((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const handleCosign = (requestId: string) => {
+    setOverrideError(null);
+    startTransition(async () => {
+      try {
+        const res = await cosignOverrideAction({
+          requestId,
+          note: cosignNote.trim() || undefined,
+        });
+        if (res.ok) {
+          setCosigningId(null);
+          setCosignNote("");
+          router.refresh();
+        } else {
+          setOverrideError(res.error);
+        }
+      } catch (err: unknown) {
+        setOverrideError(err instanceof Error ? err.message : "Failed to co-sign override.");
+      }
+    });
+  };
+
+  const handleReject = (requestId: string) => {
+    if (rejectNote.trim().length < 3) {
+      setOverrideError("Rejection note must be at least 3 characters.");
+      return;
+    }
+    setOverrideError(null);
+    startTransition(async () => {
+      try {
+        const res = await rejectOverrideAction({
+          requestId,
+          note: rejectNote.trim(),
+        });
+        if (res.ok) {
+          setRejectingId(null);
+          setRejectNote("");
+          router.refresh();
+        } else {
+          setOverrideError(res.error);
+        }
+      } catch (err: unknown) {
+        setOverrideError(err instanceof Error ? err.message : "Failed to reject override.");
+      }
+    });
   };
 
   const handleReturnSubmit = (submissionId: string) => {
@@ -64,6 +123,197 @@ export function QueueList({
 
   return (
     <div className="space-y-6">
+      {isReviewer && (
+        <section aria-labelledby="overrides-awaiting-cosign-heading" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 id="overrides-awaiting-cosign-heading" className="text-base font-semibold text-ink">
+              Overrides awaiting co-sign ({pendingOverrides.length})
+            </h2>
+            <span className="text-xs text-muted">
+              Escalation overrides require a second reviewer before sending
+            </span>
+          </div>
+
+          {pendingOverrides.length === 0 ? (
+            <div className="rounded-xl border border-line bg-paper p-4 text-center text-xs text-muted">
+              No overrides awaiting co-sign.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {pendingOverrides.map((req) => {
+                const hotelName = properties.find((p) => p.id === req.campaign.propertyId)?.name ?? req.campaign.propertyId;
+                const isRequester = persona?.id === req.requestedBy.personaId;
+                const isCosigningThis = cosigningId === req.id;
+                const isRejectingThis = rejectingId === req.id;
+
+                return (
+                  <Card key={req.id} className="overflow-hidden border-clarify-line bg-clarify-soft/20">
+                    <CardHeader className="bg-canvas/50 pb-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-ink">{hotelName}</span>
+                          <span className="rounded bg-paper px-2 py-0.5 text-[11px] font-medium text-ink-soft ring-1 ring-line">
+                            {req.campaign.brandId.toUpperCase()}
+                          </span>
+                        </div>
+                        <Badge tone="clarify">Awaiting Co-Sign</Badge>
+                      </div>
+                    </CardHeader>
+                    <CardBody className="space-y-3 pt-2">
+                      <div className="grid gap-2 text-xs sm:grid-cols-3">
+                        <div>
+                          <p className="text-muted">Email Subject</p>
+                          <p className="font-medium text-ink">{req.draft.subject}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted">Requester</p>
+                          <p className="font-medium text-ink">{req.requestedBy.label}</p>
+                        </div>
+                        <div>
+                          <p className="text-muted">Requested</p>
+                          <p className="font-medium text-ink">{formatDate(req.requestedAt.slice(0, 10))}</p>
+                        </div>
+                      </div>
+
+                      <div className="rounded-md bg-paper p-2.5 text-xs ring-1 ring-line">
+                        <p className="font-semibold text-ink">Justification:</p>
+                        <p className="mt-0.5 text-ink-soft italic">&ldquo;{req.justification}&rdquo;</p>
+                      </div>
+
+                      <div className="space-y-1 text-xs">
+                        <p className="font-semibold text-ink">Escalated items being overridden:</p>
+                        <ul className="divide-y divide-line rounded-md border border-line bg-paper">
+                          {req.escalatedItems.map((item, idx) => (
+                            <li key={idx} className="flex items-center justify-between p-2">
+                              <span className="font-medium text-ink">&ldquo;{item.claimText}&rdquo;</span>
+                              <Badge tone="escalate">{item.reason}</Badge>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      {overrideError && targetRequestId === req.id && (
+                        <p className="rounded-md bg-escalate-soft px-3 py-2 text-xs text-escalate" role="alert">
+                          {overrideError}
+                        </p>
+                      )}
+
+                      {isCosigningThis && (
+                        <div className="rounded-lg border border-line bg-canvas p-3 space-y-2">
+                          <label htmlFor={`cosign-note-${req.id}`} className="text-xs font-semibold text-ink block">
+                            Co-sign note (optional)
+                          </label>
+                          <input
+                            id={`cosign-note-${req.id}`}
+                            type="text"
+                            value={cosignNote}
+                            onChange={(e) => setCosignNote(e.target.value)}
+                            placeholder="Optional co-sign note..."
+                            className="w-full rounded-md border border-line-strong bg-paper p-2 text-xs"
+                          />
+                          <div className="flex items-center justify-end gap-2 pt-1">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => { setCosigningId(null); setCosignNote(""); setOverrideError(null); }}
+                            >
+                              Cancel
+                            </Button>
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              disabled={pending}
+                              onClick={() => handleCosign(req.id)}
+                            >
+                              {pending ? "Co-signing…" : "Confirm Co-sign"}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
+                      {isRejectingThis && (
+                        <div className="rounded-lg border border-line bg-canvas p-3 space-y-2">
+                          <label htmlFor={`reject-note-${req.id}`} className="text-xs font-semibold text-ink block">
+                            Rejection note (required)
+                          </label>
+                          <textarea
+                            id={`reject-note-${req.id}`}
+                            rows={2}
+                            value={rejectNote}
+                            onChange={(e) => setRejectNote(e.target.value)}
+                            placeholder="Explain why this escalation override cannot be co-signed..."
+                            className="w-full rounded-md border border-line-strong bg-paper p-2 text-xs"
+                          />
+                          <div className="flex items-center justify-end gap-2 pt-1">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => { setRejectingId(null); setRejectNote(""); setOverrideError(null); }}
+                            >
+                              Cancel
+                            </Button>
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              disabled={pending || rejectNote.trim().length < 3}
+                              onClick={() => handleReject(req.id)}
+                            >
+                              {pending ? "Rejecting…" : "Reject override"}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
+                      {!isCosigningThis && !isRejectingThis && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
+                          {isRequester ? (
+                            <p className="text-xs text-muted italic">
+                              You requested this override. A different reviewer must co-sign or reject it.
+                            </p>
+                          ) : <span />}
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              disabled={isRequester || pending}
+                              title={isRequester ? "You requested this override. A different reviewer must reject." : undefined}
+                              onClick={() => {
+                                setRejectingId(req.id);
+                                setCosigningId(null);
+                                setRejectNote("");
+                                setOverrideError(null);
+                                setTargetRequestId(req.id);
+                              }}
+                            >
+                              Reject
+                            </Button>
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              disabled={isRequester || pending}
+                              title={isRequester ? "You requested this override. A different reviewer must co-sign." : undefined}
+                              onClick={() => {
+                                setCosigningId(req.id);
+                                setRejectingId(null);
+                                setCosignNote("");
+                                setOverrideError(null);
+                                setTargetRequestId(req.id);
+                              }}
+                            >
+                              Co-sign
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </CardBody>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div className="flex items-center gap-2">
           {(["all", "pending", "returned", "approved"] as const).map((key) => {

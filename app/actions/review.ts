@@ -9,7 +9,8 @@ import { scoreVoice } from "@/lib/voice/heuristic";
 import { effectiveRegistry, logActivity, newId, readState, updateState } from "@/lib/runtime/store";
 import { buildAuditRecord, auditToMarkdown, emailToHtml } from "@/lib/review/audit";
 import type { CheckResponse, ScopeResponse } from "@/lib/review/types";
-import type { AuditRecord, SubmissionRecord, SubmissionRevision, Ticket } from "@/lib/runtime/types";
+import type { AuditRecord, OverrideRequest, SubmissionRecord, SubmissionRevision, Ticket } from "@/lib/runtime/types";
+import { REASON_LABEL } from "@/lib/domain/labels";
 import { getOwner } from "@/lib/domain/registry";
 import { properties } from "@/data/properties";
 import { llmConfigured } from "@/lib/llm/config";
@@ -232,7 +233,108 @@ const ApproveInput = z.object({
 
 export type ApproveResult =
   | { ok: true; audit: AuditRecord; markdown: string; html: string }
-  | { ok: false; error: string; requiredRole?: string; suggestPersonaId?: string };
+  | { ok: false; pending?: false; error: string; requiredRole?: string; suggestPersonaId?: string }
+  | { ok: false; pending: true; requestId: string; error: string; requiredRole?: string; suggestPersonaId?: string };
+
+interface SealAuditParams {
+  state: Parameters<typeof updateState>[0] extends (state: infer S) => unknown ? S : never;
+  approver: { personaId: string; label: string; kind: string };
+  campaign: Campaign;
+  draft: EmailDraft;
+  claims: Claim[];
+  verdicts: ReturnType<typeof checkEmail>["verdicts"];
+  emailChecks: ReturnType<typeof checkEmail>["emailChecks"];
+  overrideJustification: string | null;
+  durationMs: number | null;
+  startedAt?: number | null;
+  mode: "mock" | "llm";
+  registry: ReturnType<typeof effectiveRegistry>;
+  currentHash: string;
+  checkedAt?: string;
+  matchingSubmission?: SubmissionRecord;
+  overrideCosignedBy?: { personaId: string; label: string };
+  overrideCosignNote?: string;
+  unresolvedCount: number;
+}
+
+function sealAuditRecord(params: SealAuditParams): {
+  record: AuditRecord;
+  markdown: string;
+  html: string;
+} {
+  const {
+    state,
+    approver,
+    campaign,
+    draft,
+    claims,
+    verdicts,
+    emailChecks,
+    overrideJustification,
+    durationMs,
+    startedAt,
+    mode,
+    registry,
+    currentHash,
+    checkedAt,
+    matchingSubmission,
+    overrideCosignedBy,
+    overrideCosignNote,
+    unresolvedCount,
+  } = params;
+
+  const audit = buildAuditRecord({
+    id: newId("AUD"),
+    reviewer: approver.label,
+    approvedBy: approver,
+    campaign,
+    draft,
+    claims,
+    verdicts,
+    emailChecks,
+    overrideJustification: unresolvedCount > 0 ? overrideJustification : null,
+    reviewDurationMs: durationMs,
+    mode,
+    registry,
+    textHash: currentHash,
+    checkedAt,
+    sendWindow: sendWindowSummary(sendWindowReport(claims, campaign, registry)),
+    submissionId: matchingSubmission?.id,
+    overrideCosignedBy,
+    overrideCosignNote,
+  });
+
+  const record = sealAudit(audit, state.audits.find((x) => x.recordHash)?.recordHash ?? GENESIS);
+  state.audits.unshift(record);
+
+  if (durationMs != null && startedAt != null) {
+    state.sessions.unshift({
+      id: audit.id,
+      startedAt: new Date(startedAt).toISOString(),
+      endedAt: audit.approvedAt,
+      durationMs,
+      brandId: campaign.brandId,
+      claims: claims.length,
+      overridden: unresolvedCount > 0,
+    });
+  }
+
+  if (matchingSubmission) {
+    matchingSubmission.status = "approved";
+    matchingSubmission.reviewerId = approver.personaId;
+    matchingSubmission.reviewerLabel = approver.label;
+    matchingSubmission.reviewedAt = audit.approvedAt;
+    matchingSubmission.auditId = audit.id;
+  }
+
+  logActivity(
+    state,
+    "approval",
+    `${approver.label} approved for send: "${draft.subject}" (text SHA-256 ${currentHash.slice(0, 12)}…)${unresolvedCount ? ` (override: ${unresolvedCount} unresolved)` : ""}${matchingSubmission ? ` (Franchise submission ${matchingSubmission.id} Rev ${matchingSubmission.revision})` : ""}${overrideCosignedBy ? ` (co-signed by ${overrideCosignedBy.label})` : ""}`,
+  );
+
+  return { record, markdown: auditToMarkdown(record), html: emailToHtml(record) };
+}
 
 export async function approveAction(input: unknown): Promise<ApproveResult> {
   const a = ApproveInput.parse(input);
@@ -291,50 +393,227 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
     if (!gate.ok) return { ok: false, error: gate.error };
     const { unresolved } = gate;
     const justification = gate.override;
-    const audit = buildAuditRecord({
-      id: newId("AUD"),
-      reviewer: persona.label,
-      approvedBy: { personaId: persona.id, label: persona.label, kind: persona.kind },
+
+    // Second approver for escalation overrides (R6.12 item 1):
+    // When the gate passes only through an override AND at least one unresolved claim verdict is ESCALATE,
+    // do not seal. Create an override request in state.overrideRequests[] and return a pending result.
+    const unresolvedEscalateClaims = claims
+      .map((c, i) => ({ c, v: verdicts[i] }))
+      .filter((x) => x.v.result === "ESCALATE");
+
+    if (unresolved > 0 && unresolvedEscalateClaims.length > 0) {
+      // One open request per exact text and campaign: a second click must not create a second request that could be
+      // co-signed into a duplicate approval.
+      const open = state.overrideRequests.find((r) => r.status === "awaiting_cosign" && r.textHash === currentHash && r.campaignKey === key);
+      if (open) {
+        return {
+          ok: false,
+          pending: true,
+          requestId: open.id,
+          error: `This override is already waiting for a second reviewer (request ${open.id}). It can be co-signed in the review queue.`,
+        };
+      }
+      const overrideReq: OverrideRequest = {
+        id: newId("OVR"),
+        campaign: a.campaign,
+        draft: a.draft,
+        textHash: currentHash,
+        campaignKey: key,
+        resultDigest: digest,
+        justification: justification ?? "",
+        requestedBy: { personaId: persona.id, label: persona.label },
+        requestedAt: new Date(demoNow(state)).toISOString(),
+        startedAt: a.startedAt,
+        durationMs,
+        submissionId: matchingSubmission?.id,
+        escalatedItems: unresolvedEscalateClaims.map((x) => ({
+          claimText: x.c.text,
+          reason: REASON_LABEL[x.v.reasonCode] ?? x.v.reasonCode,
+        })),
+        status: "awaiting_cosign",
+      };
+      state.overrideRequests.unshift(overrideReq);
+      logActivity(
+        state,
+        "override_request",
+        `${persona.label} requested escalation override: "${a.draft.subject}" (awaiting co-sign)`,
+      );
+      return {
+        ok: false,
+        pending: true,
+        requestId: overrideReq.id,
+        error: "Sent for co-sign: a second reviewer must confirm the override in the review queue",
+      };
+    }
+
+    const sealed = sealAuditRecord({
+      state,
+      approver: { personaId: persona.id, label: persona.label, kind: persona.kind },
       campaign: a.campaign,
       draft: a.draft,
       claims,
       verdicts,
       emailChecks,
-      overrideJustification: unresolved > 0 ? justification : null,
-      reviewDurationMs: durationMs,
+      overrideJustification: justification,
+      durationMs,
+      startedAt: a.startedAt,
       mode,
       registry,
-      textHash: currentHash,
+      currentHash,
       checkedAt: issued.at,
-      sendWindow: sendWindowSummary(sendWindowReport(claims, a.campaign, registry)),
-      submissionId: matchingSubmission?.id,
+      matchingSubmission,
+      unresolvedCount: unresolved,
     });
-    const record = sealAudit(audit, state.audits.find((x) => x.recordHash)?.recordHash ?? GENESIS);
-    state.audits.unshift(record);
-    if (durationMs != null) {
-      state.sessions.unshift({
-        id: audit.id,
-        startedAt: new Date(a.startedAt!).toISOString(),
-        endedAt: audit.approvedAt,
-        durationMs,
-        brandId: a.campaign.brandId,
-        claims: claims.length,
-        overridden: unresolved > 0,
-      });
+    return { ok: true, audit: sealed.record, markdown: sealed.markdown, html: sealed.html };
+  });
+}
+
+const CosignOverrideInput = z.object({
+  requestId: z.string().min(1),
+  note: z.string().trim().max(2000).optional(),
+});
+
+export type CosignOverrideResult =
+  | { ok: true; audit: AuditRecord; markdown: string; html: string }
+  | { ok: false; error: string; requiredRole?: string; suggestPersonaId?: string };
+
+export async function cosignOverrideAction(input: unknown): Promise<CosignOverrideResult> {
+  const { requestId, note } = CosignOverrideInput.parse(input);
+  const persona = await currentPersona();
+  const perm = can(persona, "cosignOverride");
+  if (!perm.ok) {
+    return { ok: false, error: perm.reason, requiredRole: perm.requiredRole, suggestPersonaId: perm.suggestPersonaId };
+  }
+
+  return updateState((state): CosignOverrideResult => {
+    const req = state.overrideRequests.find((r) => r.id === requestId);
+    if (!req) return { ok: false, error: `Override request ${requestId} not found.` };
+    if (req.status !== "awaiting_cosign") {
+      return { ok: false, error: `Override request ${req.id} is ${req.status}, not awaiting co-sign.` };
     }
-    if (matchingSubmission) {
-      matchingSubmission.status = "approved";
-      matchingSubmission.reviewerId = persona.id;
-      matchingSubmission.reviewerLabel = persona.label;
-      matchingSubmission.reviewedAt = audit.approvedAt;
-      matchingSubmission.auditId = audit.id;
+    if (persona.id === req.requestedBy.personaId) {
+      return {
+        ok: false,
+        error: "A second reviewer must co-sign this override request (requester cannot co-sign).",
+        requiredRole: "Different reviewer",
+        suggestPersonaId: "rev-lead",
+      };
     }
+
+    const issued = state.checks.find((c) => c.hash === req.textHash && c.campaignKey === req.campaignKey);
+    if (!issued) {
+      return { ok: false, error: "There is no check on record for this exact text and campaign. Re-check before approving." };
+    }
+
+    const registry = effectiveRegistry(state);
+    const mode = issued.mode ?? "mock";
+    const { claims, verdicts, emailChecks } = checkEmail(req.draft, req.campaign, registry, issued.llmClaims);
+    const digest = resultDigest(claims, verdicts, emailChecks);
+    const results = resultsLock({ checked: req.resultDigest, current: digest });
+    if (!results.ok) return { ok: false, error: results.error };
+
+    let matchingSubmission: SubmissionRecord | undefined;
+    if (req.submissionId) {
+      matchingSubmission = state.submissions.find((s) => s.id === req.submissionId);
+      if (!matchingSubmission) return { ok: false, error: `Submission ${req.submissionId} not found.` };
+      if (matchingSubmission.status !== "pending") return { ok: false, error: `Submission ${matchingSubmission.id} is ${matchingSubmission.status}, not pending.` };
+      if (
+        matchingSubmission.campaign.propertyId !== req.campaign.propertyId ||
+        matchingSubmission.textHash !== req.textHash ||
+        campaignKey(matchingSubmission.campaign) !== req.campaignKey
+      ) {
+        return { ok: false, error: "The text or campaign does not match the submitted record. Re-check and re-submit before approving." };
+      }
+    }
+
+    const gate = approvalGate(verdicts, req.justification, emailChecks);
+    if (!gate.ok) return { ok: false, error: gate.error };
+
+    const sealed = sealAuditRecord({
+      state,
+      approver: {
+        personaId: req.requestedBy.personaId,
+        label: req.requestedBy.label,
+        kind: "reviewer",
+      },
+      campaign: req.campaign,
+      draft: req.draft,
+      claims,
+      verdicts,
+      emailChecks,
+      overrideJustification: req.justification,
+      durationMs: req.durationMs ?? (req.startedAt ? Math.max(0, Date.now() - req.startedAt) : null),
+      startedAt: req.startedAt,
+      mode,
+      registry,
+      currentHash: req.textHash,
+      checkedAt: issued.at,
+      matchingSubmission,
+      overrideCosignedBy: { personaId: persona.id, label: persona.label },
+      overrideCosignNote: note || undefined,
+      unresolvedCount: gate.unresolved,
+    });
+
+    req.status = "cosigned";
+    req.cosignedBy = { personaId: persona.id, label: persona.label };
+    req.cosignedAt = sealed.record.approvedAt;
+    req.cosignNote = note || undefined;
+    req.auditId = sealed.record.id;
+
     logActivity(
       state,
-      "approval",
-      `${persona.label} approved for send: "${a.draft.subject}" (text SHA-256 ${currentHash.slice(0, 12)}…)${unresolved ? ` (override: ${unresolved} unresolved)` : ""}${matchingSubmission ? ` (Franchise submission ${matchingSubmission.id} Rev ${matchingSubmission.revision})` : ""}`,
+      "override_cosigned",
+      `${persona.label} co-signed escalation override for "${req.draft.subject}" (originally requested by ${req.requestedBy.label})`,
     );
-    return { ok: true, audit: record, markdown: auditToMarkdown(record), html: emailToHtml(record) };
+
+    return { ok: true, audit: sealed.record, markdown: sealed.markdown, html: sealed.html };
+  });
+}
+
+const RejectOverrideInput = z.object({
+  requestId: z.string().min(1),
+  note: z.string().trim().min(3, "Rejection note must be at least 3 characters").max(2000),
+});
+
+export type RejectOverrideResult =
+  | { ok: true }
+  | { ok: false; error: string; requiredRole?: string; suggestPersonaId?: string };
+
+export async function rejectOverrideAction(input: unknown): Promise<RejectOverrideResult> {
+  const { requestId, note } = RejectOverrideInput.parse(input);
+  const persona = await currentPersona();
+  const perm = can(persona, "rejectOverride");
+  if (!perm.ok) {
+    return { ok: false, error: perm.reason, requiredRole: perm.requiredRole, suggestPersonaId: perm.suggestPersonaId };
+  }
+
+  return updateState((state): RejectOverrideResult => {
+    const req = state.overrideRequests.find((r) => r.id === requestId);
+    if (!req) return { ok: false, error: `Override request ${requestId} not found.` };
+    if (req.status !== "awaiting_cosign") {
+      return { ok: false, error: `Override request ${req.id} is ${req.status}, not awaiting co-sign.` };
+    }
+    if (persona.id === req.requestedBy.personaId) {
+      return {
+        ok: false,
+        error: "A second reviewer must reject this override request (requester cannot reject their own request).",
+        requiredRole: "Different reviewer",
+        suggestPersonaId: "rev-lead",
+      };
+    }
+
+    req.status = "rejected";
+    req.rejectedBy = { personaId: persona.id, label: persona.label };
+    req.rejectedAt = new Date(demoNow(state)).toISOString();
+    req.rejectNote = note;
+
+    logActivity(
+      state,
+      "override_rejected",
+      `${persona.label} rejected override request for "${req.draft.subject}": "${note}"`,
+    );
+
+    return { ok: true };
   });
 }
 

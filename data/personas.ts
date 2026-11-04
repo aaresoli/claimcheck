@@ -37,6 +37,13 @@ export const PERSONAS: Persona[] = [
     note: "Marriott local-marketing approvals",
     groundedIn: PERSONAS_GROUNDED,
   },
+  {
+    id: "rev-lead",
+    kind: "reviewer" as const,
+    label: "Brand marketing lead",
+    note: "Senior brand marketing approvals and override co-sign",
+    groundedIn: PERSONAS_GROUNDED,
+  },
   ...owners.map((o) => ({
     id: `owner-${o.id}`,
     kind: "owner" as const,

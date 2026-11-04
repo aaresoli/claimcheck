@@ -117,6 +117,9 @@ export const AuditRecord = z.object({
   draft: EmailDraft,
   summary: z.object({ pass: z.number(), clarify: z.number(), escalate: z.number() }),
   overrideJustification: z.string().nullable(),
+  /** Reviewer who co-signed the escalation override (R6.12). */
+  overrideCosignedBy: z.object({ personaId: z.string(), label: z.string() }).optional(),
+  overrideCosignNote: z.string().optional(),
   reviewDurationMs: z.number().nullable(),
   mode: z.enum(["mock", "llm"]),
   dataVersion: z.string(),
@@ -266,6 +269,35 @@ export const MonitorRun = z.object({
 });
 export type MonitorRun = z.infer<typeof MonitorRun>;
 
+/**
+ * An escalation override request awaiting a second reviewer's co-sign in the review queue (R6.12).
+ * Persisted in /.runtime/state.json. Holds everything needed to seal the audit later.
+ */
+export const OverrideRequest = z.object({
+  id: z.string(),
+  campaign: Campaign,
+  draft: EmailDraft,
+  textHash: z.string().regex(/^[0-9a-f]{64}$/),
+  campaignKey: z.string(),
+  resultDigest: z.string(),
+  justification: z.string(),
+  requestedBy: z.object({ personaId: z.string(), label: z.string() }),
+  requestedAt: z.string(),
+  startedAt: z.number().int().positive().nullable().optional(),
+  durationMs: z.number().nullable().optional(),
+  submissionId: z.string().optional(),
+  escalatedItems: z.array(z.object({ claimText: z.string(), reason: z.string() })),
+  status: z.enum(["awaiting_cosign", "cosigned", "rejected"]).default("awaiting_cosign"),
+  cosignedBy: z.object({ personaId: z.string(), label: z.string() }).optional(),
+  cosignedAt: z.string().optional(),
+  cosignNote: z.string().optional(),
+  rejectedBy: z.object({ personaId: z.string(), label: z.string() }).optional(),
+  rejectedAt: z.string().optional(),
+  rejectNote: z.string().optional(),
+  auditId: z.string().optional(),
+});
+export type OverrideRequest = z.infer<typeof OverrideRequest>;
+
 export const RuntimeState = z.object({
   version: z.literal(1),
   overrides: z.record(z.string(), SourceOverride),
@@ -285,6 +317,8 @@ export const RuntimeState = z.object({
   alerts: z.array(MonitoringAlert).default([]),
   /** Recent monitoring runs (last 20, newest first); defaulted so older state files still load. */
   monitorRuns: z.array(MonitorRun).default([]),
+  /** Override requests awaiting co-sign (R6.12); defaulted so older state files still load. */
+  overrideRequests: z.array(OverrideRequest).default([]),
 });
 export type RuntimeState = z.infer<typeof RuntimeState>;
 
@@ -302,4 +336,5 @@ export const emptyState = (): RuntimeState => ({
   submissions: [],
   alerts: [],
   monitorRuns: [],
+  overrideRequests: [],
 });

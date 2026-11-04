@@ -78,6 +78,7 @@ export function ReviewWorkspace({
   const [busy, startTransition] = useTransition();
   const [busyWhat, setBusyWhat] = useState<null | "scope" | "generate" | "check" | "approve" | "submit" | "return">(null);
   const [error, setError] = useState<string | null>(null);
+  const [pendingOverride, setPendingOverride] = useState<{ requestId: string; message: string } | null>(null);
   const [modeNote, setModeNote] = useState<string | undefined>();
   // Persist the in-progress review (so you can visit the owner inbox and come back).
   useEffect(() => {
@@ -255,6 +256,9 @@ export function ReviewWorkspace({
         if (res.ok) {
           patch({ approval: res, timer: { startedAt: s.timer.startedAt, stoppedAt: Date.now() } });
           setSubmissionRecord((prev) => (prev ? { ...prev, status: "approved" } : prev));
+          setPendingOverride(null);
+        } else if (res.pending) {
+          setPendingOverride({ requestId: res.requestId, message: res.error });
         } else {
           setError(res.error);
         }
@@ -548,6 +552,7 @@ export function ReviewWorkspace({
             rated={state.rated}
             approving={busyWhat === "approve"}
             error={error}
+            pendingOverride={pendingOverride}
             persona={persona}
             submission={submissionRecord}
             submitting={busyWhat === "submit"}

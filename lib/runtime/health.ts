@@ -9,7 +9,10 @@ export interface HealthResponse {
   version: string;
   mode: "mock" | "llm";
   registry: { sources: number; valid: boolean };
-  runtime: { writable: boolean };
+  runtime: {
+    writable: boolean;
+    recoveredFrom?: { at: string; file: string; error: string } | null;
+  };
   time: string;
 }
 

@@ -9,6 +9,8 @@ export type AuthAction =
   | "preview"
   | "requestOwner"
   | "approve"
+  | "cosignOverride"
+  | "rejectOverride"
   | "submit"
   | "resubmit"
   | "returnSubmission"
@@ -140,6 +142,19 @@ export function can(
         reason: "Approval needs a brand reviewer. The marketer who wrote the email can't approve it.",
         requiredRole: "Brand marketing reviewer",
         suggestPersonaId: "rev-brand",
+      };
+    }
+
+    case "cosignOverride":
+    case "rejectOverride": {
+      if (persona.kind === "reviewer") {
+        return { ok: true };
+      }
+      return {
+        ok: false,
+        reason: "Co-signing or rejecting an override request requires a brand reviewer.",
+        requiredRole: "Brand marketing reviewer",
+        suggestPersonaId: "rev-lead",
       };
     }
 
