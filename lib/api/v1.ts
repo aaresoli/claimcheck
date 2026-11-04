@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getOwner, type Registry } from "@/lib/domain/registry";
-import { AudienceSegment, Campaign, ClaimType, DateWindow, EmailPart, ISODate, ReasonCode, SourceStatus, Verdict } from "@/lib/domain/schemas";
+import { AudienceSegment, Campaign, ClaimType, DateWindow, EmailDraft, EmailPart, ISODate, ReasonCode, SourceStatus, Verdict } from "@/lib/domain/schemas";
 import { checkEmail } from "@/lib/pipeline";
 import { verifyChain } from "@/lib/review/chain";
 import { driftReport } from "@/lib/review/drift";
@@ -10,6 +10,7 @@ import type { AuditRecord } from "@/lib/runtime/types";
 import { exclusionReasons, selectSources } from "@/lib/scope/assess";
 import { sendWindowReport } from "@/lib/temporal/send-window";
 import { freshnessPolicy, isStaleOn } from "@/lib/temporal/staleness";
+import { canonicalizeHtmlEmail } from "@/lib/extract/html";
 
 /**
  * Integration API, version 1: ClaimCheck as a pre-send gate another system can call (an email platform's pre-send hook,
@@ -20,12 +21,22 @@ import { freshnessPolicy, isStaleOn } from "@/lib/temporal/staleness";
 
 export const API_VERSION = "1";
 
-/** Bounded text fields: a promotional email, not a document. */
-const DraftIn = z.object({
+/** Plain text promotional email draft. */
+export const TextDraftIn = z.object({
   subject: z.string().max(500),
   preheader: z.string().max(500),
   body: z.string().max(20_000),
 });
+
+/** HTML promotional email draft. */
+export const HtmlDraftIn = z.object({
+  subject: z.string().max(500),
+  preheader: z.string().max(500).optional(),
+  html: z.string().max(65_536),
+});
+
+export const DraftIn = z.union([TextDraftIn, HtmlDraftIn]);
+export type DraftIn = z.infer<typeof DraftIn>;
 
 /**
  * The campaign a check request describes: the shared Campaign with the recipient segment required. Without a segment
@@ -55,6 +66,8 @@ export const CheckResponse = z.object({
   checkedAt: z.string(),
   /** SHA-256 of [subject, preheader, body]: the same hash the review workspace locks approval to. */
   textSha256: z.string().regex(/^[0-9a-f]{64}$/),
+  /** When checked from HTML, the canonical plain text draft. */
+  canonical: EmailDraft.optional(),
   extraction: z.literal("rules"),
   summary: z.object({
     claims: z.number().int(),
@@ -130,6 +143,48 @@ export function sendIntentFromQuery(q: URLSearchParams): { data: SendIntent } | 
       message: "sendDate (a real YYYY-MM-DD date), propertyId and segment (all_guests, members or min_tier, with minTier) are required.",
       issues: parsed.error.issues.map((i) => ({ path: param(i.path), message: i.message })),
     },
+  };
+}
+
+/** Pre-send check by draft content (POST /api/v1/approvals/lookup). */
+export const ApprovalLookupRequest = z
+  .object({
+    draft: DraftIn,
+    sendDate: ISODate,
+    propertyId: z.string().min(1),
+    segment: z.enum(["all_guests", "members", "min_tier"]).optional(),
+    minTier: z.enum(["Silver", "Gold", "Platinum", "Titanium", "Ambassador"]).optional(),
+    audienceSegment: AudienceSegment.optional(),
+  })
+  .refine(
+    (d) => d.audienceSegment !== undefined || d.segment !== undefined,
+    { message: "segment (all_guests, members, or min_tier) or audienceSegment is required." }
+  )
+  .refine(
+    (d) => d.segment !== "min_tier" || Boolean(d.minTier),
+    { message: "minTier is required when segment is min_tier." }
+  );
+export type ApprovalLookupRequest = z.infer<typeof ApprovalLookupRequest>;
+
+export function intentFromLookup(req: ApprovalLookupRequest): SendIntent {
+  if (req.audienceSegment) {
+    return {
+      sendDate: req.sendDate,
+      propertyId: req.propertyId,
+      audienceSegment: req.audienceSegment,
+    };
+  }
+  if (req.segment === "min_tier") {
+    return {
+      sendDate: req.sendDate,
+      propertyId: req.propertyId,
+      audienceSegment: { kind: "min_tier", minTier: req.minTier! },
+    };
+  }
+  return {
+    sendDate: req.sendDate,
+    propertyId: req.propertyId,
+    audienceSegment: { kind: req.segment! },
   };
 }
 
@@ -276,13 +331,22 @@ const ref = (registry: Registry, id: string) => {
 
 /** Run the deterministic check and shape it as the v1 response. Pure given the registry (no state is read or written). */
 export function apiCheck(req: CheckRequest, registry: Registry, now: Date = new Date()): CheckResponse {
-  const { claims, verdicts, emailChecks } = checkEmail(req.draft, req.campaign, registry);
+  let canonical: EmailDraft | undefined;
+  let draftToCheck: EmailDraft;
+  if ("html" in req.draft) {
+    canonical = canonicalizeHtmlEmail(req.draft);
+    draftToCheck = canonical;
+  } else {
+    draftToCheck = req.draft;
+  }
+  const { claims, verdicts, emailChecks } = checkEmail(draftToCheck, req.campaign, registry);
   const count = (v: z.infer<typeof Verdict>) => verdicts.filter((x) => x.result === v).length;
   const sw = req.options.sendWindow ? sendWindowReport(claims, req.campaign, registry) : null;
   return {
     apiVersion: API_VERSION,
     checkedAt: now.toISOString(),
-    textSha256: textHash(req.draft),
+    textSha256: textHash(draftToCheck),
+    ...(canonical ? { canonical } : {}),
     extraction: "rules",
     summary: {
       claims: claims.length,

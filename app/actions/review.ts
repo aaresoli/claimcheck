@@ -24,6 +24,7 @@ import { GENESIS, sealAudit } from "@/lib/review/chain";
 import { isCurrentStudyToolTask, recordStudyCheck } from "@/lib/eval/study-store";
 import { currentPersona } from "@/lib/auth/session";
 import { can, checkApproverNotSubmitter, PermissionDeniedError } from "@/lib/auth/permissions";
+import { canonicalizeHtmlEmailWithSummary, type HtmlSummary } from "@/lib/extract/html";
 
 /**
  * Server actions for the review workspace. Every input is validated; verdicts are always recomputed on the
@@ -72,6 +73,25 @@ export async function generateAction(input: unknown): Promise<GeneratedDraft & {
     return { ...generateDraft(campaign, { risk, registry }), modeNote: `LLM drafting unavailable (${res.error}); used the template generator.` };
   }
   return generateDraft(campaign, { risk, registry });
+}
+
+const CanonicalizeHtmlInput = z.object({
+  campaign: Campaign,
+  html: z.string().max(65_536),
+  subject: z.string().default(""),
+  preheader: z.string().optional(),
+});
+
+export async function canonicalizeHtmlAction(input: unknown): Promise<{
+  draft: EmailDraft;
+  summary: HtmlSummary;
+}> {
+  const { campaign, html, subject, preheader } = CanonicalizeHtmlInput.parse(input);
+  const persona = await currentPersona();
+  const perm = can(persona, "draft", { propertyId: campaign.propertyId, campaign });
+  if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
+
+  return canonicalizeHtmlEmailWithSummary({ subject, preheader, html });
 }
 
 const CheckInput = z.object({

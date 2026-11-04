@@ -1216,3 +1216,25 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
 - **Snapshot:** 5 claim-level changes, all Holdout K, each matching its ground truth (HK-01, HK-02 ×2, HK-03 ×2).
   Holdout K: 12/32 caught (was 8), 9/32 expected verdict (was 5), false positives unchanged at 7/100. No other set
   changed. Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint, Vitest 648/648, build.
+
+### R6.8 Check the HTML that will be sent
+- **Canonical text.** `lib/extract/html.ts` turns an HTML email into the plain text that is checked, approved and
+  hashed: links render as `text <href>` (so a visible URL that differs from its target yields two link claims), image alt
+  text as `[image: …]`, hidden text other than the leading preheader as `[hidden text: …]`, merge fields verbatim.
+  Dependency-free and deterministic; identical HTML always hashes the same.
+- **Nothing a reader can see is dropped.** Review changes to the delegate's version: Outlook-only conditional blocks
+  (`<!--[if mso]>…<![endif]-->`) are unwrapped instead of discarded as comments; `<noscript>` content is kept, because
+  email clients don't run scripts; non-pixel images without alt text render as `[image without alt text]` and the
+  Paste HTML note asks a person to check them, since text inside an image can't be checked; a mixed-case doctype no
+  longer leaks into the body; entity names are looked up as own keys only (`&constructor;` stays literal).
+- **ReDoS fixed in review.** The delegate's tag pattern let attribute names contain "=", so an unclosed tag with many
+  attributes backtracked exponentially (22 attributes: 160 ms, doubling per attribute; about 40 would hang the server
+  on the public check API). Attribute names now exclude "=", and a test parses 5,000 attributes in well under a second.
+- **Merge fields** outside the safe list (`MERGE_FIELD_SAFE_LIST` in `data/lexicon.ts`) are claims → CLARIFY /
+  NO_SOURCE, routed to Brand Standards, in plain text and HTML alike.
+- **API.** `POST /api/v1/check` accepts `{ subject, preheader, body }` or `{ subject, preheader?, html }` (existing caps:
+  20 KB body text, 64 KB request); HTML responses include `canonical`, and `textSha256` hashes the canonical text. New
+  `POST /api/v1/approvals/lookup` answers the pre-send question for a draft (text or HTML) without the client having to
+  reproduce the canonicalization. OpenAPI, `/api-docs`, its console and the MCP check tool updated.
+- **Snapshot:** 0 changes (the corpus has no HTML or merge fields). Implemented by Gemini 3.8 Flash, reviewed and
+  hardened here. Checks: typecheck, lint, Vitest 672/672, build, Playwright 48/48.

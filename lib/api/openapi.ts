@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { API_VERSION, ApiError, ApprovalStatus, CheckRequest, CheckResponse, ScopeRequest, ScopeResponse } from "./v1";
+import { API_VERSION, ApiError, ApprovalLookupRequest, ApprovalStatus, CheckRequest, CheckResponse, ScopeRequest, ScopeResponse } from "./v1";
 
 /**
  * OpenAPI 3.1 description of the v1 API, generated from the same Zod schemas that validate requests and type responses,
@@ -89,6 +89,23 @@ export function openApiDocument(exampleRequest?: unknown) {
           },
         },
       },
+      "/api/v1/approvals/lookup": {
+        post: {
+          operationId: "lookupApproval",
+          summary: "Pre-send check by draft content: is this draft approved, and does the approval still hold?",
+          description:
+            "Call right before sending, with the draft (plain text or HTML) and what is about to be sent: the send date, hotel and recipient segment. Canonicalizes HTML if provided, hashes the canonical text, and answers exactly like GET /api/v1/approvals/{textSha256}.",
+          requestBody: { required: true, content: json("ApprovalLookupRequest") },
+          responses: {
+            "200": { description: "Approval status", content: json("ApprovalStatus") },
+            "400": error("Invalid request: missing draft, sendDate, propertyId or segment"),
+            "401": error("Unauthorized: missing or invalid API key (when CLAIMCHECK_API_KEY is configured)"),
+            "404": error("No approval for this exact text"),
+            "413": error("Payload too large: request bodies are limited to 64 KB"),
+            "429": error("Rate limited: client exceeded requests per minute limit"),
+          },
+        },
+      },
     },
     components: {
       securitySchemes: {
@@ -111,6 +128,7 @@ export function openApiDocument(exampleRequest?: unknown) {
         ScopeRequest: campaignRequestSchema(ScopeRequest, false),
         ScopeResponse: schema(ScopeResponse, "output"),
         ApprovalStatus: schema(ApprovalStatus, "output"),
+        ApprovalLookupRequest: schema(ApprovalLookupRequest, "input"),
         ApiError: schema(ApiError, "output"),
       },
     },

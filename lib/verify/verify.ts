@@ -172,6 +172,10 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
     flags.unresolvedPlaceholder = true;
     return { flags, category, matched: [] };
   }
+  if (claim.value.kind === "merge_field") {
+    flags.noSource = true;
+    return { flags, category, matched: [] };
+  }
   if (claim.value.kind === "date_range" && claim.value.invalid) {
     flags.noSource = true;
     return { flags, category, matched: [] };
@@ -640,6 +644,8 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
       return `The draft still contains "${claim.text}": no approved source was found for "${need}", so the drafter left a placeholder instead of guessing. ${getOwner(defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role} must supply an approved value (then re-check), or the sentence must go.`;
     }
     case "NO_SOURCE":
+      if (claim.value.kind === "merge_field")
+        return "content inserted at send time can't be checked; replace it with approved copy or ask Brand Standards to add it to the safe list";
       if (claim.value.kind === "date_range" && claim.value.invalid)
         return `"${claim.text}" is not a valid calendar date. Correct the date, then re-check it against the approved offer window.`;
       if (claim.value.kind === "feature" && claim.value.unreviewed && claim.value.name === "unreviewed wording")

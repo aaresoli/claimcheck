@@ -356,6 +356,9 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
         }
         return removal(claim, "The partner agreement does not cover all campaign stay dates.");
       }
+      if (v.kind === "merge_field") {
+        return { kind: "none", description: "Content inserted at send time can't be checked; replace it with approved copy or ask Brand Standards to add it to the safe list." };
+      }
       return removal(claim, `No current approved source for these dates — or request clarification from ${ownerRole}.`);
   }
 }

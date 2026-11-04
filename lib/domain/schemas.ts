@@ -636,6 +636,8 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     partner: z.string().optional(),
     cue: z.string().optional(),
   }),
+  /** An un-safelisted merge field (e.g. {{custom}}, *|CUSTOM|*, %%custom%%). */
+  z.object({ kind: z.literal("merge_field"), name: z.string() }),
 ]);
 export const PartnerMarkKind = z.enum(["partner", "protected_mark", "brand", "affiliation"]);
 export type PartnerMarkKind = z.infer<typeof PartnerMarkKind>;

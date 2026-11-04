@@ -752,6 +752,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
     case "restricted_phrase":
     case "link":
     case "placeholder":
+    case "merge_field":
       // Judged before candidate matching: legal rules, the link repository, or "the drafter found no source".
       return [];
   }

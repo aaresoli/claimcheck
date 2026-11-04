@@ -110,4 +110,25 @@ describe("ClaimCheck MCP tools", () => {
       else delete process.env.CLAIMCHECK_API_KEY;
     }
   });
+
+  it("check_draft tool accepts an HTML draft and returns canonical text with matching SHA-256", () => {
+    const scenario = scenarios.find((s) => s.id === "w-holiday-clean")!;
+    const now = new Date("2026-10-30T12:00:00.000Z");
+    const htmlReq = {
+      campaign: scenario.campaign,
+      draft: {
+        subject: scenario.draft.subject,
+        html: `<html><body><span style="display:none">${scenario.draft.preheader}</span><p>${scenario.draft.body}</p></body></html>`,
+      },
+    };
+    const toolRes = checkDraftTool(htmlReq, staticRegistry, now);
+    expect(toolRes.isError).toBeUndefined();
+    const result = body(toolRes) as { canonical?: { subject: string; preheader: string; body: string }; textSha256: string };
+    expect(result.canonical).toBeDefined();
+    expect(result.canonical!.subject).toBe(scenario.draft.subject);
+    expect(result.canonical!.preheader).toBe(scenario.draft.preheader);
+    expect(result.canonical!.body).toBe(scenario.draft.body);
+    expect(result.textSha256).toBe(textHash(result.canonical!));
+    expect(toolRes.structuredContent).toEqual(apiCheck(CheckRequest.parse(htmlReq), staticRegistry, now));
+  });
 });

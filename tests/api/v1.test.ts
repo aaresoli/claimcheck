@@ -138,7 +138,12 @@ describe("integration API v1 (pure functions)", () => {
   it("the OpenAPI document is generated from the same schemas and names every route", () => {
     const doc = openApiDocument();
     expect(doc.openapi).toBe("3.1.0");
-    expect(Object.keys(doc.paths)).toEqual(["/api/v1/check", "/api/v1/scope", "/api/v1/approvals/{textSha256}"]);
+    expect(Object.keys(doc.paths)).toEqual([
+      "/api/v1/check",
+      "/api/v1/scope",
+      "/api/v1/approvals/{textSha256}",
+      "/api/v1/approvals/lookup",
+    ]);
     const presend = doc.paths["/api/v1/approvals/{textSha256}"].get.parameters as Array<{ name: string; required: boolean }>;
     expect(presend.filter((p) => p.required).map((p) => p.name)).toEqual(["textSha256", "sendDate", "propertyId", "segment"]);
     const schemas = doc.components.schemas as Record<string, { properties?: Record<string, unknown> }>;

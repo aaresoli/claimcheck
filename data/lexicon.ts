@@ -201,3 +201,19 @@ export const AFFILIATION_CUES = [
   "proud partner of",
   "proud sponsor of",
 ] as const;
+
+/**
+ * Merge fields safe-list (case-insensitive).
+ * Fields on this list are ignored during verification; any other merge field becomes a brand rule claim.
+ */
+export const MERGE_FIELD_SAFE_LIST = [
+  "first_name",
+  "last_name",
+  "full_name",
+  "city",
+  "hotel_name",
+  "unsubscribe_url",
+  "preferences_url",
+  "view_in_browser_url",
+  "member_number",
+] as const;

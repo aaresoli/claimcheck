@@ -24,6 +24,13 @@ const ENDPOINTS = [
   },
   {
     method: "POST",
+    path: "/api/v1/approvals/lookup",
+    when: "Right before sending, using the draft content (plain text or HTML)",
+    what: "Pre-send check by draft content. Takes the draft (plain text or HTML) plus send intent (sendDate, propertyId, segment, minTier), canonicalizes HTML if provided, hashes the canonical text, and answers exactly like GET /api/v1/approvals/{textSha256}.",
+    errors: "400 invalid request or schema violation · 404 nobody approved this exact text · 413 body over 64 KB",
+  },
+  {
+    method: "POST",
     path: "/api/v1/scope",
     when: "Before drafting (step 2 of the review flow)",
     what: "The approved, in-scope, in-date sources a draft may use for this hotel, region and dates — and this brand's excluded sources with the reasons (draft, expired, out of scope, not opted in…).",
@@ -40,10 +47,26 @@ const ENDPOINTS = [
 
 export default function ApiDocsPage() {
   const apiKeyConfigured = Boolean(process.env.CLAIMCHECK_API_KEY && process.env.CLAIMCHECK_API_KEY.trim());
-  const examples = ["w-black-friday-early", "cy-december-rates", "w-holiday-clean", "w-destination-fee", "eu-guarantee"]
+  const scenarioExamples = ["w-black-friday-early", "cy-december-rates", "w-holiday-clean", "w-destination-fee", "eu-guarantee"]
     .map((id) => scenarios.find((s) => s.id === id))
     .filter((s): s is NonNullable<typeof s> => Boolean(s))
     .map((s) => ({ id: s.id, title: s.title, request: { campaign: s.campaign, draft: s.draft } }));
+  const htmlExample = scenarios[0]
+    ? [
+        {
+          id: "html-promo",
+          title: "HTML email (with preheader & link)",
+          request: {
+            campaign: scenarios[0].campaign,
+            draft: {
+              subject: scenarios[0].draft.subject,
+              html: `<html><body><span style="display:none">${scenarios[0].draft.preheader}</span><p>${scenarios[0].draft.body}</p></body></html>`,
+            },
+          },
+        },
+      ]
+    : [];
+  const examples = [...scenarioExamples, ...htmlExample];
   return (
     <>
       <PageHeader

@@ -183,7 +183,7 @@ diff. Decisions: DECISIONS.md "Release 6". To resume, follow "Resuming after an 
 - [ ] R6.5 Offer conditions (Track A)
 - [ ] R6.6 New claim families: taxes, location, renovation, reviews and awards, competitors, urgency and scarcity (Track A)
 - [ ] R6.7 Contact points and stricter link policy (Track A)
-- [ ] R6.8 HTML canonicalization, pre-send lookup, Paste HTML, merge fields (Track B)
+- [x] R6.8 HTML canonicalization, pre-send lookup, Paste HTML, merge fields (Track B). Review fixed a ReDoS in the tag pattern and kept Outlook-only, noscript and no-alt image content visible to the check. Snapshot 0 changes; Vitest 672/672; Playwright 48/48
 - [ ] R6.9 Claim library, fallback copy, Apply all safe fixes, one request per owner (Track A)
 - [ ] R6.10 Approval valid-until and scheduled monitoring with owner alerts (Track B)
 - [ ] R6.11 Audience check (Track B)

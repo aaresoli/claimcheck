@@ -9,6 +9,7 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import { PreflightPanel } from "./preflight";
 import type { GeneratorInfo } from "./state";
+import { canonicalizeHtmlAction } from "@/app/actions/review";
 
 const field =
   "w-full rounded-md border border-line-strong bg-paper px-3 py-2 text-sm text-ink shadow-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
@@ -42,6 +43,37 @@ export function DraftStep({
 }) {
   const [tab, setTab] = useState<"generate" | "paste">(origin === "pasted" ? "paste" : "generate");
   const [risk, setRisk] = useState<RiskKind | "">("");
+  const [showPasteHtml, setShowPasteHtml] = useState(false);
+  const [rawHtml, setRawHtml] = useState("");
+  const [converting, setConverting] = useState(false);
+  const [convertNote, setConvertNote] = useState<string | null>(null);
+  const [convertError, setConvertError] = useState<string | null>(null);
+
+  const handleConvertHtml = async () => {
+    if (!rawHtml.trim()) return;
+    setConverting(true);
+    setConvertError(null);
+    try {
+      const res = await canonicalizeHtmlAction({
+        campaign,
+        html: rawHtml,
+        subject: draft.subject,
+      });
+      onDraft({
+        subject: res.draft.subject || draft.subject,
+        preheader: res.draft.preheader || draft.preheader,
+        body: res.draft.body,
+      });
+      const s = res.summary;
+      const note = `Found ${s.links} link${s.links === 1 ? "" : "s"}, ${s.imageAltTexts} image alt text${s.imageAltTexts === 1 ? "" : "s"}, ${s.hiddenBlocks} hidden text block${s.hiddenBlocks === 1 ? "" : "s"}, and ${s.mergeFields} merge field${s.mergeFields === 1 ? "" : "s"}.${s.imagesWithoutAlt ? ` ${s.imagesWithoutAlt} image${s.imagesWithoutAlt === 1 ? " has" : "s have"} no alt text: check ${s.imagesWithoutAlt === 1 ? "it" : "them"} by eye, since text inside an image can't be checked.` : ""}`;
+      setConvertNote(note);
+    } catch (err: unknown) {
+      setConvertError(err instanceof Error ? err.message : "Failed to convert HTML");
+    } finally {
+      setConverting(false);
+    }
+  };
+
   const empty = !draft.subject.trim() && !draft.body.trim();
   const subjectRef = useRef<HTMLInputElement>(null);
   const preheaderRef = useRef<HTMLInputElement>(null);
@@ -116,15 +148,81 @@ export function DraftStep({
               {modeNote && <p className="text-xs text-clarify">{modeNote}</p>}
             </div>
           ) : (
-            <p className="text-sm text-ink-soft">
-              Paste the subject, preheader and body exactly as the property team wrote them. Franchise staff often write their own promos — ClaimCheck checks them the same way.
-            </p>
+            <div className="space-y-3">
+              <p className="text-sm text-ink-soft">
+                Paste the subject, preheader and body exactly as the property team wrote them. Franchise staff often write their own promos — ClaimCheck checks them the same way.
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setShowPasteHtml((prev) => !prev)}
+                className="w-full text-xs"
+              >
+                {showPasteHtml ? "Hide HTML" : "Paste HTML"}
+              </Button>
+            </div>
           )}
         </CardBody>
       </Card>
 
       <Card className="lg:col-span-2 lg:row-span-2">
         <CardBody className="space-y-4">
+          <div className="flex items-center justify-between border-b border-line pb-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">Draft copy</h3>
+            <Button
+              type="button"
+              variant="secondary"
+              aria-expanded={showPasteHtml}
+              aria-controls="paste-html-panel"
+              onClick={() => setShowPasteHtml((prev) => !prev)}
+              className="text-xs"
+            >
+              {showPasteHtml ? "Hide HTML" : "Paste HTML"}
+            </Button>
+          </div>
+
+          {showPasteHtml && (
+            <div id="paste-html-panel" className="space-y-3 rounded-lg border border-line bg-canvas p-4 ring-1 ring-line">
+              <div>
+                <label htmlFor="paste-html" className="mb-1 block text-xs font-medium text-ink-soft">
+                  Paste HTML email
+                </label>
+                <textarea
+                  id="paste-html"
+                  rows={6}
+                  className={cn(field, "font-mono text-xs")}
+                  placeholder="Paste raw email HTML here…"
+                  value={rawHtml}
+                  onChange={(e) => setRawHtml(e.target.value)}
+                />
+              </div>
+              <Button
+                type="button"
+                disabled={converting || !rawHtml.trim()}
+                onClick={handleConvertHtml}
+                className="w-full"
+              >
+                {converting ? "Converting…" : "Convert to checkable text"}
+              </Button>
+              {convertNote && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  aria-label="HTML conversion summary"
+                  className="rounded-md border border-line bg-paper p-3 text-xs text-ink"
+                >
+                  <p className="font-semibold text-ink">HTML converted to checkable text:</p>
+                  <p className="mt-1 text-ink-soft">{convertNote}</p>
+                </div>
+              )}
+              {convertError && (
+                <p role="alert" className="text-xs font-medium text-clarify">
+                  {convertError}
+                </p>
+              )}
+            </div>
+          )}
+
           <div>
             <label htmlFor="subject" className="mb-1 block text-xs font-medium text-ink-soft">
               Subject

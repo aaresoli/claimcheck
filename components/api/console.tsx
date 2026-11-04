@@ -41,6 +41,29 @@ export function ApiConsole({ examples }: { examples: Example[] }) {
     }
   };
 
+  const lookupBody = () => {
+    try {
+      const parsed = JSON.parse(request) as {
+        campaign?: { sendDate?: string; propertyId?: string; audienceSegment?: { kind?: string; minTier?: string } };
+        draft?: unknown;
+      };
+      const c = parsed.campaign;
+      return JSON.stringify(
+        {
+          draft: parsed.draft,
+          sendDate: c?.sendDate,
+          propertyId: c?.propertyId,
+          segment: c?.audienceSegment?.kind,
+          ...(c?.audienceSegment?.minTier ? { minTier: c.audienceSegment.minTier } : {}),
+        },
+        null,
+        2
+      );
+    } catch {
+      return "{}";
+    }
+  };
+
   const call = async (label: string, url: string, init?: RequestInit) => {
     setBusy(true);
     const t0 = performance.now();
@@ -115,6 +138,20 @@ export function ApiConsole({ examples }: { examples: Example[] }) {
             onClick={() => call(`GET /api/v1/approvals/${lastHash!.slice(0, 10)}…`, `/api/v1/approvals/${lastHash}?${presendQuery()}`)}
           >
             Pre-send check for this text
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={busy}
+            title="Pre-send check by draft content (POST)"
+            onClick={() =>
+              call("POST /api/v1/approvals/lookup", "/api/v1/approvals/lookup", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: lookupBody(),
+              })
+            }
+          >
+            Lookup approval (POST)
           </Button>
         </div>
         <p className="text-xs leading-5 text-muted">

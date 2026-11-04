@@ -20,6 +20,7 @@ import {
   extractRetiredTerms,
   type RawClaim,
 } from "./families";
+import { extractMergeFields } from "./merge-fields";
 import { escapeRegExp, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
 
 export interface ExtractOptions {
@@ -216,6 +217,7 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
 
   const raw: RawClaim[] = [
     ...extractPlaceholders(normalized),
+    ...extractMergeFields(normalized),
     ...extractLinks(normalized),
     ...extractRestricted(normalized, sentences),
     ...extractOfferRefs(normalized, registry.sources),
