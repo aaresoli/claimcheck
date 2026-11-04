@@ -11,6 +11,7 @@ import { switchPersonaAction } from "@/app/actions/auth";
 const links = [
   { href: "/", label: "Overview" },
   { href: "/review", label: "Review" },
+  { href: "/queue", label: "Queue" },
   { href: "/inbox", label: "Owner inbox" },
   { href: "/approved", label: "Approved" },
   { href: "/sources", label: "Registry" },

@@ -62,7 +62,9 @@ const llmClaim: Claim = {
   value: { kind: "feature", featureId: "rooftop_pool", name: "rooftop pool", complimentary: false }, subjectRefs: [], confidence: 0.8, extractor: "llm",
 };
 const approve = (campaign: unknown, d: unknown, checkedHash: string, overrideJustification: string | null = null) =>
-  approveAction({ campaign, draft: d, reviewer: "Test reviewer", overrideJustification, startedAt: null, checkedHash });
+  approveAction({ campaign, draft: d, reviewer: "Test reviewer", overrideJustification, startedAt: null, checkedHash,
+    submissionId: mem.state?.submissions.find((s) => s.textHash === checkedHash)?.id,
+  });
 
 beforeEach(() => {
   asPersona("rev-brand");
@@ -136,11 +138,43 @@ describe("approval approves exactly the results the reviewer checked", () => {
     for (const id of ["w-green-claims", "w-destination-fee", "cy-missing-optout"]) {
       const s = byId(id);
       const check = await checkAction({ campaign: s.campaign, draft: s.draft, useLlm: false });
+      if (s.campaign.propertyId === "courtyard-riverton-downtown") {
+        mem.state!.submissions = [
+          {
+            id: `SUB-${id}`,
+            campaign: s.campaign,
+            draft: s.draft,
+            textHash: check.textHash,
+            submitterId: "mkt-courtyard-riverton-downtown",
+            submitterLabel: "Property marketer · Courtyard Riverton Downtown",
+            submittedAt: new Date().toISOString(),
+            status: "pending",
+            checkDigest: mem.state!.checks[0].resultDigest!,
+            revision: 1,
+            history: [],
+          },
+        ];
+      }
       expect(await approve(s.campaign, s.draft, check.textHash, justification), id).toMatchObject({ ok: false, error: expect.stringMatching(/can't be overridden/) });
     }
     // An information gap stays overridable, and the override is logged.
     const cy = byId("cy-december-rates");
     const check = await checkAction({ campaign: cy.campaign, draft: cy.draft, useLlm: false });
+    mem.state!.submissions = [
+      {
+        id: "SUB-cy-december-rates",
+        campaign: cy.campaign,
+        draft: cy.draft,
+        textHash: check.textHash,
+        submitterId: "mkt-courtyard-riverton-downtown",
+        submitterLabel: "Property marketer · Courtyard Riverton Downtown",
+        submittedAt: new Date().toISOString(),
+        status: "pending",
+        checkDigest: mem.state!.checks[0].resultDigest!,
+        revision: 1,
+        history: [],
+      },
+    ];
     expect(await approve(cy.campaign, cy.draft, check.textHash, "December rate confirmed by the revenue manager by phone.")).toMatchObject({ ok: true, audit: { overrideJustification: expect.any(String) } });
   });
 });

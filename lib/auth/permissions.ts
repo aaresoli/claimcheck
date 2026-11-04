@@ -9,6 +9,9 @@ export type AuthAction =
   | "preview"
   | "requestOwner"
   | "approve"
+  | "submit"
+  | "resubmit"
+  | "returnSubmission"
   | "resolveTicket"
   | "editSource"
   | "reverify"
@@ -131,6 +134,41 @@ export function can(
       return {
         ok: false,
         reason: "Approval needs a brand reviewer. The marketer who wrote the email can't approve it.",
+        requiredRole: "Brand marketing reviewer",
+        suggestPersonaId: "rev-brand",
+      };
+    }
+
+    case "submit":
+    case "resubmit": {
+      if (persona.kind === "marketer") {
+        if (propertyId && !persona.propertyIds?.includes(propertyId)) {
+          const currentHotel = properties.find((p) => persona.propertyIds?.includes(p.id));
+          const hotelName = currentHotel?.name ?? "another hotel";
+          return {
+            ok: false,
+            reason: `You're signed in as the ${hotelName} marketer. Marketers can only submit emails for their own hotel.`,
+            requiredRole: "Property marketer (in scope)",
+            suggestPersonaId: `mkt-${propertyId}`,
+          };
+        }
+        return { ok: true };
+      }
+      return {
+        ok: false,
+        reason: "Only a property marketer can submit an email for brand review.",
+        requiredRole: "Property marketer",
+        suggestPersonaId: propertyId ? `mkt-${propertyId}` : undefined,
+      };
+    }
+
+    case "returnSubmission": {
+      if (persona.kind === "reviewer") {
+        return { ok: true };
+      }
+      return {
+        ok: false,
+        reason: "Only a brand reviewer can return a submission.",
         requiredRole: "Brand marketing reviewer",
         suggestPersonaId: "rev-brand",
       };

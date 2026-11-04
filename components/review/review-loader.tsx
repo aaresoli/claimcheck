@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import type { Scenario } from "@/data/scenarios";
 import type { Campaign, EmailDraft } from "@/lib/domain/schemas";
 import type { Persona } from "@/data/personas";
+import type { SubmissionRecord } from "@/lib/runtime/types";
 
 /** The workspace is an interactive tool that restores state from localStorage, so it renders client-side only. */
 const Workspace = dynamic(() => import("./review-workspace").then((m) => m.ReviewWorkspace), {
@@ -25,7 +26,8 @@ export function ReviewLoader(props: {
   scenarios: Scenario[];
   llm: boolean;
   persona?: Persona;
+  submission?: SubmissionRecord;
   study?: { sessionId: string; participantCode?: string; emailId: string; campaign: Campaign; draft: EmailDraft };
 }) {
-  return <Workspace {...props} />;
+  return <Workspace key={props.submission?.id ?? props.study?.sessionId ?? "local-review"} {...props} />;
 }

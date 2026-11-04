@@ -24,6 +24,7 @@ export function buildAuditRecord(input: {
   textHash?: string;
   checkedAt?: string;
   sendWindow?: AuditRecord["sendWindow"];
+  submissionId?: string;
 }): AuditRecord {
   const { campaign, registry } = input;
   const summary = { pass: 0, clarify: 0, escalate: 0 };
@@ -43,6 +44,7 @@ export function buildAuditRecord(input: {
     mode: input.mode,
     dataVersion: DATA_VERSION,
     statement: NEVER_SENDS,
+    ...(input.submissionId ? { submissionId: input.submissionId } : {}),
     ...(input.textHash ? { textHash: input.textHash } : {}),
     ...(input.checkedAt ? { checkedAt: input.checkedAt } : {}),
     ...(input.emailChecks ? { emailChecks: input.emailChecks.map(({ id, label, status, detail, basis, sourceIds }) => ({ id, label, status, detail, basis, sourceIds })) } : {}),
@@ -102,6 +104,7 @@ export function auditToMarkdown(r: AuditRecord): string {
     `- **Dates checked:** send ${formatDate(c.sendDate)} · booking ${formatWindow(c.bookingWindow)} · stay ${formatWindow(c.stayWindow)}`,
     `- **Audience / intent:** ${c.audience || "—"} / ${c.offerIntent || "—"}`,
     `- **Result:** ${r.summary.pass} pass · ${r.summary.clarify} clarify · ${r.summary.escalate} escalate`,
+    ...(r.submissionId ? [`- **Franchise submission:** ${r.submissionId}`] : []),
     `- **Reviewer override:** ${r.overrideJustification ? `YES — "${r.overrideJustification}"` : "no"}`,
     `- **Review time:** ${r.reviewDurationMs != null ? `${Math.round(r.reviewDurationMs / 1000)} s` : "—"} · mode ${r.mode} · data ${r.dataVersion}`,
     `- **Approved text SHA-256:** ${r.textHash ?? "—"}${r.checkedAt ? ` (checked ${r.checkedAt})` : ""}`,

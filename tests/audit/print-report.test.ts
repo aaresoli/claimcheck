@@ -36,6 +36,7 @@ const mockAudit: AuditRecord = {
   checkedAt: "2026-11-05T14:28:00.000Z",
   recordHash: "1111222233334444555566667777888899990000aaaabbbbccccddddeeeeffff",
   prevHash: "9999888877776666555544443333222211110000ffffeeeeddddccccbbbbaaaa",
+  submissionId: "SUB-test-123",
   sendWindow: {
     planned: "2026-11-10",
     range: { start: "2026-11-01", end: "2026-12-31" },
@@ -129,6 +130,8 @@ describe("Printable audit report", () => {
     expect(html).toContain("9999888877776666555544443333222211110000ffffeeeeddddccccbbbbaaaa");
     expect(html).toContain("Send Window:");
     expect(html).toContain("Authority Data Version");
+    expect(html).toContain("Franchise Submission");
+    expect(html).toContain("SUB-test-123");
     expect(html).toContain("Source windows at approval: publication Oct 1 – Dec 31, 2026 · booking Oct 1 – Dec 15, 2026 · stay Dec 1 – Dec 31, 2026");
     expect(html).toContain("source changes may affect sendability and require a pre-send recheck");
   });

@@ -8,9 +8,22 @@ import { RolePrompt } from "@/components/auth/role-prompt";
 import { Campaign as CampaignSchema, type Campaign, type EmailDraft } from "@/lib/domain/schemas";
 import type { RiskKind } from "@/lib/generate/template";
 import { applyFix } from "@/lib/review/apply-fix";
-import { applyScenarioEdit } from "@/lib/review/staleness";
-import { approveAction, checkAction, createTicketAction, generateAction, rateAction, scopeAction } from "@/app/actions/review";
-import { Button } from "@/components/ui/button";
+import { applyScenarioEdit, diffSegments } from "@/lib/review/staleness";
+import {
+  approveAction,
+  checkAction,
+  createTicketAction,
+  generateAction,
+  rateAction,
+  scopeAction,
+  submitDraftAction,
+  resubmitDraftAction,
+  returnSubmissionAction,
+} from "@/app/actions/review";
+import type { SubmissionRecord } from "@/lib/runtime/types";
+import { Badge } from "@/components/ui/badge";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { formatDate } from "@/lib/dates";
 import { ApproveStep } from "./approve-step";
 import { CampaignStep } from "./campaign-step";
 import { CampaignSummary } from "./campaign-summary";
@@ -37,27 +50,44 @@ export function ReviewWorkspace({
   llm,
   study,
   persona,
+  submission,
 }: {
   scenarios: Scenario[];
   llm: boolean;
   study?: { sessionId: string; participantCode?: string; emailId: string; campaign: Campaign; draft: EmailDraft };
   persona?: Persona;
+  submission?: SubmissionRecord;
 }) {
+  const [submissionRecord, setSubmissionRecord] = useState<SubmissionRecord | undefined>(submission);
+  const [showRevisionDiff, setShowRevisionDiff] = useState(false);
+
   // Rendered client-only (see review-loader.tsx), so the saved review can be restored in the initializer.
-  const [state, setState] = useState<ReviewState>(() => study ? { ...initialState(study.campaign), draft: study.draft, draftOrigin: "pasted", step: 2 } : restore() ?? initialState(scenarios[0].campaign));
+  const [state, setState] = useState<ReviewState>(() =>
+    submission
+      ? {
+          ...initialState(submission.campaign),
+          draft: submission.draft,
+          draftOrigin: "pasted",
+          step: 4,
+          submissionId: submission.id,
+        }
+      : study
+        ? { ...initialState(study.campaign), draft: study.draft, draftOrigin: "pasted", step: 2 }
+        : restore() ?? initialState(scenarios[0].campaign),
+  );
   const [busy, startTransition] = useTransition();
-  const [busyWhat, setBusyWhat] = useState<null | "scope" | "generate" | "check" | "approve">(null);
+  const [busyWhat, setBusyWhat] = useState<null | "scope" | "generate" | "check" | "approve" | "submit" | "return">(null);
   const [error, setError] = useState<string | null>(null);
   const [modeNote, setModeNote] = useState<string | undefined>();
   // Persist the in-progress review (so you can visit the owner inbox and come back).
   useEffect(() => {
-    if (study) return;
+    if (study || submission) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       /* storage full or blocked: the review still works, it just won't persist */
     }
-  }, [state, study]);
+  }, [state, study, submission]);
 
   const patch = useCallback((p: Partial<ReviewState>) => setState((s) => ({ ...s, ...p })), []);
 
@@ -79,17 +109,6 @@ export function ReviewWorkspace({
     });
   }, [persona, study]);
 
-  // After switching persona (the page refreshes with the new one), load the sources the previous persona couldn't.
-  useEffect(() => {
-    if (state.step >= 2 && hotelAccess.ok && state.scopeKey !== keyOf(state.campaign)) queueMicrotask(() => loadScope(state.campaign));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the persona (and so access) changes
-  }, [persona?.id]);
-
-  useEffect(() => {
-    if (study) queueMicrotask(() => loadScope(study.campaign));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- initialize this study email once
-  }, []);
-
   const runCheck = useCallback((campaign: Campaign, draft: EmailDraft) => {
     setBusyWhat("check");
     setError(null);
@@ -108,10 +127,21 @@ export function ReviewWorkspace({
     });
   }, [study]);
 
+  // After switching persona (the page refreshes with the new one), load the sources the previous persona couldn't.
+  useEffect(() => {
+    if (state.step >= 2 && hotelAccess.ok && state.scopeKey !== keyOf(state.campaign)) queueMicrotask(() => loadScope(state.campaign));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the persona (and so access) changes
+  }, [persona?.id]);
+
+  useEffect(() => {
+    if (study) queueMicrotask(() => loadScope(study.campaign));
+    if (submission) queueMicrotask(() => runCheck(submission.campaign, submission.draft));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- initialize this study or submission email once
+  }, []);
+
   // An approved email re-opened from the monitor (or a reload mid-review) can land on Step 4 with no results: check it.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches the server check once on mount (restored review)
-    if (state.step === 4 && !state.check) runCheck(state.campaign, state.draft);
+    if (!submission && state.step === 4 && !state.check) queueMicrotask(() => runCheck(state.campaign, state.draft));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, []);
 
@@ -220,11 +250,100 @@ export function ReviewWorkspace({
           overrideJustification: justification,
           startedAt: s.timer.startedAt,
           checkedHash: s.check?.textHash ?? null,
+          submissionId: s.submissionId ?? undefined,
         });
-        if (res.ok) patch({ approval: res, timer: { startedAt: s.timer.startedAt, stoppedAt: Date.now() } });
-        else setError(res.error);
-      } catch {
-        setError("Approval was refused. Approval needs a brand reviewer.");
+        if (res.ok) {
+          patch({ approval: res, timer: { startedAt: s.timer.startedAt, stoppedAt: Date.now() } });
+          setSubmissionRecord((prev) => (prev ? { ...prev, status: "approved" } : prev));
+        } else {
+          setError(res.error);
+        }
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Approval was refused. Approval needs a brand reviewer.");
+      }
+      setBusyWhat(null);
+    });
+  };
+
+  const onSubmitForReview = () => {
+    const s = state;
+    if (!s.check?.textHash) return;
+    setBusyWhat("submit");
+    setError(null);
+    startTransition(async () => {
+      try {
+        const res = await submitDraftAction({
+          campaign: s.campaign,
+          draft: s.draft,
+          checkedHash: s.check!.textHash,
+        });
+        if (res.ok) {
+          patch({ submissionId: res.submission.id });
+          setSubmissionRecord(res.submission);
+        } else {
+          setError(res.error);
+        }
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Failed to submit for brand review.");
+      }
+      setBusyWhat(null);
+    });
+  };
+
+  const onResubmit = () => {
+    const s = state;
+    if (!s.submissionId || !s.check?.textHash) return;
+    setBusyWhat("submit");
+    setError(null);
+    startTransition(async () => {
+      try {
+        const res = await resubmitDraftAction({
+          submissionId: s.submissionId!,
+          campaign: s.campaign,
+          draft: s.draft,
+          checkedHash: s.check!.textHash,
+        });
+        if (res.ok) {
+          setSubmissionRecord(res.submission);
+        } else {
+          setError(res.error);
+        }
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Failed to resubmit revision.");
+      }
+      setBusyWhat(null);
+    });
+  };
+
+  const onReturnSubmission = (comment: string) => {
+    const s = state;
+    if (!s.submissionId) return;
+    setBusyWhat("return");
+    setError(null);
+    startTransition(async () => {
+      try {
+        const res = await returnSubmissionAction({
+          submissionId: s.submissionId!,
+          comment,
+        });
+        if (res.ok) {
+          setSubmissionRecord((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  status: "returned",
+                  returnComment: comment,
+                  reviewerId: persona?.id,
+                  reviewerLabel: persona?.label,
+                  reviewedAt: new Date().toISOString(),
+                }
+              : prev,
+          );
+        } else {
+          setError(res.error);
+        }
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Failed to return submission.");
       }
       setBusyWhat(null);
     });
@@ -239,6 +358,8 @@ export function ReviewWorkspace({
 
   const onNew = () => {
     setState({ ...initialState(state.campaign), reviewer: state.reviewer });
+    setSubmissionRecord(undefined);
+    setShowRevisionDiff(false);
     setModeNote(undefined);
   };
 
@@ -274,6 +395,93 @@ export function ReviewWorkspace({
           message={`${hotelAccess.reason} Marketers work on their own hotel's emails only.`}
           suggestPersonaId={hotelAccess.suggestPersonaId}
         />
+      )}
+
+      {submissionRecord && (
+        <div className="mb-4 space-y-2">
+          {submissionRecord.status === "returned" && (
+            <div className="rounded-lg bg-clarify-soft p-4 ring-1 ring-clarify-line">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-clarify">
+                    Revision requested by {submissionRecord.reviewerLabel ?? "Brand reviewer"} on{" "}
+                    {submissionRecord.reviewedAt ? formatDate(submissionRecord.reviewedAt) : "review"}:
+                  </p>
+                  <p className="mt-1 text-sm text-ink">&ldquo;{submissionRecord.returnComment}&rdquo;</p>
+                </div>
+                <Badge tone="clarify">Rev {submissionRecord.revision} Returned</Badge>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3 pt-2 border-t border-clarify-line/40">
+                <button
+                  type="button"
+                  onClick={() => setShowRevisionDiff(!showRevisionDiff)}
+                  className="text-xs font-semibold text-accent hover:underline"
+                >
+                  {showRevisionDiff ? "Hide revision diff" : "Compare current edit with previous revision"}
+                </button>
+                <span className="flex-1" />
+                {persona?.kind === "marketer" && persona.propertyIds?.includes(state.campaign.propertyId) && (
+                  <Button
+                    size="sm"
+                    onClick={onResubmit}
+                    disabled={stale || busyWhat === "submit"}
+                  >
+                    {busyWhat === "submit" ? "Resubmitting…" : `Resubmit revision (Rev ${submissionRecord.revision + 1})`}
+                  </Button>
+                )}
+              </div>
+              {showRevisionDiff && submissionRecord.history.length > 0 && (
+                <div className="mt-3 rounded border border-line bg-paper p-3 text-xs leading-relaxed">
+                  <p className="mb-1 font-semibold text-muted">Body word diff (Rev 1 vs current text):</p>
+                  {diffSegments(submissionRecord.history[0].draft.body, state.draft.body).map((s, idx) => {
+                    if (s.op === "added") {
+                      return (
+                        <span key={idx} className="bg-pass-soft text-pass font-medium px-0.5 rounded">
+                          {s.text}
+                        </span>
+                      );
+                    }
+                    if (s.op === "removed") {
+                      return (
+                        <span key={idx} className="bg-escalate-soft text-escalate line-through px-0.5 rounded">
+                          {s.text}
+                        </span>
+                      );
+                    }
+                    return <span key={idx}>{s.text}</span>;
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {submissionRecord.status === "pending" && (
+            <div className="rounded-lg bg-canvas p-3 ring-1 ring-line text-xs flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <strong>Franchise submission Rev {submissionRecord.revision} (Pending)</strong> submitted by{" "}
+                {submissionRecord.submitterLabel} on {formatDate(submissionRecord.submittedAt)}.
+              </div>
+              <div className="flex items-center gap-2">
+                <ButtonLink href="/queue" variant="ghost" size="sm">
+                  View in queue →
+                </ButtonLink>
+                <Badge tone="clarify">Awaiting Brand Approval</Badge>
+              </div>
+            </div>
+          )}
+
+          {submissionRecord.status === "approved" && (
+            <div className="rounded-lg bg-pass-soft p-3 text-xs text-pass ring-1 ring-pass-line flex items-center justify-between">
+              <span>
+                <strong>Approved for send</strong> by {submissionRecord.reviewerLabel ?? "Brand reviewer"} on{" "}
+                {submissionRecord.reviewedAt ? formatDate(submissionRecord.reviewedAt) : "review"}.
+              </span>
+              <ButtonLink href="/queue" variant="ghost" size="sm">
+                View in queue →
+              </ButtonLink>
+            </div>
+          )}
+        </div>
       )}
 
       <Stepper step={state.step} reachable={reachable} onGo={go} />
@@ -340,6 +548,11 @@ export function ReviewWorkspace({
             approving={busyWhat === "approve"}
             error={error}
             persona={persona}
+            submission={submissionRecord}
+            submitting={busyWhat === "submit"}
+            onSubmitForReview={onSubmitForReview}
+            onResubmit={onResubmit}
+            onReturnSubmission={onReturnSubmission}
             onReviewer={(reviewer) => patch({ reviewer })}
             onApprove={onApprove}
             onRate={onRate}

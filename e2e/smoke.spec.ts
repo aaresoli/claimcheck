@@ -99,9 +99,11 @@ test("December rates: clarify → owner approves → re-check passes → approve
   await expect(summary(page)).toContainText(/0\s*escalate/i);
 
   await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: /Act as Property marketer/i }).click();
+  await page.getByRole("button", { name: "Submit for brand review" }).click();
   await page.getByRole("button", { name: /Act as Brand marketing reviewer/i }).click();
   await page.getByRole("button", { name: "Approve for send" }).click();
-  await expect(page.getByText(/Approved for send by/)).toBeVisible();
+  await expect(page.getByText(/Approved for send by/).first()).toBeVisible();
   await expect(page.getByText("ClaimCheck never sends email.").first()).toBeVisible();
 });
 
@@ -230,9 +232,10 @@ test("missing opt-out: every claim passes but CAN-SPAM locks approval until the 
   await page.getByRole("button", { name: "Re-check now" }).click();
   await expect(page.getByText("All present")).toBeVisible();
   await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Submit for brand review" }).click();
   await page.getByRole("button", { name: /Act as Brand marketing reviewer/i }).click();
   await page.getByRole("button", { name: "Approve for send" }).click();
-  await expect(page.getByText(/Approved for send by/)).toBeVisible();
+  await expect(page.getByText(/Approved for send by/).first()).toBeVisible();
 });
 
 test("send window: an email scheduled before its offer may be published → move the send date → every claim passes", async ({ page }) => {

@@ -342,6 +342,7 @@ export function renderPrintableAudit(r: AuditRecord): string {
           <span class="meta-label">Approved By</span>
           <span class="meta-val">${escHtml(reviewerLabel)}</span>
         </div>
+        ${r.submissionId ? `<div class="meta-item"><span class="meta-label">Franchise Submission</span><span class="meta-val">${escHtml(r.submissionId)}</span></div>` : ""}
         <div class="meta-item">
           <span class="meta-label">Verification Mode & Time</span>
           <span class="meta-val">${escHtml(r.mode === "mock" ? "Sample-data mode" : "LLM mode")} · ${r.reviewDurationMs != null ? `${Math.round(r.reviewDurationMs / 1000)}s` : "—"}</span>

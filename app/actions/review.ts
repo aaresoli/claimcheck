@@ -9,19 +9,21 @@ import { scoreVoice } from "@/lib/voice/heuristic";
 import { effectiveRegistry, logActivity, newId, readState, updateState } from "@/lib/runtime/store";
 import { buildAuditRecord, auditToMarkdown, emailToHtml } from "@/lib/review/audit";
 import type { CheckResponse, ScopeResponse } from "@/lib/review/types";
-import type { AuditRecord, Ticket } from "@/lib/runtime/types";
+import type { AuditRecord, SubmissionRecord, SubmissionRevision, Ticket } from "@/lib/runtime/types";
 import { getOwner } from "@/lib/domain/registry";
+import { properties } from "@/data/properties";
 import { llmConfigured } from "@/lib/llm/config";
 import { llmExtractClaims, llmGenerateDraft, llmScoreVoice } from "@/lib/llm/client";
 import { approvalGate, hashLock, resultsLock } from "@/lib/review/gate";
 import { addBusinessHours, autoEscalate, demoNow } from "@/lib/runtime/sla";
 import { campaignKey, resultDigest, textHash } from "@/lib/review/hash";
+import { computeRevisionDiff } from "@/lib/review/revisions";
 import { draftAcceptance } from "@/lib/generate/accept";
 import { sendWindowReport, sendWindowSummary } from "@/lib/temporal/send-window";
 import { GENESIS, sealAudit } from "@/lib/review/chain";
 import { isCurrentStudyToolTask, recordStudyCheck } from "@/lib/eval/study-store";
 import { currentPersona } from "@/lib/auth/session";
-import { can, PermissionDeniedError } from "@/lib/auth/permissions";
+import { can, checkApproverNotSubmitter, PermissionDeniedError } from "@/lib/auth/permissions";
 
 /**
  * Server actions for the review workspace. Every input is validated; verdicts are always recomputed on the
@@ -203,6 +205,7 @@ const ApproveInput = z.object({
   startedAt: z.number().int().positive().nullable(),
   /** The hash the reviewer's last check returned; approval is refused unless it matches the text being approved. */
   checkedHash: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
+  submissionId: z.string().optional(),
 });
 
 export type ApproveResult =
@@ -228,41 +231,62 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
   // Hash lock (F14): approve only the exact text and campaign that were checked.
   const currentHash = textHash(a.draft);
   const key = campaignKey(a.campaign);
-  const issued = readState().checks.find((c) => c.hash === currentHash && c.campaignKey === key);
-  const lock = hashLock({ checkedHash: a.checkedHash, currentHash, issued: Boolean(issued) });
-  if (!lock.ok || !issued) return { ok: false, error: lock.ok ? "There is no check on record for this exact text and campaign. Re-check before approving." : lock.error };
-  const registry = effectiveRegistry();
-  // Re-verify the claims the reviewer saw: rules re-extract the same text, and the LLM-found claims come from the check
-  // record. The LLM is not called again, so a model that fails or answers differently can't change what is approved;
-  // if the registry changed since the check, the results lock asks for a re-check instead.
-  const mode = issued.mode ?? "mock";
-  const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, issued.llmClaims);
-  const results = resultsLock({ checked: issued.resultDigest, current: resultDigest(claims, verdicts, emailChecks) });
-  if (!results.ok) return { ok: false, error: results.error };
-  const gate = approvalGate(verdicts, a.overrideJustification, emailChecks);
-  if (!gate.ok) return { ok: false, error: gate.error };
-  const { unresolved } = gate;
-  const justification = gate.override;
+  const prop = properties.find((p) => p.id === a.campaign.propertyId);
+  const isFranchised = prop?.operatingModel === "franchised";
   const durationMs = a.startedAt ? Math.max(0, Date.now() - a.startedAt) : null;
-  const audit = buildAuditRecord({
-    id: newId("AUD"),
-    reviewer: persona.label,
-    approvedBy: { personaId: persona.id, label: persona.label, kind: persona.kind },
-    campaign: a.campaign,
-    draft: a.draft,
-    claims,
-    verdicts,
-    emailChecks,
-    overrideJustification: unresolved > 0 ? justification : null,
-    reviewDurationMs: durationMs,
-    mode,
-    registry,
-    textHash: currentHash,
-    checkedAt: issued?.at,
-    sendWindow: sendWindowSummary(sendWindowReport(claims, a.campaign, registry)),
-  });
-  // Seal the record onto the audit chain inside the same state update, so two approvals can't link to one head.
-  const sealed = await updateState((state) => {
+  // Read the check, current authority registry and submission inside one serialized state update. A return, source edit
+  // or another approval arriving between requests must not leave an orphan audit or approve a stale submission.
+  return updateState((state): ApproveResult => {
+    const issued = state.checks.find((c) => c.hash === currentHash && c.campaignKey === key);
+    const lock = hashLock({ checkedHash: a.checkedHash, currentHash, issued: Boolean(issued) });
+    if (!lock.ok || !issued) return { ok: false, error: lock.ok ? "There is no check on record for this exact text and campaign. Re-check before approving." : lock.error };
+
+    let matchingSubmission: SubmissionRecord | undefined;
+    if (isFranchised) {
+      if (!a.submissionId) return { ok: false, error: `Franchise hotel emails (${prop?.name ?? "franchised property"}) must have a pending submission in the brand review queue before approval.` };
+      matchingSubmission = state.submissions.find((s) => s.id === a.submissionId);
+      if (!matchingSubmission) return { ok: false, error: `Submission ${a.submissionId} not found.` };
+      if (matchingSubmission.campaign.propertyId !== a.campaign.propertyId || matchingSubmission.textHash !== currentHash || campaignKey(matchingSubmission.campaign) !== key) {
+        return { ok: false, error: "The text or campaign does not match the submitted record. Re-check and re-submit before approving." };
+      }
+      if (matchingSubmission.status !== "pending") return { ok: false, error: `Submission ${matchingSubmission.id} is ${matchingSubmission.status}, not pending.` };
+      if (!checkApproverNotSubmitter(persona.id, matchingSubmission.submitterId)) {
+        return { ok: false, error: "Approver cannot be the same persona as the submitter (self-approval is not permitted).", requiredRole: "Different reviewer", suggestPersonaId: "rev-brand" };
+      }
+    }
+
+    // Re-verify the exact checked claim set, including any LLM-found claims, against current authority data.
+    const registry = effectiveRegistry(state);
+    const mode = issued.mode ?? "mock";
+    const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, issued.llmClaims);
+    const digest = resultDigest(claims, verdicts, emailChecks);
+    const results = resultsLock({ checked: issued.resultDigest, current: digest });
+    if (!results.ok) return { ok: false, error: results.error };
+    if (matchingSubmission && matchingSubmission.checkDigest !== digest) {
+      return { ok: false, error: "Results changed since the franchise submission. Return it to the marketer for a fresh check and resubmission." };
+    }
+    const gate = approvalGate(verdicts, a.overrideJustification, emailChecks);
+    if (!gate.ok) return { ok: false, error: gate.error };
+    const { unresolved } = gate;
+    const justification = gate.override;
+    const audit = buildAuditRecord({
+      id: newId("AUD"),
+      reviewer: persona.label,
+      approvedBy: { personaId: persona.id, label: persona.label, kind: persona.kind },
+      campaign: a.campaign,
+      draft: a.draft,
+      claims,
+      verdicts,
+      emailChecks,
+      overrideJustification: unresolved > 0 ? justification : null,
+      reviewDurationMs: durationMs,
+      mode,
+      registry,
+      textHash: currentHash,
+      checkedAt: issued.at,
+      sendWindow: sendWindowSummary(sendWindowReport(claims, a.campaign, registry)),
+      submissionId: matchingSubmission?.id,
+    });
     const record = sealAudit(audit, state.audits.find((x) => x.recordHash)?.recordHash ?? GENESIS);
     state.audits.unshift(record);
     if (durationMs != null) {
@@ -276,14 +300,211 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
         overridden: unresolved > 0,
       });
     }
+    if (matchingSubmission) {
+      matchingSubmission.status = "approved";
+      matchingSubmission.reviewerId = persona.id;
+      matchingSubmission.reviewerLabel = persona.label;
+      matchingSubmission.reviewedAt = audit.approvedAt;
+      matchingSubmission.auditId = audit.id;
+    }
     logActivity(
       state,
       "approval",
-      `${persona.label} approved for send: "${a.draft.subject}" (text SHA-256 ${currentHash.slice(0, 12)}…)${unresolved ? ` (override: ${unresolved} unresolved)` : ""}`,
+      `${persona.label} approved for send: "${a.draft.subject}" (text SHA-256 ${currentHash.slice(0, 12)}…)${unresolved ? ` (override: ${unresolved} unresolved)` : ""}${matchingSubmission ? ` (Franchise submission ${matchingSubmission.id} Rev ${matchingSubmission.revision})` : ""}`,
     );
-    return record;
+    return { ok: true, audit: record, markdown: auditToMarkdown(record), html: emailToHtml(record) };
   });
-  return { ok: true, audit: sealed, markdown: auditToMarkdown(sealed), html: emailToHtml(sealed) };
+}
+
+const SubmitDraftInput = z.object({
+  campaign: Campaign,
+  draft: EmailDraft,
+  checkedHash: z.string().regex(/^[0-9a-f]{64}$/),
+});
+
+export type SubmitDraftResult =
+  | { ok: true; submission: SubmissionRecord }
+  | { ok: false; error: string; requiredRole?: string; suggestPersonaId?: string };
+
+export async function submitDraftAction(input: unknown): Promise<SubmitDraftResult> {
+  const a = SubmitDraftInput.parse(input);
+  const persona = await currentPersona();
+  const perm = can(persona, "submit", { propertyId: a.campaign.propertyId, campaign: a.campaign });
+  if (!perm.ok) {
+    return {
+      ok: false,
+      error: perm.reason,
+      requiredRole: perm.requiredRole,
+      suggestPersonaId: perm.suggestPersonaId,
+    };
+  }
+  if (properties.find((p) => p.id === a.campaign.propertyId)?.operatingModel !== "franchised") {
+    return { ok: false, error: "The brand review queue accepts franchised hotel submissions only." };
+  }
+
+  const currentHash = textHash(a.draft);
+  const key = campaignKey(a.campaign);
+  return updateState((st): SubmitDraftResult => {
+    const issued = st.checks.find((c) => c.hash === currentHash && c.campaignKey === key);
+    const lock = hashLock({ checkedHash: a.checkedHash, currentHash, issued: Boolean(issued) });
+    if (!lock.ok || !issued) return { ok: false, error: lock.ok ? "There is no check on record for this exact text and campaign. Re-check before submitting." : lock.error };
+    const registry = effectiveRegistry(st);
+    const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, issued.llmClaims);
+    const results = resultsLock({ checked: issued.resultDigest, current: resultDigest(claims, verdicts, emailChecks) });
+    if (!results.ok) return { ok: false, error: results.error };
+    if (st.submissions.some((s) => s.status === "pending" && s.textHash === currentHash && campaignKey(s.campaign) === key)) {
+      return { ok: false, error: "This exact email and campaign are already pending brand review." };
+    }
+    const nowIso = new Date(demoNow(st)).toISOString();
+    const record: SubmissionRecord = {
+      id: newId("SUB"),
+      campaign: a.campaign,
+      draft: a.draft,
+      textHash: currentHash,
+      submitterId: persona.id,
+      submitterLabel: persona.label,
+      submittedAt: nowIso,
+      status: "pending",
+      checkDigest: issued.resultDigest ?? resultDigest(claims, verdicts, emailChecks),
+      checkMode: issued.mode ?? "mock",
+      revision: 1,
+      history: [],
+    };
+    st.submissions.unshift(record);
+    logActivity(
+      st,
+      "submission",
+      `${persona.label} submitted for brand review: "${a.draft.subject}" (Rev 1)`,
+    );
+    return { ok: true, submission: record };
+  });
+}
+
+const ResubmitDraftInput = z.object({
+  submissionId: z.string().min(1),
+  campaign: Campaign,
+  draft: EmailDraft,
+  checkedHash: z.string().regex(/^[0-9a-f]{64}$/),
+});
+
+export type ResubmitDraftResult =
+  | { ok: true; submission: SubmissionRecord }
+  | { ok: false; error: string; requiredRole?: string; suggestPersonaId?: string };
+
+export async function resubmitDraftAction(input: unknown): Promise<ResubmitDraftResult> {
+  const a = ResubmitDraftInput.parse(input);
+  const persona = await currentPersona();
+  const perm = can(persona, "resubmit", { propertyId: a.campaign.propertyId, campaign: a.campaign });
+  if (!perm.ok) {
+    return {
+      ok: false,
+      error: perm.reason,
+      requiredRole: perm.requiredRole,
+      suggestPersonaId: perm.suggestPersonaId,
+    };
+  }
+
+  const currentHash = textHash(a.draft);
+  const key = campaignKey(a.campaign);
+  return updateState((st): ResubmitDraftResult => {
+    const sub = st.submissions.find((s) => s.id === a.submissionId);
+    if (!sub) return { ok: false, error: `Submission ${a.submissionId} not found.` };
+    if (sub.status !== "returned") return { ok: false, error: `Only returned submissions can be revised and resubmitted (current status: ${sub.status}).` };
+    if (sub.campaign.propertyId !== a.campaign.propertyId) return { ok: false, error: "Resubmission must be for the same hotel." };
+    if (sub.submitterId !== persona.id) return { ok: false, error: "Only the original submitter can revise this returned submission." };
+
+    const issued = st.checks.find((c) => c.hash === currentHash && c.campaignKey === key);
+    const lock = hashLock({ checkedHash: a.checkedHash, currentHash, issued: Boolean(issued) });
+    if (!lock.ok || !issued) return { ok: false, error: lock.ok ? "There is no check on record for this exact text and campaign. Re-check before resubmitting." : lock.error };
+    const registry = effectiveRegistry(st);
+    const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, issued.llmClaims);
+    const results = resultsLock({ checked: issued.resultDigest, current: resultDigest(claims, verdicts, emailChecks) });
+    if (!results.ok) return { ok: false, error: results.error };
+    if (st.submissions.some((s) => s.id !== sub.id && s.status === "pending" && s.textHash === currentHash && campaignKey(s.campaign) === key)) {
+      return { ok: false, error: "This exact email and campaign are already pending brand review." };
+    }
+    const diff = computeRevisionDiff(sub.draft, sub.campaign, a.draft, a.campaign);
+
+    const prevRevision: SubmissionRevision = {
+      revision: sub.revision,
+      campaign: sub.campaign,
+      draft: sub.draft,
+      textHash: sub.textHash,
+      checkDigest: sub.checkDigest,
+      checkMode: sub.checkMode,
+      submittedAt: sub.submittedAt,
+      submitterId: sub.submitterId,
+      submitterLabel: sub.submitterLabel,
+      returnComment: sub.returnComment,
+      reviewerId: sub.reviewerId,
+      reviewerLabel: sub.reviewerLabel,
+      reviewedAt: sub.reviewedAt,
+      diff,
+    };
+
+    sub.history.unshift(prevRevision);
+    sub.revision += 1;
+    sub.campaign = a.campaign;
+    sub.draft = a.draft;
+    sub.textHash = currentHash;
+    sub.checkDigest = issued.resultDigest ?? resultDigest(claims, verdicts, emailChecks);
+    sub.checkMode = issued.mode ?? "mock";
+    sub.submittedAt = new Date(demoNow(st)).toISOString();
+    sub.submitterId = persona.id;
+    sub.submitterLabel = persona.label;
+    sub.status = "pending";
+    sub.returnComment = undefined;
+    sub.reviewerId = undefined;
+    sub.reviewerLabel = undefined;
+    sub.reviewedAt = undefined;
+
+    logActivity(
+      st,
+      "submission",
+      `${persona.label} resubmitted for brand review: "${a.draft.subject}" (Rev ${sub.revision})`,
+    );
+    return { ok: true, submission: sub };
+  });
+}
+
+const ReturnSubmissionInput = z.object({
+  submissionId: z.string().min(1),
+  comment: z.string().trim().min(3, "Return comment must be at least 3 characters").max(2000),
+});
+
+export type ReturnSubmissionResult =
+  | { ok: true }
+  | { ok: false; error: string; requiredRole?: string; suggestPersonaId?: string };
+
+export async function returnSubmissionAction(input: unknown): Promise<ReturnSubmissionResult> {
+  const a = ReturnSubmissionInput.parse(input);
+  const persona = await currentPersona();
+  const perm = can(persona, "returnSubmission");
+  if (!perm.ok) {
+    return {
+      ok: false,
+      error: perm.reason,
+      requiredRole: perm.requiredRole,
+      suggestPersonaId: perm.suggestPersonaId,
+    };
+  }
+
+  return updateState((st): ReturnSubmissionResult => {
+    const sub = st.submissions.find((s) => s.id === a.submissionId);
+    if (!sub) return { ok: false, error: `Submission ${a.submissionId} not found.` };
+    if (sub.status !== "pending") return { ok: false, error: `Only pending submissions can be returned (current status: ${sub.status}).` };
+    sub.status = "returned";
+    sub.returnComment = a.comment;
+    sub.reviewerId = persona.id;
+    sub.reviewerLabel = persona.label;
+    sub.reviewedAt = new Date(demoNow(st)).toISOString();
+    logActivity(
+      st,
+      "return",
+      `${persona.label} returned submission ${sub.id} (Rev ${sub.revision}) to ${sub.submitterLabel}: "${a.comment}"`,
+    );
+    return { ok: true };
+  });
 }
 
 const RateInput = z.object({ score: z.number().int().min(1).max(5), comment: z.string().max(2000), auditId: z.string().optional() });

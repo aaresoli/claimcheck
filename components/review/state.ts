@@ -28,6 +28,7 @@ export interface ReviewState {
   reviewer: string;
   approval: { audit: AuditRecord; markdown: string; html: string } | null;
   rated: boolean;
+  submissionId: string | null;
 }
 
 /** Bumped when the saved review's shape changes (v2: authority and routing; v3: checked text + hash, next steps). */
@@ -56,5 +57,6 @@ export function initialState(campaign: Campaign): ReviewState {
     reviewer: "Demo reviewer",
     approval: null,
     rated: false,
+    submissionId: null,
   };
 }

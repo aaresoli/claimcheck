@@ -144,6 +144,8 @@ export const AuditRecord = z.object({
   prevHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
   recordHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
   recordMac: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  /** Franchise submission ID if approved through the review queue (R5.8). */
+  submissionId: z.string().optional(),
 });
 export type AuditRecord = z.infer<typeof AuditRecord>;
 
@@ -170,6 +172,60 @@ export const CheckRecord = z.object({
 });
 export type CheckRecord = z.infer<typeof CheckRecord>;
 
+/** Historical revision of a returned and resubmitted franchise email (R5.8). */
+export const SubmissionRevision = z.object({
+  revision: z.number().int().positive(),
+  campaign: Campaign,
+  draft: EmailDraft,
+  textHash: z.string().regex(/^[0-9a-f]{64}$/),
+  checkDigest: z.string(),
+  checkMode: z.enum(["mock", "llm"]).optional(),
+  submittedAt: z.string(),
+  submitterId: z.string(),
+  submitterLabel: z.string(),
+  returnComment: z.string().optional(),
+  reviewerId: z.string().optional(),
+  reviewerLabel: z.string().optional(),
+  reviewedAt: z.string().optional(),
+  diff: z
+    .object({
+      subjectChanged: z.boolean(),
+      preheaderChanged: z.boolean(),
+      bodyChanged: z.boolean(),
+      campaignChanged: z.boolean(),
+      summary: z.string(),
+      bodyAddedWords: z.number().int().nonnegative().optional(),
+      bodyRemovedWords: z.number().int().nonnegative().optional(),
+    })
+    .optional(),
+});
+export type SubmissionRevision = z.infer<typeof SubmissionRevision>;
+
+/**
+ * A franchise promotional email submitted by a property marketer to the brand review queue (R5.8).
+ * Persisted in /.runtime/state.json. Approval is restricted to the exact submitted draft and hash.
+ */
+export const SubmissionRecord = z.object({
+  id: z.string(),
+  campaign: Campaign,
+  draft: EmailDraft,
+  textHash: z.string().regex(/^[0-9a-f]{64}$/),
+  submitterId: z.string(),
+  submitterLabel: z.string(),
+  submittedAt: z.string(),
+  status: z.enum(["pending", "returned", "approved"]),
+  checkDigest: z.string(),
+  checkMode: z.enum(["mock", "llm"]).optional(),
+  returnComment: z.string().optional(),
+  reviewerId: z.string().optional(),
+  reviewerLabel: z.string().optional(),
+  reviewedAt: z.string().optional(),
+  revision: z.number().int().positive().default(1),
+  history: z.array(SubmissionRevision).default([]),
+  auditId: z.string().optional(),
+});
+export type SubmissionRecord = z.infer<typeof SubmissionRecord>;
+
 export const RuntimeState = z.object({
   version: z.literal(1),
   overrides: z.record(z.string(), SourceOverride),
@@ -183,6 +239,8 @@ export const RuntimeState = z.object({
   checks: z.array(CheckRecord).default([]),
   /** Demo clock offset ("simulate 24 business hours passing"); 0 = real time. */
   clockOffsetMs: z.number().default(0),
+  /** Franchise submissions queue (R5.8); defaulted so older state files still load. */
+  submissions: z.array(SubmissionRecord).default([]),
 });
 export type RuntimeState = z.infer<typeof RuntimeState>;
 
@@ -197,4 +255,5 @@ export const emptyState = (): RuntimeState => ({
   activity: [],
   checks: [],
   clockOffsetMs: 0,
+  submissions: [],
 });

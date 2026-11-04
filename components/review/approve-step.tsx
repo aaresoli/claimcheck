@@ -3,7 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { CheckResponse } from "@/lib/review/types";
-import type { AuditRecord } from "@/lib/runtime/types";
+import type { AuditRecord, SubmissionRecord } from "@/lib/runtime/types";
+import { properties } from "@/data/properties";
+import { Badge } from "@/components/ui/badge";
 import { REASON_LABEL } from "@/lib/domain/labels";
 import { MIN_JUSTIFICATION, nonOverridable } from "@/lib/review/gate";
 import { sendWindowLine } from "@/lib/review/audit";
@@ -14,6 +16,7 @@ import { RolePrompt } from "@/components/auth/role-prompt";
 import { can } from "@/lib/auth/permissions";
 import type { Persona } from "@/data/personas";
 import { cn } from "@/lib/cn";
+import { diffSegments } from "@/lib/review/staleness";
 import { formatDuration, ReviewTimer } from "./timer";
 import type { ReviewState } from "./state";
 
@@ -36,6 +39,11 @@ export function ApproveStep({
   rated,
   approving,
   error,
+  submission,
+  submitting,
+  onSubmitForReview,
+  onResubmit,
+  onReturnSubmission,
   onReviewer: _onReviewer,
   onApprove,
   onRate,
@@ -51,6 +59,11 @@ export function ApproveStep({
   rated: boolean;
   approving: boolean;
   error: string | null;
+  submission?: SubmissionRecord | null;
+  submitting?: boolean;
+  onSubmitForReview?: () => void;
+  onResubmit?: () => void;
+  onReturnSubmission?: (comment: string) => void;
   onReviewer?: (r: string) => void;
   onApprove: (justification: string | null) => void;
   onRate: (score: number, comment: string) => void;
@@ -61,6 +74,9 @@ export function ApproveStep({
   const [justification, setJustification] = useState("");
   const [score, setScore] = useState(0);
   const [comment, setComment] = useState("");
+  const [showReturnModal, setShowReturnModal] = useState(false);
+  const [returnText, setReturnText] = useState("");
+  const [showDiff, setShowDiff] = useState(false);
 
   if (approval) return <Approved audit={approval.audit} markdown={approval.markdown} html={approval.html} rated={rated} score={score} setScore={setScore} comment={comment} setComment={setComment} onRate={onRate} onNew={onNew} />;
 
@@ -73,24 +89,37 @@ export function ApproveStep({
   const legalCount = legal.claims + legal.elements;
   const noSegment = Boolean(check) && !check?.campaign.audienceSegment;
   const permission = can(persona, "approve", { propertyId: check?.campaign.propertyId });
+
+  const prop = check ? properties.find((p) => p.id === check.campaign.propertyId) : undefined;
+  const isFranchised = prop?.operatingModel === "franchised";
+  const franchisePending = Boolean(submission && submission.status === "pending");
+  const franchiseGateBlocked = isFranchised && !franchisePending;
+  const selfApprovalBlocked = Boolean(submission && persona?.id === submission.submitterId);
+
   const canApprove =
     Boolean(check) &&
     !stale &&
     !noSegment &&
     permission.ok &&
+    !franchiseGateBlocked &&
+    !selfApprovalBlocked &&
     (unresolved.length === 0 || (legalCount === 0 && override && justification.trim().length >= MIN_JUSTIFICATION));
 
   const disabledReason = !check
     ? "Run the check first"
     : !permission.ok
       ? permission.reason
-      : stale
-        ? "Stale: re-check needed"
-        : noSegment
-          ? "Audience segment not set"
-          : unresolved.length && (!override || justification.trim().length < MIN_JUSTIFICATION)
-            ? `Unresolved claims require a written justification (at least ${MIN_JUSTIFICATION} characters)`
-            : undefined;
+      : franchiseGateBlocked
+        ? `Franchise emails (${prop?.name}) require a pending submission from the property marketer before brand approval`
+        : selfApprovalBlocked
+          ? "Approver cannot be the same persona as the submitter (self-approval not permitted)"
+          : stale
+            ? "Stale: re-check needed"
+            : noSegment
+              ? "Audience segment not set"
+              : unresolved.length && (!override || justification.trim().length < MIN_JUSTIFICATION)
+                ? `Unresolved claims require a written justification (at least ${MIN_JUSTIFICATION} characters)`
+                : undefined;
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -182,6 +211,138 @@ export function ApproveStep({
               <strong>Stale: re-check needed.</strong> The text changed after the last check, so approval is locked. Go back to Step 4 and re-check.
             </p>
           )}
+          {isFranchised && franchiseGateBlocked && (
+            <div className="rounded-lg bg-clarify-soft p-4 ring-1 ring-clarify-line space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="font-semibold text-ink">Franchise submission required</p>
+                <Badge tone="clarify">Franchised property</Badge>
+              </div>
+              <p className="text-xs text-ink-soft">
+                Emails for {prop?.name ?? "franchised hotels"} must be checked and submitted by the property marketer and reviewed through the brand queue before brand approval.
+              </p>
+              {submission?.status === "returned" && (
+                <div className="rounded bg-paper p-2.5 text-xs ring-1 ring-line">
+                  <p className="font-semibold text-clarify">Returned for revision by {submission.reviewerLabel ?? "Brand reviewer"}:</p>
+                  <p className="mt-0.5 text-ink">&ldquo;{submission.returnComment}&rdquo;</p>
+                </div>
+              )}
+              {(!persona?.propertyIds?.includes(prop?.id ?? "")) && (
+                <div className="pt-1">
+                  <RolePrompt
+                    message={`Switch to the ${prop?.name} marketer to submit this draft:`}
+                    suggestPersonaId={`mkt-${prop?.id}`}
+                  />
+                </div>
+              )}
+              {persona?.kind === "marketer" && persona.propertyIds?.includes(prop?.id ?? "") && (
+                <div className="pt-2 flex flex-wrap items-center gap-2">
+                  {submission?.status === "returned" ? (
+                    <Button onClick={onResubmit} disabled={stale || submitting}>
+                      {submitting ? "Resubmitting revision…" : `Resubmit revision (Rev ${submission.revision + 1})`}
+                    </Button>
+                  ) : (
+                    <Button onClick={onSubmitForReview} disabled={stale || submitting}>
+                      {submitting ? "Submitting…" : "Submit for brand review"}
+                    </Button>
+                  )}
+                  <ButtonLink href="/queue" variant="ghost" size="sm">
+                    View review queue →
+                  </ButtonLink>
+                </div>
+              )}
+            </div>
+          )}
+
+          {isFranchised && franchisePending && submission && (
+            <div className="rounded-lg bg-canvas p-3 text-xs ring-1 ring-line space-y-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="font-semibold text-ink">Franchise submission Rev {submission.revision}</span>
+                  <span className="text-muted ml-2">by {submission.submitterLabel}</span>
+                </div>
+                <Badge tone="clarify">Pending Brand Approval</Badge>
+              </div>
+              {selfApprovalBlocked && (
+                <p className="text-escalate font-medium">
+                  Approver cannot be the same persona as the submitter (approver ≠ submitter separation of duties). Switch to Brand marketing reviewer to approve.
+                </p>
+              )}
+              {submission.history.length > 0 && (
+                <div className="pt-2 border-t border-line text-xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => setShowDiff(!showDiff)}
+                      className="font-semibold text-accent hover:underline"
+                    >
+                      {showDiff ? "Hide changes" : `View changes from Rev ${submission.history[submission.history.length - 1].revision}`}
+                    </button>
+                    {submission.history[submission.history.length - 1].diff && (
+                      <span className="text-[11px] text-muted">
+                        {submission.history[submission.history.length - 1].diff?.summary}
+                      </span>
+                    )}
+                  </div>
+                  {showDiff && check?.draft && (
+                    <div className="rounded border border-line bg-paper p-2.5 text-xs leading-relaxed space-y-1">
+                      <p className="font-semibold text-muted">Diff summary: {submission.history[submission.history.length - 1].diff?.summary}</p>
+                      {submission.history[submission.history.length - 1].diff?.subjectChanged && (
+                        <p className="text-[11px] text-ink font-medium">Subject changed from previous revision.</p>
+                      )}
+                      <p className="font-semibold text-muted text-[11px]">Body word diff:</p>
+                      <div className="rounded bg-canvas/30 p-2">
+                        {diffSegments(submission.history[submission.history.length - 1].draft.body, check.draft.body).map((s, idx) => {
+                          if (s.op === "added") return <span key={idx} className="bg-pass-soft text-pass font-medium px-0.5 rounded">{s.text}</span>;
+                          if (s.op === "removed") return <span key={idx} className="bg-escalate-soft text-escalate line-through px-0.5 rounded">{s.text}</span>;
+                          return <span key={idx}>{s.text}</span>;
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              {persona?.kind === "reviewer" && (
+                <div className="pt-2 flex items-center justify-between border-t border-line">
+                  <ButtonLink href="/queue" variant="ghost" size="sm">
+                    ← Back to review queue
+                  </ButtonLink>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShowReturnModal(!showReturnModal)}
+                  >
+                    {showReturnModal ? "Cancel return" : "Return with comments"}
+                  </Button>
+                </div>
+              )}
+              {showReturnModal && (
+                <div className="mt-2 space-y-2 rounded border border-line bg-paper p-3">
+                  <p className="font-semibold text-ink">Return comments for {submission.submitterLabel}</p>
+                  <textarea
+                    rows={3}
+                    value={returnText}
+                    onChange={(e) => setReturnText(e.target.value)}
+                    placeholder="Explain what needs to be changed before this email can be approved..."
+                    className="w-full rounded border border-line p-2 text-xs"
+                  />
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      disabled={submitting || returnText.trim().length < 3}
+                      onClick={() => {
+                        onReturnSubmission?.(returnText.trim());
+                        setShowReturnModal(false);
+                      }}
+                    >
+                      {submitting ? "Returning…" : "Return to marketer"}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {error && (
             <p className="rounded-md bg-escalate-soft px-3 py-2 text-sm text-escalate" role="alert">
               {error}

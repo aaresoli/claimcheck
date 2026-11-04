@@ -6,7 +6,9 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./", import.meta.url)) },
   },
   test: {
-    // A fixed audit key: test files run in parallel and some reset /.runtime (where a generated key would live).
+    // Stateful server-action suites share /.runtime; run files sequentially so their reset hooks cannot erase each other's checks.
+    fileParallelism: false,
+    // A fixed key also keeps audit signatures stable across isolated test workers.
     env: { CLAIMCHECK_AUDIT_KEY: "vitest-audit-key" },
     include: ["tests/**/*.test.ts", "lib/**/*.test.ts"],
     environment: "node",
