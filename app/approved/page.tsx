@@ -7,7 +7,7 @@ import { BrandChip } from "@/components/badges";
 import { VerdictChip } from "@/components/verdict";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
-import { ReopenButton, TamperButton } from "@/components/approved/controls";
+import { ReopenButton, RunMonitoringButton, TamperButton } from "@/components/approved/controls";
 import { SeverityChip } from "@/components/approved/severity-chip";
 import { formatDate } from "@/lib/dates";
 import { REASON_LABEL } from "@/lib/domain/labels";
@@ -18,6 +18,7 @@ import { verifyChain } from "@/lib/review/chain";
 import { driftReport, type DriftReport, type DriftStatus } from "@/lib/review/drift";
 import { cn } from "@/lib/cn";
 import { currentPersona } from "@/lib/auth/session";
+import { auditValidUntil, type MonitoringAlert } from "@/lib/runtime/types";
 
 export const metadata: Metadata = { title: "Approved emails" };
 export const dynamic = "force-dynamic";
@@ -45,6 +46,10 @@ function Stat({ label, value, note, tone }: { label: string; value: number | str
   );
 }
 
+function daysBetween(fromIso: string, toIso: string): number {
+  return Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86_400_000);
+}
+
 export default async function ApprovedPage() {
   const persona = await currentPersona();
   const state = readState();
@@ -54,6 +59,8 @@ export default async function ApprovedPage() {
   const chain = verifyChain(state.audits);
   const count = (s: DriftStatus) => rows.filter((r) => r.drift.status === s).length;
   const overrides = Object.keys(state.overrides).length;
+  const lastRun = state.monitorRuns?.[0];
+  const openAlertsCount = (state.alerts ?? []).filter((a) => a.status === "open").length;
 
   return (
     <>
@@ -67,8 +74,37 @@ export default async function ApprovedPage() {
             audit record — and any claim that no longer passes is flagged before anything goes out. ClaimCheck still never sends email.
           </>
         }
-        actions={<div className="flex flex-wrap gap-2"><a className={buttonClass("secondary", "md")} href="/api/recall" download>Export recall list (CSV)</a><ResetDemo /></div>}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <RunMonitoringButton persona={persona} />
+            <a className={buttonClass("secondary", "md")} href="/api/recall" download>
+              Export recall list (CSV)
+            </a>
+            <ResetDemo />
+          </div>
+        }
       />
+
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper px-4 py-3 text-xs text-muted">
+        <div>
+          <span className="font-semibold text-ink">Last monitoring run:</span>{" "}
+          {lastRun ? (
+            <span>
+              {new Date(lastRun.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} at{" "}
+              {new Date(lastRun.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+              {" · "}{lastRun.emailsChecked} email(s) checked · {lastRun.newAlerts} new alert(s)
+            </span>
+          ) : (
+            <span>None yet · click &ldquo;Run monitoring now&rdquo; to scan all approved emails</span>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <span>Open monitoring alerts:</span>
+          <Badge tone={openAlertsCount > 0 ? "clarify" : "pass"}>
+            {openAlertsCount} open
+          </Badge>
+        </div>
+      </div>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Approved emails" value={rows.length} note={`${overrides} registry override(s) in effect`} />
@@ -113,7 +149,7 @@ export default async function ApprovedPage() {
       ) : (
         <ul className="space-y-4">
           {rows.map(({ audit, drift }) => (
-            <ApprovedCard key={audit.id} audit={audit} drift={drift} today={today} />
+            <ApprovedCard key={audit.id} audit={audit} drift={drift} today={today} alerts={state.alerts} />
           ))}
         </ul>
       )}
@@ -159,7 +195,17 @@ export default async function ApprovedPage() {
   );
 }
 
-function ApprovedCard({ audit, drift, today }: { audit: ReturnType<typeof readState>["audits"][number]; drift: DriftReport; today: string }) {
+function ApprovedCard({
+  audit,
+  drift,
+  today,
+  alerts,
+}: {
+  audit: ReturnType<typeof readState>["audits"][number];
+  drift: DriftReport;
+  today: string;
+  alerts?: MonitoringAlert[];
+}) {
   const s = STATUS[drift.status];
   const worse = drift.claims.filter((c) => c.change === "worse");
   const better = drift.claims.filter((c) => c.change === "better");
@@ -168,6 +214,24 @@ function ApprovedCard({ audit, drift, today }: { audit: ReturnType<typeof readSt
   const passed = audit.campaign.sendDate < today;
   const windowNow = sendWindowLine(drift.sendWindow);
   const windowThen = audit.sendWindow ? sendWindowLine(audit.sendWindow) : null;
+  const validUntil = auditValidUntil(audit);
+
+  let validityText = "";
+  let validityTone: "pass" | "clarify" | "escalate" = "pass";
+  if (validUntil) {
+    if (validUntil < today) {
+      validityText = `Expired (${formatDate(validUntil)})`;
+      validityTone = "escalate";
+    } else {
+      const days = daysBetween(today, validUntil);
+      const daysStr = days === 0 ? "expires today" : `expires in ${days} day${days === 1 ? "" : "s"}`;
+      validityText = `Valid until ${formatDate(validUntil)} (${daysStr})`;
+      validityTone = days <= 3 ? "clarify" : "pass";
+    }
+  }
+
+  const openAlerts = (alerts ?? []).filter((a) => a.auditId === audit.id && a.status === "open");
+
   return (
     <li className={cn("rounded-xl border bg-paper shadow-sm", drift.status === "drifted" ? "border-escalate-line" : "border-line")}>
       <div className="flex flex-wrap items-start gap-3 px-5 py-4">
@@ -176,12 +240,20 @@ function ApprovedCard({ audit, drift, today }: { audit: ReturnType<typeof readSt
             <Badge tone={s.tone}>
               <span aria-hidden>{s.icon}</span> {s.label}
             </Badge>
+            {validityText && (
+              <Badge tone={validityTone}>
+                {validityText}
+              </Badge>
+            )}
             <BrandChip brandId={audit.campaign.brandId} short />
             <span className="text-xs text-muted">{audit.propertyName}</span>
           </div>
           <p className="mt-1.5 text-base font-semibold text-ink">{audit.draft.subject}</p>
           <p className="mt-0.5 text-xs text-muted">
             Planned send <span className="font-medium text-ink-soft">{formatDate(audit.campaign.sendDate)}</span>
+            {validUntil && (
+              <> · Valid until <span className="font-medium text-ink-soft">{formatDate(validUntil)}</span> {validUntil < today ? "(expired)" : `(${daysBetween(today, validUntil) === 0 ? "expires today" : `expires in ${daysBetween(today, validUntil)} day(s)`})`}</>
+            )}
             {passed && " (before today on the demo clock — still checked; ClaimCheck can't know whether it was sent)"} · approved{" "}
             {formatDate(audit.approvedAt.slice(0, 10))} by {audit.reviewer} · {audit.summary.pass} pass / {audit.summary.clarify} clarify / {audit.summary.escalate} escalate at
             approval{audit.overrideJustification ? " (with override)" : ""} · {audit.id}
@@ -196,6 +268,26 @@ function ApprovedCard({ audit, drift, today }: { audit: ReturnType<typeof readSt
       </div>
 
       <div className="space-y-3 border-t border-line px-5 py-4 text-sm">
+        {openAlerts.length > 0 && (
+          <div className="rounded-lg bg-clarify-soft/70 p-3 ring-1 ring-clarify-line space-y-2">
+            <p className="font-semibold text-xs text-ink flex items-center justify-between">
+              <span>Open monitoring alert{openAlerts.length > 1 ? "s" : ""} ({openAlerts.length})</span>
+            </p>
+            <ul className="space-y-1.5">
+              {openAlerts.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-baseline gap-2 text-xs">
+                  <Badge tone={a.kind === "expired" || a.kind === "drift" ? "escalate" : "clarify"}>
+                    {a.kind}
+                  </Badge>
+                  <span className="text-ink-soft font-medium">{a.detail}</span>
+                  <span className="text-[11px] text-muted">
+                    · Owner: {a.owners.map((o) => o.role).join(", ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {!drift.textIntact && (
           <p className="rounded-md bg-escalate-soft px-3 py-2 text-escalate ring-1 ring-escalate-line">
             <strong>The stored text no longer matches its approved SHA-256.</strong> This record was edited after approval; the approval does not cover this text.

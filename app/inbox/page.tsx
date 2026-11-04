@@ -10,6 +10,8 @@ import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import { effectiveRegistry, readState } from "@/lib/runtime/store";
 import { DemoClock, SimulateTimeButton } from "@/components/inbox/sla";
 import { currentPersona } from "@/lib/auth/session";
+import { AcknowledgeAlertButton } from "@/components/inbox/acknowledge-alert-button";
+import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Owner inbox" };
 export const dynamic = "force-dynamic";
@@ -19,6 +21,21 @@ export default async function InboxPage() {
   const state = readState();
   const registry = effectiveRegistry(state);
   const open = state.tickets.filter((t) => t.status === "open").length;
+
+  const alerts = state.alerts ?? [];
+  const openAlertsCount = alerts.filter((a) => a.status === "open").length;
+
+  const alertsByOwner = new Map<string, { ownerId: string; ownerRole: string; alerts: typeof alerts }>();
+  for (const a of alerts) {
+    const alertOwners = a.owners.length > 0 ? a.owners : [{ id: "own-brand", role: "Brand Standards" }];
+    for (const o of alertOwners) {
+      const existing = alertsByOwner.get(o.id) ?? { ownerId: o.id, ownerRole: o.role, alerts: [] };
+      if (!existing.alerts.some((x) => x.id === a.id)) {
+        existing.alerts.push(a);
+      }
+      alertsByOwner.set(o.id, existing);
+    }
+  }
   return (
     <>
       <PageHeader
@@ -88,6 +105,90 @@ export default async function InboxPage() {
           </p>
         </div>
       )}
+
+      {/* Monitoring alerts section (R6.10) */}
+      <section className="mt-10" aria-labelledby="monitoring-alerts-heading">
+        <div className="mb-4 flex flex-wrap items-baseline gap-2 border-b border-line pb-2">
+          <h2 id="monitoring-alerts-heading" className="text-base font-semibold text-ink">
+            Monitoring alerts
+          </h2>
+          <span className="text-xs text-muted">
+            Automated alerts raised when approved emails drift against current sources, approach valid-until expiration, or rely on stale records.
+          </span>
+          <span className="flex-1" />
+          <Badge tone={openAlertsCount > 0 ? "clarify" : "neutral"}>
+            {openAlertsCount} open · {alerts.length - openAlertsCount} acknowledged
+          </Badge>
+        </div>
+
+        {alerts.length === 0 ? (
+          <p className="text-sm text-muted">
+            No monitoring alerts recorded. All monitored emails are within their valid windows and current against the authority registry.
+          </p>
+        ) : (
+          <div className="space-y-6">
+            {[...alertsByOwner.values()].map((group) => {
+              const canAckGroup =
+                persona.kind === "reviewer" ||
+                persona.kind === "admin" ||
+                (persona.kind === "owner" && Boolean(persona.ownerIds?.includes(group.ownerId)));
+              const openInGroup = group.alerts.filter((a) => a.status === "open").length;
+
+              return (
+                <div key={group.ownerId} className="rounded-xl border border-line bg-paper p-4 space-y-3">
+                  <div className="flex flex-wrap items-center gap-2 border-b border-line/60 pb-2">
+                    <h3 className="text-sm font-semibold text-ink">
+                      {group.ownerRole}
+                    </h3>
+                    <span className="flex-1" />
+                    {canAckGroup && <Badge tone="pass">You can acknowledge</Badge>}
+                    <Badge tone={openInGroup > 0 ? "clarify" : "neutral"}>
+                      {openInGroup} open
+                    </Badge>
+                  </div>
+                  <ul className="space-y-3">
+                    {group.alerts.map((a) => (
+                      <li
+                        key={a.id}
+                        className={cn(
+                          "rounded-lg border p-3.5 text-xs transition-colors space-y-2",
+                          a.status === "open"
+                            ? a.kind === "drift" || a.kind === "expired"
+                              ? "border-escalate-line bg-escalate-soft/30"
+                              : "border-clarify-line bg-clarify-soft/30"
+                            : "border-line bg-canvas/40 text-muted",
+                        )}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge tone={a.kind === "expired" || a.kind === "drift" ? "escalate" : "clarify"}>
+                              {a.kind}
+                            </Badge>
+                            <span className="font-semibold text-ink">{a.hotel}</span>
+                            <span className="text-ink-soft">&ldquo;{a.subject}&rdquo;</span>
+                            <span className="text-muted font-mono text-[11px]">({a.auditId})</span>
+                          </div>
+                          <div>
+                            {a.status === "open" ? (
+                              <AcknowledgeAlertButton alert={a} persona={persona} />
+                            ) : (
+                              <span className="text-pass font-medium">
+                                ✓ Acknowledged by {a.acknowledgedBy?.label ?? "reviewer"}{" "}
+                                {a.acknowledgedAt && `on ${new Date(a.acknowledgedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-ink-soft text-xs leading-relaxed">{a.detail}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
       {state.activity.length > 0 && (
         <section className="mt-10" aria-labelledby="activity-h">
           <h2 id="activity-h" className="mb-2 text-sm font-semibold text-ink">

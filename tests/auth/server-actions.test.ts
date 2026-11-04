@@ -15,7 +15,8 @@ import {
   simulateTimeAction,
   tamperDemoAction,
 } from "@/app/actions/registry";
-import { readState } from "@/lib/runtime/store";
+import { runMonitoringAction, acknowledgeAlertAction } from "@/app/actions/monitor";
+import { readState, updateState } from "@/lib/runtime/store";
 import { sources } from "@/data/sources";
 import { properties } from "@/data/properties";
 import { owners } from "@/data/owners";
@@ -394,6 +395,77 @@ describe("Server Action Permission Guards", () => {
         const sim = await simulateTimeAction();
         expect(sim.ok).toBe(true);
         expect(await resetDemoAction()).toEqual({ ok: true });
+      }
+    });
+  });
+
+  describe("runMonitoringAction", () => {
+    it("rejects marketer", async () => {
+      asPersona(`mkt-${propA}`);
+      await expect(runMonitoringAction()).rejects.toThrow(/Monitoring can be triggered by brand reviewers/);
+    });
+
+    it("allows reviewer, admin, and owner", async () => {
+      for (const p of ["rev-brand", "admin-demo", `owner-${ownerA}`]) {
+        asPersona(p);
+        const res = await runMonitoringAction();
+        expect(res.ok).toBe(true);
+        expect(res.run).toBeDefined();
+      }
+    });
+  });
+
+  describe("acknowledgeAlertAction", () => {
+    let alertId: string;
+
+    beforeEach(async () => {
+      alertId = "ALT-test-1";
+      await updateState((state) => {
+        state.alerts = [
+          {
+            id: alertId,
+            auditId: "AUD-1",
+            subject: "Test email",
+            hotel: "W Hotel",
+            kind: "drift",
+            detail: "Test drift detail",
+            owners: [{ id: ownerA, role: "Revenue Manager" }],
+            createdAt: "2026-11-04T00:00:00.000Z",
+            status: "open",
+            acknowledgedAt: null,
+            acknowledgedBy: null,
+          },
+        ];
+      });
+    });
+
+    it("rejects marketer and non-matching owner", async () => {
+      for (const p of [`mkt-${propA}`, `owner-${ownerB}`]) {
+        asPersona(p);
+        await expect(acknowledgeAlertAction({ alertId })).rejects.toThrow(/acknowledge/);
+      }
+      expect(readState().alerts[0].status).toBe("open");
+    });
+
+    it("allows matching owner", async () => {
+      asPersona(`owner-${ownerA}`);
+      const res = await acknowledgeAlertAction({ alertId });
+      expect(res.ok).toBe(true);
+      const alert = readState().alerts.find((a) => a.id === alertId);
+      expect(alert?.status).toBe("acknowledged");
+      expect(alert?.acknowledgedBy?.personaId).toBe(`owner-${ownerA}`);
+    });
+
+    it("allows reviewer and admin", async () => {
+      for (const p of ["rev-brand", "admin-demo"]) {
+        // Reset alert to open
+        await updateState((state) => {
+          state.alerts = state.alerts.map((a) => (a.id === alertId ? { ...a, status: "open", acknowledgedAt: null, acknowledgedBy: null } : a));
+        });
+        asPersona(p);
+        const res = await acknowledgeAlertAction({ alertId });
+        expect(res.ok).toBe(true);
+        expect(readState().alerts.find((a) => a.id === alertId)?.status).toBe("acknowledged");
       }
     });
   });

@@ -183,4 +183,49 @@ describe("Permissions Matrix (can)", () => {
       }
     });
   });
+
+  describe("runMonitoring action", () => {
+    it("allows reviewer, admin, and owner", () => {
+      expect(can(reviewer, "runMonitoring")).toEqual({ ok: true });
+      expect(can(admin, "runMonitoring")).toEqual({ ok: true });
+      expect(can(ownerPersonaA, "runMonitoring")).toEqual({ ok: true });
+    });
+
+    it("rejects marketer", () => {
+      const res = can(marketerA, "runMonitoring");
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.suggestPersonaId).toBe("rev-brand");
+      }
+    });
+  });
+
+  describe("acknowledgeAlert action", () => {
+    it("allows reviewer and admin unconditionally", () => {
+      expect(can(reviewer, "acknowledgeAlert", { ownerId: ownerA })).toEqual({ ok: true });
+      expect(can(admin, "acknowledgeAlert", { ownerId: ownerA })).toEqual({ ok: true });
+      expect(can(reviewer, "acknowledgeAlert")).toEqual({ ok: true });
+      expect(can(admin, "acknowledgeAlert")).toEqual({ ok: true });
+    });
+
+    it("allows owner matching the alert ownerId", () => {
+      expect(can(ownerPersonaA, "acknowledgeAlert", { ownerId: ownerA })).toEqual({ ok: true });
+    });
+
+    it("rejects owner not matching the alert ownerId", () => {
+      const res = can(ownerPersonaA, "acknowledgeAlert", { ownerId: ownerB });
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.suggestPersonaId).toBe(`owner-${ownerB}`);
+      }
+    });
+
+    it("rejects marketer", () => {
+      const res = can(marketerA, "acknowledgeAlert", { ownerId: ownerA });
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.suggestPersonaId).toBe(`owner-${ownerA}`);
+      }
+    });
+  });
 });

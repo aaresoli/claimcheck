@@ -185,7 +185,7 @@ diff. Decisions: DECISIONS.md "Release 6". To resume, follow "Resuming after an 
 - [ ] R6.7 Contact points and stricter link policy (Track A)
 - [x] R6.8 HTML canonicalization, pre-send lookup, Paste HTML, merge fields (Track B). Review fixed a ReDoS in the tag pattern and kept Outlook-only, noscript and no-alt image content visible to the check. Snapshot 0 changes; Vitest 672/672; Playwright 48/48
 - [ ] R6.9 Claim library, fallback copy, Apply all safe fixes, one request per owner (Track A)
-- [ ] R6.10 Approval valid-until and scheduled monitoring with owner alerts (Track B)
+- [x] R6.10 Approval valid-until and scheduled monitoring with owner alerts (Track B): pre-send blocks expired approvals; drift/expiry/stale alerts by owner; button, `npm run monitor`, API route, optional timer. Snapshot 0; Vitest 695/695; Playwright 49/49
 - [ ] R6.11 Audience check (Track B)
 - [ ] R6.12 Governance and operations: co-signed escalation overrides, store recovery, access code and API auth, Docker, guards (Track B)
 - [ ] R6.13 Evaluation reruns, Holdout K after fixes, fresh blind Holdout L

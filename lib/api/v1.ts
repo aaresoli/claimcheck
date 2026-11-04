@@ -6,7 +6,7 @@ import { verifyChain } from "@/lib/review/chain";
 import { driftReport } from "@/lib/review/drift";
 import { approvalGate } from "@/lib/review/gate";
 import { textHash } from "@/lib/review/hash";
-import type { AuditRecord } from "@/lib/runtime/types";
+import { auditValidUntil, type AuditRecord } from "@/lib/runtime/types";
 import { exclusionReasons, selectSources } from "@/lib/scope/assess";
 import { sendWindowReport } from "@/lib/temporal/send-window";
 import { freshnessPolicy, isStaleOn } from "@/lib/temporal/staleness";
@@ -210,6 +210,7 @@ export const ApprovalStatus = z.object({
   campaignMatches: z.boolean(),
   sendDate: ISODate,
   plannedSendDate: ISODate,
+  validUntil: ISODate.nullable(),
   override: z.boolean(),
   drift: z.object({ status: z.enum(["current", "drifted", "improved"]), claimsNoLongerPassing: z.number().int(), claimsNowPassing: z.number().int() }),
   textIntact: z.boolean(),
@@ -291,11 +292,14 @@ export function approvalStatus(hash: string, audits: AuditRecord[], registry: Re
   const w = drift.sendWindow.window;
   const { sendDate } = intent;
   const inWindow = Boolean(w && w.start <= sendDate && sendDate <= w.end);
+  const validUntil = auditValidUntil(audit);
+  const isExpired = Boolean(validUntil && ((today && today > validUntil) || sendDate > validUntil));
   const requestedHotel = registry.properties.find((p) => p.id === intent.propertyId)?.name ?? intent.propertyId;
   const blockers = [
     match
       ? null
       : `This text was approved for ${audit.propertyName} (${segmentText(audit.campaign.audienceSegment)}), not for ${requestedHotel} (${segmentText(intent.audienceSegment)}). Check and approve it for this hotel and audience first.`,
+    isExpired ? `Approval expired on ${validUntil}: re-check and re-approve.` : null,
     drift.status === "drifted" ? `${drift.worse} claim(s) no longer pass against the current registry — re-check and re-approve.` : null,
     drift.textIntact ? null : "The stored text no longer matches the approved SHA-256.",
     chain.ok ? null : "The audit trail does not verify, so this record can't be trusted.",
@@ -315,6 +319,7 @@ export function approvalStatus(hash: string, audits: AuditRecord[], registry: Re
     campaignMatches: Boolean(match),
     sendDate,
     plannedSendDate: audit.campaign.sendDate,
+    validUntil,
     override: Boolean(audit.overrideJustification),
     drift: { status: drift.status, claimsNoLongerPassing: drift.worse, claimsNowPassing: drift.better },
     textIntact: drift.textIntact,

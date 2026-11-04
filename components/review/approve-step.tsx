@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { CheckResponse } from "@/lib/review/types";
-import type { AuditRecord, SubmissionRecord } from "@/lib/runtime/types";
+import { auditValidUntil, type AuditRecord, type SubmissionRecord } from "@/lib/runtime/types";
 import { properties } from "@/data/properties";
+import { formatDate } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
 import { REASON_LABEL } from "@/lib/domain/labels";
 import { MIN_JUSTIFICATION, nonOverridable } from "@/lib/review/gate";
@@ -431,6 +432,11 @@ function Approved({
                 </p>
               )}
               {audit.sendWindow && <p className="mt-1 text-xs text-muted">Send window: {sendWindowLine(audit.sendWindow)}.</p>}
+              {auditValidUntil(audit) && (
+                <p className="mt-1 text-xs text-muted">
+                  Approval valid until <strong className="text-ink">{formatDate(auditValidUntil(audit)!)}</strong>.
+                </p>
+              )}
             </div>
           </div>
           <p className="rounded-md bg-canvas px-3 py-2 text-sm text-ink ring-1 ring-line">

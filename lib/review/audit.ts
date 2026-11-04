@@ -3,6 +3,7 @@ import { CLAIM_TYPE_LABEL, REASON_LABEL } from "@/lib/domain/labels";
 import { getBrand, getOwner, getProperty, type Registry } from "@/lib/domain/registry";
 import type { Campaign, Claim, EmailDraft, VerdictRecord } from "@/lib/domain/schemas";
 import type { AuditRecord } from "@/lib/runtime/types";
+import { auditValidUntil } from "@/lib/runtime/types";
 import { DATA_VERSION } from "@/data/config";
 import type { EmailCheck } from "@/lib/verify/email-checks";
 
@@ -24,11 +25,18 @@ export function buildAuditRecord(input: {
   textHash?: string;
   checkedAt?: string;
   sendWindow?: AuditRecord["sendWindow"];
+  validUntil?: string | null;
   submissionId?: string;
 }): AuditRecord {
   const { campaign, registry } = input;
   const summary = { pass: 0, clarify: 0, escalate: 0 };
   for (const v of input.verdicts) summary[v.result.toLowerCase() as "pass" | "clarify" | "escalate"] += 1;
+  const validUntil =
+    input.validUntil !== undefined
+      ? input.validUntil
+      : input.sendWindow?.window
+        ? input.sendWindow.window.end
+        : null;
   return {
     id: input.id,
     approvedAt: new Date().toISOString(),
@@ -49,6 +57,7 @@ export function buildAuditRecord(input: {
     ...(input.checkedAt ? { checkedAt: input.checkedAt } : {}),
     ...(input.emailChecks ? { emailChecks: input.emailChecks.map(({ id, label, status, detail, basis, sourceIds }) => ({ id, label, status, detail, basis, sourceIds })) } : {}),
     ...(input.sendWindow ? { sendWindow: input.sendWindow } : {}),
+    validUntil,
     reviewedClaims: input.claims,
     claims: input.claims.map((c, i) => {
       const v = input.verdicts[i];
@@ -94,6 +103,7 @@ const mdCell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
 
 export function auditToMarkdown(r: AuditRecord): string {
   const c = r.campaign;
+  const validUntil = auditValidUntil(r);
   const lines = [
     `# ClaimCheck audit record ${r.id}`,
     "",
@@ -109,6 +119,7 @@ export function auditToMarkdown(r: AuditRecord): string {
     `- **Review time:** ${r.reviewDurationMs != null ? `${Math.round(r.reviewDurationMs / 1000)} s` : "—"} · mode ${r.mode} · data ${r.dataVersion}`,
     `- **Approved text SHA-256:** ${r.textHash ?? "—"}${r.checkedAt ? ` (checked ${r.checkedAt})` : ""}`,
     ...(r.sendWindow ? [`- **Send window:** ${sendWindowLine(r.sendWindow)}`] : []),
+    ...(validUntil ? [`- **Valid until:** ${formatDate(validUntil)}`] : []),
     ...(r.recordHash ? [`- **Audit chain:** record SHA-256 ${r.recordHash} · previous ${r.prevHash}`] : []),
     "",
     "## Email",

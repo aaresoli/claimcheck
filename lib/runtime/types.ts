@@ -140,6 +140,8 @@ export const AuditRecord = z.object({
   sendWindow: z
     .object({ planned: ISODate, range: DateWindow, window: DateWindow.nullable(), nearest: DateWindow.nullable(), persistent: z.number().int().nonnegative() })
     .optional(),
+  /** Approval valid-until date (end of workable send window containing planned send date; backward compatible). */
+  validUntil: ISODate.nullable().optional(),
   /** Tamper evidence (lib/review/chain.ts): the previous record's hash and this record's own SHA-256 and HMAC. */
   prevHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
   recordHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
@@ -148,6 +150,12 @@ export const AuditRecord = z.object({
   submissionId: z.string().optional(),
 });
 export type AuditRecord = z.infer<typeof AuditRecord>;
+
+/** Compute or read validUntil for an audit record with backward compatibility. */
+export function auditValidUntil(audit: AuditRecord): string | null {
+  if (audit.validUntil !== undefined) return audit.validUntil;
+  return audit.sendWindow?.window?.end ?? null;
+}
 
 export const ActivityEvent = z.object({
   at: z.string(),
@@ -226,6 +234,38 @@ export const SubmissionRecord = z.object({
 });
 export type SubmissionRecord = z.infer<typeof SubmissionRecord>;
 
+export const AlertKind = z.enum(["drift", "expiring", "expired", "stale"]);
+export type AlertKind = z.infer<typeof AlertKind>;
+
+export const AlertOwner = z.object({
+  id: z.string(),
+  role: z.string(),
+});
+export type AlertOwner = z.infer<typeof AlertOwner>;
+
+export const MonitoringAlert = z.object({
+  id: z.string(),
+  auditId: z.string(),
+  kind: AlertKind,
+  detail: z.string(),
+  subject: z.string(),
+  hotel: z.string(),
+  owners: z.array(AlertOwner),
+  createdAt: z.string(),
+  status: z.enum(["open", "acknowledged"]).default("open"),
+  acknowledgedAt: z.string().nullable().optional(),
+  acknowledgedBy: z.object({ personaId: z.string(), label: z.string() }).nullable().optional(),
+});
+export type MonitoringAlert = z.infer<typeof MonitoringAlert>;
+
+export const MonitorRun = z.object({
+  id: z.string().optional(),
+  at: z.string(),
+  emailsChecked: z.number().int().nonnegative(),
+  newAlerts: z.number().int().nonnegative(),
+});
+export type MonitorRun = z.infer<typeof MonitorRun>;
+
 export const RuntimeState = z.object({
   version: z.literal(1),
   overrides: z.record(z.string(), SourceOverride),
@@ -241,6 +281,10 @@ export const RuntimeState = z.object({
   clockOffsetMs: z.number().default(0),
   /** Franchise submissions queue (R5.8); defaulted so older state files still load. */
   submissions: z.array(SubmissionRecord).default([]),
+  /** Monitoring alerts (R6.10); defaulted so older state files still load. */
+  alerts: z.array(MonitoringAlert).default([]),
+  /** Recent monitoring runs (last 20, newest first); defaulted so older state files still load. */
+  monitorRuns: z.array(MonitorRun).default([]),
 });
 export type RuntimeState = z.infer<typeof RuntimeState>;
 
@@ -256,4 +300,6 @@ export const emptyState = (): RuntimeState => ({
   checks: [],
   clockOffsetMs: 0,
   submissions: [],
+  alerts: [],
+  monitorRuns: [],
 });

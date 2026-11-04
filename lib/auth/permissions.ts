@@ -17,14 +17,18 @@ export type AuthAction =
   | "reverify"
   | "tamperDemo"
   | "demoControls"
-  | "rate";
+  | "rate"
+  | "runMonitoring"
+  | "acknowledgeAlert";
 
 export interface AuthContext {
   propertyId?: string;
   campaign?: { propertyId?: string };
   ownerId?: string;
+  ownerIds?: string[];
   source?: { ownerId?: string };
   ticket?: { ownerId?: string };
+  alert?: { owners?: Array<{ id: string; role: string }> };
   submitterId?: string;
 }
 
@@ -212,6 +216,44 @@ export function can(
         reason: "Only a demo administrator can simulate audit trail tampering.",
         requiredRole: "Demo administrator",
         suggestPersonaId: "admin-demo",
+      };
+    }
+
+    case "runMonitoring": {
+      if (persona.kind === "reviewer" || persona.kind === "owner" || persona.kind === "admin") {
+        return { ok: true };
+      }
+      return {
+        ok: false,
+        reason: "Monitoring can be triggered by brand reviewers, content owners, or demo administrators.",
+        requiredRole: "Reviewer, owner, or administrator",
+        suggestPersonaId: "rev-brand",
+      };
+    }
+
+    case "acknowledgeAlert": {
+      if (persona.kind === "reviewer" || persona.kind === "admin") {
+        return { ok: true };
+      }
+      const alertOwnerIds =
+        ctx?.alert?.owners?.map((o) => o.id) ?? (ctx?.ownerIds ?? (ctx?.ownerId ? [ctx.ownerId] : []));
+      if (persona.kind === "owner") {
+        if (alertOwnerIds.length === 0 || alertOwnerIds.some((id) => persona.ownerIds?.includes(id))) {
+          return { ok: true };
+        }
+        const expectedRole = ctx?.alert?.owners?.[0]?.role ?? "the routed owner";
+        return {
+          ok: false,
+          reason: `Only ${expectedRole}, a brand reviewer, or an administrator can acknowledge this alert.`,
+          requiredRole: expectedRole,
+          suggestPersonaId: alertOwnerIds[0] ? `owner-${alertOwnerIds[0]}` : "rev-brand",
+        };
+      }
+      return {
+        ok: false,
+        reason: "Monitoring alerts can only be acknowledged by the routed owner, a brand reviewer, or an administrator.",
+        requiredRole: "Routed owner, reviewer, or administrator",
+        suggestPersonaId: alertOwnerIds[0] ? `owner-${alertOwnerIds[0]}` : "rev-brand",
       };
     }
 

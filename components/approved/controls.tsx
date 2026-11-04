@@ -63,3 +63,28 @@ export function TamperButton({ persona }: { persona?: Persona }) {
     </div>
   );
 }
+
+/** Run scheduled monitoring on all eligible approved emails now. */
+export function RunMonitoringButton({ persona }: { persona?: Persona }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const perm = persona ? can(persona, "runMonitoring") : { ok: true as const };
+
+  return (
+    <Button
+      variant="secondary"
+      size="md"
+      disabled={pending || !perm.ok}
+      title={!perm.ok ? perm.reason : "Check all approved emails for drift, expiring send windows and staleness"}
+      onClick={() =>
+        start(async () => {
+          const { runMonitoringAction } = await import("@/app/actions/monitor");
+          await runMonitoringAction();
+          router.refresh();
+        })
+      }
+    >
+      {pending ? "Running monitoring…" : "Run monitoring now"}
+    </Button>
+  );
+}

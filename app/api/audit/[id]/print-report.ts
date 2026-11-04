@@ -1,4 +1,5 @@
 import type { AuditRecord } from "@/lib/runtime/types";
+import { auditValidUntil } from "@/lib/runtime/types";
 import { formatDate, formatWindow } from "@/lib/dates";
 import { CLAIM_TYPE_LABEL, REASON_LABEL } from "@/lib/domain/labels";
 import { sendWindowLine } from "@/lib/review/audit";
@@ -16,6 +17,7 @@ export function escHtml(str: unknown): string {
 
 export function renderPrintableAudit(r: AuditRecord): string {
   const c = r.campaign;
+  const validUntil = auditValidUntil(r);
   const reviewerLabel = r.approvedBy ? `${r.approvedBy.label} (${r.reviewer})` : r.reviewer;
   const hasOverride = Boolean(r.overrideJustification);
 
@@ -327,6 +329,10 @@ export function renderPrintableAudit(r: AuditRecord): string {
           <span class="meta-val">${escHtml(formatDate(c.sendDate))}</span>
         </div>
         <div class="meta-item">
+          <span class="meta-label">Valid Until</span>
+          <span class="meta-val">${escHtml(validUntil ? formatDate(validUntil) : "Not date-bound")}</span>
+        </div>
+        <div class="meta-item">
           <span class="meta-label">Booking Window</span>
           <span class="meta-val">${escHtml(formatWindow(c.bookingWindow))}</span>
         </div>
@@ -504,6 +510,7 @@ export function renderPrintableAudit(r: AuditRecord): string {
         <div><strong>Approved Text SHA-256:</strong> ${escHtml(r.textHash ?? "Not recorded")}</div>
         ${r.checkedAt ? `<div><strong>Checked Timestamp:</strong> ${escHtml(r.checkedAt)}</div>` : ""}
         ${r.sendWindow ? `<div><strong>Send Window:</strong> ${escHtml(sendWindowLine(r.sendWindow))}</div>` : ""}
+        <div><strong>Valid Until:</strong> ${escHtml(validUntil ? formatDate(validUntil) : "Not date-bound")}</div>
         ${r.recordHash ? `<div><strong>Record Hash (SHA-256):</strong> ${escHtml(r.recordHash)}</div>` : ""}
         ${r.prevHash ? `<div><strong>Previous Record Hash:</strong> ${escHtml(r.prevHash)}</div>` : ""}
         <div style="margin-top: 8px; color: #64748b; font-family: -apple-system, BlinkMacSystemFont, sans-serif;">

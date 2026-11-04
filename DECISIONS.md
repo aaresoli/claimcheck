@@ -1238,3 +1238,20 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
   reproduce the canonicalization. OpenAPI, `/api-docs`, its console and the MCP check tool updated.
 - **Snapshot:** 0 changes (the corpus has no HTML or merge fields). Implemented by Gemini 3.8 Flash, reviewed and
   hardened here. Checks: typecheck, lint, Vitest 672/672, build, Playwright 48/48.
+
+### R6.10 Approval valid-until and scheduled monitoring
+- **Valid until.** New audit records store `validUntil`, the end of the send window that contains the planned send
+  date; older records derive it from their stored send-window summary on read, so no migration is needed. It shows on
+  the approval result, `/approved` (with "expires in N days" or "expired"), the printable audit and the pre-send answer,
+  which adds the blocker "Approval expired on <date>" once it has passed.
+- **Monitoring is a pure function** (`lib/review/monitor.ts`, fixed `today`): approved emails whose planned send date or
+  valid-until date is today or later get drift, expiry and freshness alerts, deduped by email, kind and detail. Drift
+  and stale alerts go to the owners of the affected sources; expiry alerts go to the approving reviewer; alerts with no
+  source owner go to the registry's brand-standards owner (review change: no hard-coded owner id). Alert text uses
+  readable dates.
+- **Triggers.** "Run monitoring now" on `/approved`, `npm run monitor` for cron, `POST /api/v1/monitor/run` (API-key
+  guarded and rate-limited) and an optional in-process timer (`CLAIMCHECK_MONITOR_INTERVAL_MIN`, Node runtime only,
+  guarded against double registration) started from `instrumentation.ts`. `/inbox` lists open alerts by owner with
+  Acknowledge (that owner, reviewers or the admin). Monitoring only reads and alerts; nothing is sent.
+- **Snapshot:** 0 changes. Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint, Vitest 695/695,
+  build, Playwright 49/49.
