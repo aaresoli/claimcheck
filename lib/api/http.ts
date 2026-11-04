@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { ZodType } from "zod";
+import { isAccessCodeConfigured, isValidAccessCookie, isValidSessionCookie } from "../auth/access";
 import { invalidRequest, type ApiError } from "./v1";
 
 /** Shared request handling for the v1 routes: size limit, auth guard, rate limit, JSON parsing and schema validation. */
@@ -13,7 +14,7 @@ export const apiError = (body: ApiError, status: number, headers: HeadersInit = 
 export const apiOk = (body: unknown, headers: HeadersInit = {}) =>
   Response.json(body, { headers: { ...NO_STORE, ...headers } });
 
-/** Client key fingerprint for rate limiting: API key hash if present, else x-forwarded-for first hop, else 'local'. */
+/** Client key fingerprint for rate limiting: API key hash if present, else IP (if CLAIMCHECK_TRUST_PROXY=1), else cookie hash, else 'anon'. */
 export function getClientKey(req: Request): string {
   const authHeader = req.headers.get("authorization");
   const bearerKey = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
@@ -25,15 +26,31 @@ export function getClientKey(req: Request): string {
     return `key:${fingerprint}`;
   }
 
-  const xff = req.headers.get("x-forwarded-for");
-  if (xff) {
-    const firstHop = xff.split(",")[0].trim();
-    if (firstHop) {
-      return `ip:${firstHop}`;
+  if (process.env.CLAIMCHECK_TRUST_PROXY === "1") {
+    const xff = req.headers.get("x-forwarded-for");
+    if (xff) {
+      const firstHop = xff.split(",")[0].trim();
+      if (firstHop) {
+        return `ip:${firstHop}`;
+      }
     }
   }
 
-  return "local";
+  const cookieHeader = req.headers.get("cookie");
+  if (cookieHeader) {
+    const accessMatch = cookieHeader.match(/(?:^|;\s*)cc_access=([^;]+)/);
+    const sessionMatch = cookieHeader.match(/(?:^|;\s*)cc_session=([^;]+)/);
+    const accessVal = accessMatch ? decodeURIComponent(accessMatch[1].trim()) : null;
+    const sessionVal = sessionMatch ? decodeURIComponent(sessionMatch[1].trim()) : null;
+    // Only a valid signed cookie earns its own bucket; otherwise a client could rotate fake cookie values to dodge limits.
+    const cookieVal = accessVal && isValidAccessCookie(accessVal) ? accessVal : sessionVal && isValidSessionCookie(sessionVal) ? sessionVal : null;
+    if (cookieVal) {
+      const fingerprint = createHash("sha256").update(cookieVal).digest("hex").slice(0, 16);
+      return `cookie:${fingerprint}`;
+    }
+  }
+
+  return "anon";
 }
 
 interface RateBucket {
@@ -154,39 +171,60 @@ export function guardApi(req: Request, options: GuardOptions = {}): GuardResult 
   if (options.auth) {
     const apiKeyEnv = process.env.CLAIMCHECK_API_KEY;
     if (apiKeyEnv && apiKeyEnv.trim() !== "") {
-      const secFetchSite = req.headers.get("sec-fetch-site");
-      // Exemption: requests with header Sec-Fetch-Site: same-origin (browsers set it; page scripts can't forge it cross-origin) pass.
-      // Demo convenience pending SSO, not true authentication — a non-browser client can send that header.
-      if (secFetchSite !== "same-origin") {
-        const authHeader = req.headers.get("authorization");
-        const bearerKey = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
-        const xApiKey = req.headers.get("x-api-key")?.trim();
-        const providedKey = bearerKey || xApiKey;
+      const authHeader = req.headers.get("authorization");
+      const bearerKey = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+      const xApiKey = req.headers.get("x-api-key")?.trim();
+      const providedKey = bearerKey || xApiKey;
 
-        if (!providedKey) {
-          return {
-            ok: false,
-            response: apiError(
-              {
-                error: "unauthorized",
-                message: "A valid API key is required via Authorization: Bearer <key> or X-API-Key: <key>.",
-              },
-              401,
-              { "WWW-Authenticate": "Bearer" },
-            ),
-          };
-        }
-
+      let keyValid = false;
+      if (providedKey) {
         // Compare in constant time: hash both with SHA-256, then crypto.timingSafeEqual
         const hProvided = createHash("sha256").update(providedKey).digest();
         const hExpected = createHash("sha256").update(apiKeyEnv.trim()).digest();
-        if (!timingSafeEqual(hProvided, hExpected)) {
+        keyValid = timingSafeEqual(hProvided, hExpected);
+        if (!keyValid) {
           return {
             ok: false,
             response: apiError(
               {
                 error: "unauthorized",
                 message: "Invalid API key.",
+              },
+              401,
+              { "WWW-Authenticate": "Bearer" },
+            ),
+          };
+        }
+      }
+
+      if (!keyValid) {
+        // When no valid API key is presented, verify signed cookies
+        const cookieHeader = req.headers.get("cookie");
+        let cookieValid = false;
+
+        if (isAccessCodeConfigured()) {
+          // In hosted demos with access code configured, cc_access cookie is required
+          const match = cookieHeader?.match(/(?:^|;\s*)cc_access=([^;]+)/);
+          const accessCookie = match ? decodeURIComponent(match[1].trim()) : null;
+          if (accessCookie && isValidAccessCookie(accessCookie)) {
+            cookieValid = true;
+          }
+        } else {
+          // When no access code is configured, cc_session cookie is accepted (local demo convenience)
+          const match = cookieHeader?.match(/(?:^|;\s*)cc_session=([^;]+)/);
+          const sessionCookie = match ? decodeURIComponent(match[1].trim()) : null;
+          if (sessionCookie && isValidSessionCookie(sessionCookie)) {
+            cookieValid = true;
+          }
+        }
+
+        if (!cookieValid) {
+          return {
+            ok: false,
+            response: apiError(
+              {
+                error: "unauthorized",
+                message: "A valid API key is required via Authorization: Bearer <key> or X-API-Key: <key>.",
               },
               401,
               { "WWW-Authenticate": "Bearer" },

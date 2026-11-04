@@ -18,6 +18,15 @@ function filesUnder(dir: string): string[] {
 
 const read = (dirs: string[]) => dirs.flatMap((d) => filesUnder(path.join(process.cwd(), d))).map((f) => ({ f, text: readFileSync(f, "utf8") }));
 const libFiles = read(["lib", "mcp"]);
+const lexiconFiles = readdirSync(path.join(process.cwd(), "data"))
+  .filter((name) => /^lexicon.*\.ts$/.test(name))
+  .map((name) => {
+    const f = path.join(process.cwd(), "data", name);
+    const text = readFileSync(f, "utf8");
+    // Lexicon comments must not quote verbatim corpus text; patterns define detection vocabulary
+    const comments = (text.match(/\/\*[\s\S]*?\*\/|\/\/.*/g) || []).join("\n");
+    return { f, text: comments };
+  });
 const logicFiles = read(["lib", "app", "components", "scripts", "data", "mcp"]);
 const corpus = allCorpusItems();
 
@@ -25,6 +34,7 @@ describe("anti-overfitting", () => {
   it("found the corpus and the logic sources", () => {
     expect(corpus.length).toBeGreaterThanOrEqual(30);
     expect(libFiles.length).toBeGreaterThan(5);
+    expect(lexiconFiles.length).toBeGreaterThanOrEqual(1);
     expect(logicFiles.some((x) => x.f.includes(path.join("data", "corpus")))).toBe(false);
   });
 
@@ -35,7 +45,7 @@ describe("anti-overfitting", () => {
     }
   });
 
-  it("no /lib or /mcp file quotes a long test-email string (subjects, preheaders, planted spans ≥ 14 chars)", () => {
+  it("no /lib, /mcp, or data/lexicon*.ts file quotes a long test-email string (subjects, preheaders, planted spans ≥ 14 chars)", () => {
     const needles = new Set<string>();
     for (const { email, truth } of corpus) {
       needles.add(email.email.subject);
@@ -43,7 +53,7 @@ describe("anti-overfitting", () => {
       for (const m of truth.planted) for (const s of m.spans) if (s.text.length >= 14) needles.add(s.text);
     }
     for (const n of needles) {
-      for (const { f, text } of libFiles) expect(text.toLowerCase().includes(n.toLowerCase()), `"${n}" in ${f}`).toBe(false);
+      for (const { f, text } of [...libFiles, ...lexiconFiles]) expect(text.toLowerCase().includes(n.toLowerCase()), `"${n}" in ${f}`).toBe(false);
     }
   });
 });

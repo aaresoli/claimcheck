@@ -9,6 +9,7 @@ import { GENESIS, sealAudit } from "@/lib/review/chain";
 import { textHash } from "@/lib/review/hash";
 import { selectSources } from "@/lib/scope/assess";
 import { resetRateLimiter } from "@/lib/api/http";
+import { computeAccessCookie, computeSessionCookie } from "@/lib/auth/access";
 import { POST as checkRoute } from "@/app/api/v1/check/route";
 import { GET as approvalsRoute } from "@/app/api/v1/approvals/[hash]/route";
 import { GET as openapiRoute } from "@/app/api/v1/openapi/route";
@@ -348,13 +349,42 @@ describe("integration API v1 security, rate limiting, and size caps", () => {
       }));
       expect(withApiKey.status).toBe(200);
 
-      // 200 with Sec-Fetch-Site: same-origin (browser exemption)
-      const sameOrigin = await checkRoute(new Request("http://test/api/v1/check", {
+      // Sec-Fetch-Site: same-origin header alone no longer passes (header exemption removed for security)
+      const sameOriginOnly = await checkRoute(new Request("http://test/api/v1/check", {
         method: "POST",
         body: validPayload,
         headers: { "content-type": "application/json", "sec-fetch-site": "same-origin" },
       }));
-      expect(sameOrigin.status).toBe(200);
+      expect(sameOriginOnly.status).toBe(401);
+      expect((await sameOriginOnly.json()).error).toBe("unauthorized");
+
+      // 200 with cc_session cookie when no access code is configured (local demo convenience)
+      const withSessionCookie = await checkRoute(new Request("http://test/api/v1/check", {
+        method: "POST",
+        body: validPayload,
+        headers: { "content-type": "application/json", cookie: `cc_session=${computeSessionCookie()}` },
+      }));
+      expect(withSessionCookie.status).toBe(200);
+
+      // When access code is configured, cc_access cookie passes while cc_session cookie alone does not
+      process.env.CLAIMCHECK_ACCESS_CODE = "demo-code-test";
+      try {
+        const withSessionWhenAccessCodeSet = await checkRoute(new Request("http://test/api/v1/check", {
+          method: "POST",
+          body: validPayload,
+          headers: { "content-type": "application/json", cookie: `cc_session=${computeSessionCookie()}` },
+        }));
+        expect(withSessionWhenAccessCodeSet.status).toBe(401);
+
+        const withAccessCookie = await checkRoute(new Request("http://test/api/v1/check", {
+          method: "POST",
+          body: validPayload,
+          headers: { "content-type": "application/json", cookie: `cc_access=${computeAccessCookie()}` },
+        }));
+        expect(withAccessCookie.status).toBe(200);
+      } finally {
+        delete process.env.CLAIMCHECK_ACCESS_CODE;
+      }
 
       // 401 with wrong key of different length (no exception thrown)
       const wrongKey = await checkRoute(new Request("http://test/api/v1/check", {

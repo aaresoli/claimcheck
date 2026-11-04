@@ -39,10 +39,13 @@ ClaimCheck is an academic proof of concept (MSIS Capstone, Indiana University Ke
      - `X-Powered-By`: Disabled (`poweredByHeader: false`).
      - `Strict-Transport-Security`: Enforced when `CLAIMCHECK_HSTS=1`.
 
-6. **Integration API Protection**:
-   - Optional API key and request throttling for the integration API:
-     - `CLAIMCHECK_API_KEY`: when set, programmatic calls to the integration and export endpoints need `Authorization: Bearer <key>` or `X-API-Key`.
-     - `CLAIMCHECK_RATE_LIMIT_PER_MIN`: a simple in-process request limit per client. It slows down scripted misuse of a single demo server; it is not denial-of-service protection.
+6. **Integration API and Access Protection**:
+   - Optional access code and API authentication:
+     - `CLAIMCHECK_ACCESS_CODE`: when configured, root `proxy.ts` protects the entire app. Every request except `/login`, `/api/health`, `/_next/*` and `/favicon.ico` requires a valid signed `cc_access` cookie (`base64url(HMAC-SHA-256(key, "cc-access-v1"))`). Page requests redirect to `/login?next=<path>` with strict relative-path sanitizing (starts with "/" and not "//"); `/api/*` requests receive a 401 error unless carrying an `Authorization: Bearer` or `X-API-Key` header. Sign-in compares the code in constant time and sets an HttpOnly, SameSite=Lax, Secure (on https), 12-hour cookie. This control protects hosted demo deployments.
+     - `CLAIMCHECK_API_KEY`: when configured, programmatic calls to integration and export endpoints accept `Authorization: Bearer <key>` or `X-API-Key: <key>` (constant-time verification). The former `Sec-Fetch-Site: same-origin` header exemption is removed. Browser requests from the app's own pages are authenticated by signed cookies:
+       - In hosted demos (`CLAIMCHECK_ACCESS_CODE` configured): a valid `cc_access` cookie is required.
+       - In local demos (no access code configured): a valid `cc_session` cookie issued by `proxy.ts` on page responses (`base64url(HMAC-SHA-256(key, "cc-session-v1"))`, HttpOnly, SameSite=Strict) is accepted. Note that the `cc_session` path is a local-demo convenience (anyone who can load a page gets one) and `CLAIMCHECK_ACCESS_CODE` is what protects a hosted demo.
+     - `CLAIMCHECK_RATE_LIMIT_PER_MIN`: in-process request rate limiting per client. `getClientKey` only trusts `X-Forwarded-For` (first hop) when `CLAIMCHECK_TRUST_PROXY=1` is configured; otherwise requests are keyed by API-key fingerprint, else access/session cookie fingerprint, else a shared anonymous bucket.
 
 ---
 

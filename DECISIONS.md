@@ -1314,3 +1314,28 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
 - **Occurrences.** A quote that appears more than once maps to its first occurrence that doesn't overlap a rule claim.
 - **Snapshot:** 0 changes (rules-only). Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0
   warnings), Vitest 732/732, build.
+
+### R6.12b Access code, API auth, rate limiting, Docker, guard
+- **Optional access code for a hosted demo.** `proxy.ts` (Next 16's renamed middleware) calls a pure decision module
+  (`lib/auth/access.ts`). With `CLAIMCHECK_ACCESS_CODE` set, every route except `/login`, `/api/health` and static files
+  needs a signed `cc_access` cookie (HMAC-SHA-256), set by `/login` after a constant-time code check (HttpOnly,
+  SameSite=Lax, Secure on https, 12 h). Pages redirect to `/login`; API calls get 401 unless they carry an API key.
+  Server actions are covered because they post to page routes. Review change: the `next` path rejects backslashes and
+  control characters, since browsers read "/\evil.example" as the protocol-relative "//evil.example".
+- **The forgeable header exemption is gone.** With `CLAIMCHECK_API_KEY` set, a request needs the key, a valid
+  `cc_access` cookie, or (only without an access code) a valid `cc_session` cookie the proxy issues on page loads — a
+  documented local-demo convenience. Review fix: the delegate's fallback session key was a module-level random value,
+  but Next loads `proxy.ts` and the route handlers as separate module copies, so on a live server the browser's own
+  cookie got 401 and the pre-flight panel, API console and downloads broke whenever an API key was set. The fallback is
+  now derived from the API key (stable across bundles, restarts and instances), else kept on `process.env`; verified on
+  a live server (cookie 200, no cookie 401, forged `Sec-Fetch-Site` 401, key 200).
+- **Rate limiting** trusts `X-Forwarded-For` only with `CLAIMCHECK_TRUST_PROXY=1`; otherwise requests are keyed by API
+  key, then by a valid signed cookie, then one shared anonymous bucket. Review fix: invalid cookie values no longer earn
+  their own bucket (rotating fake cookies would have bypassed the limit).
+- **Docker.** Dev dependencies are pruned after the build, the container runs as `node`, `.runtime` and `.study` are
+  writable, and a Node `fetch` HEALTHCHECK probes `/api/health`. Built and run here: health, `/`, `/review` and the
+  check API returned 200, `id` showed uid 1000 (node), status healthy, about 300 MB of content (1.48 GB before).
+- **Guard.** The verbatim-corpus-text test now also covers `data/lexicon*.ts`; two comments quoting Holdout C sentences
+  were replaced with generic examples (no pattern changed).
+- **Snapshot:** 0 changes. Implemented by Gemini 3.8 Flash, reviewed and fixed here. Checks: typecheck, lint (0
+  warnings), Vitest 770/770, build, Playwright 50/50.
