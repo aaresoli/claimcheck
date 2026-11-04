@@ -180,7 +180,7 @@ diff. Decisions: DECISIONS.md "Release 6". To resume, follow "Resuming after an 
 - [x] R6.2 Dates and deadlines (Track A): inverted and past deadlines, impossible and past-year dates, ISO and holiday dates. Snapshot: 5 changes, all Holdout K; Holdout K 12/32 caught. Vitest 648/648
 - [x] R6.3 Money roles, price parsing and fix safety (Track A): savings, former and per-person prices; role-preserving fixes; em-dash and all-in parsing. Snapshot: 24 changes, all Holdout K (13/32 caught, FP 7 → 1); 0 existing fixes changed. Vitest 717/717; Playwright 49/49
 - [x] R6.4 LLM claims checked against the quote and kept out of legal evidence (Track A): a misread total can no longer clear fee disclosure. Snapshot 0; Vitest 732/732
-- [ ] R6.5 Offer conditions (Track A)
+- [x] R6.5 Offer conditions (Track A): nights of week, arrival days, minimum stay, blackouts, refunds, advance purchase. No existing verdict changed; Holdout K 16/32 caught. Vitest 806/806; Playwright 51/51
 - [ ] R6.6 New claim families: taxes, location, renovation, reviews and awards, competitors, urgency and scarcity (Track A)
 - [ ] R6.7 Contact points and stricter link policy (Track A)
 - [x] R6.8 HTML canonicalization, pre-send lookup, Paste HTML, merge fields (Track B). Review fixed a ReDoS in the tag pattern and kept Outlook-only, noscript and no-alt image content visible to the check. Snapshot 0 changes; Vitest 672/672; Playwright 48/48

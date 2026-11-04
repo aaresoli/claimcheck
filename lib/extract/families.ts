@@ -830,6 +830,7 @@ export function extractGenericFree(text: string, features: Feature[]): RawClaim[
     if (!words.length) continue;
     const phrase = words.join(" ").toLowerCase();
     if (synonyms.some(({ syn }) => new RegExp(`(?<![\\w])${escapeRegExp(syn)}(?![\\w])`, "i").test(phrase))) continue;
+    if (/\b(?:cancellation|cancellations|cancel)\b/i.test(phrase)) continue;
     const start = m.index!;
     const end = text.indexOf(words.at(-1)!, start + m[1].length) + words.at(-1)!.length;
     const head = featureByHeadNoun(phrase, features) ?? transportToAirport(phrase, text.slice(end, end + 60), features);
@@ -885,3 +886,5 @@ export function extractGenericFree(text: string, features: Feature[]): RawClaim[
   }
   return out;
 }
+
+export { extractOfferConditions } from "./offer-conditions";

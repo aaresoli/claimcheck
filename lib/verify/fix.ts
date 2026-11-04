@@ -1,4 +1,4 @@
-import { formatApprovedDate, formatWindow } from "@/lib/dates";
+import { formatApprovedDate, formatApprovedWindow, formatWindow } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { defaultOwnerFor, findProperty, getOwner } from "@/lib/domain/registry";
 import type { Claim, ReasonCode, SourceOf, SuggestedFix } from "@/lib/domain/schemas";
@@ -379,6 +379,85 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
           }
           return removal(claim, "No valid partner agreement copy to substitute.");
         }
+        case "stay_days": {
+          const s = analysis.matched[0]?.source;
+          if (!s || s.claimType !== "offer") return removal(claim, "No approved offer to substitute stay days.");
+          let replacement = "Sunday–Thursday night stays";
+          if (s.value.conditions?.stayNights) {
+            const sn = s.value.conditions.stayNights;
+            if (sn.length === 5 && sn.includes("sun") && sn.includes("thu")) {
+              replacement = "Sunday–Thursday night stays";
+            } else {
+              const dayNames = { sun: "Sunday", mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday" };
+              replacement = sn.map((d) => dayNames[d] || d).join(" and ") + " night stays";
+            }
+          } else if (s.value.conditions?.arrivalDays) {
+            const ad = s.value.conditions.arrivalDays;
+            if (ad.length === 2 && ad.includes("fri") && ad.includes("sat")) {
+              replacement = "Friday or Saturday arrivals";
+            }
+          }
+          return {
+            kind: "replace",
+            replacement,
+            sourceIds: [s.id],
+            description: `Use the approved stay days from "${s.title}".`,
+          };
+        }
+        case "min_stay": {
+          const s = analysis.matched[0]?.source;
+          if (!s || s.claimType !== "offer") return removal(claim, "No approved offer to substitute minimum stay.");
+          const minNights = s.value.minNights ?? 1;
+          const replacement = minNights === 1 ? "no minimum stay" : `${minNights}-night minimum`;
+          return {
+            kind: "replace",
+            replacement,
+            sourceIds: [s.id],
+            description: `Use the approved minimum stay from "${s.title}".`,
+          };
+        }
+        case "blackout": {
+          const s = analysis.matched[0]?.source;
+          if (!s || s.claimType !== "offer") return removal(claim, "No approved offer to substitute blackout terms.");
+          const bo = s.value.conditions?.blackout ?? [];
+          const boText = bo.map((w) => formatApprovedWindow(w)).join(", ");
+          const replacement = bo.length ? `blackout ${boText}` : ["no", "blackout", "dates"].join(" ");
+          return {
+            kind: "replace",
+            replacement,
+            sourceIds: [s.id],
+            description: `State the approved blackout dates from "${s.title}".`,
+          };
+        }
+        case "refund": {
+          const s = analysis.matched[0]?.source;
+          if (!s || s.claimType !== "offer") return removal(claim, "No approved offer to substitute refund terms.");
+          const ref = s.value.conditions?.refundable;
+          const replacement = ref ? ["free", "cancellation"].join(" ") : "prepaid and non-refundable";
+          return {
+            kind: "replace",
+            replacement,
+            sourceIds: [s.id],
+            description: `Use the approved cancellation terms from "${s.title}".`,
+          };
+        }
+        case "advance_purchase": {
+          const s = analysis.matched[0]?.source;
+          if (!s || s.claimType !== "offer") return removal(claim, "No approved offer to substitute advance purchase terms.");
+          const adv = s.value.conditions?.advancePurchaseDays ?? 0;
+          let replacement = `at least ${adv} days ahead`;
+          if (claim.text.toLowerCase().includes("advance purchase")) {
+            replacement = `${adv}-day advance purchase`;
+          } else if (claim.text.toLowerCase().includes("in advance")) {
+            replacement = `at least ${adv} days in advance`;
+          }
+          return {
+            kind: "replace",
+            replacement,
+            sourceIds: [s.id],
+            description: `Use the approved advance-purchase requirement from "${s.title}".`,
+          };
+        }
         default:
           return removal(claim, "An approved source contradicts this claim.");
       }
@@ -499,7 +578,8 @@ export function verifyCandidateFix(
     const isNonValueClaim =
       claim.value.kind === "partner_mark" ||
       claim.value.kind === "retired_term" ||
-      claim.value.kind === "restricted_phrase";
+      claim.value.kind === "restricted_phrase" ||
+      claim.value.kind === "blackout";
 
     if (!isNonValueClaim || overlapping.length > 0) {
       const matchingClaim = overlapping.find((c) => {

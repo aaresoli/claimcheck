@@ -47,6 +47,14 @@ export function allowedValues(sources: Source[]): { money: Set<number>; numbers:
         numbers.add(s.value.discountPercent);
         discounts.push(s.value.discountPercent);
       }
+      if (s.value.minNights) numbers.add(s.value.minNights);
+      if (s.value.conditions?.advancePurchaseDays) numbers.add(s.value.conditions.advancePurchaseDays);
+      if (s.value.conditions?.blackout) {
+        for (const w of s.value.conditions.blackout) {
+          w.start.split("-").map(Number).forEach((n) => numbers.add(n));
+          w.end.split("-").map(Number).forEach((n) => numbers.add(n));
+        }
+      }
     }
     if (s.claimType === "loyalty_perk") {
       for (const k of ["multiplier", "percent", "points"]) if (typeof v[k] === "number") numbers.add(v[k] as number);

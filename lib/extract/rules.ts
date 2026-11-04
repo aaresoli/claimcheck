@@ -1,6 +1,6 @@
 import { MEMBER_MENTION, TIER_MENTION } from "@/data/lexicon";
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
-import type { Campaign, Claim, EmailDraft, EmailPart } from "@/lib/domain/schemas";
+import type { Campaign, Claim, EmailDraft, EmailPart, Source } from "@/lib/domain/schemas";
 import {
   extractBrandTerms,
   extractDates,
@@ -12,6 +12,7 @@ import {
   extractMultipliers,
   extractNoFee,
   extractOfferRefs,
+  extractOfferConditions,
   extractPartnerMarks,
   extractPercent,
   extractPlaceholders,
@@ -21,7 +22,7 @@ import {
   type RawClaim,
 } from "./families";
 import { extractMergeFields } from "./merge-fields";
-import { escapeRegExp, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
+import { escapeRegExp, findPhrase, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
 
 export interface ExtractOptions {
   registry?: Registry;
@@ -30,6 +31,8 @@ export interface ExtractOptions {
   referenceDate?: string;
   /** The unreviewed-sentence safety net (default on). Off only for the ablation study (lib/eval/ablation.ts). */
   safetyNet?: boolean;
+  /** Offer IDs named anywhere in the email draft, used for fallback linking (R6.5). */
+  emailOfferIds?: string[];
 }
 
 export const PARTS: EmailPart[] = ["subject", "preheader", "body"];
@@ -95,7 +98,11 @@ function accounts(registry: Registry): Record<(typeof RISK_WORDING)[number]["kin
   const offersWithExtras = new Set(registry.sources.flatMap((s) => (s.claimType === "offer" && (s.value.includes.length || s.value.mechanic) ? [s.id] : [])));
   return {
     free: ({ value: v, refs }) =>
-      (v.kind === "feature" && v.complimentary && !v.unreviewed) || v.kind === "no_fee" || v.kind === "mechanic" || Boolean(refs?.some((id) => offersWithExtras.has(id))),
+      (v.kind === "feature" && v.complimentary && !v.unreviewed) ||
+      v.kind === "no_fee" ||
+      v.kind === "mechanic" ||
+      (v.kind === "refund" && v.refundable) ||
+      Boolean(refs?.some((id) => offersWithExtras.has(id))),
     guarantee: ({ value: v }) => v.kind === "restricted_phrase",
     price: () => false,
   };
@@ -235,10 +242,11 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
     ...extractRetiredTerms(normalized, registry.sources),
     ...extractFeatures(normalized, sentences, registry.features),
     ...extractGenericFree(normalized, registry.features),
+    ...extractOfferConditions(normalized, sentences, registry.sources),
   ];
   const kept = resolveOverlaps(raw);
-  if (opts.safetyNet !== false) kept.push(...unreviewedSentences(sentences, kept, registry));
-  kept.sort((a, b) => a.start - b.start);
+
+  const emailOfferIds = opts.emailOfferIds ?? findEmailOfferIds(text, registry.sources);
 
   // Link claims to registry sources named in the same sentence (e.g., "Holiday Weekend Takeover … 20% off").
   const refsBySentence = new Map<number, string[]>();
@@ -248,14 +256,58 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
     refsBySentence.set(i, [...new Set([...(refsBySentence.get(i) ?? []), ...c.refs])]);
   }
   const sourceById = new Map(registry.sources.map((s) => [s.id, s]));
-  const roomTypes = [...new Set(registry.sources.flatMap((s) => (s.claimType === "rate" ? [roomTypeKey(s.value.roomType)] : [])))];
 
-  return kept.map((c) => {
+  // Offer conditions filtering (R6.5 item 3)
+  const validKept = kept.filter((c) => {
+    const isOfferCond =
+      c.value.kind === "stay_days" ||
+      c.value.kind === "min_stay" ||
+      c.value.kind === "blackout" ||
+      c.value.kind === "refund" ||
+      c.value.kind === "advance_purchase";
+    if (!isOfferCond) return true;
+
     const si = sentenceIndex(sentences, c.start);
     const sentenceRefs = refsBySentence.get(si) ?? [];
-    const subjectRefs = c.refs?.length ? c.refs : sentenceRefs;
+    const sentenceOfferIds = sentenceRefs.filter((id) => sourceById.get(id)?.claimType === "offer");
+    const linkedOfferId = sentenceOfferIds[0] ?? (emailOfferIds.length === 1 ? emailOfferIds[0] : undefined);
+
+    if (c.value.kind === "stay_days") {
+      if (!linkedOfferId) return false;
+      const s = sourceById.get(linkedOfferId);
+      return Boolean(s && s.claimType === "offer" && (s.value.conditions?.stayNights || s.value.conditions?.arrivalDays));
+    }
+    if (c.value.kind === "min_stay" || c.value.kind === "blackout" || c.value.kind === "advance_purchase") {
+      return Boolean(linkedOfferId);
+    }
+    return true; // refund is kept even with no linked offer
+  });
+
+  if (opts.safetyNet !== false) validKept.push(...unreviewedSentences(sentences, validKept, registry));
+  validKept.sort((a, b) => a.start - b.start);
+
+  const roomTypes = [...new Set(registry.sources.flatMap((s) => (s.claimType === "rate" ? [roomTypeKey(s.value.roomType)] : [])))];
+
+  return validKept.map((c) => {
+    const si = sentenceIndex(sentences, c.start);
+    const sentenceRefs = refsBySentence.get(si) ?? [];
+    let subjectRefs = c.refs?.length ? c.refs : sentenceRefs;
     let value = c.value;
     let claimType = c.claimType;
+
+    const isOfferCond =
+      value.kind === "stay_days" ||
+      value.kind === "min_stay" ||
+      value.kind === "blackout" ||
+      value.kind === "refund" ||
+      value.kind === "advance_purchase";
+
+    if (isOfferCond) {
+      const sentenceOfferIds = sentenceRefs.filter((id) => sourceById.get(id)?.claimType === "offer");
+      const linkedOfferId = sentenceOfferIds[0] ?? (emailOfferIds.length === 1 ? emailOfferIds[0] : undefined);
+      subjectRefs = linkedOfferId ? [linkedOfferId] : [];
+    }
+
     if (value.kind === "money" && value.role === "rate" && value.per !== "night") {
       // A non-nightly price in a sentence that names a package is the package price.
       const pkg = subjectRefs.some((id) => {
@@ -313,7 +365,25 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
   });
 }
 
+function findEmailOfferIds(draftOrText: EmailDraft | string, sources: Source[]): string[] {
+  const fullText = typeof draftOrText === "string" ? draftOrText : `${draftOrText.subject}\n${draftOrText.preheader}\n${draftOrText.body}`;
+  const offerIds = new Set<string>();
+  for (const src of sources) {
+    if (src.claimType !== "offer") continue;
+    for (const term of src.matchTerms) {
+      if (findPhrase(fullText, term).length > 0) {
+        offerIds.add(src.id);
+        break;
+      }
+    }
+  }
+  return [...offerIds];
+}
+
 /** Extract every claim from subject, preheader and body. Deterministic. */
 export function extractClaims(draft: EmailDraft, opts: ExtractOptions = {}): Claim[] {
-  return PARTS.flatMap((part) => extractPart(draft[part], part, opts));
+  const registry = opts.registry ?? staticRegistry;
+  const emailOfferIds = opts.emailOfferIds ?? findEmailOfferIds(draft, registry.sources);
+  const partOpts = { ...opts, emailOfferIds };
+  return PARTS.flatMap((part) => extractPart(draft[part], part, partOpts));
 }

@@ -866,6 +866,91 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
         };
       });
     }
+    case "stay_days": {
+      const linked = ofType(ctx, "offer").filter((s) => refs.includes(s.id));
+      return linked
+        .filter((s) => s.value.conditions?.stayNights || s.value.conditions?.arrivalDays)
+        .map((s) => {
+          const cond = s.value.conditions!;
+          let match = false;
+          if (cond.stayNights) {
+            match = v.days.every((d) => cond.stayNights!.includes(d));
+          } else if (cond.arrivalDays) {
+            match = v.days.every((d) => cond.arrivalDays!.includes(d));
+          }
+          return {
+            source: s,
+            relation: match ? ("match" as const) : ("mismatch" as const),
+            sourceValue: s.value.terms,
+            compareKey: cond.stayNights ? cond.stayNights.join(",") : cond.arrivalDays?.join(","),
+          };
+        });
+    }
+    case "min_stay": {
+      const linked = ofType(ctx, "offer").filter((s) => refs.includes(s.id));
+      return linked.map((s) => {
+        const minNights = s.value.minNights ?? 1;
+        const match = v.nights === minNights;
+        return {
+          source: s,
+          relation: match ? ("match" as const) : ("mismatch" as const),
+          sourceValue: s.value.terms,
+          compareKey: String(minNights),
+        };
+      });
+    }
+    case "blackout": {
+      const linked = ofType(ctx, "offer").filter((s) => refs.includes(s.id));
+      return linked
+        .filter((s) => s.value.conditions?.blackout !== undefined)
+        .map((s) => {
+          const bo = s.value.conditions!.blackout!;
+          let match = false;
+          if (v.none) {
+            match = bo.length === 0;
+          } else if (v.dates && bo.length > 0) {
+            match = v.dates.every((d) => bo.some((b) => b.start === d.start && b.end === d.end));
+          } else if (!v.none && bo.length > 0) {
+            match = true;
+          }
+          return {
+            source: s,
+            relation: match ? ("match" as const) : ("mismatch" as const),
+            sourceValue: s.value.terms,
+            compareKey: bo.map((w) => `${w.start}:${w.end}`).join(",") || "none",
+          };
+        });
+    }
+    case "refund": {
+      const linked = ofType(ctx, "offer").filter((s) => refs.includes(s.id));
+      return linked
+        .filter((s) => s.value.conditions?.refundable !== undefined)
+        .map((s) => {
+          const ref = s.value.conditions!.refundable!;
+          const match = v.refundable === ref;
+          return {
+            source: s,
+            relation: match ? ("match" as const) : ("mismatch" as const),
+            sourceValue: s.value.terms,
+            compareKey: String(ref),
+          };
+        });
+    }
+    case "advance_purchase": {
+      const linked = ofType(ctx, "offer").filter((s) => refs.includes(s.id));
+      return linked
+        .filter((s) => s.value.conditions?.advancePurchaseDays !== undefined)
+        .map((s) => {
+          const adv = s.value.conditions!.advancePurchaseDays!;
+          const match = v.days === adv;
+          return {
+            source: s,
+            relation: match ? ("match" as const) : ("mismatch" as const),
+            sourceValue: s.value.terms,
+            compareKey: String(adv),
+          };
+        });
+    }
     case "restricted_phrase":
     case "link":
     case "placeholder":

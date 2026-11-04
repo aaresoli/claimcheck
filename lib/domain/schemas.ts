@@ -22,6 +22,9 @@ export const DateWindow = z
   .refine((w) => w.start <= w.end, { message: "Window start must be on or before end" });
 export type DateWindow = z.infer<typeof DateWindow>;
 
+export const DayOfWeek = z.enum(["sun", "mon", "tue", "wed", "thu", "fri", "sat"]);
+export type DayOfWeek = z.infer<typeof DayOfWeek>;
+
 /** Brand ids come from the registered brand packs (data/brand-packs); adding a brand needs no code change (F15). */
 export const BrandId = z.string().regex(/^[a-z0-9-]+$/);
 export type BrandId = z.infer<typeof BrandId>;
@@ -270,6 +273,15 @@ export const FeeValue = z.object({
   currency: Currency,
   per: z.enum(["night", "stay"]),
 });
+export const OfferConditions = z.object({
+  stayNights: z.array(DayOfWeek).optional(),
+  arrivalDays: z.array(DayOfWeek).optional(),
+  advancePurchaseDays: z.number().int().nonnegative().optional(),
+  blackout: z.array(DateWindow).optional(),
+  refundable: z.boolean().optional(),
+});
+export type OfferConditions = z.infer<typeof OfferConditions>;
+
 export const OfferValue = z.object({
   offerName: z.string().min(1),
   discountPercent: z.number().positive().max(100).optional(),
@@ -279,6 +291,7 @@ export const OfferValue = z.object({
   mechanic: Mechanic.optional(),
   includes: z.array(z.string()),
   minNights: z.number().int().positive().optional(),
+  conditions: OfferConditions.optional(),
   terms: z.string().min(1),
 });
 /** An approved, dated deviation from a standard entitlement at one property (the exception register, F9). */
@@ -646,6 +659,12 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
   }),
   /** An un-safelisted merge field (e.g. {{custom}}, *|CUSTOM|*, %%custom%%). */
   z.object({ kind: z.literal("merge_field"), name: z.string() }),
+  /** Offer conditions (R6.5) */
+  z.object({ kind: z.literal("stay_days"), days: z.array(DayOfWeek) }),
+  z.object({ kind: z.literal("min_stay"), nights: z.number().int().positive() }),
+  z.object({ kind: z.literal("blackout"), none: z.boolean(), dates: z.array(DateWindow).optional() }),
+  z.object({ kind: z.literal("refund"), refundable: z.boolean() }),
+  z.object({ kind: z.literal("advance_purchase"), days: z.number().int().nonnegative() }),
 ]);
 export const PartnerMarkKind = z.enum(["partner", "protected_mark", "brand", "affiliation"]);
 export type PartnerMarkKind = z.infer<typeof PartnerMarkKind>;
@@ -683,6 +702,7 @@ export const CheckId = z.enum([
   "stay_window",
   "send_date_deadline",
   "value_match",
+  "offer_terms",
   "legal",
   "fee_disclosure",
   "link_domain",

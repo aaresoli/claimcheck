@@ -1355,3 +1355,23 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
   file) is logged and served as an empty state without moving the file, since it isn't corruption.
 - **Snapshot:** 0 changes. Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0 warnings), Vitest
   783/783, build, Playwright 51/51.
+
+### R6.5 Offer conditions
+- **Structured conditions.** `OfferValue.conditions` holds `stayNights`, `arrivalDays`, `advancePurchaseDays`, `blackout`
+  ([] = explicitly none) and `refundable`; `minNights` stays where it was. Data exactly as planned: Work Week Ready
+  Sun–Thu nights; Weekend Recharge Fri/Sat arrivals; Black Friday Flash Sale blackout Dec 30 – Jan 1 and non-refundable;
+  Advance Purchase Saver 14 days ahead and non-refundable; Winter City Break minimum 2 nights (its terms already said
+  so). Each edited source got a version bump.
+- **Five claim kinds** (claimType offer), linked to the offer named in the sentence or the only offer in the email:
+  nights of the week, minimum stay, blackout dates, refundability, advance purchase. Day phrases count only before a
+  stay word and never inside offer names or event phrases, and are emitted only for offers that state day conditions,
+  so unconditioned offers are unaffected. "Free cancellation" is now a refund claim: CONTRADICTS_SOURCE on a
+  non-refundable offer, still CLARIFY / NO_SOURCE when nothing is linked. Fixes are built from the offer's data.
+- **Corpus effect.** No existing verdict changed or disappeared; 21 new claims on earlier sets, all PASS except one:
+  TE-C07 advertises the Lisbon-only Winter City Break at a Riverton hotel (its planted error), and the offer's
+  minimum-stay condition is now flagged OUT_OF_SCOPE as well. It is part of the same out-of-scope offer, not a false
+  positive, but the truth file doesn't label that span, so main's unlabeled-flag count moves 0 → 1. A fix-by-fix diff
+  showed no existing fix changed (one new row for that claim).
+- **Holdout K:** 16/32 caught (was 13), 16/32 expected verdict (was 12), all four offer-term mistakes with the expected
+  reason; false positives unchanged at 1/100. Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint
+  (0 warnings), Vitest 806/806, build, Playwright 51/51.

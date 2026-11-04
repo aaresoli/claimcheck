@@ -526,7 +526,68 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
         : `Total price including the ${formatMoney(f.amount, f.currency)}/night ${f.feeName} is stated.`,
     });
   }
+  const isOfferCondition =
+    claim.value.kind === "stay_days" ||
+    claim.value.kind === "min_stay" ||
+    claim.value.kind === "blackout" ||
+    claim.value.kind === "refund" ||
+    claim.value.kind === "advance_purchase";
+
+  if (isOfferCondition) {
+    checks.push({
+      id: "offer_terms",
+      label: "Offer terms allow this",
+      status: !c ? "na" : c.relation === "match" ? "pass" : "fail",
+      detail: offerTermsConditionDetail(claim, c),
+    });
+  }
   return checks;
+}
+
+function offerTermsConditionDetail(claim: Claim, c: Candidate | undefined): string {
+  if (!c) return "No offer source to check terms against.";
+  const s = c.source;
+  if (s.claimType !== "offer") return "Source is not an offer.";
+  const v = claim.value;
+  switch (v.kind) {
+    case "stay_days": {
+      if (c.relation === "match") {
+        return `Offer terms allow ${claim.text} (${s.title}).`;
+      }
+      return `Offer requires ${s.value.terms}, not ${claim.text} (${s.title}).`;
+    }
+    case "min_stay": {
+      const minNights = s.value.minNights ?? 1;
+      if (c.relation === "match") {
+        return `Offer terms allow ${claim.text} (${s.title}).`;
+      }
+      return `Offer requires a minimum stay of ${minNights} night${minNights === 1 ? "" : "s"} (${s.title}).`;
+    }
+    case "blackout": {
+      const bo = s.value.conditions?.blackout ?? [];
+      if (c.relation === "match") {
+        return `Offer explicitly has no blackout periods (${s.title}).`;
+      }
+      const boDates = bo.map((w) => formatApprovedWindow(w)).join(", ");
+      return `Offer excludes blackout dates: ${boDates} (${s.title}).`;
+    }
+    case "refund": {
+      const ref = s.value.conditions?.refundable;
+      if (c.relation === "match") {
+        return `Cancellation terms match offer (${ref ? "refundable" : "prepaid and non-refundable"}) (${s.title}).`;
+      }
+      return `Offer is ${ref ? "refundable" : "prepaid and non-refundable"}, not ${v.refundable ? "refundable" : "non-refundable"} (${s.title}).`;
+    }
+    case "advance_purchase": {
+      const adv = s.value.conditions?.advancePurchaseDays ?? 0;
+      if (c.relation === "match") {
+        return `Advance purchase requirement (${adv} days) matches offer (${s.title}).`;
+      }
+      return `Offer requires booking at least ${adv} days in advance (${s.title}).`;
+    }
+    default:
+      return `Offer terms check for ${s.title}.`;
+  }
 }
 
 function describeScope(s: Source, reg: Registry): string {
