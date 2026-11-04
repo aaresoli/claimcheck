@@ -182,9 +182,10 @@ diff. Decisions: DECISIONS.md "Release 6". To resume, follow "Resuming after an 
 - [x] R6.4 LLM claims checked against the quote and kept out of legal evidence (Track A): a misread total can no longer clear fee disclosure. Snapshot 0; Vitest 732/732
 - [x] R6.5 Offer conditions (Track A): nights of week, arrival days, minimum stay, blackouts, refunds, advance purchase. No existing verdict changed; Holdout K 16/32 caught. Vitest 806/806; Playwright 51/51
 - [ ] R6.6 New claim families: taxes, location, renovation, reviews and awards, competitors, urgency and scarcity (Track A)
+  - Interrupted Nov 4 ~18:10 ET: the Antigravity (Gemini 3.8 Flash) quota ran out mid-task. Partial work (13 files + `lib/extract/new-families.ts`, no tests yet) is saved at `.git/r66-partial.patch` (base `61a4aa8`). A retry applies it first, reviews it and finishes items 1–9 with tests. R6.9a was done ahead of R6.6 (independent).
 - [ ] R6.7 Contact points and stricter link policy (Track A)
 - [x] R6.8 HTML canonicalization, pre-send lookup, Paste HTML, merge fields (Track B). Review fixed a ReDoS in the tag pattern and kept Outlook-only, noscript and no-alt image content visible to the check. Snapshot 0 changes; Vitest 672/672; Playwright 48/48
-- [ ] R6.9 Claim library, fallback copy, Apply all safe fixes, one request per owner (Track A)
+- [ ] R6.9 Claim library, fallback copy, Apply all safe fixes, one request per owner (Track A) — R6.9a (Apply all safe fixes, one request per owner) done at `a557bbb`; R6.9b (claim library, fallback copy) after R6.7
 - [x] R6.10 Approval valid-until and scheduled monitoring with owner alerts (Track B): pre-send blocks expired approvals; drift/expiry/stale alerts by owner; button, `npm run monitor`, API route, optional timer. Snapshot 0; Vitest 695/695; Playwright 49/49
 - [x] R6.11 Audience check (Track B): per-segment sweep in Step 4 and the v1 API; problems hidden behind audience blockers are listed. Snapshot 0; Vitest 723/723; Playwright 50/50
 - [x] R6.12 Governance and operations: co-signed escalation overrides, store recovery, access code and API auth, Docker, guards (Track B). Review fixed a session-key bug that broke the app's own API calls under an API key, an open-redirect and a rate-limit bypass, and duplicate co-sign requests. Snapshot 0; Vitest 783/783; Playwright 51/51; Docker built, run as node, healthy
