@@ -32,6 +32,13 @@ describe("hosted evaluation tab", () => {
     expect(serialized).toMatch(/LLM-mode run with model\s+test-hosted-model/);
     expect(serialized).not.toMatch(/Hosted model/);
   });
+  it("labels recorded local and hosted providers accurately", async () => {
+    const mock = JSON.parse(readFileSync(path.join(process.cwd(), "eval-results", "latest.json"), "utf8")) as EvalFile;
+    state.hosted = { ...mock, mode: "llm", provider: "ollama", model: "local-test-model" };
+    expect(visibleText(await EvaluatePage({ searchParams: Promise.resolve({ mode: "hosted" }) }))).toContain("Local-model evaluation");
+    state.hosted = { ...mock, mode: "llm", provider: "anthropic", model: "hosted-test-model" };
+    expect(visibleText(await EvaluatePage({ searchParams: Promise.resolve({ mode: "hosted" }) }))).toContain("Hosted-model evaluation");
+  });
   it("doesn't call a run hosted when the file doesn't record its model, and names the sets it lacks", async () => {
     const mock = JSON.parse(readFileSync(path.join(process.cwd(), "eval-results", "latest.json"), "utf8")) as EvalFile;
     const { holdoutE: _e, holdoutF: _f, ...older } = mock;

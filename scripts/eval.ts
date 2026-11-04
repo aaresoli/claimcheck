@@ -11,7 +11,7 @@ import { runEvaluation, runEvaluationWithExtra, TARGETS, type EvalReport } from 
 import { llmConfigured, llmModel, llmProvider } from "@/lib/llm/config";
 import { llmExtractClaims } from "@/lib/llm/client";
 import { staticRegistry } from "@/lib/domain/registry";
-import { hostedEvalCommand, hostedKeyMessage } from "@/lib/eval/commands";
+import { hostedEvalCommand, hostedKeyMessage, localEvalCommand } from "@/lib/eval/commands";
 
 loadEnvConfig(process.cwd());
 
@@ -45,13 +45,9 @@ function print(report: EvalReport) {
 
 const wantLlm = process.argv.includes("--llm");
 if (wantLlm) {
-  const message = hostedKeyMessage(process.env.ANTHROPIC_API_KEY, hostedEvalCommand);
-  if (message) {
-    console.error(message);
-    process.exit(1);
-  }
-  if (llmProvider() !== "anthropic") {
-    console.error("Unset CLAIMCHECK_LLM=ollama to run the hosted Anthropic evaluation.");
+  const provider = llmProvider();
+  if (!provider) {
+    console.error(`${hostedKeyMessage(process.env.ANTHROPIC_API_KEY, hostedEvalCommand)}\nOr run locally: ${localEvalCommand}`);
     process.exit(1);
   }
 }
@@ -96,7 +92,8 @@ writeFileSync(
 console.log(`\nWrote eval-results/latest.json`);
 
 async function runLlm() {
-  console.log(`\nLLM-assisted run: ${llmProvider()} / ${llmModel()}`);
+  const provider = llmProvider()!;
+  console.log(`\nLLM-assisted run: ${provider} / ${llmModel()}`);
   const extract = async (item: Parameters<Parameters<typeof runEvaluationWithExtra>[2]>[0]) => {
     const r = await llmExtractClaims(item.email.email, item.email.campaign, staticRegistry);
     return r.ok ? r.value : null;
@@ -116,7 +113,7 @@ async function runLlm() {
   console.log(`\nLLM calls failed for ${runs.reduce((n, r) => n + (r?.llmFailures ?? 0), 0)} email(s) (scored rules-only).`);
   writeFileSync(
     path.join(out, "latest-llm.json"),
-    JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", model: llmModel(), main: lMain, v2: lV2, holdout: lHold, holdoutB: lB, holdoutC: lC, holdoutV2: lHV2, holdoutE: lE, holdoutF: lF, holdoutD: lD, holdoutI: lI }, null, 2) + "\n",
+    JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", provider, model: llmModel(), main: lMain, v2: lV2, holdout: lHold, holdoutB: lB, holdoutC: lC, holdoutV2: lHV2, holdoutE: lE, holdoutF: lF, holdoutD: lD, holdoutI: lI }, null, 2) + "\n",
   );
   console.log("Wrote eval-results/latest-llm.json");
 }

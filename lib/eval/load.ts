@@ -7,6 +7,8 @@ import type { MutationFile } from "./mutation";
 export interface EvalFile {
   generatedAt: string;
   mode: "mock" | "llm";
+  /** Saved with newer LLM evaluations; older local snapshots predate explicit provider provenance. */
+  provider?: "anthropic" | "ollama";
   model?: string;
   main: EvalReport;
   holdout: EvalReport | null;
@@ -43,7 +45,7 @@ export function loadLatestEval(): { file: EvalFile; origin: "runtime" | "committ
   return null;
 }
 
-/** Hosted-model evaluation is kept separate from the mock/default view. */
+/** LLM-assisted evaluation, local or hosted, is kept separate from the mock/default view. */
 export function loadHostedEval(root = process.cwd()): EvalFile | null {
   try {
     return JSON.parse(readFileSync(path.join(root, "eval-results", "latest-llm.json"), "utf8")) as EvalFile;

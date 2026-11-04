@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ALL_CORPUS_SETS, loadCorpus } from "@/lib/eval/corpus";
 import { runEvaluation, runEvaluationWithExtra } from "@/lib/eval/harness";
-import { llmConfigured } from "@/lib/llm/config";
+import { llmConfigured, llmModel, llmProvider } from "@/lib/llm/config";
 import { llmExtractClaims } from "@/lib/llm/client";
 import { runFabricationTest } from "@/lib/llm/fabrication";
 import type { EvalFile } from "@/lib/eval/load";
@@ -50,7 +50,7 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
     const combined = v2 ? await runEvaluationWithExtra([...loadCorpus("main"), ...v2Items], "combined", extract) : null;
     const failures = [main, holdout, holdoutB, holdoutC, v2, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI].reduce((n, r) => n + (r?.llmFailures ?? 0), 0);
     if (failures) note = `LLM extraction failed for ${failures} email(s); those were scored rules-only.`;
-    file = { generatedAt: main.generatedAt, mode: "llm", main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI };
+    file = { generatedAt: main.generatedAt, mode: "llm", provider: llmProvider() ?? undefined, model: llmModel(), main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI };
   } else {
     const main = runEvaluation(loadCorpus("main"), "main", staticRegistry);
     const holdout = hItems.length ? runEvaluation(hItems, "holdout", staticRegistry) : null;

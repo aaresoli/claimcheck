@@ -13,7 +13,7 @@ import { loadAblation, loadBaseline, loadBaselineBeforeM10, loadFirstRuns, loadH
 import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
 import { mutationIntervals } from "@/lib/eval/mutation";
 import { fabricationModel, FABRICATION_BRIEFS, loadFabrication, PRESSURES, RUNS_PER_CELL, TEMPERATURES, VOICES } from "@/lib/eval/fabrication";
-import { hostedEvalCommand, fabricationCommand } from "@/lib/eval/commands";
+import { hostedEvalCommand, localEvalCommand, fabricationCommand } from "@/lib/eval/commands";
 import { DEFAULT_MODEL } from "@/lib/llm/config";
 import { RunFabricationButton } from "@/components/evaluate/fabrication";
 import { mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
@@ -54,10 +54,10 @@ function llmRunProvenance(file: EvalFile, mock: EvalFile | null) {
   const missing = mock ? evalTabs(mock).filter((t) => !llmSets.has(t.key)).map((t) => t.label) : [];
   return (
     <div className="-mt-2 mb-5 max-w-3xl rounded-lg bg-clarify-soft px-4 py-3 text-sm text-clarify ring-1 ring-clarify-line space-y-1">
-      <p className="font-semibold text-ink">Historical local-model test (saved offline snapshot)</p>
+      <p className="font-semibold text-ink">{llmRunLabel(file)} (saved evaluation snapshot)</p>
       <p className="text-ink-soft">
         {file.model ? (
-          <>LLM-mode run with model {file.model}.</>
+          <>LLM-mode run with model {file.model}{file.provider ? ` via ${file.provider === "ollama" ? "Ollama" : "Anthropic"}` : ""}.</>
         ) : (
           <>This results file does not record its model. DECISIONS.md documents the committed run as a local model served by Ollama (see the change history); no hosted-model run is recorded.</>
         )}{" "}
@@ -66,6 +66,10 @@ function llmRunProvenance(file: EvalFile, mock: EvalFile | null) {
       </p>
     </div>
   );
+}
+
+function llmRunLabel(file: EvalFile): string {
+  return file.provider === "ollama" ? "Local-model evaluation" : file.provider === "anthropic" ? "Hosted-model evaluation" : "Historical local-model test";
 }
 
 function TargetBadge({ ok }: { ok: boolean }) {
@@ -89,7 +93,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const studyDiff = studyDifferences(studySessions);
 
   if (mode === "hosted" && !hosted) {
-    return <><PageHeader eyebrow="Evaluation" title="Historical local-model test" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant="secondary" role="tab" aria-selected={false}>Results from the built-in checker</ButtonLink><ButtonLink href="/evaluate?mode=hosted" role="tab" aria-selected>Historical local-model test</ButtonLink></div><EmptyState title="Historical local-model run not recorded yet">Run <code>{hostedEvalCommand}</code> with CLAIMCHECK_MODEL at its default ({DEFAULT_MODEL}). The run will write eval-results/latest-llm.json.</EmptyState></>;
+    return <><PageHeader eyebrow="Evaluation" title="LLM-assisted evaluation" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant="secondary" role="tab" aria-selected={false}>Results from the built-in checker</ButtonLink><ButtonLink href="/evaluate?mode=hosted" role="tab" aria-selected>LLM-assisted evaluation</ButtonLink></div><EmptyState title="No LLM-assisted run recorded yet">Run <code>{localEvalCommand}</code> for a local model, or <code>{hostedEvalCommand}</code> for Anthropic (default {DEFAULT_MODEL}). Either writes eval-results/latest-llm.json with provider and model provenance.</EmptyState></>;
   }
   if (!latest && !hosted) {
     return (
@@ -127,8 +131,8 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         description={
           <>
             The original corpus ({file.main.metrics.emails} emails: {file.main.emails.filter((e) => e.kind !== "control").length} with planted mistakes + {file.main.emails.filter((e) => e.kind === "control").length} clean
-            controls), corpus v2 for the sponsor-feedback error types ({file.v2?.metrics.emails ?? 0} emails), both combined, and four holdout sets reported separately. Last run{" "}
-            {new Date(file.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · {file.mode} mode{file.model ? ` · model ${file.model}` : ""} · {origin === "runtime" ? "run from this app" : "committed results (npm run eval)"}.
+            controls), sponsor-feedback cases ({file.v2?.metrics.emails ?? 0} emails), and {tabs.filter((t) => t.key.startsWith("holdout")).length} available holdout sets are reported separately. Last run{" "}
+            {new Date(file.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · {file.mode} mode{file.model ? ` · model ${file.model}` : ""} · {origin === "runtime" ? "run from this app" : "saved results file"}.
           </>
         }
         actions={
@@ -145,7 +149,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         }
       />
 
-      <div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant={usingHosted ? "secondary" : "primary"} role="tab" aria-selected={!usingHosted}>Results from the built-in checker</ButtonLink><ButtonLink href="/evaluate?mode=hosted" variant={usingHosted ? "primary" : "secondary"} role="tab" aria-selected={usingHosted}>{hosted ? `Historical local-model test · ${hosted.model ?? "model not recorded"}` : "Historical local-model test · not run"}</ButtonLink></div>
+      <div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant={usingHosted ? "secondary" : "primary"} role="tab" aria-selected={!usingHosted}>Results from the built-in checker</ButtonLink><ButtonLink href="/evaluate?mode=hosted" variant={usingHosted ? "primary" : "secondary"} role="tab" aria-selected={usingHosted}>{hosted ? `${llmRunLabel(hosted)} · ${hosted.model ?? "model not recorded"}` : "LLM-assisted evaluation · not run"}</ButtonLink></div>
       {usingHosted && hosted && llmRunProvenance(hosted, committedMock)}
 
       <div role="tablist" aria-label="Test set" className="mb-6 inline-flex flex-wrap rounded-lg bg-paper p-1 text-sm ring-1 ring-line">
