@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { PageToc } from "@/components/data-sources/page-toc";
 import { ContributionMatrix, IntervalBars } from "@/components/research/charts";
 import { EmptyState } from "@/components/empty-state";
-import { loadAblation, loadFirstRuns, loadHoldoutJFirstRun, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
+import { loadAblation, loadFirstRuns, loadHoldoutJFirstRun, loadHoldoutKFirstRun, loadHoldoutLFirstRun, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
 import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
 import { mutationIntervals } from "@/lib/eval/mutation";
 import { expectedReasonMatches, mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
@@ -53,12 +53,16 @@ const SETS: Array<{ key: keyof EvalFile; code: string; label: string; note: stri
   { key: "holdoutF", code: "Holdout F", label: "From-price error cases", note: "new price phrasing tested before implementation (Holdout F)" },
   { key: "holdoutI", code: "Holdout I", label: "Partner-rights error cases", note: "first run caught 0/12 before the rights detector (Holdout I)" },
   { key: "holdoutJ", code: "Holdout J", label: "AI-authored fresh wording", note: "written after the checker, committed before scoring; first run caught 6/6 on a small synthetic set" },
+  { key: "holdoutK", code: "Holdout K", label: "Red-team regression set", note: "written by the auditor from Nov 4 probes after reading the checker; 32 planted issues across 24 emails" },
+  { key: "holdoutL", code: "Holdout L", label: "Blind generalization set", note: "written by Codex GPT-6 Sol from registry data and policy only, without running the checker; 20 planted issues across 10 emails" },
 ];
 
 export default function ResearchPage() {
   const latest = loadLatestEval()?.file;
   const firstRuns = loadFirstRuns() ?? [];
   const holdoutJFirst = loadHoldoutJFirstRun();
+  const holdoutKFirst = loadHoldoutKFirstRun();
+  const holdoutLFirst = loadHoldoutLFirstRun();
   const ablation = loadAblation();
   const mutation = loadMutation();
   const mi = mutation ? mutationIntervals(mutation) : null;
@@ -78,6 +82,9 @@ export default function ResearchPage() {
   /** Each operator's pre-fix result: the E3a baseline, or E8a for the operators added then. */
   const beforeOp = (id: string) => baseOp(id) ?? e8Op(id);
   const rate = (o?: { killed: number; mutants: number; equivalent: number }) => (o && o.mutants - o.equivalent ? o.killed / (o.mutants - o.equivalent) : 0);
+  const frozenNote = (r: { report: EvalReport }, now?: EvalReport | null) =>
+    `${r.report.metrics.falsePositives}/${r.report.metrics.correctTotal} FP at first run${now ? ` · now ${now.metrics.caught}/${now.metrics.plantedTotal}, ${now.metrics.falsePositives}/${now.metrics.correctTotal} FP` : ""}`;
+  const frac = (o?: { killed: number; mutants: number; equivalent: number }) => (o ? `${o.killed}/${o.mutants - o.equivalent}` : "–");
 
   return (
     <>
@@ -99,7 +106,11 @@ export default function ResearchPage() {
           <div className="rounded-xl border border-accent/30 bg-accent/5 p-5 text-sm">
             <p className="font-semibold text-ink">What this means for a pilot</p>
             <p className="mt-1 leading-6 text-ink-soft">
-              ClaimCheck catches 100% of planted mistakes in the current benchmark after fixes. At first run, it caught <strong>{firstPooled.k} of {firstPooled.n} ({pct(firstPooled.p)})</strong> in fresh-phrasing sets and <strong>{newTypePooled.k} of {newTypePooled.n} ({pct(newTypePooled.p)})</strong> in new error-type sets. A live hotel pilot would need production source connections, measured accuracy on independent copy, and human review of each email.
+              ClaimCheck catches 100% of planted mistakes in the current benchmark after fixes. At first run, it caught <strong>{firstPooled.k} of {firstPooled.n} ({pct(firstPooled.p)})</strong> in fresh-phrasing sets and <strong>{newTypePooled.k} of {newTypePooled.n} ({pct(newTypePooled.p)})</strong> in new error-type sets{holdoutLFirst && (
+                <>
+                  , and <strong>{holdoutLFirst.report.metrics.caught} of {holdoutLFirst.report.metrics.plantedTotal}</strong> on Holdout L, written blind by another model for Release 6
+                </>
+              )}. A live hotel pilot would need production source connections, measured accuracy on independent copy, and human review of each email.
             </p>
           </div>
 
@@ -128,7 +139,14 @@ export default function ResearchPage() {
               <Finding title="Rule fixes generalize along the axis they change — no further">
                 Adding words for mutation-test survivors (new vocabulary) lifted the development cases from {pct(rate(baseOp("inject-superlative")))} and{" "}
                 {pct(rate(baseOp("inject-unlisted")))} to {pct(rate(op("inject-superlative")))} and {pct(rate(op("inject-unlisted")))}; held-out wording stayed at{" "}
-                {pct(rate(op("inject-superlative-heldout")))} and held-out sentence frames at {pct(rate(op("inject-facility-frames-heldout")))}.
+                {pct(rate(baseOp("inject-superlative-heldout")))} and held-out sentence frames at {pct(rate(baseOp("inject-facility-frames-heldout")))}.
+                {rate(op("inject-superlative-heldout")) !== rate(baseOp("inject-superlative-heldout")) && (
+                  <>
+                    {" "}
+                    (Release 6&apos;s new claim families later moved them to {frac(op("inject-superlative-heldout"))} and {frac(op("inject-facility-frames-heldout"))}; those
+                    lists were in the repository by then, so that is a post-fix result, not a held-out one.)
+                  </>
+                )}
                 {e8Op("rider-heldout") && op("rider-heldout") && (
                   <>
                     {" "}
@@ -238,6 +256,51 @@ export default function ResearchPage() {
                         </p>
                       </li>
                     ))}
+                    {holdoutJFirst && (
+                      <li key="holdout-j" className="relative">
+                        <span aria-hidden className="absolute top-1 -left-[25px] size-2.5 rounded-full bg-accent ring-2 ring-paper" />
+                        <p className="font-medium text-ink">
+                          Holdout J <span className="font-normal text-muted">· AI-authored fresh wording (Codex)</span>
+                        </p>
+                        <p className="text-ink-soft">
+                          Written <code>{holdoutJFirst.corpusCommit}</code> · first run <code>{holdoutJFirst.checkerCommit}</code>:{" "}
+                          <strong className="text-ink">
+                            {holdoutJFirst.report.metrics.caught}/{holdoutJFirst.report.metrics.plantedTotal}
+                          </strong>{" "}
+                          caught
+                        </p>
+                      </li>
+                    )}
+                    {holdoutKFirst && (
+                      <li key="holdout-k" className="relative">
+                        <span aria-hidden className="absolute top-1 -left-[25px] size-2.5 rounded-full bg-muted ring-2 ring-paper" />
+                        <p className="font-medium text-ink">
+                          Holdout K <span className="font-normal text-muted">· red-team regression set (auditor)</span>
+                        </p>
+                        <p className="text-ink-soft">
+                          Written <code>{holdoutKFirst.corpusCommit}</code> · first run <code>{holdoutKFirst.checkerCommit}</code>:{" "}
+                          <strong className="text-ink">
+                            {holdoutKFirst.report.metrics.caught}/{holdoutKFirst.report.metrics.plantedTotal}
+                          </strong>{" "}
+                          caught
+                        </p>
+                      </li>
+                    )}
+                    {holdoutLFirst && (
+                      <li key="holdout-l" className="relative">
+                        <span aria-hidden className="absolute top-1 -left-[25px] size-2.5 rounded-full bg-accent ring-2 ring-paper" />
+                        <p className="font-medium text-ink">
+                          Holdout L <span className="font-normal text-muted">· blind generalization set (Codex GPT-6 Sol)</span>
+                        </p>
+                        <p className="text-ink-soft">
+                          Written <code>{holdoutLFirst.corpusCommit}</code> · first run <code>{holdoutLFirst.checkerCommit}</code>:{" "}
+                          <strong className="text-ink">
+                            {holdoutLFirst.report.metrics.caught}/{holdoutLFirst.report.metrics.plantedTotal}
+                          </strong>{" "}
+                          caught
+                        </p>
+                      </li>
+                    )}
                   </ol>
                 </div>
               </details>
@@ -249,7 +312,7 @@ export default function ResearchPage() {
             title="Results with uncertainty"
             lead={
               <>
-                Current sample-data results for every set, with Wilson 95% intervals. With only 6–15 planted mistakes per holdout, &ldquo;100%&rdquo; still has a wide interval. Target: catch ≥ {Math.round(TARGETS.catchRate * 100)}%.
+                Current sample-data results for every set, with Wilson 95% intervals. With only 5–32 planted mistakes per holdout, &ldquo;100%&rdquo; still has a wide interval. Target: catch ≥ {Math.round(TARGETS.catchRate * 100)}%.
               </>
             }
           >
@@ -290,6 +353,9 @@ export default function ResearchPage() {
                   }),
                   { label: "All fresh sets, pooled", k: firstPooled.k, n: firstPooled.n, note: "each mistake once", emphasis: true },
                   ...firstRuns.filter((f) => f.kind === "new-types").map((f) => ({ label: `${f.label} (new error types)`, k: f.metrics.caught, n: f.metrics.plantedTotal, note: "before its detectors existed" })),
+                  ...(holdoutJFirst ? [{ label: "Holdout J (AI-authored)", k: holdoutJFirst.report.metrics.caught, n: holdoutJFirst.report.metrics.plantedTotal, note: frozenNote(holdoutJFirst, latest?.holdoutJ) }] : []),
+                  ...(holdoutKFirst ? [{ label: "Holdout K (red-team)", k: holdoutKFirst.report.metrics.caught, n: holdoutKFirst.report.metrics.plantedTotal, note: frozenNote(holdoutKFirst, latest?.holdoutK) }] : []),
+                  ...(holdoutLFirst ? [{ label: "Holdout L (blind first run)", k: holdoutLFirst.report.metrics.caught, n: holdoutLFirst.report.metrics.plantedTotal, note: frozenNote(holdoutLFirst, latest?.holdoutL), emphasis: true }] : []),
                 ]}
                 caption="First runs recovered from git history (eval-results/first-runs.json)."
               />
@@ -306,6 +372,24 @@ export default function ResearchPage() {
                 <p className="font-semibold text-ink">Separate first run: AI-authored Holdout J</p>
                 <p>
                   Committed at <code>{holdoutJFirst.corpusCommit}</code> before scoring: <strong>{holdoutJFirst.report.metrics.caught}/{holdoutJFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{expectedReasonMatches(holdoutJFirst.report.emails)}/{holdoutJFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutJFirst.report.metrics.falsePositives}/{holdoutJFirst.report.metrics.correctTotal}</strong> correct claims flagged. Codex wrote eight sample emails after the checker was built. The breakfast promise was blocked under audience eligibility rather than the annotated property-fact contradiction. This is outcome-blind synthetic evidence, not an external or human-written estimate.
+                </p>
+              </div>
+            )}
+            {holdoutKFirst && (
+              <div className="mt-4 max-w-3xl rounded-xl border border-line bg-paper p-4 text-sm leading-6 text-ink-soft">
+                <p className="font-semibold text-ink">Separate first run: Red-team Holdout K</p>
+                <p>
+                  Committed at <code>{holdoutKFirst.corpusCommit}</code> before scoring: <strong>{holdoutKFirst.report.metrics.caught}/{holdoutKFirst.report.metrics.plantedTotal}</strong> planted mistakes caught (<strong>{holdoutKFirst.report.metrics.caughtCorrectVerdict}/{holdoutKFirst.report.metrics.plantedTotal}</strong> expected verdict, <strong>{expectedReasonMatches(holdoutKFirst.report.emails)}/{holdoutKFirst.report.metrics.plantedTotal}</strong> expected reason), and <strong>{holdoutKFirst.report.metrics.falsePositives}/{holdoutKFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Written by the auditor (Claude Opus 5.5) from the Nov 4 audit probes after reading the checker. Adversarial regression evidence, not a blind estimate.
+                  {latest?.holdoutK && <> Post-fix development score: {latest.holdoutK.metrics.caught}/{latest.holdoutK.metrics.plantedTotal} caught, {latest.holdoutK.metrics.falsePositives}/{latest.holdoutK.metrics.correctTotal} false positives.</>}
+                </p>
+              </div>
+            )}
+            {holdoutLFirst && (
+              <div className="mt-4 max-w-3xl rounded-xl border border-line bg-paper p-4 text-sm leading-6 text-ink-soft">
+                <p className="font-semibold text-ink">Separate first run: Blind Holdout L</p>
+                <p>
+                  Committed at <code>{holdoutLFirst.corpusCommit}</code> before scoring: <strong>{holdoutLFirst.report.metrics.caught}/{holdoutLFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{holdoutLFirst.report.metrics.caughtCorrectVerdict}/{holdoutLFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutLFirst.report.emails)}/{holdoutLFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutLFirst.report.metrics.falsePositives}/{holdoutLFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Codex GPT-6 Sol wrote ten sample emails after the Release 6 detectors, from the registry data and verification policy only, without reading the checker&apos;s code or running it. This first run is the Release 6 generalization estimate; the set is small, synthetic and AI-authored, not external or human-written copy.
+                  {latest?.holdoutL && <> Its misses then drove generic fixes, so the post-fix score ({latest.holdoutL.metrics.caught}/{latest.holdoutL.metrics.plantedTotal} caught, {latest.holdoutL.metrics.falsePositives}/{latest.holdoutL.metrics.correctTotal} false positives) is a development result.</>}
                 </p>
               </div>
             )}
@@ -360,7 +444,15 @@ export default function ResearchPage() {
                 <p className="max-w-3xl text-sm leading-6 text-ink-soft">
                   Two results are worth stating plainly. Without the legal rule sets the catch rate barely moves, but exact verdicts fall ({full?.pooled.caughtCorrectVerdict} →{" "}
                   {run("legal")?.pooled.caughtCorrectVerdict}): superlatives still stop at CLARIFY because no claim passes by default — the design catches them, but routes them
-                  to the wrong owner. And the safety net adds nothing here, because every planted mistake also matches a pattern; its value only shows on text nobody planted.
+                  to the wrong owner. And the safety net matters mostly on text nobody planted:{" "}
+                  {lost("net") > 0 ? (
+                    <>
+                      without it, catch drops only to {run("net")?.pooled.caught} of {full?.pooled.plantedTotal}, because almost every planted mistake also matches a pattern
+                      (the exception is an unlisted shuttle that no feature pattern covers).
+                    </>
+                  ) : (
+                    <>it adds nothing here, because every planted mistake also matches a pattern.</>
+                  )}
                 </p>
               </div>
             ) : (
@@ -499,7 +591,7 @@ export default function ResearchPage() {
                 ],
                 [
                   "Statistical: small n",
-                  "Holdouts have 12–15 planted mistakes, so intervals are wide and sets of different difficulty are pooled.",
+                  "Most holdouts have 12–15 planted mistakes (5 to 32 in all), so intervals are wide and sets of different difficulty are pooled.",
                   "Wilson intervals everywhere; first runs pooled only across sets of the same kind; mutation adds over a thousand generated cases with known answers.",
                 ],
               ].map(([title, threat, response]) => (
@@ -582,7 +674,7 @@ export default function ResearchPage() {
                 shaped by the extractor&apos;s authors. Report its first run as-is.
               </li>
               <li>
-                <strong className="text-ink">A stronger LLM test</strong>: the local model has been measured on the committed email sets. Next, measure its extraction pass on the held-out mutation operators (where rules stall at{" "}
+                <strong className="text-ink">A stronger LLM test</strong>: the local model has been measured on the email sets that existed before Release 6. Next, rerun it on all twelve, then measure its extraction pass on the held-out mutation operators (where rules stall at{" "}
                 {pct(rate(op("inject-superlative-heldout")))} and {pct(rate(op("inject-facility-frames-heldout")))}) and the fabrication stress test.
               </li>
               <li>

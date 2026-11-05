@@ -1,6 +1,6 @@
 # ClaimCheck audit report
 
-Sections 0–5 preserve dated baseline and earlier-release evidence. Section 6 is the current Release 5 audit.
+Sections 0–5 preserve dated baseline and earlier-release evidence. Section 6 preserves the Release 5 audit. Section 7 is the Release 6 audit.
 
 Audit of the existing POC against `SUPPLEMENT_BRIEF.md` §2 (Phase A), followed by before/after metrics once the
 sponsor-feedback features (Phase B) were added. Every number here was produced by the commands listed, from committed
@@ -225,3 +225,64 @@ The system does not send emails. The proposed Phase 2/3 review gates are unmet b
 catch rates are below their targets and no human agreement is measured. A teammate-written blind Holdout D, real
 drafts, hosted-model and fabrication tests, voice calibration and timed reviewer study remain open. Do not interpret
 the post-fix 152/152 result as proof of enterprise readiness.
+
+## 7. Release 6 — Nov 4 end-to-end audit, findings and fixes
+
+The November 4, 2026 end-to-end audit found the checks green (typecheck, lint, Vitest 636/636, build, Playwright 47/47,
+an exact `npm run eval` reproduction, a working Docker image) but the checker itself had gaps: wrong verdicts on edge
+cases, claim families it never extracted, and loose security boundaries. Release 6 (branch `improvements/release-6`)
+fixes them and adds the features the audit proposed.
+
+Every finding below came from about 110 probe emails written on November 4 against `5f99eb1`. The probes became the
+red-team Holdout K, committed before any fix (`0ccac8e`). The "corpus effect" column records the verdict-snapshot diff
+taken across all sets before and after each change (`scripts/verdict-snapshot.ts`).
+
+| Finding (Nov 4) | Milestone | Commit | Tests | Corpus effect |
+|---|---|---|---|---|
+| Past or inverted deadlines passed as VERIFIED ("Book by Oct 18" on an Oct 20 send; a wrong year) | R6.2 | `3296824` | `tests/verify/deadlines.test.ts` | 5 claim changes, all Holdout K, each matching its ground truth |
+| Impossible month-name dates ("November 31") were clamped instead of flagged | R6.2 | `3296824` | `tests/verify/deadlines.test.ts` | included above |
+| Savings and "was" prices read as room rates; the auto-fix could write false copy that then passed ("Get $20 off" → "Get $159 off per night") | R6.3 | `6cd1ba3` | `tests/verify/money-roles.test.ts`, `tests/audit/no-invention.test.ts` | 24 claim changes, all Holdout K, each matching its ground truth |
+| Price-parsing false positives (a spaced em dash read as a range; an all-in total after a comma) | R6.3 | `6cd1ba3` | `tests/verify/money-roles.test.ts` | included above |
+| AI-extracted amounts were not checked against their quote, and the fee-disclosure rule counted them | R6.4 | `d089270` | `tests/llm/trust-boundary.test.ts` | none (the corpus runs rules-only) |
+| Offer terms (nights of the week, minimum stay, advance purchase, refundability, blackout dates) unchecked | R6.5 | `61a4aa8` | `tests/verify/offer-conditions.test.ts` | no verdict changed; 21 new claims on earlier sets |
+| "Taxes included" unchecked; no extraction for rankings, awards, review ratings, named-competitor comparisons, urgency, scarcity, renovation dates or walking times | R6.6 | `3fda98a` | `tests/verify/new-families.test.ts`, `tests/review/edge-scenarios.test.ts` | no earlier-set verdict changed |
+| Phone numbers and email addresses unchecked; http links, non-default ports and arbitrary query strings passed | R6.7 | `57cb359` | `tests/verify/contacts-links.test.ts`, `tests/data/data.test.ts` | no earlier set changed |
+| A forgeable header exempted browser calls from the API key; rate-limit keys could be spoofed | R6.12b | `4516829` | `tests/auth/access.test.ts`, `tests/api/v1.test.ts` | none |
+| One reviewer could override an escalation alone | R6.12a | `9eab1ec` | `tests/review/override-cosign.test.ts`, `e2e/override-cosign.spec.ts` | none |
+| An unparseable runtime state file was silently replaced on the next write | R6.12a | `9eab1ec` | `tests/runtime/store-recovery.test.ts` | none |
+| The Docker image ran as root (1.48 GB) | R6.12b | `4516829` | container build and run: non-root `node` user, about 300 MB of content, `/api/health` healthy | none |
+| `.env.local` selected the local Ollama model while its service was stopped | — | local file (gitignored) | the setting is commented out with a note | none |
+
+The audit also proposed features, built in the same release:
+
+| Feature | Milestone | Commit | Tests |
+|---|---|---|---|
+| Check the HTML that will be sent (canonical text, hidden text, image alt text, merge fields) and an HTML pre-send lookup | R6.8 | `2e1b4af` | `tests/extract/html.test.ts`, `tests/extract/merge-fields.test.ts`, `tests/api/html-lookup.test.ts`, `e2e/html-paste.spec.ts` |
+| Apply all safe fixes at once; one request per owner | R6.9a | `a557bbb` | `tests/review/apply-all.test.ts`, `tests/review/batch-tickets.test.ts`, `e2e/workflow-batch-fixes.spec.ts` |
+| Approved claim library in Step 3; approved fallback copy for information gaps | R6.9b | `c0e2a14` | `tests/generate/claim-library.test.ts`, `tests/verify/fallback-copy.test.ts`, `e2e/workflow-claim-library.spec.ts` |
+| Approval valid-until date; scheduled monitoring with owner alerts | R6.10 | `5056e16` | `tests/review/scheduled-monitor.test.ts`, `e2e/monitoring.spec.ts` |
+| Audience check: which segments the email is safe to send to | R6.11 | `fd45c03` | `tests/review/audiences.test.ts`, `e2e/audience-check.spec.ts` |
+| Optional access code for hosted demos | R6.12b | `4516829` | `tests/auth/access.test.ts` |
+| Blind Holdout L, then generic fixes for the failure kinds it exposed | R6.13 | `70921f4`, `3f5b4cf` | `tests/eval/corpus.test.ts`, `tests/verify/generic-r613d.test.ts` |
+
+### Before and after metrics
+
+- **Holdout K (adversarial red-team, authored by the auditor):**
+  - First run (frozen, corpus `0ccac8e`, checker `a45760c`): 8/32 caught, 5/32 expected verdict, 2/32 expected reason, 7/100 false positives.
+  - Now (post-fix): 32/32 caught, 32/32 expected verdict, 32/32 expected reason, 0/100 false positives, 133/133 verdicts with source and owner.
+- **Holdout L (blind, authored by Codex GPT-6 Sol):**
+  - First run (frozen, corpus `70921f4`, checker `33017c6`): 15/20 caught, 15/20 expected verdict and reason, 5/54 false positives. This is the generalization estimate for Release 6.
+  - Now (post-fix, after the R6.13d generic fixes, so a development result): 20/20 caught, 20/20 expected verdict, 20/20 expected reason, 1/54 false positives, 94/94 verdicts with source and owner.
+- **Earlier sets:** catch, verdict and reason scores unchanged. Holdout E's one false positive is gone (0/38, was 1/38): R6.13d matches a complimentary shuttle. The new claim families add claims to earlier emails (21 offer-condition claims in R6.5, all PASS except one more flag inside an already planted out-of-scope offer), each with a source and owner.
+- **Twelve populated sets (post-fix development totals):** 135 emails; 204/204 planted mistakes caught (100.0%); 202/204 with the expected verdict (99.0%); 201/204 with the expected policy reason (98.5%); 5/762 false positives on labeled correct claims (0.7%); 1,101/1,101 verdicts with source and owner (100.0%).
+- **Mutation testing:** 1,175/1,311 variants flagged (89.6%, 95% CI 87.9–91.2%; was 1,157), 266/266 rewordings kept. The Release 4 held-out operators moved too (superlatives 27 → 36/73, facilities in new sentence frames 4 → 13/73), but their word lists were in the repository, so that is a post-fix result.
+- **Ablation (six original sets, 117 planted, 462 correct):** full 117/117 (3 FP); time-blind 108; place-blind 96 (22 FP); status-blind 113; no legal rules 113; no safety net 116 (was 117); value-only grounding 72.
+
+### Remaining open items
+
+- **Local LLM evaluation:** `eval-results/latest-llm.json` is a local Ollama run from before Release 6 (Nov 4); not rerun because another project's model held the GPU; rerun with `CLAIMCHECK_LLM=ollama npm run eval -- --llm` once the machine is free.
+- **Hosted-model evaluation:** the Anthropic extraction run needs `ANTHROPIC_API_KEY`.
+- **Fabrication test:** also needs `ANTHROPIC_API_KEY`.
+- **Human reviewer study:** the timed manual-versus-tool study has no participants yet.
+- **Voice calibration:** the tone dimensions have no human scores yet.
+- **Holdout D:** the teammate-written blind set is still empty.

@@ -1484,3 +1484,26 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
   to 116/117 on the six original sets. No other set changed; only those two shuttle fixes changed outside Holdout L.
 - Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0 warnings), Vitest 902/902, build,
   Playwright 55/55.
+
+### R6.14 Docs reconciled with the Release 6 results; final checks
+- **Delegate draft, checked line by line.** Gemini 3.8 Flash drafted the doc and page updates. Review found that every
+  test file it cited as evidence in `AUDIT_REPORT.md` §7 and `FEEDBACK_TRACE.md` (14 of them) and 14 of its source
+  paths did not exist; both tables were rebuilt from `git show --name-only` for each Release 6 commit, with corpus
+  effects taken from the snapshot results recorded above. Also corrected: the sourced / no-source split (1,070 / 31,
+  not 1,075 / 26), three Wilson intervals (5/762 is 0.3–1.5%; 116/117 is 95.3–99.8%; 1,175/1,311 is 87.9–91.2%),
+  Holdout L's authoring date (Nov 4, per its protocol and commit), "tax and condition" mutation operators that don't
+  exist, a re-check the audience button doesn't do (it marks the check stale), and `proxy.ts` described as doing API-key
+  checks and rate limiting (those live in `lib/api/http.ts`). Caveats and details it had deleted were restored (Holdout
+  J's provenance, the local-LLM comparison numbers and limits, SLA sample values, the reviewer-approval and closed-loop
+  page features).
+- **Pre-existing errors fixed on the way.** The ablation tables said place-blind had 23 false positives and value-only
+  grounding 1; `ablation.json` has said 22 and 0 since at least `5f99eb1`. The write-up's registry totals (132 by type,
+  159 in the heading) are now 179 by type and status. `.env.example` had a literal `\n` in a comment and described the
+  pre-review `cc_session` key; the write-up still listed the removed same-origin API exemption and "Docker untested".
+- **Pages compute, not quote.** The overview and research pages read the K and L first runs through new loaders in
+  `lib/eval/load.ts` (the draft had duplicated `readFileSync` loaders in two pages) and compute every "now" score,
+  false-positive count and mutation fraction from the result files instead of hard-coding them. The E3b finding keeps
+  its pre-Release-6 held-out numbers, and the later movement (27 → 36/73, 4 → 13/73) is labeled post-fix.
+- **Final checks (Nov 5):** typecheck, lint (0 warnings), Vitest 902/902 (85 files), build with 0 warnings, Playwright
+  55/55, `npm audit --omit=dev` 0 vulnerabilities, `npm run eval` reproduces `latest.json` exactly (timestamps aside),
+  Docker image built and run (non-root `node`, healthy, 302 MB of content, every page 200, the check API answers).

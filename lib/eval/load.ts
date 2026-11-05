@@ -69,7 +69,8 @@ export interface FirstRun {
   metrics: { emails: number; caught: number; plantedTotal: number; caughtCorrectVerdict: number; falsePositives: number; correctTotal: number; correctExtracted: number };
 }
 
-export interface HoldoutJFirstRun {
+/** A pre-registered holdout's frozen first run (eval-results/first-run-<set>.json): scored once, after its corpus commit. */
+export interface FrozenFirstRun {
   label: string;
   corpusCommit: string;
   checkerCommit: string;
@@ -77,6 +78,8 @@ export interface HoldoutJFirstRun {
   mode: "mock";
   report: EvalReport;
 }
+
+export type HoldoutJFirstRun = FrozenFirstRun;
 
 function readResult<T>(file: string): T | null {
   try {
@@ -95,7 +98,13 @@ const MUTATION_FILES = { current: "mutation.json", baseline: "mutation-baseline.
 export const loadMutation = (which: keyof typeof MUTATION_FILES = "current") => readResult<MutationFile>(MUTATION_FILES[which]);
 
 /** The frozen, AI-authored Holdout J result, scored after its corpus commit and before feedback. */
-export const loadHoldoutJFirstRun = () => readResult<HoldoutJFirstRun>("first-run-j.json");
+export const loadHoldoutJFirstRun = () => readResult<FrozenFirstRun>("first-run-j.json");
+
+/** The frozen red-team Holdout K result: written by the auditor after reading the checker, before any Release 6 fix. */
+export const loadHoldoutKFirstRun = () => readResult<FrozenFirstRun>("first-run-k.json");
+
+/** The frozen blind Holdout L result: written by another model from data and policy only, scored before its fixes. */
+export const loadHoldoutLFirstRun = () => readResult<FrozenFirstRun>("first-run-l.json");
 
 /** Committed first-run results (eval-results/first-runs.json), or null if the file is missing. */
 export function loadFirstRuns(): FirstRun[] | null {

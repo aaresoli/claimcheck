@@ -19,20 +19,20 @@ an authority registry with a deterministic, priority-ordered decision table, and
 gap, routed to the owner of that content) or ESCALATE (a conflict, contradiction or legal rule, decided by a person),
 always with its source and owner. A human approves; the tool never sends.
 
-On ten distinct sample-data sets (101 emails, 152 planted mistakes, 608 annotated correct claims), ClaimCheck catches
-152/152 planted mistakes and flags 5/608 correct claims. This post-fix score overstates generalization: the four
-fresh-phrasing first runs caught 37/57 (64.9%), while four new-error-type first runs caught 16/42 (38.1%) before their
-detectors or rule changes. A separate eight-email AI-authored Holdout J, committed before scoring but written after the
-checker, caught 6/6 with 0/28 false positives on its first run. The original six-set subtotal remains 117/117 (95% CI
-96.8–100%) for the comparable ablation and mutation protocols.
+On twelve populated sample-data sets (135 emails, 204 planted mistakes, 762 annotated correct claims; Holdout D is
+still empty), ClaimCheck catches 204/204 planted mistakes (202/204 with the expected verdict, 201/204 with the expected
+reason) and flags 5/762 correct claims. This post-fix score overstates generalization: the four fresh-phrasing first
+runs caught 37/57 (64.9%), while four new-error-type first runs caught 16/42 (38.1%) before their detectors or rule
+changes. A ten-email blind set written by another model (Holdout L), committed before scoring, caught 15/20 (75%;
+53.1–88.8%) with 5/54 false positives on its first run; a red-team set built from the Release 6 audit's probes
+(Holdout K) caught 8/32 before its fixes. The original six-set subtotal remains 117/117 (95% CI 96.8–100%) for the
+comparable ablation and mutation protocols.
 An ablation shows that a value-only grounding check — "does any source, anywhere, say this value?" — catches 72 of 117
 (61.5%); time, place, status and legal rules each catch mistakes no other layer does. Mutation testing over 1,311
-generated mistakes flags 88.3% (86.4–89.9%) and keeps the verdicts of all 266 meaning-preserving variants. On held-out
-phrasings written before each fix, fixes that added words did not carry over — rules stall at 37% for restricted wording
-and 5.5% for fabricated facilities in new sentence frames — while a fix that changed *where* the safety net looks did
-(other wording 32.9% → 83.6%, a new position 0% → 63.0%). We conclude that temporal authority must be checked deterministically for every claim, and that claim
-*extraction* needs a hybrid of rules and a language model for the long tail of phrasing — with the language model's
-claims verified by the same deterministic checker.
+generated mistakes flags 89.6% (87.9–91.2%) and keeps the verdicts of all 266 meaning-preserving variants. On held-out
+phrasings written before each fix, fixes that added words did not carry over — rules stalled at 37% for restricted
+wording and 5.5% for fabricated facilities in new sentence frames — while a fix that changed *where* the safety net
+looks did (other wording 32.9% → 83.6%, a new position 0% → 63.0%). We conclude that temporal authority must be checked deterministically for every claim, and that claim *extraction* needs a hybrid of rules and a language model for the long tail of phrasing — with the language model's claims verified by the same deterministic checker.
 
 ## 1. Introduction
 
@@ -125,7 +125,7 @@ is saved.
 ```
 Campaign + draft ─► Extract (rules ∥ optional LLM; LLM claims must quote the text) ─► Verify (deterministic)
                                                                                          │
- Authority registry (159 sample sources: rates, fees, offers, loyalty, facts, legal, IP) ├─► PASS / CLARIFY / ESCALATE
+ Authority registry (179 sample sources: rates, fees, offers, loyalty, facts, legal, IP) ├─► PASS / CLARIFY / ESCALATE
  rules, links; owners; opt-ins; exception register)                                      │    + source, owner, checks,
                                                                                          │      next steps, fix
  Owner inbox (SLAs, auto-escalation) ◄── tickets ◄────────────────────────────────────────┤
@@ -229,16 +229,19 @@ call with actors, leaving all amounts and approvals to people.
 | Holdout F | 4 | 5 | 17 | before "from" price rule | first-run 5/5 but wrong reason |
 | Holdout I | 8 | 12 | 63 | before partner-rights detector | first-run 0/12 |
 | Holdout J | 8 | 6 | 28 | AI-authored after current checker; committed before scoring | untouched first run 6/6 |
-| **All ten** | **101** | **152** | **608** | | |
+| Holdout K | 24 | 32 | 100 | adversarial red-team written by auditor | first-run 8/32 |
+| Holdout L | 10 | 20 | 54 | blind set written by Codex GPT-6 Sol | first-run 15/20 |
+| **All twelve** | **135** | **204** | **762** | | |
 
 Ground truth lists every planted mistake (exact span text, error type, expected verdict and reason) and every correct
 claim. The schema defines 29 planted error types, including audience eligibility, misleading "from" prices and
-partner rights. The combined main+v2 view is derived and excluded from ten-set totals.
+partner rights. The combined main+v2 view is derived and excluded from twelve-set totals.
 
 ### 5.2 Protocol
 
 1. **Commit before run.** Each set and its ground truth were committed before its first run. Earlier sets were also
-   committed before the detectors they test; Holdout J was written after the current checker. Corpus files are never
+   committed before the detectors they test; Holdout J was written after the Release 5 checker; Holdout K is the red-team
+   set the auditor wrote from the Nov 4 probes; Holdout L was written blind by Codex GPT-6 Sol. Corpus files are never
    edited to improve a result (two Holdout C campaign windows were corrected before that set's first commit, as logged
    in `DECISIONS.md`).
 2. **First-run reporting.** A set's first run is its only uncontaminated estimate. `scripts/first-runs.ts` recovers each
@@ -289,25 +292,23 @@ about 80%.
 
 | Set | Caught (95% CI) | Exact | False positives (95% CI) | Source + owner |
 |---|---|---|---|---|
-| Original corpus | 47/47 (92.4–100%) | 47/47 | 0/190 (0–2.0%) | 276/276 |
-| Corpus v2 | 13/13 (77.2–100%) | 13/13 | 0/69 (0–5.3%) | 88/88 |
-| Holdout A | 15/15 (79.6–100%) | 15/15 | 0/51 (0–7.0%) | 69/69 |
-| Holdout B | 12/12 (75.8–100%) | 10/12 | 0/53 (0–6.8%) | 58/58 |
-| Holdout C | 15/15 (79.6–100%) | 15/15 | 0/45 (0–7.9%) | 67/67 |
-| Holdout v2 | 15/15 (79.6–100%) | 15/15 | 3/54 (1.9–15.1%) | 75/75 |
-| **Original six-set subtotal** | **117/117 (96.8–100%)** | 115/117 | 3/462 | 633/633 |
-| Holdout E | 12/12 | 12/12 | 1/38 | 54/54 |
+| Original corpus | 47/47 (92.4–100%) | 47/47 | 0/190 (0–2.0%) | 281/281 |
+| Corpus v2 | 13/13 (77.2–100%) | 13/13 | 0/69 (0–5.3%) | 92/92 |
+| Holdout A | 15/15 (79.6–100%) | 15/15 | 0/51 (0–7.0%) | 70/70 |
+| Holdout B | 12/12 (75.8–100%) | 10/12 | 0/53 (0–6.8%) | 62/62 |
+| Holdout C | 15/15 (79.6–100%) | 15/15 | 0/45 (0–7.9%) | 68/68 |
+| Holdout v2 | 15/15 (79.6–100%) | 15/15 | 3/54 (1.9–15.1%) | 76/76 |
+| **Original six-set subtotal** | **117/117 (96.8–100%)** | 115/117 | 3/462 | 649/649 |
+| Holdout E | 12/12 | 12/12 | 0/38 | 55/55 |
 | Holdout F | 5/5 | 5/5 | 0/17 | 35/35 |
-| Holdout I | 12/12 | 12/12 | 1/63 | 91/91 |
+| Holdout I | 12/12 | 12/12 | 1/63 | 95/95 |
 | Holdout J (AI-authored first run) | 6/6 | 6/6 | 0/28 | 40/40 |
-| **All ten distinct sets** | **152/152** | **150/152** | **5/608** | **853/853** |
-Provenance coverage across all ten sets is 853/853 (100%): 830 cite a registry source and 23 state "no source found" explicitly, each naming a registered owner. A cited source may be expired, draft or out of scope; citation is traceability, not approval. Expected policy reasons match 149/152 planted mistakes; Holdout J's included-breakfast promise is blocked under audience eligibility rather than its annotated property-fact contradiction.
+| Holdout K (red-team, written by the auditor) | 32/32 | 32/32 | 0/100 | 133/133 |
+| Holdout L (blind, written by Codex GPT-6 Sol) | 20/20 | 20/20 | 1/54 | 94/94 |
+| **All twelve distinct sets** | **204/204 (98.2–100%)** | **202/204** | **5/762 (0.3–1.5%)** | **1,101/1,101** |
+Provenance coverage across all twelve populated sets is 1,101/1,101 (100%): 1,070 cite a registry source and 31 state "no source found" explicitly, each naming a registered owner. A cited source may be expired, draft or out of scope; citation is traceability, not approval. Expected policy reasons match 201/204 planted mistakes; Holdout J's included-breakfast promise is blocked under audience eligibility rather than its annotated property-fact contradiction.
 
-The saved local Ollama extraction pass (`nemotron-3.5-lightning:30b`) completed all 101 emails with zero failed calls.
-Both modes caught 152/152 planted mistakes and matched 150/152 expected severities. The LLM pass extracted 597/608
-annotated correct claims versus 593/608 for rules alone, with 6/608 versus 5/608 false positives; its extra
-unlabeled non-PASS flags rose from 7 to 35. Every one of its 889 verdicts recorded an owner and source or an explicit
-no-source result. These corpora are mostly development-used; this run measures local-mode behavior, not external recall.
+The saved local Ollama extraction pass (`nemotron-3.5-lightning:30b`) completed all 101 emails from before Release 6 (Nov 4) with zero failed calls. Both modes caught 152/152 planted mistakes and matched 150/152 expected severities on that 101-email corpus. The LLM pass extracted 597/608 annotated correct claims versus 593/608 for rules alone, with 6/608 versus 5/608 false positives; its extra unlabeled non-PASS flags rose from 7 to 35. Every one of its 889 verdicts recorded an owner and source or an explicit no-source result. These corpora are mostly development-used; this run measures local-mode behavior, not external recall. It was not rerun for Release 6 because another project's model held the GPU (rerun with `CLAIMCHECK_LLM=ollama npm run eval -- --llm` once the machine is free).
 
 Exact counts a planted mistake when any overlapping claim has the expected verdict. The older eight-set result was 132/134 exact, or 129/134 when only the most severe overlapping verdict counts: three Original-corpus mistakes expected CLARIFY and also drew an ESCALATE from an overlapping claim (`TE-W06-m2`, `TE-W09-m1`, `TE-W10-m1`), on top of the two Holdout B misses under both definitions (`HB-01-m2`, `HB-06-m1`). Holdouts I and J add 18/18 exact expected verdicts. `/evaluate` and `/research` show both definitions.
 
@@ -329,12 +330,21 @@ not edited.
 | **Seven held-out first runs through I** | | | **47/86 (54.7%), 13/321 false positives** | 86/86 |
 | Corpus v2 (new types) | `7939af6` 2026-10-21 | `7939af6` | 6/13 — detectors didn't exist yet | 13/13 |
 | Holdout J (AI-authored after checker) | `f1070a9` 2026-11-04 | `eval-results/first-run-j.json` | 6/6, 0/28 false positives | 6/6 |
+| Holdout K (red-team, written by auditor) | `0ccac8e` 2026-11-04 | `a45760c` | 8/32 (25.0%), 7/100 false positives | 32/32 |
+| Holdout L (blind, written by Codex GPT-6 Sol) | `70921f4` 2026-11-04 | `33017c6` | 15/20 (75.0%), 5/54 false positives | 20/20 |
 
 The four fresh-phrasing first runs total 37/57 (64.9%; 51.9–76.0%). Four new-type first runs, including development
 Corpus v2, total 16/42 (38.1%). E's detector raised catches from 5/12 to 12/12; F's five errors were already caught
 but routed under the wrong reason and owner; I's IP cases began at 0/12. Holdout J was scored after the checker was
-built, with no tuning on its results, but its small AI-authored sample is weaker than an external blind test. Holdout D
-still awaits a teammate.
+built, with no tuning on its results, but its small AI-authored sample is weaker than an external blind test.
+Holdout K (24 emails) is the red-team set the auditor wrote from the Nov 4 probes after reading the checker: its frozen
+first run caught 8/32 (5/32 expected verdict, 2/32 expected reason) with 7/100 false positives. It measures whether the
+audit's gaps closed, not generalization. Holdout L (10 emails) was written by Codex GPT-6 Sol after the Release 6
+detectors, from the registry data and verification policy only, without reading the checker's code or running it
+(`docs/HOLDOUT_L_PROTOCOL.md`). Its frozen first run caught 15/20 (15/20 expected verdict and reason) with 5/54 false
+positives: the Release 6 generalization estimate, below the 85% target. Its misses (advance purchase phrased as days
+before arrival, a minimum-stay breach, among eight failure kinds) drove generic fixes, so its 20/20 today is a
+development score. Holdout D still awaits a teammate.
 
 ### 6.3 Ablation (all six sets pooled, each email once)
 
@@ -342,15 +352,15 @@ still awaits a teammate.
 |---|---|---|---|---|
 | **Full** | **117/117 (96.8–100%)** | 115 | 3/462 | — |
 | Time-blind | 108/117 (86.0–95.9%) | 102 | 0/462 | 4/4 expired offers, 3/3 dates outside the offer window, 1/1 not-yet-valid offer, 1 wrong price |
-| Place-blind | 96/117 (74.1–88.0%) | 90 | **23/462** | 12/22 perks not offered, 3/3 non-participating offers, 2/3 out-of-scope offers, 2 fabricated claims, 1 fee disclosure, 1 edit |
+| Place-blind | 96/117 (74.1–88.0%) | 90 | **22/462** | 12/22 perks not offered, 3/3 non-participating offers, 2/3 out-of-scope offers, 2 fabricated claims, 1 fee disclosure, 1 edit |
 | Status-blind | 113/117 (91.5–98.7%) | 111 | 3/462 | 4/5 not-yet-valid (draft) rates |
 | No legal rule sets | 113/117 (91.5–98.7%) | 94 | 3/462 | 4/5 missing fee disclosures |
-| No safety net | 117/117 (96.8–100%) | 115 | 3/462 | none on the committed sets |
-| **Value-only grounding** | **72/117 (52.5–69.9%)** | 54 | 1/462 | 45 mistakes across 14 error types |
+| No safety net | 116/117 (95.3–99.8%) | 114 | 3/462 | 1 (Holdout A's unlisted shuttle, which no feature pattern covers) |
+| **Value-only grounding** | **72/117 (52.5–69.9%)** | 54 | 0/462 | 45 mistakes across 14 error types |
 
 Two readings matter. Removing the legal rule sets barely moves the catch rate but drops exact verdicts from 115 to 94:
 restricted wording still stops at CLARIFY because no claim passes by default, so it is caught but routed to the wrong
-owner. And place-blindness is the only ablation that *raises* false positives (3 → 23), because another hotel's fact sheet
+owner. And place-blindness is the only ablation that *raises* false positives (3 → 22), because another hotel's fact sheet
 starts contradicting true claims.
 
 ### 6.4 Mutation and metamorphic testing (73 seed emails)
@@ -388,7 +398,12 @@ sentence; superlatives inside backed sentences stay with the legal-rule detector
 | Held-out neutral control, verdicts kept (INV) | 73 | 64 (87.7%; 78.2–93.4%) |
 | **All DIR (non-equivalent)** | 1019/1311 (77.7%; 75.4–79.9%) | **1157/1311 (88.3%; per variant 86.4–89.9%; by seed 86.9–89.6%; by kind of change 72.5–98.5%)** |
 
-Variants of one seed email are not independent draws, so the score is also resampled two ways (10,000 draws each, fixed deterministic seed). Resampling the 73 seed emails gives 86.9–89.6% (design effect 0.59: each seed gets a similar mix of changes, so seeds vary less than independent variants would). Resampling the 18 directional kinds of change gives 72.5–98.5% (design effect 56.8): whether a mistake is caught depends almost entirely on the kind of change. Fourteen kinds are caught every time; the four held-out wordings are caught 4/73, 27/73, 46/73 and 61/73. The headline score is therefore a result for these kinds of change, not for wording in general, which is what the held-out rows measure.
+Variants of one seed email are not independent draws, so the score is also resampled two ways (10,000 draws each, fixed deterministic seed). At `ef1b54c`, resampling the 73 seed emails gave 86.9–89.6% (design effect 0.59: each seed gets a similar mix of changes, so seeds vary less than independent variants would), and resampling the 18 directional kinds of change gave 72.5–98.5% (design effect 56.8): whether a mistake is caught depends almost entirely on the kind of change. Fourteen kinds were caught every time; the four held-out wordings were caught 4/73, 27/73, 46/73 and 61/73. The headline score is therefore a result for these kinds of change, not for wording in general, which is what the held-out rows measure.
+
+**After Release 6** (`mutation.json`): 1,175/1,311 (89.6%; per variant 87.9–91.2%; by seed 88.4–90.8%, design effect
+0.51; by kind of change 76.0–98.5%, design effect 47.6). All 18 added detections are in the two Release 4 held-out
+operators, lifted by R6.6's new claim families: superlatives 27 → 36/73 and facilities in new frames 4 → 13/73. Those
+lists were in the repository by then, so these are post-fix results, not held-out ones.
 
 Unlike E3b, this fix carried over to held-out text, because it changed where the net looks rather than what words it
 knows. The remaining survivors are by design (superlatives such as "unmatched anywhere downtown" left to the legal-rule
@@ -401,11 +416,10 @@ but that is a post-hoc number; 64/73 is the unseen-data result.
 **What the evidence supports.** Temporal authority is not a refinement of grounding; it is most of the work. A
 value-only grounding check — what grounding a generator in a document store tends to verify — catches 61.5% of the planted
 mistakes on the comparable six-set ablation, and each of the four layers catches mistakes no other layer does.
-The current ten-set sample-data run flags five of 608 annotated correct claims; three are from one mis-annotated
-Holdout v2 email, one is an unbacked shuttle-hours claim in Holdout E and one is a partial-coverage rate flag in Holdout I.
+The current twelve-set sample-data run flags five of 762 annotated correct claims (Holdout v2 3, Holdout I 1, Holdout L 1; Holdout E's false positive was removed in R6.13d).
 
 **What it does not support.** A 100% catch rate on sets the project wrote and then fixed against. Seven held-out
-first runs through Holdout I caught 47/86 (54.7%); the four fresh-phrasing sets caught 37/57 (64.9%). Along with held-out mutation
+first runs through Holdout I caught 47/86 (54.7%); the four fresh-phrasing sets caught 37/57 (64.9%). Adversarial red-team Holdout K caught only 8/32 on its frozen first run; blind Holdout L caught 15/20 with 5/54 false positives. Along with held-out mutation
 results (37% and 5.5%), this says that *extraction* — recognizing that a sentence makes a claim —
 is the weak link, and that rules improve where they are pointed. E8 sharpens this rather than contradicting it: a rule
 that changes *where* it looks carries over to new text within its vocabulary (83.6% and 63.0% held out), but no rule
@@ -420,13 +434,13 @@ be bypassed.
 ## 8. Threats to validity
 
 - **Internal.** The development team wrote most corpora, the lexicon and the extractor. Holdout J was AI-authored
-  after the checker but before its first run. Mitigations: commit-before-run, first-run reporting, held-out lists and
-  the anti-overfitting test. A teammate-written blind Holdout D is the next independent check.
+  after the checker but before its first run. Holdout K was authored as an adversarial red-team set by the auditor after reading the checker. Holdout L was authored blind by another model (Codex GPT-6 Sol), small (10 emails) and synthetic. Both test generalization, but synthetic sets do not replace real human drafts or a teammate-written Holdout D. Mitigations: commit-before-run, first-run reporting, held-out lists and the anti-overfitting test.
 - **Construct.** Planted mistakes reflect what the team imagined; their mix is not the real error distribution, so the catch
   rate is not real-world recall. Mutation operators test classes of mistakes, not their frequency.
-- **External.** Four fictional hotels and 159 sample sources are smaller and cleaner than an enterprise registry fed by
+- **External.** Four fictional hotels and 179 sample sources are smaller and cleaner than an enterprise registry fed by
   conflicting systems of record. Registry structure follows public patterns; every SAMPLE record states its grounding.
-- **Statistical.** Most holdouts have 12–15 planted mistakes; Holdout J has only six. Intervals are wide; sets of
+- **Statistical.** Most holdouts have 12–15 planted mistakes; Holdout F has five and Holdout J six; Holdouts K and L
+  have 32 and 20. Intervals are wide; sets of
   different difficulty are pooled only within kind.
 - **Measurement.** The catch oracle is lenient (any non-PASS); exact verdict is reported as the stricter metric.
 
@@ -486,8 +500,10 @@ approved comparable price valid for the whole stay; a lower or partly valid pric
 expectation that enough rooms are available at that price across the advertised dates, because the registry has no room
 inventory: a matching rate can pass with few or no rooms left. If no comparable price covers the whole stay, the price
 owner is asked instead. Email-level checks find an opt-out line and a postal address in the text, not consent records. Link
-checks match registered pages without fetching them. LLM extraction has been run on the committed corpora with a
-local Ollama model; hosted-model evaluation, the fabrication stress test and the human study (blind brand test ≥ 80%,
+checks match registered pages and contact points without fetching them. Text inside images cannot be checked: the
+HTML canonicalizer surfaces alt text and asks a person to look at any image without it. The demo access code is a shared
+secret, not SSO. LLM extraction has been run with a local Ollama model on the 101 emails that existed before Release 6
+(not on Holdouts K and L); hosted-model evaluation, the fabrication stress test and the human study (blind brand test ≥ 80%,
 review time ≤ 5 min, usefulness ≥ 4/5) have not been run with a hosted model or reviewers. Next: a blind Holdout D;
 the LLM pass measured on held-out mutation operators; the human study; a pilot.
 Legacy corpora do not set an audience segment and therefore do not exercise the new eligibility check. Freshness
