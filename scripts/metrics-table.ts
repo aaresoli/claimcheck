@@ -23,6 +23,7 @@ const rows: Array<[string, EvalReport | null | undefined]> = [
   ["Holdout I", file.holdoutI],
   ["Holdout J", file.holdoutJ],
   ["Holdout K (red-team)", file.holdoutK],
+  ["Holdout L (blind, other model)", file.holdoutL],
 ];
 console.log("| Set | Emails | Planted caught (≥ 85%) | Expected verdict | Expected reason | False positives | Provenance (source / no-source) | Sourced claims | Correct claims extracted |");
 console.log("|---|---|---|---|---|---|---|---|---|");

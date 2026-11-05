@@ -12,8 +12,8 @@ import type { RawClaim } from "./families";
 const EMAIL_RE = /(?:mailto:)?\b([a-zA-Z0-9._%+-]+@((?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}))\b/gi;
 
 // Phone number formats:
-// US: (312) 555-0152, 312-555-0152, 312.555.0152, +1 312 555 0152, +1 (312) 555-0152, 1-800-555-0101
-// International: +CC … with 8–15 digits, e.g. +351 21 000 0174
+// US: (NXX) NXX-XXXX, NXX-NXX-XXXX, NXX.NXX.XXXX, +1 NXX NXX XXXX, +1 (NXX) NXX-XXXX, 1-800-NXX-XXXX
+// International: +CC … with 8–15 digits (e.g. a +351 number written in groups)
 const PHONE_RE =
   /(?:\+(?:1[\s.-]?(?:\(\d{3}\)|\d{3})|[2-9]\d{0,2})(?:[\s.-]?\d+){2,6}|(?<!\w)1[\s.-](?:\(\d{3}\)|\d{3})[\s.-]\d{3}[\s.-]\d{4}\b|(?<!\w)(?:\(\d{3}\)|\d{3})[\s.-]\d{3}[\s.-]\d{4}\b)/g;
 

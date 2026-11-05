@@ -32,6 +32,7 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
   const iItems = loadCorpus("holdout-i");
   const jItems = loadCorpus("holdout-j");
   const kItems = loadCorpus("holdout-k");
+  const lItems = loadCorpus("holdout-l");
   let file: EvalFile;
   let note: string | undefined;
   if (llm && llmConfigured()) {
@@ -51,10 +52,11 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
     const holdoutI = iItems.length ? await runEvaluationWithExtra(iItems, "holdout-i", extract) : null;
     const holdoutJ = jItems.length ? await runEvaluationWithExtra(jItems, "holdout-j", extract) : null;
     const holdoutK = kItems.length ? await runEvaluationWithExtra(kItems, "holdout-k", extract) : null;
+    const holdoutL = lItems.length ? await runEvaluationWithExtra(lItems, "holdout-l", extract) : null;
     const combined = v2 ? await runEvaluationWithExtra([...loadCorpus("main"), ...v2Items], "combined", extract) : null;
-    const failures = [main, holdout, holdoutB, holdoutC, v2, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK].reduce((n, r) => n + (r?.llmFailures ?? 0), 0);
+    const failures = [main, holdout, holdoutB, holdoutC, v2, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL].reduce((n, r) => n + (r?.llmFailures ?? 0), 0);
     if (failures) note = `LLM extraction failed for ${failures} email(s); those were scored rules-only.`;
-    file = { generatedAt: main.generatedAt, mode: "llm", provider: llmProvider() ?? undefined, model: llmModel(), main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK };
+    file = { generatedAt: main.generatedAt, mode: "llm", provider: llmProvider() ?? undefined, model: llmModel(), main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL };
   } else {
     const main = runEvaluation(loadCorpus("main"), "main", staticRegistry);
     const holdout = hItems.length ? runEvaluation(hItems, "holdout", staticRegistry) : null;
@@ -69,7 +71,8 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
     const holdoutI = iItems.length ? runEvaluation(iItems, "holdout-i", staticRegistry) : null;
     const holdoutJ = jItems.length ? runEvaluation(jItems, "holdout-j", staticRegistry) : null;
     const holdoutK = kItems.length ? runEvaluation(kItems, "holdout-k", staticRegistry) : null;
-    file = { generatedAt: main.generatedAt, mode: "mock", main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK };
+    const holdoutL = lItems.length ? runEvaluation(lItems, "holdout-l", staticRegistry) : null;
+    file = { generatedAt: main.generatedAt, mode: "mock", main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL };
   }
   const main = file.main;
   const dir = path.join(process.cwd(), ".runtime");
