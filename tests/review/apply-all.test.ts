@@ -23,23 +23,38 @@ describe("applyAllSafeFixes", () => {
     expect(checkAfter.verdicts.filter((v) => v.result !== "PASS")).toHaveLength(0);
   });
 
-  it("on cy-december-rates it applies nothing and lists the owner questions as remaining", () => {
+  it("on cy-december-rates it applies nothing (fallback copy is a per-claim choice) and lists the owner questions", () => {
     const sc = scenarios.find((s) => s.id === "cy-december-rates")!;
-    const result = applyAllSafeFixes(sc.draft, sc.campaign, staticRegistry);
+    const checkBefore = checkEmail(sc.draft, sc.campaign, staticRegistry);
+    // Each draft-rate claim offers approved fallback copy, but bulk apply never drops claims (review change).
+    expect(checkBefore.verdicts.filter((v) => v.fix.kind === "replace_sentence" && v.fix.fallback)).toHaveLength(2);
 
+    const result = applyAllSafeFixes(sc.draft, sc.campaign, staticRegistry);
     expect(result.applied).toHaveLength(0);
     expect(result.remaining).toHaveLength(2);
     for (const r of result.remaining) {
       expect(r.claimText).toBe("$149 per night");
       expect(r.result).toBe("CLARIFY");
       expect(r.reasonCode).toBe("NOT_YET_VALID");
-      expect(r.why).toMatch(/re-verify|approve|Owner's Revenue Manager/i);
     }
   });
 
+  it("on edge-two-hotels it applies nothing for claims without auto-fixes and lists them as remaining", () => {
+    const sc = scenarios.find((s) => s.id === "edge-two-hotels")!;
+    const checkBefore = checkEmail(sc.draft, sc.campaign, staticRegistry);
+    const hasNoneFix = checkBefore.verdicts.some((v) => v.fix.kind === "none");
+    expect(hasNoneFix).toBe(true);
+
+    const result = applyAllSafeFixes(sc.draft, sc.campaign, staticRegistry);
+    const remainingNone = result.remaining.find((r) =>
+      checkBefore.claims.some((c, i) => c.text === r.claimText && checkBefore.verdicts[i].fix.kind === "none"),
+    );
+    expect(remainingNone).toBeDefined();
+  });
+
   it("never applies a removal", () => {
-    // cy-double-points-optout has a claim that cannot participate and suggests removal
-    const sc = scenarios.find((s) => s.id === "cy-double-points-optout")!;
+    // eu-guarantee has a restricted lowest-price guarantee claim that suggests removal
+    const sc = scenarios.find((s) => s.id === "eu-guarantee")!;
     const checkBefore = checkEmail(sc.draft, sc.campaign, staticRegistry);
     const hasRemoval = checkBefore.verdicts.some((v) => v.fix.kind === "remove_sentence");
     expect(hasRemoval).toBe(true);

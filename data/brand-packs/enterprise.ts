@@ -41,4 +41,12 @@ export const enterprise: EnterpriseBrandLayer & { retiredNames: typeof retiredSo
   claimPolicies: {
     renovationClaimMonths: 24,
   },
+  fallbacks: {
+    rate: "Find current rates for your dates on our booking page.",
+    offer: "Check our booking page for current promotions.",
+    loyalty_perk: "Learn more about member benefits on our website.",
+    property_fact: "Contact our front desk team for details about hotel amenities.",
+    link: "Visit our website for more information.",
+    default: "Contact us or visit our website for current details.",
+  },
 };

@@ -1,7 +1,7 @@
 import { formatApprovedDate, formatApprovedWindow, formatWindow } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
-import { defaultOwnerFor, findProperty, getOwner } from "@/lib/domain/registry";
-import type { Claim, ReasonCode, SourceOf, SuggestedFix } from "@/lib/domain/schemas";
+import { defaultOwnerFor, findBrand, findProperty, getOwner } from "@/lib/domain/registry";
+import type { BrandFallbacks, Claim, ReasonCode, Source, SourceOf, SuggestedFix } from "@/lib/domain/schemas";
 import { ofType, type Candidate, type VerifyContext } from "./candidates";
 import { assessWebLinkPolicy, formatPhoneNumber, linkSources, suggestLink } from "./links";
 import { normalizeUrl } from "@/lib/extract/families";
@@ -721,7 +721,80 @@ export function verifyCandidateFix(
   return cand;
 }
 
+const CLARIFY_FALLBACK_GAPS: readonly ReasonCode[] = [
+  "NOT_YET_VALID",
+  "EXPIRED",
+  "PARTIAL_COVERAGE",
+  "OUT_OF_SCOPE",
+  "NOT_PARTICIPATING",
+  "NO_SOURCE",
+  "UNRESOLVED_PLACEHOLDER",
+];
+
+function findBrandStandardSource(ctx: VerifyContext): Source | undefined {
+  const brand = findBrand(ctx.campaign.brandId, ctx.registry);
+  const brandId = brand?.id ?? ctx.campaign.brandId;
+  const standard = ctx.registry.sources.find(
+    (s) =>
+      s.claimType === "brand_rule" &&
+      s.value.ruleKind === "voice_and_assets" &&
+      s.scope.brandIds.includes(brandId) &&
+      assessSource(s, ctx.campaign, ctx.registry.participation).valid,
+  );
+  if (standard) return standard;
+  return ctx.registry.sources.find(
+    (s) =>
+      s.claimType === "brand_rule" &&
+      s.scope.brandIds.includes(brandId) &&
+      assessSource(s, ctx.campaign, ctx.registry.participation).valid,
+  );
+}
+
+type FallbackKey = keyof BrandFallbacks;
+function fallbackKeyFor(claim: Claim): FallbackKey {
+  if (claim.claimType === "rate") return "rate";
+  if (claim.claimType === "offer") return "offer";
+  if (claim.claimType === "loyalty_perk") return "loyalty_perk";
+  if (claim.claimType === "property_fact") return "property_fact";
+  if (claim.claimType === "link") return "link";
+  return "default";
+}
+
 export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx: VerifyContext): SuggestedFix {
   const cand = rawSuggestFix(claim, analysis, reason, ctx);
-  return verifyCandidateFix(claim, cand, ctx, reason);
+  const verified = verifyCandidateFix(claim, cand, ctx, reason);
+
+  if (
+    claim.claimType === "partner_mark" ||
+    claim.value.kind === "partner_mark" ||
+    claim.claimType === "brand_rule" ||
+    claim.value.kind === "merge_field" ||
+    claim.claimType === "legal_rule"
+  ) {
+    return verified;
+  }
+
+  if (CLARIFY_FALLBACK_GAPS.includes(reason) && (verified.kind === "remove_sentence" || verified.kind === "none")) {
+    const brand = findBrand(ctx.campaign.brandId, ctx.registry);
+    const standardSource = findBrandStandardSource(ctx);
+    const key = fallbackKeyFor(claim);
+    const fallbackText = brand?.fallbacks?.[key] ?? brand?.fallbacks?.default;
+    if (fallbackText && standardSource) {
+      const model = findProperty(ctx.campaign.propertyId, ctx.registry)?.operatingModel;
+      const ownerRole = getOwner(analysis.focus?.source.ownerId ?? defaultOwnerFor(claim.claimType, model), ctx.registry).role;
+      const fallbackFix: SuggestedFix = {
+        kind: "replace_sentence",
+        replacement: fallbackText,
+        sourceIds: [standardSource.id],
+        fallback: true,
+        description: `Use approved fallback copy: "${fallbackText}". ${ownerRole} can still be asked for an approved value.`,
+      };
+      const verifiedFallback = verifyCandidateFix(claim, fallbackFix, ctx, reason);
+      if (verifiedFallback.kind === "replace_sentence") {
+        return verifiedFallback;
+      }
+    }
+  }
+
+  return verified;
 }

@@ -50,4 +50,9 @@ export const courtyard: BrandPack = {
     amenityOrder: ["wifi", "fitness_center", "meeting_space", "restaurant", "ev_charging"],
     restaurantPhrase: "dinner at {signature}",
   },
+  fallbacks: {
+    rate: "Find current rates for your dates on our booking page.",
+    offer: "Check our booking page for current promotions.",
+    property_fact: "Contact our front desk team for details about hotel amenities.",
+  },
 };

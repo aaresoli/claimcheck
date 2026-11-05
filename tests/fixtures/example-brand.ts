@@ -154,6 +154,22 @@ export const exampleSources: Source[] = [
   },
   {
     ...common,
+    id: "SRC-BR-EXS-VOICE",
+    claimType: "brand_rule",
+    inventoryId: "INV-VOICE",
+    title: "Example Stays voice & email standards",
+    ownerId: "own-brand",
+    scope: { brandIds: ["example-stays"], propertyIds: [], regions: ["US"] },
+    publishWindow: ALWAYS,
+    subjectKey: "brand:example-stays:voice",
+    matchTerms: [],
+    value: {
+      ruleKind: "voice_and_assets",
+      rules: ["Calm, warm, uncluttered copy", "Unsubscribe + terms + footer required"],
+    },
+  },
+  {
+    ...common,
     id: "SRC-LNK-EXS-BOOK",
     claimType: "link",
     inventoryId: "INV-LINKS",

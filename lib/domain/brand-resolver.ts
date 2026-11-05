@@ -1,4 +1,4 @@
-import type { Brand, BrandZones, RequiredElement } from "./schemas";
+import type { Brand, BrandFallbacks, BrandZones, RequiredElement } from "./schemas";
 
 export interface EnterpriseBrandLayer {
   groundedIn: string;
@@ -13,10 +13,12 @@ export interface EnterpriseBrandLayer {
   claimPolicies?: {
     renovationClaimMonths?: number;
   };
+  fallbacks: BrandFallbacks;
 }
 
-export type BrandPack = Omit<Brand, "zones"> & {
+export type BrandPack = Omit<Brand, "zones" | "fallbacks"> & {
   zones?: Partial<BrandZones>;
+  fallbacks?: Partial<BrandFallbacks>;
   claimPolicies?: {
     renovationClaimMonths?: number;
   };
@@ -52,6 +54,10 @@ export function resolveBrand(enterprise: EnterpriseBrandLayer, pack: BrandPack):
     claimPolicies: {
       ...enterprise.claimPolicies,
       ...pack.claimPolicies,
+    },
+    fallbacks: {
+      ...enterprise.fallbacks,
+      ...pack.fallbacks,
     },
     requiredElements,
     zones,

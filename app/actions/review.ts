@@ -28,6 +28,7 @@ import { isCurrentStudyToolTask, recordStudyCheck } from "@/lib/eval/study-store
 import { currentPersona } from "@/lib/auth/session";
 import { can, checkApproverNotSubmitter, PermissionDeniedError } from "@/lib/auth/permissions";
 import { canonicalizeHtmlEmailWithSummary, type HtmlSummary } from "@/lib/extract/html";
+import { buildClaimLibrary, type ClaimBlock } from "@/lib/generate/claim-library";
 
 /**
  * Server actions for the review workspace. Every input is validated; verdicts are always recomputed on the
@@ -95,6 +96,19 @@ export async function canonicalizeHtmlAction(input: unknown): Promise<{
   if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
 
   return canonicalizeHtmlEmailWithSummary({ subject, preheader, html });
+}
+
+const ClaimLibraryInput = z.object({
+  campaign: Campaign,
+});
+
+export async function claimLibraryAction(input: unknown): Promise<ClaimBlock[]> {
+  const { campaign } = ClaimLibraryInput.parse(input);
+  const persona = await currentPersona();
+  const perm = can(persona, "draft", { propertyId: campaign.propertyId, campaign });
+  if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
+  const registry = effectiveRegistry();
+  return buildClaimLibrary(campaign, registry);
 }
 
 const CheckInput = z.object({

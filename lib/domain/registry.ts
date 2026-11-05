@@ -25,6 +25,10 @@ export function getBrand(id: BrandId, reg: Registry = staticRegistry): Brand {
   return b;
 }
 
+export function findBrand(id: BrandId, reg: Registry = staticRegistry): Brand | undefined {
+  return reg.brands.find((x) => x.id === id);
+}
+
 export function getProperty(id: string, reg: Registry = staticRegistry): Property {
   const p = reg.properties.find((x) => x.id === id);
   if (!p) throw new Error(`Unknown property ${id}`);

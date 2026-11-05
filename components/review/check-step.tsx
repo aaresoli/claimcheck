@@ -82,7 +82,7 @@ export function CheckStep({
     if (!check) return 0;
     return check.claims.reduce((acc, c, idx) => {
       const v = check.verdicts[idx];
-      if (v && v.result !== "PASS" && (v.fix.kind === "replace" || v.fix.kind === "replace_sentence")) {
+      if (v && v.result !== "PASS" && (v.fix.kind === "replace" || (v.fix.kind === "replace_sentence" && !v.fix.fallback))) {
         return acc + 1;
       }
       return acc;

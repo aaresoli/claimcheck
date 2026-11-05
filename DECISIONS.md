@@ -1447,3 +1447,21 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
   "Book by New Year's Day" deadline, and the Lisbon tax sentence phrased close to — but not exactly as — its approved
   wording. This is the honest generalization check for Release 6: wording no one tuned for still slips past the new
   families, which is the case for the LLM extraction pass and for growing the lexicons from real copy.
+
+### R6.9b Approved claim library and approved fallback copy
+- **Claim library.** `buildClaimLibrary` builds insertable copy blocks only from approved, in-scope, date-valid sources
+  (rates with all-in totals where a fee applies, offers with their dates and conditions, perks with their approved
+  audience wording, amenities, fee statements, registered links and contact points), and keeps a block only if the
+  checker, run on that block alone, finds at least one claim and every claim passes: 43–56 blocks per scenario campaign.
+  Step 3 shows them grouped and searchable with "Insert" at the cursor.
+- **Fallback copy.** Brand packs carry claim-free fallback wording per claim type (enterprise defaults, brand overrides).
+  A CLARIFY gap whose fix would otherwise be removal or a manual rewrite now offers `replace_sentence` with that wording
+  (citing the brand standard), only after the usual apply-and-recheck; ESCALATE, legal, partner-mark and merge-field
+  claims never get one, and STALE_SOURCE keeps its re-verify step. A fix-by-fix diff: 76 CLARIFY fixes changed, 0
+  ESCALATE fixes changed, no verdict changed.
+- **Fallbacks are a per-claim choice (review change).** The delegate let "Apply all safe fixes" apply fallbacks too, which
+  silently replaced the December-rate sentences. A fallback drops the claim — and any other valid claim in its sentence
+  — rather than correcting it, so fallback fixes are now marked (`fallback: true`), excluded from bulk apply and from
+  its count, and listed as still needing a person; each can still be applied from its claim card.
+- Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0 warnings), Vitest 885/885, build,
+  Playwright 55/55.

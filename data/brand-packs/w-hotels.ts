@@ -54,4 +54,12 @@ export const wHotels: BrandPack = {
     otherBrandRiskLine: "Start your morning with breakfast at {otherTerm}.",
     amenityOrder: ["rooftop_pool", "bar_lounge", "spa", "fitness_center"],
   },
+  fallbacks: {
+    rate: "Explore current rates for your stay on our booking page.",
+    offer: "Check our booking page for current offers and packages.",
+    loyalty_perk: "Explore Marriott Bonvoy member benefits on our website.",
+    property_fact: "Connect with our team for details about hotel amenities.",
+    link: "Visit our website for more details.",
+    default: "Connect with us or visit our website for current details.",
+  },
 };

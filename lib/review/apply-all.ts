@@ -78,6 +78,8 @@ export function applyAllSafeFixes(
       if (verdict.result === "PASS") continue;
       const fix = verdict.fix;
       if (fix.kind !== "replace" && fix.kind !== "replace_sentence") continue;
+      // Fallback copy drops the claim (and anything else in its sentence) instead of correcting it: a per-claim choice.
+      if (fix.kind === "replace_sentence" && fix.fallback) continue;
 
       const partText = currentDraft[claim.part];
 

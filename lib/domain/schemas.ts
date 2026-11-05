@@ -140,6 +140,16 @@ export const BrandZones = z.strictObject({
 });
 export type BrandZones = z.infer<typeof BrandZones>;
 
+export const BrandFallbacks = z.strictObject({
+  rate: z.string().min(1),
+  offer: z.string().min(1),
+  loyalty_perk: z.string().min(1),
+  property_fact: z.string().min(1),
+  link: z.string().min(1),
+  default: z.string().min(1),
+});
+export type BrandFallbacks = z.infer<typeof BrandFallbacks>;
+
 const ToneTarget = z.object({
   target: z.number().int().min(1).max(5),
   rationale: z.string().min(1).refine((s) => !/[\r\n]/.test(s)),
@@ -161,6 +171,7 @@ export const Brand = z.object({
   theme: z.object({ accent: Hex, accentSoft: Hex }),
   copy: BrandCopy,
   zones: BrandZones,
+  fallbacks: BrandFallbacks,
   /** Words that signal the brand's register, for the heuristic voice scorer. */
   registerWords: z.array(z.string().min(1)).min(3),
   /** Case-sensitive regular expressions that reveal the brand by name (masked in the blind test). */
@@ -780,7 +791,14 @@ export type Check = z.infer<typeof Check>;
 export const SuggestedFix = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("replace"), replacement: z.string(), sourceIds: z.array(z.string()), description: z.string() }),
   /** Replace the whole sentence containing the claim with approved copy (e.g., an exception's guest-facing text). */
-  z.object({ kind: z.literal("replace_sentence"), replacement: z.string(), sourceIds: z.array(z.string()), description: z.string() }),
+  z.object({
+    kind: z.literal("replace_sentence"),
+    replacement: z.string(),
+    sourceIds: z.array(z.string()),
+    description: z.string(),
+    /** Approved fallback wording that drops the unverifiable claim (R6.9): offered per claim, never applied in bulk. */
+    fallback: z.boolean().optional(),
+  }),
   z.object({ kind: z.literal("remove_sentence"), description: z.string() }),
   z.object({ kind: z.literal("none"), description: z.string() }),
 ]);

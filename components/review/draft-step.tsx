@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Campaign, EmailDraft } from "@/lib/domain/schemas";
 import { RISKS, type RiskKind } from "@/lib/generate/template";
 import { locate, type PreflightIssue } from "@/lib/review/preflight";
@@ -9,7 +9,18 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import { PreflightPanel } from "./preflight";
 import type { GeneratorInfo } from "./state";
-import { canonicalizeHtmlAction } from "@/app/actions/review";
+import { canonicalizeHtmlAction, claimLibraryAction } from "@/app/actions/review";
+import type { ClaimBlock } from "@/lib/generate/claim-library";
+
+const CATEGORY_LABELS: Record<string, string> = {
+  all: "All categories",
+  rates: "Rates",
+  offers: "Offers",
+  loyalty: "Loyalty perks",
+  amenities: "Amenities",
+  fees: "Fees & policies",
+  links: "Links & contacts",
+};
 
 const field =
   "w-full rounded-md border border-line-strong bg-paper px-3 py-2 text-sm text-ink shadow-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
@@ -48,6 +59,30 @@ export function DraftStep({
   const [converting, setConverting] = useState(false);
   const [convertNote, setConvertNote] = useState<string | null>(null);
   const [convertError, setConvertError] = useState<string | null>(null);
+  const [libraryBlocks, setLibraryBlocks] = useState<ClaimBlock[]>([]);
+  const [loadedCampaignKey, setLoadedCampaignKey] = useState<string>("");
+  const [librarySearch, setLibrarySearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+
+  const campaignKey = `${campaign.brandId}:${campaign.propertyId}:${campaign.sendDate}`;
+  const libraryLoading = loadedCampaignKey !== campaignKey;
+
+  useEffect(() => {
+    let active = true;
+    claimLibraryAction({ campaign })
+      .then((blocks) => {
+        if (active) {
+          setLibraryBlocks(blocks);
+          setLoadedCampaignKey(campaignKey);
+        }
+      })
+      .catch(() => {
+        if (active) setLoadedCampaignKey(campaignKey);
+      });
+    return () => {
+      active = false;
+    };
+  }, [campaign, campaignKey]);
 
   const handleConvertHtml = async () => {
     if (!rawHtml.trim()) return;
@@ -85,10 +120,57 @@ export function DraftStep({
     el.focus();
     el.setSelectionRange(at.start, at.end);
   };
+
+  const insertBlock = (textToInsert: string) => {
+    const el = bodyRef.current;
+    if (!el) {
+      const nextBody = draft.body ? `${draft.body}\n\n${textToInsert}` : textToInsert;
+      onDraft({ ...draft, body: nextBody });
+      return;
+    }
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? el.value.length;
+    const val = el.value;
+    const before = val.slice(0, start);
+    const after = val.slice(end);
+    const prefix = before.length > 0 && !before.endsWith("\n\n") ? (before.endsWith("\n") ? "\n" : "\n\n") : "";
+    const suffix = after.length > 0 && !after.startsWith("\n") ? "\n\n" : "";
+    const inserted = `${prefix}${textToInsert}${suffix}`;
+    const newBody = `${before}${inserted}${after}`;
+    onDraft({ ...draft, body: newBody });
+    setTimeout(() => {
+      el.focus();
+      const newPos = start + inserted.length;
+      el.setSelectionRange(newPos, newPos);
+    }, 0);
+  };
+
+  const filteredBlocks = libraryBlocks.filter((b) => {
+    if (selectedCategory !== "all" && b.category !== selectedCategory) return false;
+    if (!librarySearch.trim()) return true;
+    const q = librarySearch.toLowerCase();
+    return (
+      b.label.toLowerCase().includes(q) ||
+      b.text.toLowerCase().includes(q) ||
+      b.category.toLowerCase().includes(q) ||
+      b.sourceIds.some((s) => s.toLowerCase().includes(q))
+    );
+  });
+
+  const categoryOrder = ["rates", "offers", "loyalty", "amenities", "fees", "links"] as const;
+  const groupedBlocks = categoryOrder.reduce(
+    (acc, cat) => {
+      const items = filteredBlocks.filter((b) => b.category === cat);
+      if (items.length > 0) acc[cat] = items;
+      return acc;
+    },
+    {} as Record<string, ClaimBlock[]>,
+  );
+
   return (
-    // The editor spans both rows on wide screens, so the pre-flight sits beside the text it describes.
-    <div className="grid gap-6 lg:grid-cols-3 lg:grid-rows-[auto_1fr]">
-      <Card className="lg:col-span-1">
+    <div className="grid gap-6 lg:grid-cols-3">
+      <div className="space-y-6 lg:col-span-1">
+        <Card>
         <CardHeader>
           <CardTitle>Step 3 · Draft</CardTitle>
           <p className="mt-1 text-sm text-muted">Generate a starting draft from approved sources, or paste copy written by property staff.</p>
@@ -165,7 +247,95 @@ export function DraftStep({
         </CardBody>
       </Card>
 
-      <Card className="lg:col-span-2 lg:row-span-2">
+      <Card aria-label="Approved claim library">
+        <CardHeader>
+          <CardTitle>Approved claim library</CardTitle>
+          <p className="mt-1 text-sm text-muted">
+            Verified blocks built from approved, in-scope sources for this campaign.
+          </p>
+        </CardHeader>
+        <CardBody className="space-y-3">
+          <div className="space-y-2">
+            <label htmlFor="library-search" className="sr-only">
+              Search claim library
+            </label>
+            <input
+              id="library-search"
+              type="search"
+              placeholder="Search approved claims…"
+              value={librarySearch}
+              onChange={(e) => setLibrarySearch(e.target.value)}
+              className={cn(field, "text-xs py-1.5")}
+            />
+            <div className="flex flex-wrap gap-1">
+              {(["all", "rates", "offers", "loyalty", "amenities", "fees", "links"] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={cn(
+                    "rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
+                    selectedCategory === cat
+                      ? "bg-ink text-paper"
+                      : "bg-canvas text-muted hover:text-ink ring-1 ring-line",
+                  )}
+                >
+                  {CATEGORY_LABELS[cat]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {libraryLoading ? (
+            <p className="text-xs text-muted">Loading approved blocks…</p>
+          ) : filteredBlocks.length === 0 ? (
+            <p className="text-xs text-muted">No matching approved claims found.</p>
+          ) : (
+            <div className="max-h-96 space-y-4 overflow-y-auto pr-1">
+              {Object.entries(groupedBlocks).map(([category, blocks]) => {
+                if (blocks.length === 0) return null;
+                return (
+                  <div key={category} className="space-y-2">
+                    <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                      {CATEGORY_LABELS[category] ?? category} ({blocks.length})
+                    </h4>
+                    <div className="space-y-2">
+                      {blocks.map((block) => (
+                        <div
+                          key={block.id}
+                          className="rounded-lg border border-line bg-canvas p-2.5 text-xs ring-1 ring-line/50 space-y-1.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-medium text-ink">{block.label}</span>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => insertBlock(block.text)}
+                              className="h-6 px-2 text-[11px] shrink-0"
+                            >
+                              Insert
+                            </Button>
+                          </div>
+                          <p className="text-ink-soft leading-relaxed">{block.text}</p>
+                          <p className="text-[10px] text-muted">
+                            Source: {block.sourceIds.join(", ")} · {block.ownerRole}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardBody>
+      </Card>
+
+      <PreflightPanel campaign={campaign} draft={draft} llm={llm} onShow={showInDraft} />
+    </div>
+
+    <Card className="lg:col-span-2">
         <CardBody className="space-y-4">
           <div className="flex items-center justify-between border-b border-line pb-2">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">Draft copy</h3>
@@ -258,8 +428,6 @@ export function DraftStep({
           </div>
         </CardBody>
       </Card>
-
-      <PreflightPanel campaign={campaign} draft={draft} llm={llm} onShow={showInDraft} className="lg:col-span-1 lg:self-start" />
     </div>
   );
 }
