@@ -1432,3 +1432,18 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
   red-team set its author designed together with the fixes; its frozen first run remains 8/32.
 - Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0 warnings), Vitest 876/876, build,
   Playwright 53/53.
+
+### R6.13 Holdout L (blind, written by another model)
+- **Authorship.** Ten emails (20 planted issues, 2 controls, 54 labeled correct claims) written by Codex GPT-6 Sol after
+  all Release 6 detectors, from the registry data and the stated policy only — it did not run the checker or read its
+  code. Committed unchanged at `70921f4` before any scoring; inert wiring at `33017c6` (two extractor comments that
+  quoted registered phone numbers used in a Holdout L span were replaced with format patterns; no logic change).
+- **First run preserved** (`eval-results/first-run-l.json`, checker at `33017c6`): 15/20 caught (75.0%), 15/20 with the
+  expected verdict and reason, 5/54 false positives (9.3%), 51/54 correct claims extracted, 87/87 verdicts with source
+  and owner; earlier sets unchanged. Misses: advance purchase phrased "N days before arrival"; a minimum-stay breach
+  phrased "one-night stays receive the … rate"; "All taxes are included, including the city tourist tax"; a stay date
+  inside a blackout window ("December 31 stays are eligible", no date-in-blackout check exists); "rate us 4.9 out of 5".
+  False alarms: a shuttle named without "airport" (twice), a walking time to a landmark the fact sheet doesn't list, a
+  "Book by New Year's Day" deadline, and the Lisbon tax sentence phrased close to — but not exactly as — its approved
+  wording. This is the honest generalization check for Release 6: wording no one tuned for still slips past the new
+  families, which is the case for the LLM extraction pass and for growing the lexicons from real copy.
