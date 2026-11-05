@@ -21,6 +21,7 @@ import {
   extractRetiredTerms,
   type RawClaim,
 } from "./families";
+import { extractContacts } from "./contacts";
 import { extractMergeFields } from "./merge-fields";
 import {
   extractLocations,
@@ -251,6 +252,7 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
     ...extractPlaceholders(normalized),
     ...extractMergeFields(normalized),
     ...extractLinks(normalized),
+    ...extractContacts(normalized),
     ...extractRestricted(normalized, sentences),
     ...extractOfferRefs(normalized, registry.sources),
     ...extractPartnerMarks(normalized, registry),

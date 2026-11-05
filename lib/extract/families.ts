@@ -58,13 +58,18 @@ export function extractPlaceholders(text: string): RawClaim[] {
 
 /** http(s) URLs, "www." addresses, and bare domains followed by a path (F5). */
 const URL_RE =
-  /\b(?:https?:\/\/|www\.)[^\s<>()"'\]]+|\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|co|example|travel|hotel|hotels|eu|pt|uk|info|biz)\/[^\s<>()"'\]]*/gi;
+  /\b(?:javascript:[^\s<>"'\]]+|data:[^\s<>"'\]]+|file:\/\/\/[^\s<>"'\]]+|(?:https?:\/\/|www\.)[^\s<>()"'\]]+)|\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|co|example|travel|hotel|hotels|eu|pt|uk|info|biz)\/[^\s<>()"'\]]*/gi;
 const URL_TRAILING = /[.,;:!?'"\u2019\u201d]+$/;
 
 /** Canonical form for matching against the link repository: https, lower-case host without "www.", no query, fragment or trailing slash. */
 export function normalizeUrl(raw: string): { url: string; host: string; key: string } | null {
   const trimmed = raw.replace(URL_TRAILING, "");
   try {
+    if (/^(?:javascript:|data:|file:)/i.test(trimmed)) {
+      const u = new URL(trimmed);
+      const host = u.protocol.replace(/:$/, "");
+      return { url: trimmed, host, key: trimmed.toLowerCase() };
+    }
     const u = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
     const host = u.hostname.toLowerCase().replace(/^www\./, "");
     const path = u.pathname.replace(/\/+$/, "");
@@ -78,7 +83,9 @@ export function extractLinks(text: string): RawClaim[] {
   const out: RawClaim[] = [];
   for (const m of text.matchAll(URL_RE)) {
     const n = normalizeUrl(m[0]);
-    if (!n || !n.host.includes(".")) continue;
+    if (!n) continue;
+    const isSpecial = /^(?:javascript|data|file)$/i.test(n.host);
+    if (!n.host.includes(".") && !isSpecial) continue;
     out.push({
       start: m.index!,
       end: m.index! + n.url.length,

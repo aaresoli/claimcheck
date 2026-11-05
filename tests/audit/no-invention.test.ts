@@ -66,6 +66,18 @@ export function allowedValues(sources: Source[]): { money: Set<number>; numbers:
         if (loc.driveMinutes !== undefined) numbers.add(loc.driveMinutes);
       }
     }
+    if (s.claimType === "link" && s.value.url.startsWith("tel:")) {
+      const digits = s.value.url.replace(/^tel:\+?/, "");
+      numbers.add(num(digits));
+      if (digits.startsWith("1") && digits.length === 11) {
+        numbers.add(1);
+        numbers.add(num(digits.slice(1, 4)));
+        numbers.add(num(digits.slice(4, 7)));
+        numbers.add(num(digits.slice(7, 11)));
+      } else if (digits.length >= 8) {
+        digits.match(/\d{1,4}/g)?.forEach((d) => numbers.add(num(d)));
+      }
+    }
     // Any other amount or URL a source carries, at any depth (e.g., exception substitutes, link repository entries).
     const walk = (x: unknown): void => {
       if (typeof x === "string") for (const u of x.match(URL) ?? []) urls.add(u.replace(/[.,;:!?]+$/, ""));

@@ -10,6 +10,16 @@ import type { DateWindow, LinkPurpose, Scope, Source } from "@/lib/domain/schema
 /** Enterprise domains approved for every brand (loyalty pages and the internal brand hub). */
 export const ENTERPRISE_DOMAINS = ["bonvoy.example", "brandhub.example"];
 
+/** Allowed link query parameters (F5, R6.7). UTM tracking parameters pass; all other query parameters require review. */
+export const ALLOWED_QUERY_PARAMS = [
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_term",
+  "utm_content",
+  "utm_id",
+] as const;
+
 const ALWAYS: DateWindow = { start: "2026-01-01", end: "2027-12-31" };
 const GROUNDED = "Link structure of public brand websites (property page, booking, offers, loyalty terms); the domain is a reserved .example name, so no real URL is invented.";
 const W_SCOPE: Scope = { brandIds: ["w-hotels"], propertyIds: ["w-riverton"], regions: ["US"] };
@@ -86,4 +96,13 @@ export const linkSources: Source[] = [
   link("SRC-LNK-FAQ-LEGAL", "https://brandhub.example/help/legal-review", "FAQ — legal review of marketing claims", "faq", ALL),
   link("SRC-LNK-FAQ-LINKS", "https://brandhub.example/help/approved-links", "FAQ — approved links", "faq", ALL),
   link("SRC-LNK-FAQ-IP", "https://brandhub.example/help/partner-marks-and-ip", "FAQ — partner marks and IP rights", "faq", ALL),
+  // Contact points (fictional 555-01xx numbers, RFC 2606 .example domains, R6.7)
+  link("SRC-LNK-WRV-PHONE", "tel:+13125550141", "W Riverton phone", "contact", W_SCOPE),
+  link("SRC-LNK-WRV-EMAIL", "mailto:riverton.reservations@w-hotels.example", "W Riverton reservations email", "contact", W_SCOPE),
+  link("SRC-LNK-CYR-PHONE", "tel:+13125550152", "Courtyard Riverton Downtown phone", "contact", CY_SCOPE),
+  link("SRC-LNK-CYR-EMAIL", "mailto:riverton.downtown@courtyard.example", "Courtyard Riverton Downtown email", "contact", CY_SCOPE),
+  link("SRC-LNK-CYA-PHONE", "tel:+13125550163", "Courtyard Riverton Airport phone", "contact", CYA_SCOPE),
+  link("SRC-LNK-CYA-EMAIL", "mailto:riverton.airport@courtyard.example", "Courtyard Riverton Airport email", "contact", CYA_SCOPE),
+  link("SRC-LNK-CYL-PHONE", "tel:+351210000174", "Courtyard Lisbon Sample phone", "contact", LIS_SCOPE),
+  link("SRC-LNK-CYL-EMAIL", "mailto:lisbon.sample@courtyard.example", "Courtyard Lisbon Sample email", "contact", LIS_SCOPE),
 ];

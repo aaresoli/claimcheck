@@ -3,7 +3,8 @@ import { formatMoney } from "@/lib/format";
 import { defaultOwnerFor, findProperty, getOwner } from "@/lib/domain/registry";
 import type { Claim, ReasonCode, SourceOf, SuggestedFix } from "@/lib/domain/schemas";
 import { ofType, type Candidate, type VerifyContext } from "./candidates";
-import { suggestLink } from "./links";
+import { assessWebLinkPolicy, formatPhoneNumber, linkSources, suggestLink } from "./links";
+import { normalizeUrl } from "@/lib/extract/families";
 import type { Analysis } from "./verify";
 import { splitSentences } from "@/lib/extract/text";
 import { applyFix } from "./apply-fix";
@@ -67,8 +68,65 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
   const model = findProperty(ctx.campaign.propertyId, ctx.registry)?.operatingModel;
   const ownerRole = getOwner(analysis.focus?.source.ownerId ?? defaultOwnerFor(claim.claimType, model), ctx.registry).role;
 
-  // Links: the only replacement ever offered is a registered page that is valid for this hotel and these dates.
+  // Links: the only replacement ever offered is a registered page or contact that is valid for this hotel and these dates.
   if (v.kind === "link" && reason !== "VERIFIED") {
+    if (v.url.startsWith("tel:")) {
+      const hotelPhone = ctx.registry.sources.find(
+        (s): s is SourceOf<"link"> =>
+          s.claimType === "link" &&
+          s.value.purpose === "contact" &&
+          s.value.url.startsWith("tel:") &&
+          assessSource(s, ctx.campaign, ctx.registry.participation).inScope,
+      );
+      if (hotelPhone) {
+        const formatted = formatPhoneNumber(hotelPhone.value.url);
+        return {
+          kind: "replace",
+          replacement: formatted,
+          sourceIds: [hotelPhone.id],
+          description: `Use the hotel's registered phone number (${formatted}) instead.`,
+        };
+      }
+      return removal(claim, "No registered phone number fits here.");
+    }
+
+    if (v.url.startsWith("mailto:")) {
+      const hotelEmail = ctx.registry.sources.find(
+        (s): s is SourceOf<"link"> =>
+          s.claimType === "link" &&
+          s.value.purpose === "contact" &&
+          s.value.url.startsWith("mailto:") &&
+          assessSource(s, ctx.campaign, ctx.registry.participation).inScope,
+      );
+      if (hotelEmail) {
+        const emailAddr = hotelEmail.value.url.replace(/^mailto:/, "");
+        return {
+          kind: "replace",
+          replacement: emailAddr,
+          sourceIds: [hotelEmail.id],
+          description: `Use the hotel's registered email address (${emailAddr}) instead.`,
+        };
+      }
+      return removal(claim, "No registered email address fits here.");
+    }
+
+    const policy = assessWebLinkPolicy(v.url, ctx.campaign.brandId, ctx.registry);
+    if (policy.cleanUrl) {
+      const cleanRegistered = linkSources(ctx.registry).find(
+        (s) =>
+          normalizeUrl(s.value.url)?.key === normalizeUrl(policy.cleanUrl!)?.key &&
+          assessSource(s, ctx.campaign, ctx.registry.participation).valid,
+      );
+      if (cleanRegistered && cleanRegistered.value.url !== v.url) {
+        return {
+          kind: "replace",
+          replacement: cleanRegistered.value.url,
+          sourceIds: [cleanRegistered.id],
+          description: `Use the registered ${cleanRegistered.value.label} instead.`,
+        };
+      }
+    }
+
     const alt = suggestLink(v.url, ctx.campaign, ctx.registry);
     if (alt && alt.value.url !== v.url) {
       return { kind: "replace", replacement: alt.value.url, sourceIds: [alt.id], description: `Use the registered ${alt.value.label} instead.` };

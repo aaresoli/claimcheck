@@ -429,11 +429,11 @@ export const LegalRuleValue = z.discriminatedUnion("ruleKind", [
 ]);
 export type LegalRuleValue = z.infer<typeof LegalRuleValue>;
 
-export const LinkPurpose = z.enum(["property", "booking", "offer", "loyalty", "terms", "preferences", "faq"]);
+export const LinkPurpose = z.enum(["property", "booking", "offer", "loyalty", "terms", "preferences", "faq", "contact"]);
 export type LinkPurpose = z.infer<typeof LinkPurpose>;
 /** An entry in the approved link repository (F5). */
 export const LinkValue = z.object({
-  url: z.url().regex(/^https:\/\//),
+  url: z.url().regex(/^(?:https:\/\/.+|mailto:[^\s@]+@[^\s@]+$|tel:\+\d+$)/),
   label: z.string().min(1),
   purpose: LinkPurpose,
 });

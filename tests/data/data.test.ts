@@ -153,7 +153,13 @@ describe("referential integrity", () => {
     expect(new Set(links.map((s) => s.claimType === "link" && s.value.url)).size).toBe(links.length);
     for (const s of links) {
       if (s.claimType !== "link") continue;
-      const host = new URL(s.value.url).hostname;
+      if (s.value.url.startsWith("tel:")) {
+        expect(s.value.url, s.id).toMatch(/^tel:\+\d+$/);
+        continue;
+      }
+      const host = s.value.url.startsWith("mailto:")
+        ? s.value.url.slice(s.value.url.indexOf("@") + 1)
+        : new URL(s.value.url).hostname;
       const allowed = s.scope.brandIds.length ? s.scope.brandIds.flatMap((b) => brands.find((x) => x.id === b)!.domains) : [];
       expect([...allowed, ...ENTERPRISE_DOMAINS], s.id).toContain(host);
       expect(host.endsWith(".example"), s.id).toBe(true);

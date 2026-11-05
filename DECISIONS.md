@@ -1415,3 +1415,20 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
   4 → 13/73. Those word lists were in the repository, so this is a post-fix result, not a blind one.
 - Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0 warnings), Vitest 853/853, build,
   Playwright 53/53.
+
+### R6.7 Contact points and the link policy
+- **Contacts are link claims.** Email addresses (`mailto:`, lowercased) and phone numbers (`tel:+E.164`; US numbers get
+  +1) are extracted and verified through the link pipeline, so domain policy, registration, owners and UI all apply: an
+  address on an unapproved domain escalates; an unregistered number needs a person, with the hotel's registered number
+  as the fix; a number registered to another hotel is out of scope. Prices, dates (including ISO), year ranges,
+  "1,000"-style counts, postal codes and room numbers are never read as phones. Eight SAMPLE contact records (fictional
+  555-01xx numbers, `.example` addresses) were added exactly as planned.
+- **Web-link policy.** Only https, default ports and the UTM allow-list (`data/links.ts`) pass; http, explicit ports and
+  other parameters need a person (fix: the clean registered https URL). A parameter whose decoded value points to a host
+  that isn't approved, and `javascript:` / `data:` / `file:` links, escalate. Review change: protocol-relative redirect
+  targets (`?next=//evil.example`) escalate too, since browsers follow them. Checks stay offline.
+- **Corpus effect.** No earlier set changed and no existing fix changed. Holdout K: 32/32 caught with the expected verdict
+  and reason (was 27), 100/100 correct claims extracted, 0/100 false positives. This is the post-fix result on a
+  red-team set its author designed together with the fixes; its frozen first run remains 8/32.
+- Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0 warnings), Vitest 876/876, build,
+  Playwright 53/53.

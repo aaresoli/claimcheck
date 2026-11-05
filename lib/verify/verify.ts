@@ -12,7 +12,8 @@ import { decide, NO_FLAGS, type DecisionFlags } from "./decision-table";
 import { suggestFix, verifyCandidateFix } from "./fix";
 import { evaluateLegal, type FromPriceReason } from "./legal";
 import { freshnessPolicy, isStaleOn } from "@/lib/temporal/staleness";
-import { classifyDomain, registeredLinks, suggestLink, type DomainVerdict } from "./links";
+import { assessWebLinkPolicy, classifyDomain, formatPhoneNumber, linkSources, registeredLinks, suggestLink, type DomainVerdict } from "./links";
+import { normalizeUrl } from "@/lib/extract/families";
 import { nextStepsFor } from "./next-steps";
 import { describeAudience, eligibleVia, promisesBenefit, requiredAudience, type EligibleVia } from "./audience";
 
@@ -79,16 +80,102 @@ function activeExceptions(ctx: VerifyContext): Array<SourceOf<"loyalty_perk">> {
   );
 }
 
-/** Links: domain policy first, then the approved link repository (F5). */
+/** Links: contact points and web-link policies, then the approved link repository (F5, R6.7). */
 function analyzeLink(claim: Claim, v: Extract<NormalizedValue, { kind: "link" }>, ctx: VerifyContext, flags: DecisionFlags, category: ContentCategory): Analysis {
-  const domain = classifyDomain(v.host, ctx.campaign.brandId, ctx.registry);
-  const registered = registeredLinks(v.url, ctx.registry);
   const asCand = (s: SourceOf<"link">, relation: "match" | "mismatch"): Candidate => ({
     source: s,
     assessment: assessSource(s, ctx.campaign, ctx.registry.participation),
     relation,
     sourceValue: `${s.value.url} (${s.value.label})`,
   });
+
+  // 1. Phone numbers (tel:)
+  if (v.url.startsWith("tel:")) {
+    const registered = registeredLinks(v.url, ctx.registry);
+    const hotelPhone = ctx.registry.sources.find(
+      (s): s is SourceOf<"link"> =>
+        s.claimType === "link" &&
+        s.value.purpose === "contact" &&
+        s.value.url.startsWith("tel:") &&
+        assessSource(s, ctx.campaign, ctx.registry.participation).inScope,
+    );
+    if (!registered.length) {
+      flags.linkNotRegistered = true;
+      const matched = hotelPhone ? [asCand(hotelPhone, "mismatch")] : [];
+      return { flags, category, matched, focus: matched[0], link: { cls: "brand", host: "", approved: [], registered: false } };
+    }
+    const cands = registered.map((s) => asCand(s, "match"));
+    const valid = cands.filter((c) => c.assessment.valid);
+    if (valid.length) {
+      flags.verified = true;
+      return { flags, category, matched: valid, focus: valid[0], link: { cls: "brand", host: "", approved: [], registered: true } };
+    }
+    const primary = [...cands].sort((a, b) => rankForFallback(b) - rankForFallback(a))[0];
+    fallbackFlags(flags, primary.assessment);
+    const matched = hotelPhone && primary.source.id !== hotelPhone.id ? [primary, asCand(hotelPhone, "mismatch")] : [primary];
+    return { flags, category, matched, focus: primary, link: { cls: "brand", host: "", approved: [], registered: true } };
+  }
+
+  // 2. Email addresses (mailto:)
+  if (v.url.startsWith("mailto:")) {
+    const domain = classifyDomain(v.host, ctx.campaign.brandId, ctx.registry);
+    const registered = registeredLinks(v.url, ctx.registry);
+    const approvedDomain = domain.cls === "brand" || domain.cls === "enterprise";
+    const hotelEmail = ctx.registry.sources.find(
+      (s): s is SourceOf<"link"> =>
+        s.claimType === "link" &&
+        s.value.purpose === "contact" &&
+        s.value.url.startsWith("mailto:") &&
+        assessSource(s, ctx.campaign, ctx.registry.participation).inScope,
+    );
+    if (!approvedDomain || !registered.length) {
+      if (approvedDomain) flags.linkNotRegistered = true;
+      else flags.unapprovedLink = true;
+      const matched = hotelEmail ? [asCand(hotelEmail, "mismatch")] : [];
+      return { flags, category, matched, focus: matched[0], link: { ...domain, registered: registered.length > 0 } };
+    }
+    const cands = registered.map((s) => asCand(s, "match"));
+    const valid = cands.filter((c) => c.assessment.valid);
+    if (valid.length) {
+      flags.verified = true;
+      return { flags, category, matched: valid, focus: valid[0], link: { ...domain, registered: true } };
+    }
+    const primary = [...cands].sort((a, b) => rankForFallback(b) - rankForFallback(a))[0];
+    fallbackFlags(flags, primary.assessment);
+    return { flags, category, matched: [primary], focus: primary, link: { ...domain, registered: true } };
+  }
+
+  // 3. Web links
+  const policy = assessWebLinkPolicy(v.url, ctx.campaign.brandId, ctx.registry);
+  const domain = classifyDomain(v.host, ctx.campaign.brandId, ctx.registry);
+
+  if (policy.escalateUnapproved) {
+    flags.unapprovedLink = true;
+    const suggestion = suggestLink(v.url, ctx.campaign, ctx.registry);
+    const matched = suggestion ? [asCand(suggestion, "mismatch")] : [];
+    return { flags, category, matched, focus: matched[0], link: { ...domain, registered: false } };
+  }
+
+  if (policy.hasPolicyViolation) {
+    flags.linkNotRegistered = true;
+    let matchedCand: Candidate | undefined;
+    if (policy.cleanUrl) {
+      const cleanCand = linkSources(ctx.registry).find(
+        (s) =>
+          normalizeUrl(s.value.url)?.key === normalizeUrl(policy.cleanUrl!)?.key &&
+          assessSource(s, ctx.campaign, ctx.registry.participation).valid,
+      );
+      if (cleanCand) matchedCand = asCand(cleanCand, "mismatch");
+    }
+    if (!matchedCand) {
+      const suggestion = suggestLink(v.url, ctx.campaign, ctx.registry);
+      if (suggestion) matchedCand = asCand(suggestion, "mismatch");
+    }
+    const matched = matchedCand ? [matchedCand] : [];
+    return { flags, category, matched, focus: matched[0], link: { ...domain, registered: false } };
+  }
+
+  const registered = registeredLinks(policy.cleanUrl ?? v.url, ctx.registry);
   const approvedDomain = domain.cls === "brand" || domain.cls === "enterprise";
   if (!approvedDomain || !registered.length) {
     if (approvedDomain) flags.linkNotRegistered = true;
@@ -366,6 +453,25 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
   const property = findProperty(campaign.propertyId, reg);
   const checks: Check[] = [];
   if (analysis.link && (analysis.flags.unapprovedLink || analysis.flags.linkNotRegistered)) {
+    if (claim.value.kind === "link" && claim.value.url.startsWith("tel:")) {
+      checks.push({
+        id: "approved",
+        label: "Registered in the link repository",
+        status: "fail",
+        detail: analysis.link.registered
+          ? "Registered for another brand or hotel, not this email."
+          : "This phone number is not in the approved contact list.",
+      });
+      checks.push({
+        id: "value_match",
+        label: "Registered alternative",
+        status: "na",
+        detail: c?.source.claimType === "link"
+          ? `Suggested registered number: ${formatPhoneNumber(c.source.value.url)}.`
+          : "No registered phone number in scope for this hotel.",
+      });
+      return checks;
+    }
     checks.push(linkDomainCheck(analysis.link, campaign, reg));
     checks.push({
       id: "approved",
@@ -377,7 +483,11 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
       id: "value_match",
       label: "Registered alternative",
       status: "na",
-      detail: c?.source.claimType === "link" ? `Suggested registered page: ${c.source.value.url}.` : "No registered page in scope for this hotel.",
+      detail: c?.source.claimType === "link"
+        ? (c.source.value.url.startsWith("mailto:")
+            ? `Suggested registered email: ${c.source.value.url.replace(/^mailto:/, "")}.`
+            : `Suggested registered page: ${c.source.value.url}.`)
+        : "No registered page in scope for this hotel.",
     });
     return checks;
   }
