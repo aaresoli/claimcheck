@@ -362,11 +362,67 @@ export function findDates(
       }
 
       const resolved = resolveHoliday(hDef.calc, reference);
+      const isBooking =
+        m[1].toLowerCase().startsWith("by") ||
+        m[1].toLowerCase().startsWith("before") ||
+        /\b(?:book|reserve)\s*$/i.test(text.slice(0, matchStart));
       add({
         start: matchStart,
         end: matchEnd,
         startDate: null,
         endDate: resolved,
+        ...(isBooking ? { inlineRole: "booking" } : {}),
+      });
+    }
+  }
+
+  // 3f. Date-based stay eligibility: "<date> stays are eligible / included / covered"
+  const ELIGIBLE_STAYS = "\\s+stays?\\s+(?:are|is)\\s+(?:eligible|included|covered)\\b";
+  const singleStayMD = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${ELIGIBLE_STAYS}`, "gi");
+  for (const m of text.matchAll(singleStayMD)) {
+    const [, mo, d, y] = m;
+    const date = mk(y ? Number(y) : undefined, monthNumber(mo), Number(d), reference);
+    if (date) {
+      add({
+        start: m.index!,
+        end: m.index! + m[0].length,
+        startDate: date,
+        endDate: date,
+        inlineRole: "stay",
+      });
+    }
+  }
+
+  const singleStayDM = new RegExp(`\\b${DAY}\\s+(${MONTH_RE})${YEAR}${ELIGIBLE_STAYS}`, "gi");
+  for (const m of text.matchAll(singleStayDM)) {
+    const [, d, mo, y] = m;
+    const date = mk(y ? Number(y) : undefined, monthNumber(mo), Number(d), reference);
+    if (date) {
+      add({
+        start: m.index!,
+        end: m.index! + m[0].length,
+        startDate: date,
+        endDate: date,
+        inlineRole: "stay",
+      });
+    }
+  }
+
+  const rangeStay = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${DASH}(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}${ELIGIBLE_STAYS}`, "gi");
+  for (const m of text.matchAll(rangeStay)) {
+    const [, m1, d1, y1, m2, d2, y2] = m;
+    const mo1 = monthNumber(m1);
+    const mo2 = m2 ? monthNumber(m2) : mo1;
+    const s = mk(y1 ? Number(y1) : undefined, mo1, Number(d1), reference);
+    const endCand = mk(y2 ? Number(y2) : y1 ? Number(y1) : undefined, mo2, Number(d2), reference);
+    if (s && endCand) {
+      const e = rollEnd(s, endCand);
+      add({
+        start: m.index!,
+        end: m.index! + m[0].length,
+        startDate: s,
+        endDate: e,
+        inlineRole: "stay",
       });
     }
   }

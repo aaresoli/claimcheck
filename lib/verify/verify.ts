@@ -645,7 +645,8 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
     claim.value.kind === "min_stay" ||
     claim.value.kind === "blackout" ||
     claim.value.kind === "refund" ||
-    claim.value.kind === "advance_purchase";
+    claim.value.kind === "advance_purchase" ||
+    (claim.value.kind === "date_range" && Boolean(c?.blackoutOverlap));
 
   if (isOfferCondition) {
     checks.push({
@@ -664,6 +665,11 @@ function offerTermsConditionDetail(claim: Claim, c: Candidate | undefined): stri
   if (s.claimType !== "offer") return "Source is not an offer.";
   const v = claim.value;
   switch (v.kind) {
+    case "date_range": {
+      const bo = s.value.conditions?.blackout ?? [];
+      const boDates = bo.map((w) => formatApprovedWindow(w)).join(", ");
+      return `Offer has blackout dates (${boDates}) (${s.title}).`;
+    }
     case "stay_days": {
       if (c.relation === "match") {
         return `Offer terms allow ${claim.text} (${s.title}).`;

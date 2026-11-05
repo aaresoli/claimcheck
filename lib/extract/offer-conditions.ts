@@ -254,6 +254,18 @@ export function extractOfferConditions(
       re: /\b(\d+)\+\s*nights?\b/gi,
       getNights: (m) => parseNum(m[1]),
     },
+    {
+      re: /\b(?:(?:a\s+)?(?:one|1)-night\s+stays?\s+(?:receive|receives|get|gets|qualify\s+for|qualifies\s+for|earn|earns|are\s+eligible\s+for|is\s+eligible\s+for))\b/gi,
+      getNights: () => 1,
+    },
+    {
+      re: /\b(?:a\s+)?single\s+night\s+(?:qualifies|qualify|is\s+eligible|are\s+eligible)\b/gi,
+      getNights: () => 1,
+    },
+    {
+      re: /\b(?:book|reserve)\s+just\s+(?:one|1)\s+night\b/gi,
+      getNights: () => 1,
+    },
   ];
 
   for (const { re, getNights } of MIN_STAY_PATTERNS) {
@@ -333,7 +345,7 @@ export function extractOfferConditions(
   // "book (at least) N days ahead / in advance", "N-day advance purchase", "no advance purchase required"
   const NUM_WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|twenty-one|thirty";
   const ADV_AHEAD = new RegExp(
-    `(?:(?:book|booking|booked)\\s+)?((?:at\\s+least\\s+)?(?:\\d+|${NUM_WORDS})\\s+days?\\s+(?:ahead|in\\s+advance))`,
+    `(?:(?:(?:even\\s+when|when|if)\\s+(?:you\\s+)?)?(?:book|booking|booked|reserve|reserving|reserved)\\s+)?((?:at\\s+least\\s+)?(?:\\d+|${NUM_WORDS})\\s+days?\\s+(?:ahead|in\\s+advance|before\\s+(?:arrival|check-in|your\\s+stay)))`,
     "gi",
   );
   for (const m of text.matchAll(ADV_AHEAD)) {

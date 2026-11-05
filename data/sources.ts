@@ -46,7 +46,7 @@ const VERIFIED = "2026-10-01";
 const FACT_SHEET_EXTRAS: Record<
   string,
   {
-    pricing?: { taxesIncluded: boolean; approvedPhrase: string; note?: string };
+    pricing?: { taxesIncluded: boolean; vatIncluded?: boolean; approvedPhrase: string; note?: string };
     location?: Array<{ place: string; aliases: string[]; walkMinutes?: number; driveMinutes?: number; note?: string }>;
     renovation?: { completedOn: string; scope: string };
   }
@@ -79,6 +79,7 @@ const FACT_SHEET_EXTRAS: Record<
   [LIS]: {
     pricing: {
       taxesIncluded: false,
+      vatIncluded: true,
       approvedPhrase: "VAT included; the city tourist tax is paid at the hotel",
       note: "VAT included, city tourist tax paid at the hotel",
     },
@@ -102,7 +103,7 @@ const factSheet = (propertyId: string): Source => {
     publishWindow: ALWAYS,
     stayWindow: ALWAYS,
     status: "approved",
-    version: "v4",
+    version: propertyId === LIS ? "v5" : "v4",
     provenance: sample(GROUNDED.facts, "Sample fact sheet for a fictional property."),
     lastVerified: VERIFIED,
     subjectKey: `facts:${p.id}`,

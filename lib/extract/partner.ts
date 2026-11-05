@@ -136,12 +136,20 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
     });
   }
 
+  const isHolidayOrDate = (entity: string) =>
+    /\b(?:New\s+Year|Christmas|Thanksgiving|Black\s+Friday|Valentine|Labor\s+Day|Memorial\s+Day|Independence\s+Day|January|February|March|April|May|June|July|August|September|October|November|December)\b/i.test(
+      entity,
+    );
+
   // Commercial attribution to an unfamiliar multiword proper name still needs
   // a rights check. This catches names absent from the finite rights register
   // without memorizing the names in a test email.
   for (const m of text.matchAll(ATTRIBUTED_ENTITY)) {
     const entity = m[1];
     if (knownKeys.has(key(entity)) || selfNames.has(key(entity))) continue;
+    const preMatch = text.slice(Math.max(0, m.index! - 15), m.index!);
+    if (/\b(?:book|reserve)\s+$/i.test(preMatch)) continue;
+    if (isHolidayOrDate(entity)) continue;
     const start = m.index! + m[0].length - entity.length;
     const end = start + entity.length;
     if (isInsideAlternative(start, end)) continue;

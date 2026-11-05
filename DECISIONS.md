@@ -1465,3 +1465,22 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
   its count, and listed as still needing a person; each can still be applied from its claim card.
 - Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0 warnings), Vitest 885/885, build,
   Playwright 55/55.
+
+### R6.13d Generic fixes for the failure kinds Holdout L exposed (added Nov 5)
+- **Why, and the boundary.** Holdout L's frozen first run (15/20, 5/54 false positives) showed eight kinds of generic
+  gap. They were fixed as families with the delegate's own example sentences (no Holdout L text in code, lexicons or
+  tests), and Holdout L is development data from here on; its first run stays the headline.
+- **Fixes.** Advance purchase stated relative to arrival; minimum-stay breaches stated as eligibility ("one-night stays
+  receive …"); tax statements whose words aren't adjacent, with VAT checked separately against a new
+  `pricing.vatIncluded` (set only for the Lisbon sample, whose note already said VAT is included) and local taxes "paid
+  at the hotel" read as excluded; stated stay dates that fall inside an offer's blackout window (CONTRADICTS_SOURCE via
+  the offer-terms check); rating wording ("guests rate us N out of 5"); a bare "shuttle" as the airport shuttle unless a
+  non-airport destination is named; landmarks in appositives ("<place>, a N-minute walk from the hotel"); and "Book by
+  <date or holiday>" as a booking date claim (it had been picked up as a partner mark).
+- **Effect.** Holdout L post-fix: 20/20 caught, 20/20 expected verdict and reason, 1/54 false positives (a shuttle
+  sentence's "runs at no charge" clause is still read as an unchecked promise). Holdout E's one false positive is gone
+  (a complimentary shuttle now matches). Holdout A's planted convention-center shuttle stays CLARIFY / NO_SOURCE but is
+  now caught by the safety net instead of the feature matcher, so the ablation's no-safety-net run drops from 117/117
+  to 116/117 on the six original sets. No other set changed; only those two shuttle fixes changed outside Holdout L.
+- Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0 warnings), Vitest 902/902, build,
+  Playwright 55/55.

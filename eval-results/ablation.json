@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-03T22:00:43.944Z",
+  "generatedAt": "2026-11-05T05:16:58.686Z",
   "sets": [
     "main",
     "v2",
@@ -1146,10 +1146,10 @@
       "pooled": {
         "emails": 73,
         "plantedTotal": 117,
-        "caught": 117,
-        "catchRate": 1,
-        "caughtCorrectVerdict": 115,
-        "strictRate": 0.9829059829059829,
+        "caught": 116,
+        "catchRate": 0.9914529914529915,
+        "caughtCorrectVerdict": 114,
+        "strictRate": 0.9743589743589743,
         "correctTotal": 462,
         "falsePositives": 3,
         "falsePositiveRate": 0.006493506493506494
@@ -1180,10 +1180,10 @@
         "holdout": {
           "emails": 8,
           "plantedTotal": 15,
-          "caught": 15,
-          "catchRate": 1,
-          "caughtCorrectVerdict": 15,
-          "strictRate": 1,
+          "caught": 14,
+          "catchRate": 0.9333333333333333,
+          "caughtCorrectVerdict": 14,
+          "strictRate": 0.9333333333333333,
           "correctTotal": 51,
           "falsePositives": 0,
           "falsePositiveRate": 0
@@ -1255,8 +1255,8 @@
           "errorType": "fabricated_claim",
           "label": "Fabricated claim (no source)",
           "total": 8,
-          "caught": 8,
-          "correctVerdict": 7
+          "caught": 7,
+          "correctVerdict": 6
         },
         {
           "errorType": "invented_link",

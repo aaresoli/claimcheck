@@ -56,12 +56,48 @@ function nextWeekdayOnOrAfter(iso: string, targetDay: DayOfWeek): string {
 /* 1. Tax statements                                                  */
 /* ------------------------------------------------------------------ */
 
-const TAX_INCLUDED_RE = /\b(?:taxes\s+included|tax(?:es)?\s+inclusive|including\s+(?:all\s+)?taxes|no\s+taxes|tax-free)\b/gi;
+const TAX_VAT_RE = /\b(?:VAT\s+is\s+included|prices?\s+include\s+VAT|VAT\s+included)\b/gi;
+const TAX_LOCAL_EXCLUDED_RE = /\b(?:(?:the\s+)?(?:city|tourist|local)\s+tax(?:\s+is)?\s+(?:paid\s+at\s+the\s+hotel|extra|not\s+included)|(?:paid\s+at\s+the\s+hotel|extra|not\s+included)\s+(?:for\s+)?(?:the\s+)?(?:city|tourist|local)\s+tax)\b/gi;
+const TAX_LOCAL_INCLUDED_RE = /\bincluding\s+(?:the\s+)?(?:city|tourist|local)\s+tax(?:es)?\b/gi;
+const TAX_INCLUDED_RE = /\b(?:all\s+taxes\s+(?:are\s+)?included|taxes?\s+(?:and\s+fees\s+)?(?:are|is)\s+included|tax\s+is\s+included|taxes\s+included|tax(?:es)?\s+inclusive|including\s+(?:all\s+)?taxes|no\s+taxes|tax-free)\b/gi;
 const TAX_NOT_INCLUDED_RE = /\b(?:plus\s+tax(?:es)?|\+\s*tax(?:es)?|taxes?\s+extra|excluding\s+taxes?|before\s+taxes?|taxes?\s+not\s+included)\b/gi;
 const TAX_EXCLUDE_RE = /\b(?:exclude|excludes|excluding)\s+(?:the\s+)?(?:[\w-]+\s+){0,4}?tax(?:es)?\b/gi;
 
 export function extractTaxStatements(text: string, _sentences: Sentence[]): RawClaim[] {
   const out: RawClaim[] = [];
+
+  for (const m of text.matchAll(TAX_VAT_RE)) {
+    out.push({
+      start: m.index!,
+      end: m.index! + m[0].length,
+      claimType: "property_fact",
+      value: { kind: "tax_statement", included: true, taxType: "vat" },
+      confidence: 0.95,
+      priority: PRIORITY.taxStatement,
+    });
+  }
+
+  for (const m of text.matchAll(TAX_LOCAL_EXCLUDED_RE)) {
+    out.push({
+      start: m.index!,
+      end: m.index! + m[0].length,
+      claimType: "property_fact",
+      value: { kind: "tax_statement", included: false, taxType: "local" },
+      confidence: 0.95,
+      priority: PRIORITY.taxStatement,
+    });
+  }
+
+  for (const m of text.matchAll(TAX_LOCAL_INCLUDED_RE)) {
+    out.push({
+      start: m.index!,
+      end: m.index! + m[0].length,
+      claimType: "property_fact",
+      value: { kind: "tax_statement", included: true, taxType: "local" },
+      confidence: 0.95,
+      priority: PRIORITY.taxStatement,
+    });
+  }
 
   for (const m of text.matchAll(TAX_INCLUDED_RE)) {
     out.push({
@@ -104,22 +140,39 @@ export function extractTaxStatements(text: string, _sentences: Sentence[]): RawC
 /* ------------------------------------------------------------------ */
 
 // steps from P, next door to P, across from P (steps/next door/across = walk <= 2)
-const LOC_STEPS_RE = /\b(steps\s+from|next\s+door\s+to|across\s+(?:the\s+street\s+)?from)\s+([A-Z][\w\s'-]+?)(?=[.,;:!?\n]|\s+(?:and|with|where|questions?|call)\b|$)/gi;
+const LOC_STEPS_RE = /\b(steps\s+from|next\s+door\s+to|across\s+(?:the\s+street\s+)?from)\s+([A-Za-z][\w\s'-]+?)(?=[.,;:!?\n]|\s+(?:and|with|where|questions?|call)\b|$)/gi;
 
 // P is (just) (a) N-minute walk/drive (away)
-const LOC_P_IS_RE = /\b([A-Z][\w\s'-]+?)\s+is\s+(?:just\s+)?(?:a\s+)?(\d+|[a-z]+)[- ]minute\s+(walk|drive)(?:\s+away)?\b/gi;
+const LOC_P_IS_RE = /\b([A-Za-z][\w\s'-]+?)\s+is\s+(?:just\s+)?(?:a\s+)?(\d+|[a-z]+)[- ]minute\s+(walk|drive)(?:\s+away)?\b/gi;
 
 // N-minute walk/drive from/to P
-const LOC_N_MIN_RE = /(?:\ba\s+)?\b((\d+|[a-z]+)[- ]minute\s+(walk|drive)\s+(?:from|to)\s+([A-Z][\w\s'-]+?))(?=[.,;:!?\n]|\s+(?:and|with|where|questions?|email)\b|$)/gi;
+const LOC_N_MIN_RE = /(?:\ba\s+)?\b((\d+|[a-z]+)[- ]minute\s+(walk|drive)\s+(?:from|to)\s+([A-Za-z][\w\s'-]+?))(?=[.,;:!?\n]|\s+(?:and|with|where|questions?|email)\b|$)/gi;
+
+// <place>, a N-minute walk/drive away
+const LOC_APPOSITIVE_AWAY_RE = /(?:\ba\s+)?\b((\d+|[a-z]+)[- ]minute\s+(walk|drive)\s+away)\b/gi;
 
 // N minutes from/to P
-const LOC_MIN_FROM_RE = /\b((\d+|[a-z]+)\s+minutes\s+(?:from|to)\s+([A-Z][\w\s'-]+?))(?=[.,;:!?\n]|\s+(?:and|with|where|questions?|email)\b|$)/gi;
+const LOC_MIN_FROM_RE = /\b((\d+|[a-z]+)\s+minutes\s+(?:from|to)\s+([A-Za-z][\w\s'-]+?))(?=[.,;:!?\n]|\s+(?:and|with|where|questions?|email)\b|$)/gi;
 
 // N miles from/to P
-const LOC_MILES_RE = /\b((\d+|[a-z]+)\s+miles\s+(?:from|to)\s+([A-Z][\w\s'-]+?))(?=[.,;:!?\n]|\s+(?:and|with|where|questions?|email)\b|$)/gi;
+const LOC_MILES_RE = /\b((\d+|[a-z]+)\s+miles\s+(?:from|to)\s+([A-Za-z][\w\s'-]+?))(?=[.,;:!?\n]|\s+(?:and|with|where|questions?|email)\b|$)/gi;
 
 function isTimeOfDay(s: string): boolean {
   return /\b(?:\d{1,2}:\d{2}|am|pm)\b/i.test(s);
+}
+
+function isOriginPlace(place: string): boolean {
+  const norm = place.toLowerCase().trim().replace(/^(?:the\s+)/, "");
+  return norm === "hotel" || norm === "us" || norm === "here" || norm === "our hotel" || norm === "property";
+}
+
+function findAppositiveLandmark(textBefore: string): string | undefined {
+  const commaIdx = textBefore.lastIndexOf(",");
+  if (commaIdx === -1) return undefined;
+  const beforeComma = textBefore.slice(0, commaIdx).trim();
+  const clause = beforeComma.split(/[,;.!?\n]/).pop()?.trim() ?? beforeComma;
+  const cleaned = clause.replace(/.*\b(?:see|visit|explore|discover|enjoy|experience|at|to|near)\s+/i, "").trim();
+  return cleaned || undefined;
 }
 
 export function extractLocations(text: string, _sentences: Sentence[]): RawClaim[] {
@@ -127,7 +180,7 @@ export function extractLocations(text: string, _sentences: Sentence[]): RawClaim
 
   for (const m of text.matchAll(LOC_STEPS_RE)) {
     const rawPlace = m[2].trim();
-    if (isTimeOfDay(rawPlace)) continue;
+    if (isTimeOfDay(rawPlace) || isOriginPlace(rawPlace)) continue;
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -142,7 +195,7 @@ export function extractLocations(text: string, _sentences: Sentence[]): RawClaim
     const rawPlace = m[1].trim();
     const min = parseNum(m[2]);
     const mode = m[3].toLowerCase() === "walk" ? "walk" : "drive";
-    if (isTimeOfDay(rawPlace)) continue;
+    if (isTimeOfDay(rawPlace) || isOriginPlace(rawPlace)) continue;
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -158,13 +211,40 @@ export function extractLocations(text: string, _sentences: Sentence[]): RawClaim
     const offset = m.index! + (m[0].length - fullMatched.length);
     const min = parseNum(m[2]);
     const mode = m[3].toLowerCase() === "walk" ? "walk" : "drive";
-    const rawPlace = m[4].trim();
+    let rawPlace = m[4].trim();
+
+    // "from the hotel to <place>"
+    if (/\bfrom\s+(?:the\s+hotel|us|here)\s+to\s+/i.test(rawPlace)) {
+      rawPlace = rawPlace.replace(/^.*?\bfrom\s+(?:the\s+hotel|us|here)\s+to\s+/i, "").trim();
+    } else if (isOriginPlace(rawPlace)) {
+      const landmark = findAppositiveLandmark(text.slice(0, m.index!));
+      if (landmark) rawPlace = landmark;
+      else continue;
+    }
+
     if (isTimeOfDay(rawPlace)) continue;
     out.push({
       start: offset,
       end: offset + fullMatched.length,
       claimType: "property_fact",
       value: { kind: "location", place: rawPlace, minutes: min, mode },
+      confidence: 0.9,
+      priority: PRIORITY.location,
+    });
+  }
+
+  for (const m of text.matchAll(LOC_APPOSITIVE_AWAY_RE)) {
+    const fullMatched = m[1];
+    const offset = m.index! + (m[0].length - fullMatched.length);
+    const min = parseNum(m[2]);
+    const mode = m[3].toLowerCase() === "walk" ? "walk" : "drive";
+    const landmark = findAppositiveLandmark(text.slice(0, m.index!));
+    if (!landmark || isTimeOfDay(landmark) || isOriginPlace(landmark)) continue;
+    out.push({
+      start: offset,
+      end: offset + fullMatched.length,
+      claimType: "property_fact",
+      value: { kind: "location", place: landmark, minutes: min, mode },
       confidence: 0.9,
       priority: PRIORITY.location,
     });

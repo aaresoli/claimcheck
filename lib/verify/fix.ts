@@ -400,8 +400,20 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
         }
         case "date_range": {
           const best = analysis.matched.find((m) => m.assessment.valid);
+          if (!best) return removal(claim, "No approved dates to substitute.");
+          if (best.blackoutOverlap && best.source.claimType === "offer" && best.source.value.conditions?.blackout?.length) {
+            const bo = best.source.value.conditions.blackout;
+            const boText = bo.map((bw) => formatApprovedWindow(bw)).join(", ");
+            const replacement = `blackout ${boText}`;
+            return {
+              kind: "replace",
+              replacement,
+              sourceIds: [best.source.id],
+              description: `State the approved blackout dates from "${best.source.title}".`,
+            };
+          }
           const w = best && (v.role === "booking" ? best.source.bookingWindow : best.source.stayWindow);
-          if (!best || !w) return removal(claim, "No approved dates to substitute.");
+          if (!w) return removal(claim, "No approved dates to substitute.");
           const formattedEnd = formatApprovedDate(w.end);
           const cueMatch = claim.text.match(/^(\s*(?:valid\s+(?:until|through|thru|till|by|to)|by|before|through|thru|until|till|ends?|ending)\s+)/i);
           const prefix = cueMatch ? cueMatch[1] : "";
@@ -511,6 +523,12 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
             replacement = `${adv}-day advance purchase`;
           } else if (claim.text.toLowerCase().includes("in advance")) {
             replacement = `at least ${adv} days in advance`;
+          } else if (claim.text.toLowerCase().includes("before arrival")) {
+            replacement = `at least ${adv} days before arrival`;
+          } else if (claim.text.toLowerCase().includes("before check-in")) {
+            replacement = `at least ${adv} days before check-in`;
+          } else if (claim.text.toLowerCase().includes("before your stay")) {
+            replacement = `at least ${adv} days before your stay`;
           }
           return {
             kind: "replace",

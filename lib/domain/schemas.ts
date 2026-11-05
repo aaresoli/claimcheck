@@ -364,6 +364,7 @@ export const LoyaltyValue = z.object({
 });
 export const PropertyPricing = z.object({
   taxesIncluded: z.boolean(),
+  vatIncluded: z.boolean().optional(),
   approvedPhrase: z.string().min(1),
   note: z.string().optional(),
 });
@@ -715,7 +716,11 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("refund"), refundable: z.boolean() }),
   z.object({ kind: z.literal("advance_purchase"), days: z.number().int().nonnegative() }),
   /** New claim families (R6.6) */
-  z.object({ kind: z.literal("tax_statement"), included: z.boolean() }),
+  z.object({
+    kind: z.literal("tax_statement"),
+    included: z.boolean(),
+    taxType: z.enum(["vat", "local"]).optional(),
+  }),
   z.object({
     kind: z.literal("location"),
     place: z.string(),

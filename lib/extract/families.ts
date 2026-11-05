@@ -746,6 +746,13 @@ const VERB_NEG_BEFORE = /\b(?:don't|doesn't|didn't|do\s+not|does\s+not|did\s+not
 const THERE_IS_NO_BEFORE = /\bthere(?:'s|\s+is|\s+are)\s+no\s+(?:an?\s+|the\s+|our\s+|any\s+)?$/i;
 const NEG_AFTER = /^\s*(?:is|are|was|were)?\s*(?:not|never)\s*(?:available|offered|provided|open)\b|^\s*(?:is|are|was|were)?\s*(?:unavailable|closed)\b/i;
 
+function isNonAirportDestination(after: string): boolean {
+  const m = /^\s*(?:service\s+)?(?:to(?:\s+and\s+from)?|from|between|for)\s+(?:the\s+)?([\w'-]+(?:\s+[\w'-]+){0,3})/i.exec(after);
+  if (!m) return false;
+  const dest = m[1].toLowerCase();
+  return !dest.includes("airport") && !dest.includes("terminal") && !dest.includes("flight") && !dest.includes("international");
+}
+
 /** Amenities and perks from the feature lexicon, flagged complimentary when free/included cues are nearby. */
 export function extractFeatures(text: string, sentences: Sentence[], features: Feature[]): RawClaim[] {
   const synonyms = features
@@ -756,6 +763,11 @@ export function extractFeatures(text: string, sentences: Sentence[], features: F
   for (const { f, syn } of synonyms) {
     for (const hit of findPhrase(text, syn)) {
       if (taken.some(([a, b]) => hit.start < b && a < hit.end)) continue;
+      if (f.id === "airport_shuttle" && (syn === "shuttle" || syn === "shuttle service" || syn === "our shuttle" || syn === "the hotel shuttle")) {
+        if (isNonAirportDestination(text.slice(hit.end))) {
+          continue;
+        }
+      }
       taken.push([hit.start, hit.end]);
       const s = sentences.find((x) => hit.start >= x.start && hit.start < x.end);
       const sStart = s?.start ?? 0;

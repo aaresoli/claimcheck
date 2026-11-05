@@ -34,7 +34,9 @@ const COMPETITOR_ALT = COMPETITOR_NAMES.map((c) => c.replace(/\./g, "\\.")).join
 /** Restricted marketing language: guarantees, superlatives, price comparisons and environmental claims. */
 export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern: string }> = [
   // Reviews and ratings
-  { category: "review_rating", pattern: "rated\\s+\\d(?:\\.\\d)?\\s*(?:stars?|out of 5|/5)(?:\\s+by\\s+guests?)?(?:\\s+on\\s+[A-Za-z0-9.]+)?\\b" },
+  { category: "review_rating", pattern: "\\b(?:(?:our\\s+)?(?:guests|travelers|reviewers)\\s+)?rate\\s+us\\s+\\d(?:\\.\\d)?\\s*(?:out of 5(?:\\s+stars?)?|/5|stars?)\\b" },
+  { category: "review_rating", pattern: "\\brated\\s+\\d(?:\\.\\d)?\\s*(?:stars?|out of 5|/5)(?:\\s+by\\s+(?:guests|travelers|reviewers))?(?:\\s+on\\s+[A-Za-z0-9.]+)?\\b" },
+  { category: "review_rating", pattern: "\\b\\d(?:\\.\\d)?\\s*out of 5(?:\\s+stars?)?\\s+from\\s+(?:our\\s+)?guests\\b" },
   { category: "review_rating", pattern: "\\b(?:\\d(?:\\.\\d)?|five|four|three|two|one)[- ]star\\s+(?:reviews?|ratings?)\\b" },
   { category: "review_rating", pattern: "★★★+" },
   { category: "review_rating", pattern: "\\b(?:five|four)[- ]star\\s+reviews?\\b" },

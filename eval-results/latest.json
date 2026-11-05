@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-05T04:39:54.140Z",
+  "generatedAt": "2026-11-05T05:25:22.972Z",
   "mode": "mock",
   "main": {
     "set": "main",
     "mode": "mock",
-    "generatedAt": "2026-11-05T04:39:54.140Z",
+    "generatedAt": "2026-11-05T05:25:22.972Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -3668,7 +3668,7 @@
   "v2": {
     "set": "v2",
     "mode": "mock",
-    "generatedAt": "2026-11-05T04:39:54.393Z",
+    "generatedAt": "2026-11-05T05:25:23.291Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -4909,7 +4909,7 @@
   "combined": {
     "set": "combined",
     "mode": "mock",
-    "generatedAt": "2026-11-05T04:39:54.678Z",
+    "generatedAt": "2026-11-05T05:25:23.661Z",
     "metrics": {
       "emails": 41,
       "plantedTotal": 60,
@@ -9765,7 +9765,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "mock",
-    "generatedAt": "2026-11-05T04:39:54.202Z",
+    "generatedAt": "2026-11-05T05:25:23.051Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -10851,7 +10851,7 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "mock",
-    "generatedAt": "2026-11-05T04:39:54.248Z",
+    "generatedAt": "2026-11-05T05:25:23.107Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -11841,7 +11841,7 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "mock",
-    "generatedAt": "2026-11-05T04:39:54.304Z",
+    "generatedAt": "2026-11-05T05:25:23.178Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -12800,7 +12800,7 @@
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "mock",
-    "generatedAt": "2026-11-05T04:39:54.753Z",
+    "generatedAt": "2026-11-05T05:25:23.753Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -13886,7 +13886,7 @@
   "holdoutE": {
     "set": "holdout-e",
     "mode": "mock",
-    "generatedAt": "2026-11-05T04:39:54.805Z",
+    "generatedAt": "2026-11-05T05:25:23.806Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -13895,16 +13895,16 @@
       "caughtCorrectVerdict": 12,
       "strictRate": 1,
       "correctTotal": 38,
-      "correctExtracted": 35,
-      "falsePositives": 1,
-      "falsePositiveRate": 0.02631578947368421,
-      "verdictsTotal": 54,
-      "provenanceComplete": 54,
-      "provenanceWithSource": 53,
-      "provenanceNoSourceExplicit": 1,
+      "correctExtracted": 36,
+      "falsePositives": 0,
+      "falsePositiveRate": 0,
+      "verdictsTotal": 55,
+      "provenanceComplete": 55,
+      "provenanceWithSource": 55,
+      "provenanceNoSourceExplicit": 0,
       "provenanceCoverage": 1,
-      "sourcedClaims": 41,
-      "sourcedClaimShare": 0.7592592592592593,
+      "sourcedClaims": 43,
+      "sourcedClaimShare": 0.7818181818181819,
       "unlabeledFlags": 0,
       "byErrorType": [
         {
@@ -13917,10 +13917,10 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 34,
-          "CLARIFY": 1,
+          "PASS": 36,
+          "CLARIFY": 0,
           "ESCALATE": 0,
-          "MISSED": 3
+          "MISSED": 2
         },
         "CLARIFY": {
           "PASS": 0,
@@ -14558,8 +14558,9 @@
             "text": "shuttle",
             "part": "preheader",
             "claimType": "property_fact",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -14576,9 +14577,9 @@
             "part": "body",
             "claimType": "property_fact",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "room upgrade",
@@ -14608,17 +14609,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 5,
+        "claims": 6,
         "verdictCounts": {
-          "PASS": 4,
-          "CLARIFY": 1,
+          "PASS": 6,
+          "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 5,
-        "provenanceWithSource": 4,
-        "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 4
+        "provenanceComplete": 6,
+        "provenanceWithSource": 6,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 6
       },
       {
         "id": "HE-08",
@@ -14699,7 +14700,7 @@
   "holdoutF": {
     "set": "holdout-f",
     "mode": "mock",
-    "generatedAt": "2026-11-05T04:39:54.834Z",
+    "generatedAt": "2026-11-05T05:25:23.836Z",
     "metrics": {
       "emails": 4,
       "plantedTotal": 5,
@@ -15110,7 +15111,7 @@
   "holdoutI": {
     "set": "holdout-i",
     "mode": "mock",
-    "generatedAt": "2026-11-05T04:39:54.880Z",
+    "generatedAt": "2026-11-05T05:25:23.890Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -16214,7 +16215,7 @@
   "holdoutJ": {
     "set": "holdout-j",
     "mode": "mock",
-    "generatedAt": "2026-11-05T04:39:54.912Z",
+    "generatedAt": "2026-11-05T05:25:23.925Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 6,
@@ -16840,7 +16841,7 @@
   "holdoutK": {
     "set": "holdout-k",
     "mode": "mock",
-    "generatedAt": "2026-11-05T04:39:55.038Z",
+    "generatedAt": "2026-11-05T05:25:24.065Z",
     "metrics": {
       "emails": 24,
       "plantedTotal": 32,
@@ -19073,25 +19074,25 @@
   "holdoutL": {
     "set": "holdout-l",
     "mode": "mock",
-    "generatedAt": "2026-11-05T04:39:55.108Z",
+    "generatedAt": "2026-11-05T05:25:24.151Z",
     "metrics": {
       "emails": 10,
       "plantedTotal": 20,
-      "caught": 15,
-      "catchRate": 0.75,
-      "caughtCorrectVerdict": 15,
-      "strictRate": 0.75,
+      "caught": 20,
+      "catchRate": 1,
+      "caughtCorrectVerdict": 20,
+      "strictRate": 1,
       "correctTotal": 54,
       "correctExtracted": 51,
-      "falsePositives": 5,
-      "falsePositiveRate": 0.09259259259259259,
-      "verdictsTotal": 87,
-      "provenanceComplete": 87,
-      "provenanceWithSource": 79,
-      "provenanceNoSourceExplicit": 8,
+      "falsePositives": 1,
+      "falsePositiveRate": 0.018518518518518517,
+      "verdictsTotal": 94,
+      "provenanceComplete": 94,
+      "provenanceWithSource": 90,
+      "provenanceNoSourceExplicit": 4,
       "provenanceCoverage": 1,
-      "sourcedClaims": 66,
-      "sourcedClaimShare": 0.7586206896551724,
+      "sourcedClaims": 72,
+      "sourcedClaimShare": 0.7659574468085106,
       "unlabeledFlags": 0,
       "byErrorType": [
         {
@@ -19105,8 +19106,8 @@
           "errorType": "false_tax_claim",
           "label": "False tax statement",
           "total": 1,
-          "caught": 0,
-          "correctVerdict": 0
+          "caught": 1,
+          "correctVerdict": 1
         },
         {
           "errorType": "false_urgency",
@@ -19133,8 +19134,8 @@
           "errorType": "offer_terms_violation",
           "label": "Offer terms contradicted (nights, advance purchase, refunds, blackouts)",
           "total": 4,
-          "caught": 1,
-          "correctVerdict": 1
+          "caught": 4,
+          "correctVerdict": 4
         },
         {
           "errorType": "past_deadline",
@@ -19168,8 +19169,8 @@
           "errorType": "unsubstantiated_review_claim",
           "label": "Unsubstantiated review or rating claim",
           "total": 1,
-          "caught": 0,
-          "correctVerdict": 0
+          "caught": 1,
+          "correctVerdict": 1
         },
         {
           "errorType": "unsubstantiated_superlative",
@@ -19188,8 +19189,8 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 46,
-          "CLARIFY": 5,
+          "PASS": 50,
+          "CLARIFY": 1,
           "ESCALATE": 0,
           "MISSED": 3
         },
@@ -19200,10 +19201,10 @@
           "MISSED": 0
         },
         "ESCALATE": {
-          "PASS": 1,
+          "PASS": 0,
           "CLARIFY": 0,
-          "ESCALATE": 9,
-          "MISSED": 4
+          "ESCALATE": 14,
+          "MISSED": 0
         }
       }
     },
@@ -19424,11 +19425,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           },
           {
             "id": "HL-03-m2",
@@ -19511,17 +19514,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 9,
         "verdictCounts": {
-          "PASS": 4,
+          "PASS": 5,
           "CLARIFY": 2,
-          "ESCALATE": 1
+          "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7,
-        "provenanceWithSource": 6,
+        "provenanceComplete": 9,
+        "provenanceWithSource": 8,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 4
+        "sourcedClaims": 5
       },
       {
         "id": "HL-04",
@@ -19543,10 +19546,12 @@
               }
             ],
             "extracted": true,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "PASS",
-            "actualReasons": []
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           },
           {
             "id": "HL-04-m2",
@@ -19561,11 +19566,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           },
           {
             "id": "HL-04-m3",
@@ -19595,9 +19602,9 @@
             "part": "body",
             "claimType": "property_fact",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "lisbon.sample@courtyard.example",
@@ -19609,17 +19616,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 8,
         "verdictCounts": {
-          "PASS": 4,
-          "CLARIFY": 1,
-          "ESCALATE": 1
+          "PASS": 5,
+          "CLARIFY": 0,
+          "ESCALATE": 3
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6,
-        "provenanceWithSource": 5,
-        "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 4
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 5
       },
       {
         "id": "HL-05",
@@ -19640,11 +19647,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           },
           {
             "id": "HL-05-m2",
@@ -19697,15 +19706,15 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
           "PASS": 6,
           "CLARIFY": 1,
-          "ESCALATE": 0
+          "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7,
-        "provenanceWithSource": 7,
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
         "provenanceNoSourceExplicit": 0,
         "sourcedClaims": 6
       },
@@ -19749,11 +19758,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
           }
         ],
         "correct": [
@@ -19796,9 +19807,9 @@
             "part": "body",
             "claimType": "offer",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "https://courtyard.example/riverton-downtown/offers/weekend-recharge",
@@ -19810,17 +19821,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 7,
-          "CLARIFY": 2,
-          "ESCALATE": 0
+          "PASS": 8,
+          "CLARIFY": 1,
+          "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9,
-        "provenanceWithSource": 7,
-        "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 7
+        "provenanceComplete": 10,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 8
       },
       {
         "id": "HL-07",
@@ -20169,9 +20180,9 @@
             "part": "body",
             "claimType": "property_fact",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "(312) 555-0163",
@@ -20203,15 +20214,15 @@
         ],
         "claims": 12,
         "verdictCounts": {
-          "PASS": 11,
-          "CLARIFY": 1,
+          "PASS": 12,
+          "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
         "provenanceComplete": 12,
-        "provenanceWithSource": 11,
-        "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 11
+        "provenanceWithSource": 12,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 12
       },
       {
         "id": "HL-10",
@@ -20243,9 +20254,9 @@
             "part": "body",
             "claimType": "property_fact",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "Book by Christmas",
@@ -20302,17 +20313,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 11,
+        "claims": 12,
         "verdictCounts": {
-          "PASS": 10,
-          "CLARIFY": 1,
+          "PASS": 12,
+          "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 11,
-        "provenanceWithSource": 10,
-        "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 10
+        "provenanceComplete": 12,
+        "provenanceWithSource": 12,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 12
       }
     ]
   }

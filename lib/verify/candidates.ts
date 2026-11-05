@@ -1,4 +1,4 @@
-import { addDays, formatDate, formatWindow, nextWeekdayOnOrAfter, windowContains } from "@/lib/dates";
+import { addDays, formatApprovedWindow, formatDate, formatWindow, nextWeekdayOnOrAfter, windowContains } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { featureById, relatedFeatureIds } from "@/data/features";
 import { tierCovers } from "@/data/lexicon";
@@ -39,6 +39,8 @@ export interface Candidate {
   failingInput?: { source: Source; assessment: SourceAssessment };
   /** Computed expected value (for unit mismatches, e.g. 2 * $159 = $318, or wrong totals). */
   computedApprovedValue?: number;
+  /** Overlapping blackout window for stay date claims. */
+  blackoutOverlap?: DateWindow;
 }
 
 type Draft = Omit<Candidate, "assessment"> & { assessment?: SourceAssessment };
@@ -784,15 +786,30 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       if (!pool.length) pool = datable.filter((s) => s.claimType === "rate" || s.claimType === "offer");
       return pool.map((s) => {
         const w = windowOf(s)!;
-        const matches =
+        const claimStart = claimed.start ?? claimed.end;
+        const claimEnd = claimed.end;
+        const withinWindow =
           claimed.start === null
             ? w.start <= claimed.end && claimed.end <= w.end
             : claimed.start <= claimed.end && windowContains(w, { start: claimed.start, end: claimed.end });
+
+        let blackoutOverlap: DateWindow | undefined;
+        if (claimed.role === "stay" && s.claimType === "offer" && s.value.conditions?.blackout?.length) {
+          blackoutOverlap = s.value.conditions.blackout.find(
+            (bo) => bo.start <= claimStart && claimEnd <= bo.end,
+          );
+        }
+
+        const matches = withinWindow && !blackoutOverlap;
+        const boList = s.claimType === "offer" ? (s.value.conditions?.blackout ?? []) : [];
         return {
           source: s,
-          relation: matches ? "match" : "mismatch",
-          sourceValue: `${claimed.role === "booking" ? "Book" : "Stay"} ${formatWindow(w)} (${s.title})`,
+          relation: matches ? ("match" as const) : ("mismatch" as const),
+          sourceValue: blackoutOverlap
+            ? `Blackout dates: ${boList.map(formatApprovedWindow).join(", ")}`
+            : `${claimed.role === "booking" ? "Book" : "Stay"} ${formatWindow(w)} (${s.title})`,
           compareKey: `${w.start}/${w.end}`,
+          blackoutOverlap,
         };
       });
     }
@@ -958,6 +975,20 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       const factSheet = factSheets.find((s) => s.value.pricing !== undefined);
       if (!factSheet || !factSheet.value.pricing) return [];
       const p = factSheet.value.pricing;
+
+      if (v.taxType === "vat") {
+        if (p.vatIncluded === undefined) return [];
+        const match = v.included === p.vatIncluded;
+        return [
+          {
+            source: factSheet,
+            relation: match ? ("match" as const) : ("mismatch" as const),
+            sourceValue: p.approvedPhrase,
+            compareKey: String(p.vatIncluded),
+          },
+        ];
+      }
+
       const match = v.included === p.taxesIncluded;
       return [
         {
