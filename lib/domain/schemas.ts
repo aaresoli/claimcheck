@@ -185,6 +185,7 @@ export const Brand = z.object({
   }),
   voiceNote: z.string().min(1),
   toneTargets: ToneTargets,
+  claimPolicies: z.object({ renovationClaimMonths: z.number().int().positive().optional() }).optional(),
 });
 export type Brand = z.infer<typeof Brand>;
 
@@ -350,7 +351,34 @@ export const LoyaltyValue = z.object({
    */
   audienceCopy: z.string().min(1).optional(),
 });
-export const PropertyFactValue = z.object({ amenities: z.array(AmenityFact).min(1) });
+export const PropertyPricing = z.object({
+  taxesIncluded: z.boolean(),
+  approvedPhrase: z.string().min(1),
+  note: z.string().optional(),
+});
+export type PropertyPricing = z.infer<typeof PropertyPricing>;
+
+export const PropertyLocation = z.object({
+  place: z.string().min(1),
+  aliases: z.array(z.string()),
+  walkMinutes: z.number().nonnegative().optional(),
+  driveMinutes: z.number().nonnegative().optional(),
+  note: z.string().optional(),
+});
+export type PropertyLocation = z.infer<typeof PropertyLocation>;
+
+export const PropertyRenovation = z.object({
+  completedOn: ISODate,
+  scope: z.string().min(1),
+});
+export type PropertyRenovation = z.infer<typeof PropertyRenovation>;
+
+export const PropertyFactValue = z.object({
+  amenities: z.array(AmenityFact).min(1),
+  pricing: PropertyPricing.optional(),
+  location: z.array(PropertyLocation).optional(),
+  renovation: PropertyRenovation.optional(),
+});
 export const BrandRuleValue = z.discriminatedUnion("ruleKind", [
   z.object({ ruleKind: z.literal("exclusive_terms"), exclusiveTo: BrandId, terms: z.array(z.string().min(1)).min(1) }),
   z.object({ ruleKind: z.literal("voice_and_assets"), rules: z.array(z.string().min(1)).min(1) }),
@@ -361,7 +389,17 @@ export const BrandRuleValue = z.discriminatedUnion("ruleKind", [
   }),
 ]);
 /** Restricted marketing language: guarantees, superlatives, price comparisons and environmental ("green") claims, plus third-party marks and affiliations. */
-export const ClaimCategory = z.enum(["guarantee", "superlative", "comparison", "environmental", "third_party_mark", "affiliation", "reference_price"]);
+export const ClaimCategory = z.enum([
+  "guarantee",
+  "superlative",
+  "comparison",
+  "environmental",
+  "third_party_mark",
+  "affiliation",
+  "reference_price",
+  "review_rating",
+  "scarcity",
+]);
 export type ClaimCategory = z.infer<typeof ClaimCategory>;
 export const LegalRuleValue = z.discriminatedUnion("ruleKind", [
   /** Prices must be shown as the total including mandatory fees. */
@@ -665,6 +703,25 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("blackout"), none: z.boolean(), dates: z.array(DateWindow).optional() }),
   z.object({ kind: z.literal("refund"), refundable: z.boolean() }),
   z.object({ kind: z.literal("advance_purchase"), days: z.number().int().nonnegative() }),
+  /** New claim families (R6.6) */
+  z.object({ kind: z.literal("tax_statement"), included: z.boolean() }),
+  z.object({
+    kind: z.literal("location"),
+    place: z.string(),
+    minutes: z.number().nonnegative().optional(),
+    mode: z.enum(["walk", "drive", "any"]),
+    vague: z.boolean().optional(),
+  }),
+  z.object({ kind: z.literal("renovation") }),
+  z.object({
+    kind: z.literal("urgency"),
+    end: ISODate.nullable(),
+    scarcity: z.boolean(),
+    days: z.number().int().positive().optional(),
+    hours: z.number().int().positive().optional(),
+    weekday: DayOfWeek.optional(),
+    relative: z.enum(["today", "tonight", "tomorrow", "weekend", "week", "unresolvable"]).optional(),
+  }),
 ]);
 export const PartnerMarkKind = z.enum(["partner", "protected_mark", "brand", "affiliation"]);
 export type PartnerMarkKind = z.infer<typeof PartnerMarkKind>;

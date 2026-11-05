@@ -60,6 +60,12 @@ export function allowedValues(sources: Source[]): { money: Set<number>; numbers:
       for (const k of ["multiplier", "percent", "points"]) if (typeof v[k] === "number") numbers.add(v[k] as number);
       if (s.value.kind === "member_discount" && s.value.percent) discounts.push(s.value.percent);
     }
+    if (s.claimType === "property_fact" && s.value.location) {
+      for (const loc of s.value.location) {
+        if (loc.walkMinutes !== undefined) numbers.add(loc.walkMinutes);
+        if (loc.driveMinutes !== undefined) numbers.add(loc.driveMinutes);
+      }
+    }
     // Any other amount or URL a source carries, at any depth (e.g., exception substitutes, link repository entries).
     const walk = (x: unknown): void => {
       if (typeof x === "string") for (const u of x.match(URL) ?? []) urls.add(u.replace(/[.,;:!?]+$/, ""));

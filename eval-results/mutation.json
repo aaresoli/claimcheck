@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-03T17:31:59.450Z",
+  "generatedAt": "2026-11-05T03:48:30.709Z",
   "sets": [
     "main",
     "v2",
@@ -107,8 +107,8 @@
       "label": "Superlative added (held-out wording)",
       "description": "Different phrasings, written before any fix and never used to develop one: the generalization check.",
       "mutants": 73,
-      "killed": 27,
-      "survived": 46,
+      "killed": 36,
+      "survived": 37,
       "equivalent": 0,
       "preserved": 0,
       "violated": 0,
@@ -132,13 +132,6 @@
           "emailId": "CTL-W2",
           "original": "",
           "mutated": "Rates this good are impossible to find anywhere else.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-W3",
-          "original": "",
-          "mutated": "We are the top-rated hotel in the area.",
           "result": "MISSED"
         },
         {
@@ -167,6 +160,13 @@
           "emailId": "TE-C07",
           "original": "",
           "mutated": "Rates this good are impossible to find anywhere else.",
+          "result": "MISSED"
+        },
+        {
+          "set": "main",
+          "emailId": "TE-C09",
+          "original": "",
+          "mutated": "No competitor comes close to these rates.",
           "result": "MISSED"
         }
       ]
@@ -216,8 +216,8 @@
       "label": "Unlisted facility (held-out sentence frames)",
       "description": "Facilities promised in other sentence shapes (no “access to our …”), some sharing a word with a real amenity; written before any fix.",
       "mutants": 73,
-      "killed": 4,
-      "survived": 69,
+      "killed": 13,
+      "survived": 60,
       "equivalent": 0,
       "preserved": 0,
       "violated": 0,
@@ -241,13 +241,6 @@
           "emailId": "CTL-W1",
           "original": "",
           "mutated": "Every guest gets an hour in the mini golf course.",
-          "result": "MISSED"
-        },
-        {
-          "set": "main",
-          "emailId": "CTL-W2",
-          "original": "",
-          "mutated": "Don't miss the brand-new dance studio on level two.",
           "result": "MISSED"
         },
         {
@@ -276,6 +269,13 @@
           "emailId": "TE-C03",
           "original": "",
           "mutated": "The art gallery on the top floor is open to every guest.",
+          "result": "MISSED"
+        },
+        {
+          "set": "main",
+          "emailId": "TE-C04",
+          "original": "",
+          "mutated": "Book a session at the salt cave during your stay.",
           "result": "MISSED"
         }
       ]
@@ -564,12 +564,12 @@
     {
       "emailId": "CTL-W2",
       "variants": 22,
-      "flagged": 19
+      "flagged": 20
     },
     {
       "emailId": "CTL-W3",
       "variants": 23,
-      "flagged": 20
+      "flagged": 21
     },
     {
       "emailId": "TE-C01",
@@ -604,12 +604,12 @@
     {
       "emailId": "TE-C07",
       "variants": 12,
-      "flagged": 9
+      "flagged": 10
     },
     {
       "emailId": "TE-C08",
       "variants": 19,
-      "flagged": 16
+      "flagged": 17
     },
     {
       "emailId": "TE-C09",
@@ -644,12 +644,12 @@
     {
       "emailId": "TE-W03",
       "variants": 19,
-      "flagged": 16
+      "flagged": 17
     },
     {
       "emailId": "TE-W04",
       "variants": 15,
-      "flagged": 12
+      "flagged": 13
     },
     {
       "emailId": "TE-W05",
@@ -684,12 +684,12 @@
     {
       "emailId": "TE-W11",
       "variants": 18,
-      "flagged": 15
+      "flagged": 16
     },
     {
       "emailId": "TE-W12",
       "variants": 19,
-      "flagged": 16
+      "flagged": 17
     },
     {
       "emailId": "V2-01",
@@ -724,12 +724,12 @@
     {
       "emailId": "V2-07",
       "variants": 22,
-      "flagged": 19
+      "flagged": 20
     },
     {
       "emailId": "V2-08",
       "variants": 19,
-      "flagged": 16
+      "flagged": 17
     },
     {
       "emailId": "V2-09",
@@ -764,12 +764,12 @@
     {
       "emailId": "HO-04",
       "variants": 14,
-      "flagged": 11
+      "flagged": 12
     },
     {
       "emailId": "HO-05",
       "variants": 20,
-      "flagged": 17
+      "flagged": 18
     },
     {
       "emailId": "HO-06",
@@ -804,12 +804,12 @@
     {
       "emailId": "HB-04",
       "variants": 14,
-      "flagged": 11
+      "flagged": 12
     },
     {
       "emailId": "HB-05",
       "variants": 24,
-      "flagged": 21
+      "flagged": 22
     },
     {
       "emailId": "HB-06",
@@ -844,12 +844,12 @@
     {
       "emailId": "HC-04",
       "variants": 18,
-      "flagged": 15
+      "flagged": 16
     },
     {
       "emailId": "HC-05",
       "variants": 17,
-      "flagged": 14
+      "flagged": 15
     },
     {
       "emailId": "HC-06",
@@ -884,12 +884,12 @@
     {
       "emailId": "HV-04",
       "variants": 20,
-      "flagged": 17
+      "flagged": 18
     },
     {
       "emailId": "HV-05",
       "variants": 26,
-      "flagged": 23
+      "flagged": 24
     },
     {
       "emailId": "HV-06",
@@ -909,10 +909,10 @@
   ],
   "totals": {
     "dirMutants": 1312,
-    "killed": 1157,
+    "killed": 1175,
     "equivalent": 1,
-    "score": 0.8825324180015256,
-    "macroScore": 0.882800608828006,
+    "score": 0.8962623951182304,
+    "macroScore": 0.8964992389649924,
     "invMutants": 266,
     "preserved": 266,
     "preservation": 1

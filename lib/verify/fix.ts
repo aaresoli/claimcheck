@@ -117,6 +117,9 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
       if (v.kind === "money" && v.role === "reference") {
         return removal(claim, "Former price without approved substantiation.");
       }
+      if (v.kind === "urgency" && v.scarcity) {
+        return removal(claim, "Scarcity claim without approved inventory substantiation.");
+      }
       const fp = analysis.fromPrice;
       if (!fp || v.kind !== "money") return removal(claim, "Restricted language without clearance in this region.");
       // The lowest approved price valid for the whole stay; where a mandatory fee applies, as the all-in total.
@@ -458,6 +461,53 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
             description: `Use the approved advance-purchase requirement from "${s.title}".`,
           };
         }
+        case "tax_statement": {
+          const propertyId = ctx.campaign.propertyId;
+          const factSheets = ofType(ctx, "property_fact").filter(
+            (s) => s.scope.propertyIds.length === 0 || s.scope.propertyIds.includes(propertyId),
+          );
+          const factSheet = factSheets.find((s) => s.value.pricing !== undefined);
+          if (!factSheet || !factSheet.value.pricing) return removal(claim, "No approved tax policy on file.");
+          const p = factSheet.value.pricing;
+          return {
+            kind: "replace",
+            replacement: p.approvedPhrase,
+            sourceIds: [factSheet.id],
+            description: `Use the approved tax phrase "${p.approvedPhrase}".`,
+          };
+        }
+        case "location": {
+          const best = analysis.matched[0];
+          if (!best) return removal(claim, "No approved location record on file.");
+          const recMin = best.compareKey ? parseInt(best.compareKey, 10) : NaN;
+          if (Number.isNaN(recMin)) return removal(claim, "No approved travel time on file.");
+          const numWordRe = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty)\b(?=[- ]minutes?)/i;
+          const replacement = numWordRe.test(claim.text)
+            ? claim.text.replace(numWordRe, String(recMin))
+            : `${recMin} minutes from ${v.place}`;
+          return {
+            kind: "replace",
+            replacement,
+            sourceIds: [best.source.id],
+            description: `State the approved travel time from "${best.source.title}".`,
+          };
+        }
+        case "renovation":
+          return removal(claim, "Renovation is older than brand policy allows.");
+        case "urgency": {
+          const best = analysis.matched[0];
+          if (!best) return removal(claim, "No approved offer or rate on file.");
+          const deal = best.source;
+          const dealWindow = deal.claimType === "offer" || deal.claimType === "rate" ? (deal.bookingWindow ?? deal.publishWindow) : undefined;
+          if (!dealWindow) return removal(claim, "No approved deal booking window to substitute.");
+          const replacement = `Book by ${formatApprovedDate(dealWindow.end)}`;
+          return {
+            kind: "replace",
+            replacement,
+            sourceIds: [deal.id],
+            description: `State the approved booking deadline from "${deal.title}".`,
+          };
+        }
         default:
           return removal(claim, "An approved source contradicts this claim.");
       }
@@ -579,11 +629,14 @@ export function verifyCandidateFix(
       claim.value.kind === "partner_mark" ||
       claim.value.kind === "retired_term" ||
       claim.value.kind === "restricted_phrase" ||
-      claim.value.kind === "blackout";
+      claim.value.kind === "blackout" ||
+      claim.value.kind === "urgency";
 
     if (!isNonValueClaim || overlapping.length > 0) {
       const matchingClaim = overlapping.find((c) => {
-        if (c.claimType !== claim.claimType || c.value.kind !== claim.value.kind) return false;
+        if (c.claimType !== claim.claimType) return false;
+        if (claim.value.kind === "urgency" && c.value.kind === "date_range") return true;
+        if (c.value.kind !== claim.value.kind) return false;
         if (c.value.kind === "money" && claim.value.kind === "money") {
           if (c.value.role !== claim.value.role) return false;
           if (c.value.qualifier !== claim.value.qualifier) {

@@ -1387,3 +1387,31 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
   tickets work unchanged). Resolving a multi-item ticket approves every draft source in it that belongs to that owner.
 - **Snapshot:** 0 changes. Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0 warnings), Vitest
   818/818, build, Playwright 53/53. The claim library and fallback copy (R6.9b) follow after R6.7.
+
+### R6.6 New claim families: taxes, location, renovation, reviews and awards, competitors, urgency and scarcity
+- **Interrupted and resumed.** The first attempt stopped when the Antigravity quota ran out (Nov 4 ~18:10 ET); its partial
+  work was saved as a patch, the retry applied it, corrected it and finished the milestone with tests.
+- **Data as planned.** Fact sheets gained `pricing` (rates exclude taxes; Lisbon: VAT included, city tax at the hotel),
+  `location` (walk/drive minutes to named places) and `renovation` dates; the enterprise pack sets
+  `renovationClaimMonths: 24` (SAMPLE). New PUBLIC US rules `SRC-LEG-US-REVIEWS` (16 CFR Part 465) and
+  `SRC-LEG-US-URGENCY` (15 U.S.C. § 45); `SRC-LEG-EU-UCPD` covers review and scarcity claims (Annex I point 7). Seven
+  booking and review platforms joined the third-party marks — matched only as brand names ("Booking.com", never the
+  word "booking", which a first draft matched in six earlier emails' ordinary copy).
+- **Families.** Tax statements are checked against the fact sheet (fix: its approved phrase); distances pass when the
+  claimed time is at least the recorded one, unknown places need a person; newness claims need a renovation within 24
+  months; ratings, awards, rankings and named-competitor comparisons are legal checks needing substantiation; scarcity
+  ("only 3 rooms left") always escalates as a legal rule; time limits ("48 hours only", "ends Sunday") are resolved
+  against the campaign's send date at verification time — not the server clock — and pass only if the deal really ends
+  then. The listed exclusions (shuttle frequencies, "while our restaurant is renovated", "awards season", "subject to
+  availability", "book now", fee-inclusive totals) have regression tests.
+- **Side fix.** The parking-fee cue no longer reaches back across a sentence, so a package price that includes parking
+  ("one night … with self-parking and the airport shuttle for $199") is a package again, not a parking fee.
+- **Corpus effect.** No verdict changed on any earlier set; one demo scene (`w-black-friday-early`, scheduled before the
+  sale opens) gains a NOT_YET_VALID "Five days only" claim, consistent with the rest of that scene, and its edge-scenario
+  test now lists the new claim's PASS on the correctly timed send. Holdout K: 27/32 caught (was 16), 27/32 expected
+  verdict and reason, false positives 0/100 (was 1). The five remaining misses are R6.7's contacts and links.
+- **Mutation testing regenerated** (a test requires it after logic changes): 1,175/1,311 variants flagged (was 1,157),
+  including the held-out wording operators written in Release 4 — superlatives 27 → 36/73, facilities in new frames
+  4 → 13/73. Those word lists were in the repository, so this is a post-fix result, not a blind one.
+- Implemented by Gemini 3.8 Flash, reviewed here. Checks: typecheck, lint (0 warnings), Vitest 853/853, build,
+  Playwright 53/53.

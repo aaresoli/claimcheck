@@ -135,7 +135,7 @@ function currencyOf(symbol: string): Currency {
 const FEE_AFTER =
   /^\s*(?:(?:per|a|each)[\s-]+night\s+|nightly\s+|daily\s+|per\s+stay\s+)?(?:(destination|resort|amenity|facility|urban|service|parking|valet|pet|cleaning|booking)\s+)?(?:parking\s+)?(?:fee|charge|surcharge)s?\b/i;
 const FEE_BEFORE = /\b(destination|resort|amenity|facility|urban|service|parking|valet|pet|cleaning)?\s*(?:fee|charge|surcharge)s?\s*(?:of|is|are|:)?\s*$/i;
-const PARKING_BEFORE = /\b(valet|parking)\b[^$€]*$/i;
+const PARKING_BEFORE = /\b(valet(?:\s+parking)?|parking)\s*(?:is|are|:|\bat\b)?\s*(?:(?:optional|available)\s+(?:at|for)?\s*)?$/i;
 const CREDIT_AFTER =
   /^\s*(?:(?:daily|nightly|per night|per stay)\s+)?(?:(dining|food and beverage|f&b|bistro|restaurant|spa|resort|property|hotel|bar)\s+)?credit\b/i;
 const TOTAL_BEFORE =
@@ -372,7 +372,7 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
         localEnd += suffix.length;
       } else if (parkingBefore) {
         role = "fee";
-        feeName = `${parkingBefore[1].toLowerCase()} fee`;
+        feeName = `${parkingBefore[1].toLowerCase().startsWith("valet") ? "valet" : "parking"} fee`;
         localEnd += suffix.length;
       } else {
         localEnd += suffix.replace(/\s+$/, "").length;

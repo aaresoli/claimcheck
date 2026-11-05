@@ -5,6 +5,27 @@ import { CITY, EU_SAMPLE_CITY } from "./config";
 const PLACE = `(?:town|the city|the area|the region|the neighbou?rhood|downtown|${CITY}|${EU_SAMPLE_CITY})`;
 const PLACE_OWNER = `(?:town's|the city's|${CITY}'s|${EU_SAMPLE_CITY}'s)`;
 
+export const COMPETITOR_NAMES = [
+  "Expedia",
+  "Booking.com",
+  "Hotels.com",
+  "Priceline",
+  "Kayak",
+  "Trivago",
+  "Agoda",
+  "Airbnb",
+  "Vrbo",
+  "Hotwire",
+  "Orbitz",
+  "Travelocity",
+  "Tripadvisor",
+  "third-party sites",
+  "online travel agencies",
+  "OTAs",
+] as const;
+
+const COMPETITOR_ALT = COMPETITOR_NAMES.map((c) => c.replace(/\./g, "\\.")).join("|");
+
 /**
  * Phrase lexicons used by the rule-based extractor. These are generic advertising/hospitality vocabulary,
  * written before the test corpus (anti-overfitting). Patterns are case-insensitive regular expression sources.
@@ -12,6 +33,23 @@ const PLACE_OWNER = `(?:town's|the city's|${CITY}'s|${EU_SAMPLE_CITY}'s)`;
 
 /** Restricted marketing language: guarantees, superlatives, price comparisons and environmental claims. */
 export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern: string }> = [
+  // Reviews and ratings
+  { category: "review_rating", pattern: "rated\\s+\\d(?:\\.\\d)?\\s*(?:stars?|out of 5|/5)(?:\\s+by\\s+guests?)?(?:\\s+on\\s+[A-Za-z0-9.]+)?\\b" },
+  { category: "review_rating", pattern: "\\b(?:\\d(?:\\.\\d)?|five|four|three|two|one)[- ]star\\s+(?:reviews?|ratings?)\\b" },
+  { category: "review_rating", pattern: "★★★+" },
+  { category: "review_rating", pattern: "\\b(?:five|four)[- ]star\\s+reviews?\\b" },
+  { category: "review_rating", pattern: "\\b(?:top[- ]rated|highly\\s+rated|guest\\s+favorite|travelers['’]?\\s+choice)\\b" },
+  { category: "review_rating", pattern: "\\b(?:Tripadvisor|Google|Yelp|Booking\\.com|Expedia)\\s+(?:ratings?|reviews?)\\b" },
+  // Awards and rankings
+  { category: "superlative", pattern: "\\baward[- ]winning\\b(?!\\s*season\\b)" },
+  { category: "superlative", pattern: "\\bvoted\\s+(?:the\\s+)?(?:best|#1|top)\\b" },
+  { category: "superlative", pattern: "\\bwinner\\s+of\\s+[^.,;:!?\n]+?\\s+award\\b" },
+  { category: "superlative", pattern: "(?:#1|number\\s+one|no\\.\\s*1)(?:\\s+[\\w'-]+){0,3}?\\s+(?:hotel|choice|pick|stay|destination|spot)\\b" },
+  { category: "superlative", pattern: `(?:${PLACE_OWNER}|Riverton's|the city's|town's)\\s+(?:best|#1|top)\\b(?:\\s+[\\w'-]+){0,3}?\\s+(?:hotel|choice|pick|stay|destination|spot)\\b` },
+  // Competitor comparisons
+  { category: "comparison", pattern: `(?:cheaper|lower|less|better)\\s+than\\s+(?:(?:on|at|via|through|with)\\s+)?(?:the\\s+)?(?:${COMPETITOR_ALT})\\b` },
+  { category: "comparison", pattern: `beats?\\s+(?:the\\s+)?(?:${COMPETITOR_ALT})\\b` },
+  { category: "comparison", pattern: `(?:save|pay\\s+less)\\b[\\w\\s.,'-]{0,30}?\\s+(?:vs\\.?|versus|compared\\s+to|than)\\s+(?:the\\s+)?(?:${COMPETITOR_ALT})\\b` },
   // Guarantees
   { category: "guarantee", pattern: "best rate guarantee(?:d)?" },
   { category: "guarantee", pattern: "(?:lowest|best|cheapest) (?:price|rate|fare)s? (?:is |are )?guaranteed" },
@@ -75,6 +113,7 @@ export const restrictedLanguageCues = [
   "guarantee", "guaranteed", "guarantees", "promise", "promised", "match", "matched", "beat", "beats", "unbeatable", "unmatched",
   "best", "lowest", "cheapest", "finest", "greatest", "most", "top", "leading", "#1", "number one", "no. 1", "only",
   "than", "nowhere", "anywhere", "compare", "compared",
+  "rated", "stars", "star", "award", "voted", "winner",
 ];
 
 /** Names of fees that hotels charge (used to classify money amounts and "no fee" statements). */

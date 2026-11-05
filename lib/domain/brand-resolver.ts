@@ -10,10 +10,16 @@ export interface EnterpriseBrandLayer {
   zones: BrandZones;
   /** Authoritative retired-name rules remain in the source registry for the verifier. */
   retiredNamesSourceId: string;
+  claimPolicies?: {
+    renovationClaimMonths?: number;
+  };
 }
 
 export type BrandPack = Omit<Brand, "zones"> & {
   zones?: Partial<BrandZones>;
+  claimPolicies?: {
+    renovationClaimMonths?: number;
+  };
   removes?: never;
   overrides?: never;
 };
@@ -43,6 +49,10 @@ export function resolveBrand(enterprise: EnterpriseBrandLayer, pack: BrandPack):
     voiceDont: union(enterprise.voiceDont, pack.voiceDont),
     bannedPhrases: union(enterprise.bannedPhrases, pack.bannedPhrases),
     ipRules: union(enterprise.ipRules, pack.ipRules),
+    claimPolicies: {
+      ...enterprise.claimPolicies,
+      ...pack.claimPolicies,
+    },
     requiredElements,
     zones,
   };

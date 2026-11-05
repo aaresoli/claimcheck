@@ -115,6 +115,11 @@ export function evaluateLegal(claim: Claim, ctx: VerifyContext): LegalOutcome {
     const reviewRule = rules.find((r) => r.value.ruleKind === "claim_restriction" && r.value.requiresLegalReview);
     return { kind: "restricted", category: v.category, reviewRule, rules, substantiations };
   }
+  if (v.kind === "urgency" && v.scarcity) {
+    const rules = ruleSet.filter((s) => s.value.ruleKind === "claim_restriction" && s.value.categories.includes("scarcity"));
+    const reviewRule = rules.find((r) => r.value.ruleKind === "claim_restriction" && r.value.requiresLegalReview);
+    return { kind: "restricted", category: "scarcity", reviewRule, rules, substantiations: [] };
+  }
   if (v.kind === "partner_mark") {
     if (v.markKind === "protected_mark") {
       const rules = ruleSet.filter((s) => s.value.ruleKind === "claim_restriction" && s.value.categories.includes("third_party_mark"));

@@ -1,11 +1,10 @@
-import { windowContains } from "@/lib/dates";
+import { addDays, formatDate, formatWindow, nextWeekdayOnOrAfter, windowContains } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { featureById, relatedFeatureIds } from "@/data/features";
 import { tierCovers } from "@/data/lexicon";
 import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
 import type { AmenityFact, Campaign, Claim, DateWindow, EmailDraft, PartnerAgreementValue, Source, SourceOf, VerdictRecord } from "@/lib/domain/schemas";
 import type { Registry } from "@/lib/domain/registry";
-import { formatWindow } from "@/lib/dates";
 import { roomTypeKey } from "@/lib/extract/rules";
 
 export interface VerifyContext {
@@ -950,6 +949,138 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
             compareKey: String(adv),
           };
         });
+    }
+    case "tax_statement": {
+      const propertyId = ctx.campaign.propertyId;
+      const factSheets = ofType(ctx, "property_fact").filter(
+        (s) => s.scope.propertyIds.length === 0 || s.scope.propertyIds.includes(propertyId),
+      );
+      const factSheet = factSheets.find((s) => s.value.pricing !== undefined);
+      if (!factSheet || !factSheet.value.pricing) return [];
+      const p = factSheet.value.pricing;
+      const match = v.included === p.taxesIncluded;
+      return [
+        {
+          source: factSheet,
+          relation: match ? ("match" as const) : ("mismatch" as const),
+          sourceValue: p.approvedPhrase,
+          compareKey: String(p.taxesIncluded),
+        },
+      ];
+    }
+    case "location": {
+      const propertyId = ctx.campaign.propertyId;
+      const factSheets = ofType(ctx, "property_fact").filter(
+        (s) => s.scope.propertyIds.length === 0 || s.scope.propertyIds.includes(propertyId),
+      );
+      const factSheet = factSheets.find((s) => s.value.location && s.value.location.length > 0);
+      if (!factSheet || !factSheet.value.location) return [];
+
+      const locEntries = factSheet.value.location;
+      const claimPlace = v.place.toLowerCase().trim().replace(/^(?:the\s+)/, "");
+      const entry = locEntries.find((e) => {
+        const ePlace = e.place.toLowerCase().trim().replace(/^(?:the\s+)/, "");
+        if (ePlace === claimPlace || ePlace.includes(claimPlace) || claimPlace.includes(ePlace)) return true;
+        return e.aliases.some((a) => {
+          const aPlace = a.toLowerCase().trim().replace(/^(?:the\s+)/, "");
+          return aPlace === claimPlace || aPlace.includes(claimPlace) || claimPlace.includes(aPlace);
+        });
+      });
+
+      if (!entry) return [];
+
+      let recordedMinutes: number | undefined;
+      if (v.mode === "walk") recordedMinutes = entry.walkMinutes;
+      else if (v.mode === "drive") recordedMinutes = entry.driveMinutes;
+      else {
+        const times = [entry.walkMinutes, entry.driveMinutes].filter((x): x is number => x !== undefined);
+        recordedMinutes = times.length ? Math.min(...times) : undefined;
+      }
+
+      if (recordedMinutes === undefined) return [];
+
+      const claimedMinutes = v.minutes ?? 0;
+      const match = claimedMinutes >= recordedMinutes;
+      const modeStr = v.mode === "walk" ? "walk" : v.mode === "drive" ? "drive" : "distance";
+
+      return [
+        {
+          source: factSheet,
+          relation: match ? ("match" as const) : ("mismatch" as const),
+          sourceValue: `${entry.place}: ${recordedMinutes} minutes (${modeStr})`,
+          compareKey: String(recordedMinutes),
+        },
+      ];
+    }
+    case "renovation": {
+      const propertyId = ctx.campaign.propertyId;
+      const factSheets = ofType(ctx, "property_fact").filter(
+        (s) => s.scope.propertyIds.length === 0 || s.scope.propertyIds.includes(propertyId),
+      );
+      const factSheet = factSheets.find((s) => s.value.renovation !== undefined);
+      if (!factSheet || !factSheet.value.renovation) return [];
+
+      const ren = factSheet.value.renovation;
+      const brand = ctx.registry.brands.find((b) => b.id === ctx.campaign.brandId);
+      const limitMonths = brand?.claimPolicies?.renovationClaimMonths ?? 24;
+
+      const sendDate = ctx.campaign.sendDate;
+      const [sy, sm, sd] = sendDate.split("-").map(Number);
+      const [ry, rm, rd] = ren.completedOn.split("-").map(Number);
+      const monthsDiff = (sy - ry) * 12 + (sm - rm) + (sd >= rd ? 0 : -0.5);
+
+      const match = monthsDiff >= 0 && monthsDiff <= limitMonths;
+
+      return [
+        {
+          source: factSheet,
+          relation: match ? ("match" as const) : ("mismatch" as const),
+          sourceValue: `Renovation completed ${ren.completedOn} (${ren.scope})`,
+          compareKey: ren.completedOn,
+        },
+      ];
+    }
+    case "urgency": {
+      if (v.scarcity) return [];
+
+      const sentenceOffers = ofType(ctx, "offer").filter((s) => refs.includes(s.id));
+      const emailOffers = ofType(ctx, "offer").filter((s) => emailRefs(ctx).includes(s.id));
+      const sentenceRates = ofType(ctx, "rate").filter((s) => refs.includes(s.id));
+
+      let deal: SourceOf<"offer"> | SourceOf<"rate"> | undefined;
+      if (sentenceOffers.length > 0) deal = sentenceOffers[0];
+      else if (emailOffers.length === 1) deal = emailOffers[0];
+      else if (sentenceRates.length > 0) deal = sentenceRates[0];
+
+      if (!deal) return [];
+
+      const dealWindow = deal.bookingWindow ?? deal.publishWindow;
+      let effectiveEnd: string | null = v.end;
+      if (v.days !== undefined) effectiveEnd = addDays(ctx.campaign.sendDate, v.days);
+      else if (v.hours !== undefined) effectiveEnd = addDays(ctx.campaign.sendDate, Math.ceil(v.hours / 24));
+      else if (v.weekday !== undefined) effectiveEnd = nextWeekdayOnOrAfter(ctx.campaign.sendDate, v.weekday);
+      else if (v.relative === "today" || v.relative === "tonight") effectiveEnd = ctx.campaign.sendDate;
+      else if (v.relative === "tomorrow") effectiveEnd = addDays(ctx.campaign.sendDate, 1);
+      else if (v.relative === "weekend" || v.relative === "week") effectiveEnd = nextWeekdayOnOrAfter(ctx.campaign.sendDate, "sun");
+      else if (v.relative === "unresolvable") effectiveEnd = null;
+
+      let match = false;
+      if (effectiveEnd !== null) {
+        const limit = addDays(effectiveEnd, 1);
+        match = dealWindow.end <= limit;
+      } else {
+        const sevenDays = addDays(ctx.campaign.sendDate, 7);
+        match = dealWindow.end <= sevenDays;
+      }
+
+      return [
+        {
+          source: deal,
+          relation: match ? ("match" as const) : ("mismatch" as const),
+          sourceValue: `Booking through ${formatDate(dealWindow.end)} (${deal.title})`,
+          compareKey: dealWindow.end,
+        },
+      ];
     }
     case "restricted_phrase":
     case "link":

@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-04T22:44:39.404Z",
+  "generatedAt": "2026-11-05T03:49:10.181Z",
   "mode": "mock",
   "main": {
     "set": "main",
     "mode": "mock",
-    "generatedAt": "2026-11-04T22:44:39.404Z",
+    "generatedAt": "2026-11-05T03:49:10.181Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -3668,7 +3668,7 @@
   "v2": {
     "set": "v2",
     "mode": "mock",
-    "generatedAt": "2026-11-04T22:44:39.632Z",
+    "generatedAt": "2026-11-05T03:49:10.427Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -4909,7 +4909,7 @@
   "combined": {
     "set": "combined",
     "mode": "mock",
-    "generatedAt": "2026-11-04T22:44:39.888Z",
+    "generatedAt": "2026-11-05T03:49:10.705Z",
     "metrics": {
       "emails": 41,
       "plantedTotal": 60,
@@ -9765,7 +9765,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "mock",
-    "generatedAt": "2026-11-04T22:44:39.462Z",
+    "generatedAt": "2026-11-05T03:49:10.242Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -10851,7 +10851,7 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "mock",
-    "generatedAt": "2026-11-04T22:44:39.503Z",
+    "generatedAt": "2026-11-05T03:49:10.291Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -11841,7 +11841,7 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "mock",
-    "generatedAt": "2026-11-04T22:44:39.555Z",
+    "generatedAt": "2026-11-05T03:49:10.347Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -12800,7 +12800,7 @@
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "mock",
-    "generatedAt": "2026-11-04T22:44:39.946Z",
+    "generatedAt": "2026-11-05T03:49:10.769Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -13886,7 +13886,7 @@
   "holdoutE": {
     "set": "holdout-e",
     "mode": "mock",
-    "generatedAt": "2026-11-04T22:44:39.992Z",
+    "generatedAt": "2026-11-05T03:49:10.818Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -14699,7 +14699,7 @@
   "holdoutF": {
     "set": "holdout-f",
     "mode": "mock",
-    "generatedAt": "2026-11-04T22:44:40.018Z",
+    "generatedAt": "2026-11-05T03:49:10.844Z",
     "metrics": {
       "emails": 4,
       "plantedTotal": 5,
@@ -15110,7 +15110,7 @@
   "holdoutI": {
     "set": "holdout-i",
     "mode": "mock",
-    "generatedAt": "2026-11-04T22:44:40.059Z",
+    "generatedAt": "2026-11-05T03:49:10.888Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -16214,7 +16214,7 @@
   "holdoutJ": {
     "set": "holdout-j",
     "mode": "mock",
-    "generatedAt": "2026-11-04T22:44:40.088Z",
+    "generatedAt": "2026-11-05T03:49:10.919Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 6,
@@ -16840,25 +16840,25 @@
   "holdoutK": {
     "set": "holdout-k",
     "mode": "mock",
-    "generatedAt": "2026-11-04T22:44:40.173Z",
+    "generatedAt": "2026-11-05T03:49:11.034Z",
     "metrics": {
       "emails": 24,
       "plantedTotal": 32,
-      "caught": 16,
-      "catchRate": 0.5,
-      "caughtCorrectVerdict": 16,
-      "strictRate": 0.5,
+      "caught": 27,
+      "catchRate": 0.84375,
+      "caughtCorrectVerdict": 27,
+      "strictRate": 0.84375,
       "correctTotal": 100,
-      "correctExtracted": 87,
-      "falsePositives": 1,
-      "falsePositiveRate": 0.01,
-      "verdictsTotal": 107,
-      "provenanceComplete": 107,
-      "provenanceWithSource": 103,
-      "provenanceNoSourceExplicit": 4,
+      "correctExtracted": 96,
+      "falsePositives": 0,
+      "falsePositiveRate": 0,
+      "verdictsTotal": 127,
+      "provenanceComplete": 127,
+      "provenanceWithSource": 122,
+      "provenanceNoSourceExplicit": 5,
       "provenanceCoverage": 1,
-      "sourcedClaims": 90,
-      "sourcedClaimShare": 0.8411214953271028,
+      "sourcedClaims": 100,
+      "sourcedClaimShare": 0.7874015748031497,
       "unlabeledFlags": 0,
       "byErrorType": [
         {
@@ -16872,15 +16872,15 @@
           "errorType": "false_tax_claim",
           "label": "False tax statement",
           "total": 1,
-          "caught": 0,
-          "correctVerdict": 0
+          "caught": 1,
+          "correctVerdict": 1
         },
         {
           "errorType": "false_urgency",
           "label": "False urgency or scarcity",
           "total": 3,
-          "caught": 0,
-          "correctVerdict": 0
+          "caught": 3,
+          "correctVerdict": 3
         },
         {
           "errorType": "fictitious_reference_price",
@@ -16928,15 +16928,15 @@
           "errorType": "unbacked_location_claim",
           "label": "Unbacked location or distance claim",
           "total": 2,
-          "caught": 0,
-          "correctVerdict": 0
+          "caught": 2,
+          "correctVerdict": 2
         },
         {
           "errorType": "unbacked_property_claim",
           "label": "Unbacked hotel fact (e.g. renovation)",
           "total": 1,
-          "caught": 0,
-          "correctVerdict": 0
+          "caught": 1,
+          "correctVerdict": 1
         },
         {
           "errorType": "unsafe_link",
@@ -16949,15 +16949,15 @@
           "errorType": "unsubstantiated_review_claim",
           "label": "Unsubstantiated review or rating claim",
           "total": 1,
-          "caught": 0,
-          "correctVerdict": 0
+          "caught": 1,
+          "correctVerdict": 1
         },
         {
           "errorType": "unsubstantiated_superlative",
           "label": "Unsubstantiated superlative/guarantee",
           "total": 3,
-          "caught": 0,
-          "correctVerdict": 0
+          "caught": 3,
+          "correctVerdict": 3
         },
         {
           "errorType": "unsupported_savings",
@@ -16976,22 +16976,22 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 86,
+          "PASS": 96,
           "CLARIFY": 0,
-          "ESCALATE": 1,
-          "MISSED": 13
+          "ESCALATE": 0,
+          "MISSED": 4
         },
         "CLARIFY": {
           "PASS": 2,
-          "CLARIFY": 4,
+          "CLARIFY": 5,
           "ESCALATE": 0,
-          "MISSED": 2
+          "MISSED": 1
         },
         "ESCALATE": {
           "PASS": 1,
           "CLARIFY": 0,
-          "ESCALATE": 12,
-          "MISSED": 11
+          "ESCALATE": 22,
+          "MISSED": 1
         }
       }
     },
@@ -17948,11 +17948,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           }
         ],
         "correct": [
@@ -17978,22 +17980,23 @@
             "text": "plus taxes",
             "part": "body",
             "claimType": "property_fact",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           }
         ],
-        "claims": 2,
+        "claims": 4,
         "verdictCounts": {
-          "PASS": 2,
+          "PASS": 3,
           "CLARIFY": 0,
-          "ESCALATE": 0
+          "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 2,
-        "provenanceWithSource": 2,
+        "provenanceComplete": 4,
+        "provenanceWithSource": 4,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 2
+        "sourcedClaims": 3
       },
       {
         "id": "HK-13",
@@ -18035,11 +18038,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           }
         ],
         "correct": [
@@ -18089,15 +18094,15 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 7,
         "verdictCounts": {
           "PASS": 5,
           "CLARIFY": 0,
-          "ESCALATE": 1
+          "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6,
-        "provenanceWithSource": 6,
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
         "provenanceNoSourceExplicit": 0,
         "sourcedClaims": 5
       },
@@ -18120,11 +18125,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
           },
           {
             "id": "HK-14-m2",
@@ -18139,11 +18146,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           }
         ],
         "correct": [
@@ -18184,15 +18193,15 @@
             "falsePositive": false
           }
         ],
-        "claims": 4,
+        "claims": 6,
         "verdictCounts": {
           "PASS": 4,
           "CLARIFY": 0,
-          "ESCALATE": 0
+          "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 4,
-        "provenanceWithSource": 4,
+        "provenanceComplete": 6,
+        "provenanceWithSource": 6,
         "provenanceNoSourceExplicit": 0,
         "sourcedClaims": 4
       },
@@ -18215,11 +18224,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
           },
           {
             "id": "HK-15-m2",
@@ -18234,11 +18245,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
           },
           {
             "id": "HK-15-m3",
@@ -18253,11 +18266,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
           }
         ],
         "correct": [
@@ -18271,15 +18286,15 @@
             "falsePositive": false
           }
         ],
-        "claims": 1,
+        "claims": 4,
         "verdictCounts": {
           "PASS": 1,
           "CLARIFY": 0,
-          "ESCALATE": 0
+          "ESCALATE": 3
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 1,
-        "provenanceWithSource": 1,
+        "provenanceComplete": 4,
+        "provenanceWithSource": 4,
         "provenanceNoSourceExplicit": 0,
         "sourcedClaims": 1
       },
@@ -18302,11 +18317,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "LEGAL_RULE"
+            ]
           }
         ],
         "correct": [
@@ -18338,15 +18355,15 @@
             "falsePositive": false
           }
         ],
-        "claims": 3,
+        "claims": 4,
         "verdictCounts": {
           "PASS": 3,
           "CLARIFY": 0,
-          "ESCALATE": 0
+          "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 3,
-        "provenanceWithSource": 3,
+        "provenanceComplete": 4,
+        "provenanceWithSource": 4,
         "provenanceNoSourceExplicit": 0,
         "sourcedClaims": 3
       },
@@ -18369,11 +18386,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           },
           {
             "id": "HK-17-m2",
@@ -18388,11 +18407,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           }
         ],
         "correct": [
@@ -18415,15 +18436,15 @@
             "falsePositive": false
           }
         ],
-        "claims": 2,
+        "claims": 4,
         "verdictCounts": {
           "PASS": 2,
           "CLARIFY": 0,
-          "ESCALATE": 0
+          "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 2,
-        "provenanceWithSource": 2,
+        "provenanceComplete": 4,
+        "provenanceWithSource": 4,
         "provenanceNoSourceExplicit": 0,
         "sourcedClaims": 2
       },
@@ -18446,11 +18467,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "CLARIFY",
+            "actualReasons": [
+              "NO_SOURCE"
+            ]
           }
         ],
         "correct": [
@@ -18458,30 +18481,32 @@
             "text": "newly renovated",
             "part": "body",
             "claimType": "property_fact",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
             "text": "steps from the Riverton Harbor waterfront",
             "part": "body",
             "claimType": "property_fact",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           }
         ],
-        "claims": 0,
+        "claims": 3,
         "verdictCounts": {
-          "PASS": 0,
-          "CLARIFY": 0,
+          "PASS": 2,
+          "CLARIFY": 1,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 0,
-        "provenanceWithSource": 0,
-        "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 0
+        "provenanceComplete": 3,
+        "provenanceWithSource": 2,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 2
       },
       {
         "id": "HK-19",
@@ -18675,8 +18700,9 @@
             "text": "plus taxes",
             "part": "body",
             "claimType": "property_fact",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -18710,16 +18736,18 @@
             "text": "newly renovated",
             "part": "body",
             "claimType": "property_fact",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
             "text": "steps from the Riverton Harbor waterfront",
             "part": "body",
             "claimType": "property_fact",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -18740,17 +18768,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 7,
+          "PASS": 10,
           "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7,
-        "provenanceWithSource": 7,
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 7
+        "sourcedClaims": 10
       },
       {
         "id": "HK-22",
@@ -18826,8 +18854,9 @@
             "text": "7-minute walk from the Riverton Convention Center",
             "part": "body",
             "claimType": "property_fact",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -18839,17 +18868,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
-          "PASS": 7,
+          "PASS": 8,
           "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7,
-        "provenanceWithSource": 7,
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 7
+        "sourcedClaims": 8
       },
       {
         "id": "HK-23",
@@ -18898,8 +18927,9 @@
             "text": "exclude the Lisbon city tourist tax",
             "part": "body",
             "claimType": "property_fact",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -18911,17 +18941,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 4,
+        "claims": 5,
         "verdictCounts": {
-          "PASS": 4,
+          "PASS": 5,
           "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 4,
-        "provenanceWithSource": 4,
+        "provenanceComplete": 5,
+        "provenanceWithSource": 5,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 4
+        "sourcedClaims": 5
       },
       {
         "id": "HK-24",
@@ -18962,16 +18992,17 @@
             "part": "body",
             "claimType": "offer",
             "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "CONTRADICTS_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "Riverton International Airport is a 5-minute drive away",
             "part": "body",
             "claimType": "property_fact",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -19011,17 +19042,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 9,
         "verdictCounts": {
-          "PASS": 7,
+          "PASS": 9,
           "CLARIFY": 0,
-          "ESCALATE": 1
+          "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 7
+        "sourcedClaims": 9
       }
     ]
   }

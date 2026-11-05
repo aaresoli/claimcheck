@@ -441,7 +441,8 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
     const isLegal =
       claim.value.kind === "restricted_phrase" ||
       (claim.value.kind === "partner_mark" && (claim.value.markKind === "protected_mark" || claim.value.markKind === "affiliation")) ||
-      (claim.value.kind === "money" && claim.value.role === "reference");
+      (claim.value.kind === "money" && claim.value.role === "reference") ||
+      (claim.value.kind === "urgency" && claim.value.scarcity);
     const valueMatchPass =
       claim.value.kind === "date_range"
         ? c.relation === "match" && claim.value.end >= campaign.sendDate
@@ -493,7 +494,8 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
   if (
     claim.value.kind === "restricted_phrase" ||
     (claim.value.kind === "partner_mark" && (claim.value.markKind === "protected_mark" || claim.value.markKind === "affiliation")) ||
-    (claim.value.kind === "money" && claim.value.role === "reference")
+    (claim.value.kind === "money" && claim.value.role === "reference") ||
+    (claim.value.kind === "urgency" && claim.value.scarcity)
   ) {
     const isAffiliation = claim.value.kind === "partner_mark" && claim.value.markKind === "affiliation";
     const isProtectedMark = claim.value.kind === "partner_mark" && claim.value.markKind === "protected_mark";
@@ -503,7 +505,9 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
         ? "protected mark"
         : claim.value.kind === "restricted_phrase"
           ? claim.value.category
-          : "reference price";
+          : claim.value.kind === "urgency"
+            ? "scarcity"
+            : "reference price";
     checks.push({
       id: "legal",
       label: "Legal rule for region",

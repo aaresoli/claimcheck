@@ -43,8 +43,55 @@ const GROUNDED = {
 const ALWAYS = w("2026-01-01", "2027-12-31");
 const VERIFIED = "2026-10-01";
 
+const FACT_SHEET_EXTRAS: Record<
+  string,
+  {
+    pricing?: { taxesIncluded: boolean; approvedPhrase: string; note?: string };
+    location?: Array<{ place: string; aliases: string[]; walkMinutes?: number; driveMinutes?: number; note?: string }>;
+    renovation?: { completedOn: string; scope: string };
+  }
+> = {
+  [W]: {
+    pricing: { taxesIncluded: false, approvedPhrase: "plus taxes" },
+    location: [
+      { place: "Riverton Harbor waterfront", aliases: ["the waterfront", "the harbor", "Riverton Harbor"], walkMinutes: 1 },
+      { place: "Riverton Convention Center", aliases: ["the convention center"], walkMinutes: 18, driveMinutes: 6 },
+      { place: "Riverton International Airport", aliases: ["the airport"], driveMinutes: 25 },
+    ],
+    renovation: { completedOn: "2026-04-15", scope: "all guest rooms and suites" },
+  },
+  [CY]: {
+    pricing: { taxesIncluded: false, approvedPhrase: "plus taxes" },
+    location: [
+      { place: "Riverton Convention Center", aliases: ["the convention center"], walkMinutes: 7, driveMinutes: 3 },
+      { place: "Riverton International Airport", aliases: ["the airport"], driveMinutes: 20 },
+    ],
+    renovation: { completedOn: "2019-06-30", scope: "guest rooms and The Bistro" },
+  },
+  [CYA]: {
+    pricing: { taxesIncluded: false, approvedPhrase: "plus taxes" },
+    location: [
+      { place: "Riverton International Airport", aliases: ["the airport"], driveMinutes: 5 },
+      { place: "Riverton Convention Center", aliases: ["the convention center"], driveMinutes: 22 },
+    ],
+    renovation: { completedOn: "2023-09-30", scope: "guest rooms" },
+  },
+  [LIS]: {
+    pricing: {
+      taxesIncluded: false,
+      approvedPhrase: "VAT included; the city tourist tax is paid at the hotel",
+      note: "VAT included, city tourist tax paid at the hotel",
+    },
+    location: [
+      { place: "Lisbon city center", aliases: ["the city center"], walkMinutes: 12 },
+      { place: "Lisbon Airport", aliases: ["the airport"], driveMinutes: 20 },
+    ],
+  },
+};
+
 const factSheet = (propertyId: string): Source => {
   const p = properties.find((x) => x.id === propertyId)!;
+  const extra = FACT_SHEET_EXTRAS[propertyId] ?? {};
   return {
     id: `SRC-FACT-${CODE[propertyId]}`,
     claimType: "property_fact",
@@ -55,12 +102,12 @@ const factSheet = (propertyId: string): Source => {
     publishWindow: ALWAYS,
     stayWindow: ALWAYS,
     status: "approved",
-    version: "v3",
+    version: "v4",
     provenance: sample(GROUNDED.facts, "Sample fact sheet for a fictional property."),
     lastVerified: VERIFIED,
     subjectKey: `facts:${p.id}`,
     matchTerms: [],
-    value: { amenities: p.amenities },
+    value: { amenities: p.amenities, ...extra },
   };
 };
 
@@ -1456,26 +1503,76 @@ export const sources: Source[] = [
     id: "SRC-LEG-EU-UCPD",
     claimType: "legal_rule",
     inventoryId: "INV-LEGAL",
-    title: "EU — price guarantees, comparisons and superlatives require Legal review",
+    title: "EU — price guarantees, comparisons, superlatives, reviews and scarcity require Legal review",
     ownerId: "own-legal",
     scope: scope([], [], ["EU"]),
     publishWindow: ALWAYS,
     status: "approved",
-    version: "v1",
+    version: "v2",
     provenance: {
       kind: "PUBLIC",
       url: "https://eur-lex.europa.eu/eli/dir/2005/29/oj",
       citation:
-        "Directive 2005/29/EC (Unfair Commercial Practices Directive) — misleading actions/omissions; general level. Team policy: Legal reviews every such claim in EU markets.",
+        "Directive 2005/29/EC (Unfair Commercial Practices Directive) — misleading actions/omissions; general level. Team policy: Legal reviews every such claim in EU markets; Annex I point 7.",
     },
     lastVerified: VERIFIED,
     subjectKey: "legal:eu:restricted-claims",
     matchTerms: [],
     value: {
       ruleKind: "claim_restriction",
-      categories: ["guarantee", "superlative", "comparison"],
+      categories: ["guarantee", "superlative", "comparison", "review_rating", "scarcity"],
       requiresLegalReview: true,
-      summary: "In EU markets, price guarantees, price comparisons and superlatives must be reviewed by Legal before sending.",
+      summary: "In EU markets, price guarantees, price comparisons, superlatives, reviews and scarcity claims must be reviewed by Legal before sending.",
+    },
+  },
+  {
+    id: "SRC-LEG-US-REVIEWS",
+    claimType: "legal_rule",
+    inventoryId: "INV-LEGAL",
+    title: "US — consumer reviews and ratings need substantiation",
+    ownerId: "own-legal",
+    scope: scope([], [], ["US"]),
+    publishWindow: ALWAYS,
+    status: "approved",
+    version: "v1",
+    provenance: {
+      kind: "PUBLIC",
+      url: "https://www.law.cornell.edu/cfr/text/16/part-465",
+      citation: "16 CFR Part 465 — Rule on the Use of Consumer Reviews and Testimonials (89 FR 68077, Aug. 22, 2024)",
+    },
+    lastVerified: VERIFIED,
+    subjectKey: "legal:us:reviews",
+    matchTerms: [],
+    value: {
+      ruleKind: "claim_restriction",
+      categories: ["review_rating"],
+      requiresLegalReview: false,
+      summary: "Consumer reviews and star ratings need substantiation under FTC 16 CFR Part 465.",
+    },
+  },
+  {
+    id: "SRC-LEG-US-URGENCY",
+    claimType: "legal_rule",
+    inventoryId: "INV-LEGAL",
+    title: "US — scarcity claims need live inventory substantiation",
+    ownerId: "own-legal",
+    scope: scope([], [], ["US"]),
+    publishWindow: ALWAYS,
+    status: "approved",
+    version: "v1",
+    provenance: {
+      kind: "PUBLIC",
+      url: "https://www.law.cornell.edu/uscode/text/15/45",
+      citation: "15 U.S.C. § 45(a)(1) — unfair or deceptive acts or practices (FTC Act § 5)",
+    },
+    lastVerified: VERIFIED,
+    subjectKey: "legal:us:scarcity",
+    matchTerms: [],
+    value: {
+      ruleKind: "claim_restriction",
+      categories: ["scarcity"],
+      requiresLegalReview: false,
+      summary: "Scarcity and limited-inventory claims need live inventory substantiation under FTC Act § 5.",
     },
   },
   {

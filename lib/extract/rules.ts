@@ -22,6 +22,12 @@ import {
   type RawClaim,
 } from "./families";
 import { extractMergeFields } from "./merge-fields";
+import {
+  extractLocations,
+  extractRenovations,
+  extractTaxStatements,
+  extractUrgency,
+} from "./new-families";
 import { escapeRegExp, findPhrase, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
 
 export interface ExtractOptions {
@@ -72,6 +78,14 @@ const NET_FOOTER = /unsubscribe|manage preferences|you are receiving/i;
  * was never looked at; now only the qualifier's own words are ignored.
  */
 const NET_QUALIFIER = /\b(?:taxes|fees|taxes and fees)\s+(?:are\s+)?(?:included|extra)\b|subject to availability|terms (?:and conditions )?apply/gi;
+
+const NET_RATING = /\b(?:rated\b|\d+(?:\.\d+)?\s*stars?\b|★★★+|top[- ]rated\b|highly\s+rated\b|guest\s+favorite\b|travelers['’]?\s+choice\b)/i;
+const NET_AWARD = /\b(?:award[- ]winning\b|voted\b|winner\s+of\b|#1\s+hotel\b)/i;
+const NET_LOCATION = /\b(?:\d+\s+minutes?\s+(?:from|to|walk|drive|away)\b|steps\s+from\b|next\s+door\s+to\b|across\s+from\b)/i;
+const NET_NEWNESS = /\b(?:newly|recently|freshly|just)\s+(?:renovated|refreshed|redesigned|remodeled|updated)\b|\bbrand-new\b|\ball-new\b/i;
+const NET_TAX = /\b(?:taxes?\s+(?:included|inclusive|extra)\b|plus\s+taxes?\b|tax-free\b|prices?\s+exclude\s+[^.,;:!?\n]*?tax)/i;
+const NET_OFFER_CONDITIONS = /\b(?:cancellation\b|refundable\b|non-refundable\b|blackout\s+dates?\b|advance\s+purchase\b|minimum\s+(?:stay|night))/i;
+const NET_URGENCY = /\b(?:rooms?\s+left\b|selling\s+out\b|sold\s+out\b|\d+\s+hours?\s+only\b|\d+\s+days?\s+only\b|ends\s+(?:today|tonight|tomorrow|at\s+midnight|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b|last\s+chance\b|ends\s+soon\b|final\s+hours\b|limited\s+time\b)/i;
 
 /**
  * Promise wording checked inside a sentence that has claims (E8), with positions. Superlatives are left to the legal
@@ -175,8 +189,17 @@ export function unreviewedSentences(sentences: Sentence[], claims: RawClaim[], r
     const facility = NET_FACILITY.test(text) || NET_OUR_ACCESS.test(text);
     const priceMatch = NET_PRICE.exec(text);
     const hasAffirmativePrice = priceMatch && !DIRECTLY_NEGATED_PRICE.test(text.slice(Math.max(0, priceMatch.index - 30), priceMatch.index));
-    if (!(free || facility || NET_SUPERLATIVE.test(text) || NET_GUARANTEE.test(text) || hasAffirmativePrice)) continue;
-    out.push(unreviewed(s.start, s.end, free, facility, "unreviewed sentence"));
+    const isNewFamilyNet =
+      NET_RATING.test(text) ||
+      NET_AWARD.test(text) ||
+      NET_LOCATION.test(text) ||
+      NET_NEWNESS.test(text) ||
+      NET_TAX.test(text) ||
+      NET_OFFER_CONDITIONS.test(text) ||
+      NET_URGENCY.test(text);
+    if (!(free || facility || NET_SUPERLATIVE.test(text) || NET_GUARANTEE.test(text) || hasAffirmativePrice || isNewFamilyNet)) continue;
+    const isPropFact = facility || NET_LOCATION.test(text) || NET_NEWNESS.test(text) || NET_TAX.test(text);
+    out.push(unreviewed(s.start, s.end, free, isPropFact, "unreviewed sentence"));
   }
   return out;
 }
@@ -243,6 +266,10 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
     ...extractFeatures(normalized, sentences, registry.features),
     ...extractGenericFree(normalized, registry.features),
     ...extractOfferConditions(normalized, sentences, registry.sources),
+    ...extractTaxStatements(normalized, sentences),
+    ...extractLocations(normalized, sentences),
+    ...extractRenovations(normalized, sentences),
+    ...extractUrgency(normalized, sentences, reference),
   ];
   const kept = resolveOverlaps(raw);
 
@@ -306,6 +333,17 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
       const sentenceOfferIds = sentenceRefs.filter((id) => sourceById.get(id)?.claimType === "offer");
       const linkedOfferId = sentenceOfferIds[0] ?? (emailOfferIds.length === 1 ? emailOfferIds[0] : undefined);
       subjectRefs = linkedOfferId ? [linkedOfferId] : [];
+    }
+
+    if (value.kind === "urgency" && !value.scarcity) {
+      const sentenceOfferIds = sentenceRefs.filter((id) => sourceById.get(id)?.claimType === "offer");
+      const linkedOfferId = sentenceOfferIds[0] ?? (emailOfferIds.length === 1 ? emailOfferIds[0] : undefined);
+      if (linkedOfferId) {
+        subjectRefs = [linkedOfferId];
+      } else {
+        const sentenceRateIds = sentenceRefs.filter((id) => sourceById.get(id)?.claimType === "rate");
+        subjectRefs = sentenceRateIds.length > 0 ? [sentenceRateIds[0]] : [];
+      }
     }
 
     if (value.kind === "money" && value.role === "rate" && value.per !== "night") {

@@ -31,6 +31,7 @@ describe("edge scenarios: observed pipeline behavior", () => {
     "edge-publish-bounds": [
       ["Black Friday Flash Sale", "PASS", "VERIFIED"],
       ["30% off", "PASS", "VERIFIED"],
+      ["Five days only", "PASS", "VERIFIED"],
       ["November 27 – December 1", "PASS", "VERIFIED"],
       ["Black Friday Flash Sale", "PASS", "VERIFIED"],
       ["30% off", "PASS", "VERIFIED"],

@@ -38,4 +38,7 @@ export const enterprise: EnterpriseBrandLayer & { retiredNames: typeof retiredSo
     prices: "locked", fees: "locked", offerTerms: "locked", footer: "locked",
     offerFraming: "guided", cta: "guided", subjectLine: "free", imagery: "free",
   },
+  claimPolicies: {
+    renovationClaimMonths: 24,
+  },
 };

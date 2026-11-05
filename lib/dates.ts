@@ -88,3 +88,14 @@ export function lastDayOfMonth(year: number, month: number): number {
 export function isoDate(year: number, month: number, day: number): string {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
+
+export function nextWeekdayOnOrAfter(iso: string, targetDay: "sun" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat"): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  const dayIndexMap: Record<string, number> = {
+    sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6,
+  };
+  const target = dayIndexMap[targetDay];
+  const current = d.getUTCDay();
+  const diff = (target - current + 7) % 7;
+  return addDays(iso, diff);
+}
