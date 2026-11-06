@@ -9,6 +9,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { RolePrompt } from "@/components/auth/role-prompt";
 import { formatDate } from "@/lib/dates";
+import { describeAudience } from "@/lib/verify/audience";
 import { diffSegments } from "@/lib/review/staleness";
 import { cosignOverrideAction, rejectOverrideAction, returnSubmissionAction } from "@/app/actions/review";
 import { properties } from "@/data/properties";
@@ -404,14 +405,14 @@ export function QueueList({
                       <p className="font-medium text-ink">{formatDate(item.submission.submittedAt)}</p>
                     </div>
                     <div>
-                      <p className="text-muted">Audience Segment</p>
-                      <p className="font-medium text-ink">
-                        {item.submission.campaign.audienceSegment?.kind ?? "Not set"}
+                      <p className="text-muted">Audience</p>
+                      <p className="font-medium text-ink first-letter:uppercase">
+                        {item.submission.campaign.audienceSegment ? describeAudience(item.submission.campaign.audienceSegment) : "Not set"}
                       </p>
                     </div>
                     <div>
-                      <p className="text-muted">Send Date</p>
-                      <p className="font-medium text-ink">{item.submission.campaign.sendDate}</p>
+                      <p className="text-muted">Send date</p>
+                      <p className="font-medium text-ink">{formatDate(item.submission.campaign.sendDate)}</p>
                     </div>
                   </div>
 

@@ -80,7 +80,7 @@ export default async function ApprovedPage() {
             <a className={buttonClass("secondary", "md")} href="/api/recall" download>
               Export recall list (CSV)
             </a>
-            <ResetDemo />
+            <ResetDemo size="md" />
           </div>
         }
       />
@@ -252,7 +252,7 @@ function ApprovedCard({
           <p className="mt-0.5 text-xs text-muted">
             Planned send <span className="font-medium text-ink-soft">{formatDate(audit.campaign.sendDate)}</span>
             {validUntil && (
-              <> · Valid until <span className="font-medium text-ink-soft">{formatDate(validUntil)}</span> {validUntil < today ? "(expired)" : `(${daysBetween(today, validUntil) === 0 ? "expires today" : `expires in ${daysBetween(today, validUntil)} day(s)`})`}</>
+              <> · Valid until <span className="font-medium text-ink-soft">{formatDate(validUntil)}</span> {validUntil < today ? "(expired)" : `(${daysBetween(today, validUntil) === 0 ? "expires today" : `expires in ${daysBetween(today, validUntil)} day${daysBetween(today, validUntil) === 1 ? "" : "s"}`})`}</>
             )}
             {passed && " (before today on the demo clock — still checked; ClaimCheck can't know whether it was sent)"} · approved{" "}
             {formatDate(audit.approvedAt.slice(0, 10))} by {audit.reviewer} · {audit.summary.pass} pass / {audit.summary.clarify} clarify / {audit.summary.escalate} escalate at

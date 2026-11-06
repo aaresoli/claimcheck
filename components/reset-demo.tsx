@@ -7,13 +7,13 @@ import { resetDemoAction } from "@/app/actions/registry";
 import { Button } from "@/components/ui/button";
 
 /** Clears runtime state (overrides, tickets, approvals, sessions, ratings, eval runs) and the saved review. */
-export function ResetDemo() {
+export function ResetDemo({ size = "sm" }: { size?: "sm" | "md" } = {}) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();
   if (!confirming)
     return (
-      <Button variant="secondary" size="sm" onClick={() => setConfirming(true)}>
+      <Button variant="secondary" size={size} onClick={() => setConfirming(true)}>
         Reset demo
       </Button>
     );

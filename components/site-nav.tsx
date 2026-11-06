@@ -47,7 +47,7 @@ function MoreMenu({ pathname }: { pathname: string }) {
     };
   }, [open]);
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative ml-auto xl:ml-0">
       <button
         type="button"
         aria-expanded={open}
@@ -131,14 +131,15 @@ function ActingAsMenu({ persona }: { persona?: Persona }) {
         aria-haspopup="true"
         onClick={() => setOpen(!open)}
         disabled={pending}
+        title={`Acting as: ${current.label}`}
         className={cn(
           "flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 text-xs transition-colors hover:bg-canvas",
           open && "border-line-strong bg-canvas ring-1 ring-line-strong",
         )}
       >
-        <span className="hidden text-muted lg:inline">Acting as:</span>
-        <span className="max-w-[120px] truncate font-semibold text-ink sm:max-w-[160px]">{current.label}</span>
-        <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-medium capitalize ring-1 ring-inset", KIND_BADGE[current.kind])}>
+        <span className="sr-only">Acting as:</span>
+        <span className="max-w-[100px] truncate font-semibold text-ink sm:max-w-[120px]">{current.label}</span>
+        <span className={cn("hidden rounded-full sm:inline px-1.5 py-0.5 text-[10px] font-medium capitalize ring-1 ring-inset", KIND_BADGE[current.kind])}>
           {current.kind}
         </span>
         <span aria-hidden className="text-muted">▾</span>
@@ -192,14 +193,13 @@ export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Per
   const pathname = usePathname();
   return (
     <header className="no-print sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:px-6 xl:flex-nowrap xl:py-0">
         <Link href="/" className="flex shrink-0 items-baseline gap-2" aria-label="ClaimCheck home">
           <span className="text-lg font-bold tracking-tight text-ink">
             Claim<span className="text-accent">Check</span>
           </span>
-          <span className="hidden text-xs text-muted xl:inline">Prototype</span>
         </Link>
-        <nav aria-label="Main" className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
+        <nav aria-label="Main" className="order-last flex min-w-0 basis-full items-center gap-0.5 overflow-x-auto xl:order-none xl:flex-1 xl:basis-auto">
           {links.map((l) => {
             const active = isActive(pathname, l.href);
             return (
@@ -208,7 +208,7 @@ export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Per
                 href={l.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap transition-colors",
+                  "rounded-md px-2 py-1.5 text-sm whitespace-nowrap transition-colors",
                   active ? "bg-ink text-white" : "text-ink-soft hover:bg-canvas hover:text-ink",
                 )}
               >
@@ -230,7 +230,7 @@ export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Per
             mode === "mock" ? "bg-canvas text-ink-soft ring-line-strong" : "bg-accent-soft text-accent ring-accent/30",
           )}
         >
-          {mode === "mock" ? "Sample-data mode" : "LLM mode"}
+          {mode === "mock" ? "Sample data" : "LLM mode"}
         </span>
       </div>
     </header>

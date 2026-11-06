@@ -202,3 +202,7 @@ expected verdict, 201/204 expected reason, 5/762 FP, 1,101/1,101 with source and
 people, a key or a free GPU: the hosted-model evaluation and fabrication test (`ANTHROPIC_API_KEY`), the human study
 and voice calibration (participants), Holdout D (a teammate) and the local Ollama rerun. `main` (`5db6a1f`) has
 neither Release 5 nor Release 6; merging this branch (a fast-forward, 46 commits) and pushing await the owner's decision.
+
+## Demo-readiness pass (Nov 6, 2026)
+
+- [x] UI check before the presentation: every page at 1440, 1280×720 and phone width (no console errors, failed requests or broken images) and the four DEMO_SCRIPT scenes end to end. Fixes: the main nav no longer clips Registry, Data sources and Evaluate (it fits on one row from 1280px and wraps below); `formatDate` accepts full ISO timestamps (the queue showed "Nov NaN, 2026"); the queue card shows a readable audience and send date; the approval banner names the reviewer and date instead of "on review"; segment labels use sentence case; matching button sizes and "days" wording on `/approved`; DEMO_SCRIPT spells out Queue → Open in Review → Approval → Approve for send. Checks: typecheck, lint, Vitest 904/904 (86 files), build with 0 warnings, Playwright 55/55; verdict snapshot 0 changes. Still open: some pages overflow at phone width (`/sources`, `/evaluate`, `/research`, `/api-docs`).

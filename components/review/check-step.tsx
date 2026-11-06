@@ -164,7 +164,7 @@ export function CheckStep({
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-14 z-20 -mx-1 rounded-xl border border-line bg-paper/95 px-4 py-3 shadow-sm backdrop-blur">
+      <div className="z-20 -mx-1 xl:sticky xl:top-14 rounded-xl border border-line bg-paper/95 px-4 py-3 shadow-sm backdrop-blur">
         {stale && (
           <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify ring-1 ring-clarify-line" role="status">
             <span className="flex-1">
@@ -573,7 +573,7 @@ function AudienceSweepCard({
               return (
                 <tr key={row.label} className={cn(isCurrent && "bg-canvas/50")}>
                   <td className="px-3 py-2.5 font-medium text-ink">
-                    <span className="capitalize">{row.label}</span>
+                    <span className="inline-block first-letter:uppercase">{row.label}</span>
                     {isCurrent && <span className="ml-2 text-[11px] font-normal text-muted">(current)</span>}
                   </td>
                   <td className="px-3 py-2.5">

@@ -40,9 +40,9 @@ export function isValidCoverage(c: Coverage): boolean {
 
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** "2026-12-18" → "Dec 18, 2026" */
+/** "2026-12-18" → "Dec 18, 2026". A full ISO timestamp is formatted by its date part. */
 export function formatDate(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
   return `${MONTHS_SHORT[m - 1]} ${d}, ${y}`;
 }
 

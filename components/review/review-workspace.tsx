@@ -282,7 +282,9 @@ export function ReviewWorkspace({
         });
         if (res.ok) {
           patch({ approval: res, timer: { startedAt: s.timer.startedAt, stoppedAt: Date.now() } });
-          setSubmissionRecord((prev) => (prev ? { ...prev, status: "approved" } : prev));
+          setSubmissionRecord((prev) =>
+            prev ? { ...prev, status: "approved", reviewerLabel: res.audit.reviewer, reviewedAt: res.audit.approvedAt } : prev,
+          );
           setPendingOverride(null);
         } else if (res.pending) {
           setPendingOverride({ requestId: res.requestId, message: res.error });
