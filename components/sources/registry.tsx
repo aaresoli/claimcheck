@@ -27,7 +27,7 @@ import type { Persona } from "@/data/personas";
 import { RolePrompt } from "@/components/auth/role-prompt";
 
 const ownerRole = (id: string) => owners.find((o) => o.id === id)?.role ?? id;
-const field = "h-9 rounded-md border border-line-strong bg-paper px-2.5 text-sm";
+const field = "h-9 max-w-full rounded-md border border-line-strong bg-paper px-2.5 text-sm";
 
 function scopeText(s: Source) {
   const p = s.scope.propertyIds.map((id) => properties.find((x) => x.id === id)?.name ?? id);
@@ -115,11 +115,11 @@ export function Registry({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-paper p-3">
-        <label className="flex flex-col text-xs text-ink-soft">
+        <label className="flex max-w-full min-w-0 flex-col text-xs text-ink-soft">
           Search
           <input className={cn(field, "w-56")} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, ID or value" />
         </label>
-        <label className="flex flex-col text-xs text-ink-soft">
+        <label className="flex max-w-full min-w-0 flex-col text-xs text-ink-soft">
           Type
           <select className={field} value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">All types</option>
@@ -130,7 +130,7 @@ export function Registry({
             ))}
           </select>
         </label>
-        <label className="flex flex-col text-xs text-ink-soft">
+        <label className="flex max-w-full min-w-0 flex-col text-xs text-ink-soft">
           Owner
           <select className={field} value={owner} onChange={(e) => setOwner(e.target.value)}>
             <option value="">All owners</option>
@@ -141,7 +141,7 @@ export function Registry({
             ))}
           </select>
         </label>
-        <label className="flex flex-col text-xs text-ink-soft">
+        <label className="flex max-w-full min-w-0 flex-col text-xs text-ink-soft">
           Status
           <select className={field} value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">Any status</option>
@@ -150,7 +150,7 @@ export function Registry({
             <option value="retired">Retired</option>
           </select>
         </label>
-        <label className="flex flex-col text-xs text-ink-soft">
+        <label className="flex max-w-full min-w-0 flex-col text-xs text-ink-soft">
           Applies to
           <select className={field} value={property} onChange={(e) => setProperty(e.target.value)}>
             <option value="">Any hotel</option>
@@ -161,7 +161,7 @@ export function Registry({
             ))}
           </select>
         </label>
-        <label className="flex flex-col text-xs text-ink-soft">
+        <label className="flex max-w-full min-w-0 flex-col text-xs text-ink-soft">
           Inventory
           <select className={field} value={inv} onChange={(e) => setInv(e.target.value)}>
             <option value="">Any data source</option>

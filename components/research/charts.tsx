@@ -21,12 +21,13 @@ export interface IntervalRow {
  * whisker for the interval, the value at the tip, an optional target hairline, and an optional "before" tick.
  */
 export function IntervalBars({ rows, target, caption, beforeLabel, labelWidth = 240 }: { rows: IntervalRow[]; target?: number; caption: ReactNode; beforeLabel?: string; labelWidth?: number }) {
-  const grid = { gridTemplateColumns: `${labelWidth}px 1fr 130px` };
+  const labelCol = `min(${labelWidth}px, calc(100% - 230px))`;
+  const grid = { gridTemplateColumns: `${labelCol} 1fr 130px` };
   return (
     <figure>
       <div className="relative">
         {target !== undefined && (
-          <div className="pointer-events-none absolute inset-y-0" style={{ left: labelWidth, right: 130 }}>
+          <div className="pointer-events-none absolute inset-y-0" style={{ left: labelCol, right: 130 }}>
             <div className="absolute inset-y-0 w-px bg-ink-soft/50" style={{ left: `${target * 100}%` }} />
             <span className="absolute -top-5 -translate-x-1/2 text-[11px] whitespace-nowrap text-muted" style={{ left: `${target * 100}%` }}>
               {Math.round(target * 100)}% target

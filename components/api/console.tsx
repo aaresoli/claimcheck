@@ -81,13 +81,13 @@ export function ApiConsole({ examples }: { examples: Example[] }) {
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="space-y-3">
         <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col text-xs font-medium text-ink-soft">
+          <label className="flex max-w-full min-w-0 flex-col text-xs font-medium text-ink-soft">
             Example request
             <select
-              className="mt-1 h-9 rounded-md border border-line-strong bg-paper px-2.5 text-sm"
+              className="mt-1 h-9 max-w-full rounded-md border border-line-strong bg-paper px-2.5 text-sm"
               value={exampleId}
               onChange={(e) => {
                 const ex = examples.find((x) => x.id === e.target.value);
@@ -102,7 +102,7 @@ export function ApiConsole({ examples }: { examples: Example[] }) {
               ))}
             </select>
           </label>
-          <label className="flex flex-col text-xs font-medium text-ink-soft">
+          <label className="flex max-w-full min-w-0 flex-col text-xs font-medium text-ink-soft">
             API key (optional)
             <input
               type="password"

@@ -93,7 +93,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const studyDiff = studyDifferences(studySessions);
 
   if (mode === "hosted" && !hosted) {
-    return <><PageHeader eyebrow="Evaluation" title="LLM-assisted evaluation" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant="secondary" role="tab" aria-selected={false}>Results from the built-in checker</ButtonLink><ButtonLink href="/evaluate?mode=hosted" role="tab" aria-selected>LLM-assisted evaluation</ButtonLink></div><EmptyState title="No LLM-assisted run recorded yet">Run <code>{localEvalCommand}</code> for a local model, or <code>{hostedEvalCommand}</code> for Anthropic (default {DEFAULT_MODEL}). Either writes eval-results/latest-llm.json with provider and model provenance.</EmptyState></>;
+    return <><PageHeader eyebrow="Evaluation" title="LLM-assisted evaluation" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 flex flex-wrap gap-2"><ButtonLink href="/evaluate" variant="secondary" className="h-auto! min-h-10 py-2 whitespace-normal! text-left" role="tab" aria-selected={false}>Results from the built-in checker</ButtonLink><ButtonLink href="/evaluate?mode=hosted" className="h-auto! min-h-10 py-2 whitespace-normal! text-left" role="tab" aria-selected>LLM-assisted evaluation</ButtonLink></div><EmptyState title="No LLM-assisted run recorded yet">Run <code>{localEvalCommand}</code> for a local model, or <code>{hostedEvalCommand}</code> for Anthropic (default {DEFAULT_MODEL}). Either writes eval-results/latest-llm.json with provider and model provenance.</EmptyState></>;
   }
   if (!latest && !hosted) {
     return (
@@ -149,7 +149,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         }
       />
 
-      <div role="tablist" aria-label="Evaluation mode" className="mb-5 flex gap-2"><ButtonLink href="/evaluate" variant={usingHosted ? "secondary" : "primary"} role="tab" aria-selected={!usingHosted}>Results from the built-in checker</ButtonLink><ButtonLink href="/evaluate?mode=hosted" variant={usingHosted ? "primary" : "secondary"} role="tab" aria-selected={usingHosted}>{hosted ? `${llmRunLabel(hosted)} · ${hosted.model ?? "model not recorded"}` : "LLM-assisted evaluation · not run"}</ButtonLink></div>
+      <div role="tablist" aria-label="Evaluation mode" className="mb-5 flex flex-wrap gap-2"><ButtonLink href="/evaluate" variant={usingHosted ? "secondary" : "primary"} className="h-auto! min-h-10 py-2 whitespace-normal! text-left" role="tab" aria-selected={!usingHosted}>Results from the built-in checker</ButtonLink><ButtonLink href="/evaluate?mode=hosted" variant={usingHosted ? "primary" : "secondary"} className="h-auto! min-h-10 py-2 whitespace-normal! text-left" role="tab" aria-selected={usingHosted}>{hosted ? `${llmRunLabel(hosted)} · ${hosted.model ?? "model not recorded"}` : "LLM-assisted evaluation · not run"}</ButtonLink></div>
       {usingHosted && hosted && llmRunProvenance(hosted, committedMock)}
 
       <div role="tablist" aria-label="Test set" className="mb-6 inline-flex flex-wrap rounded-lg bg-paper p-1 text-sm ring-1 ring-line">
@@ -439,7 +439,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         <p className="mb-4 text-sm text-muted">The controlled manual-versus-ClaimCheck study is stored in /.study and survives Reset demo. The older demo timings below are stored in /.runtime.</p>
         <div className="mb-4 flex flex-wrap gap-2"><ButtonLink href="/evaluate/study" size="sm">Start manual comparison study</ButtonLink><a className={buttonClass("secondary", "sm")} href="/api/study?format=json" download>Export study JSON</a><a className={buttonClass("secondary", "sm")} href="/api/study?format=csv" download>Export study CSV</a></div>
         {studyDiff.timeMinutes.length ? <div className="mb-4 rounded-xl border border-line bg-paper p-4 text-sm"><p className="font-medium">Paired study · {studyDiff.timeMinutes.length} completed participant(s)</p><p className="mt-1 text-xs text-muted">ClaimCheck minus manual; 95% participant bootstrap intervals. Negative time means faster.</p><ul className="mt-2 grid gap-1 text-ink-soft">{([ ["Time (minutes)", studyDiff.timeMinutes], ["Catch-rate difference", studyDiff.catchRate], ["False flags per email", studyDiff.falseFlags] ] as const).map(([label, values]) => { const interval = pairedBootstrap(values); return <li key={label}>{label}: {interval.mean.toFixed(2)} (95% CI {interval.low.toFixed(2)} to {interval.high.toFixed(2)})</li>; })}</ul><p className="mt-2 text-xs text-muted">{studySessions.filter((s) => s.blind).length} linked blind test(s) saved with study sessions.</p></div> : <p className="mb-4 text-sm text-muted">No completed paired sessions yet; no speed claim is available.</p>}
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <Card>
             <CardBody className="space-y-2">
               <div className="flex items-start justify-between">
@@ -480,7 +480,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
               <p className="text-xs text-muted">
                 {blindAnswers.length ? `${blindAnswers.length} guesses from ${state.blindTests.length} session(s).` : "No sessions yet."} Target ≥ 80%.
               </p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <ButtonLink href="/evaluate/blind" size="sm" variant="secondary">
                   Take the blind test
                 </ButtonLink>
@@ -547,7 +547,7 @@ function BeyondTheCorpus() {
           Research notes: method, intervals, threats to validity →
         </Link>
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {cards.map((c) => (
           <Link key={c.href} href={c.href} className="group rounded-xl border border-line bg-paper p-4 transition hover:border-ink-soft hover:shadow-sm">
             <p className="text-xs font-medium text-muted">{c.label}</p>

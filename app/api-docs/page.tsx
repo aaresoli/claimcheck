@@ -153,7 +153,7 @@ export default function ApiDocsPage() {
         <ApiConsole examples={examples} />
       </section>
 
-      <section aria-labelledby="curl-h" className="mb-8 grid gap-4 lg:grid-cols-2">
+      <section aria-labelledby="curl-h" className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div>
           <h2 id="curl-h" className="mb-2 text-sm font-semibold text-ink">
             From a terminal
