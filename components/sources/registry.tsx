@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { owners } from "@/data/owners";
 import { properties } from "@/data/properties";
@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/cn";
 import { Timeline } from "./timeline";
+import { tileColumns } from "./tile-columns";
 import { STORAGE_KEY } from "@/components/review/state";
 import { can } from "@/lib/auth/permissions";
 import type { Persona } from "@/data/personas";
@@ -28,6 +29,9 @@ import { RolePrompt } from "@/components/auth/role-prompt";
 
 const ownerRole = (id: string) => owners.find((o) => o.id === id)?.role ?? id;
 const field = "h-9 max-w-full rounded-md border border-line-strong bg-paper px-2.5 text-sm";
+const filterLabel = "flex min-w-0 flex-col gap-1 text-xs text-ink-soft";
+const filterField = cn(field, "w-full min-w-0");
+
 
 function scopeText(s: Source) {
   const p = s.scope.propertyIds.map((id) => properties.find((x) => x.id === id)?.name ?? id);
@@ -112,16 +116,49 @@ export function Registry({
       return next;
     });
 
+  const byType = ClaimType.options.map((t) => ({ t, n: sources.filter((s) => s.claimType === t).length }));
+  const tileGrid = {
+    "--tile-cols": tileColumns(byType.length, 3),
+    "--tile-cols-sm": tileColumns(byType.length, 5),
+    "--tile-cols-lg": tileColumns(byType.length, 10),
+  } as CSSProperties;
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-paper p-3">
-        <label className="flex max-w-full min-w-0 flex-col text-xs text-ink-soft">
+      <div
+        role="group"
+        aria-label="Sources by content type"
+        style={tileGrid}
+        className="grid grid-cols-[repeat(var(--tile-cols),minmax(0,1fr))] gap-2 sm:grid-cols-[repeat(var(--tile-cols-sm),minmax(0,1fr))] lg:grid-cols-[repeat(var(--tile-cols-lg),minmax(0,1fr))]"
+      >
+        {byType.map(({ t, n }) => {
+          const active = type === t;
+          return (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={active}
+              title={active ? `Showing ${CLAIM_TYPE_LABEL[t]} only — click to show all types` : `Show only ${CLAIM_TYPE_LABEL[t]} sources`}
+              onClick={() => setType(active ? "" : t)}
+              className={cn(
+                "flex h-full flex-col justify-between rounded-lg border px-3 py-2 text-left transition-colors",
+                active ? "border-ink bg-ink text-white" : "border-line bg-paper hover:border-line-strong hover:bg-canvas",
+              )}
+            >
+              <span className={cn("line-clamp-2 min-h-[2lh] text-[11px] leading-4", active ? "text-white/80" : "text-muted")}>{CLAIM_TYPE_LABEL[t]}</span>
+              <span className={cn("text-lg font-semibold tabular-nums", active ? "text-white" : "text-ink")}>{n}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="grid grid-cols-1 items-end gap-2 rounded-xl border border-line bg-paper p-3 sm:grid-cols-2 lg:grid-cols-[repeat(6,minmax(0,1fr))_auto]">
+        <label className={filterLabel}>
           Search
-          <input className={cn(field, "w-56")} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, ID or value" />
+          <input className={filterField} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, ID or value" />
         </label>
-        <label className="flex max-w-full min-w-0 flex-col text-xs text-ink-soft">
+        <label className={filterLabel}>
           Type
-          <select className={field} value={type} onChange={(e) => setType(e.target.value)}>
+          <select className={filterField} value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">All types</option>
             {ClaimType.options.map((t) => (
               <option key={t} value={t}>
@@ -130,9 +167,9 @@ export function Registry({
             ))}
           </select>
         </label>
-        <label className="flex max-w-full min-w-0 flex-col text-xs text-ink-soft">
+        <label className={filterLabel}>
           Owner
-          <select className={field} value={owner} onChange={(e) => setOwner(e.target.value)}>
+          <select className={filterField} value={owner} onChange={(e) => setOwner(e.target.value)}>
             <option value="">All owners</option>
             {owners.map((o) => (
               <option key={o.id} value={o.id}>
@@ -141,18 +178,18 @@ export function Registry({
             ))}
           </select>
         </label>
-        <label className="flex max-w-full min-w-0 flex-col text-xs text-ink-soft">
+        <label className={filterLabel}>
           Status
-          <select className={field} value={status} onChange={(e) => setStatus(e.target.value)}>
+          <select className={filterField} value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">Any status</option>
             <option value="approved">Approved</option>
             <option value="draft">Draft</option>
             <option value="retired">Retired</option>
           </select>
         </label>
-        <label className="flex max-w-full min-w-0 flex-col text-xs text-ink-soft">
+        <label className={filterLabel}>
           Applies to
-          <select className={field} value={property} onChange={(e) => setProperty(e.target.value)}>
+          <select className={filterField} value={property} onChange={(e) => setProperty(e.target.value)}>
             <option value="">Any hotel</option>
             {properties.map((p) => (
               <option key={p.id} value={p.id}>
@@ -161,9 +198,9 @@ export function Registry({
             ))}
           </select>
         </label>
-        <label className="flex max-w-full min-w-0 flex-col text-xs text-ink-soft">
+        <label className={filterLabel}>
           Inventory
-          <select className={field} value={inv} onChange={(e) => setInv(e.target.value)}>
+          <select className={filterField} value={inv} onChange={(e) => setInv(e.target.value)}>
             <option value="">Any data source</option>
             {inventory.map((e) => (
               <option key={e.id} value={e.id}>
@@ -172,8 +209,7 @@ export function Registry({
             ))}
           </select>
         </label>
-        <span className="flex-1" />
-        <div role="tablist" aria-label="View" className="flex rounded-lg bg-canvas p-0.5 text-sm ring-1 ring-line">
+        <div role="tablist" aria-label="View" className="flex h-9 justify-self-start rounded-lg bg-canvas p-0.5 text-sm ring-1 ring-line sm:col-span-2 lg:col-span-1 lg:justify-self-end">
           {(["table", "timeline"] as const).map((v) => (
             <button key={v} role="tab" type="button" aria-selected={view === v} onClick={() => setView(v)} className={cn("rounded-md px-3 py-1 font-medium capitalize", view === v ? "bg-paper shadow-sm" : "text-muted")}>
               {v}

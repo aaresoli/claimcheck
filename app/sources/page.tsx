@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { ResetDemo } from "@/components/reset-demo";
 import { Registry } from "@/components/sources/registry";
-import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
-import { ClaimType } from "@/lib/domain/schemas";
 import { effectiveRegistry, readState } from "@/lib/runtime/store";
 import { currentPersona } from "@/lib/auth/session";
 
@@ -25,7 +23,6 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
   const counts = { approved: 0, draft: 0, retired: 0 };
   for (const s of registry.sources) counts[s.status] += 1;
   const publicCount = registry.sources.filter((s) => s.provenance.kind === "PUBLIC").length;
-  const byType = ClaimType.options.map((t) => ({ t, n: registry.sources.filter((s) => s.claimType === t).length }));
   return (
     <>
       <PageHeader
@@ -40,14 +37,6 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
         }
         actions={<ResetDemo />}
       />
-      <dl className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8" aria-label="Sources by content type">
-        {byType.map(({ t, n }) => (
-          <div key={t} className="rounded-lg border border-line bg-paper px-3 py-2">
-            <dt className="truncate text-[11px] text-muted">{CLAIM_TYPE_LABEL[t]}</dt>
-            <dd className="text-lg font-semibold text-ink tabular-nums">{n}</dd>
-          </div>
-        ))}
-      </dl>
       <Registry
         sources={registry.sources}
         overrides={state.overrides}

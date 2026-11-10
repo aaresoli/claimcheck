@@ -71,7 +71,7 @@ export function buildControlMatrix(
         systemOfRecord: entry.productionAnalog,
         connection: entry.connection,
         connectionLabel,
-        refresh: `${entry.refreshCadence}; maximum age: ${entry.freshness.maxAgeDays !== null ? `${entry.freshness.maxAgeDays} days` : "event-driven"} (${entry.freshness.maintainedBy})`,
+        refresh: `${entry.refreshCadence}; maximum age: ${entry.freshness.maxAgeDays !== null ? `${entry.freshness.maxAgeDays} day${entry.freshness.maxAgeDays === 1 ? "" : "s"}` : "event-driven"} (${entry.freshness.maintainedBy})`,
         owner: entry.ownerRole,
         control: controls.join("; "),
         failureBehavior: `${verdict}: hold approval and ask ${routedOwner.role} (${reasonCode}).`,

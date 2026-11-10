@@ -178,7 +178,7 @@ export function FreshnessPanel({
       <div>
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-lg font-semibold text-ink">Needs an owner&apos;s attention</h3>
-          <p className="text-sm text-ink-soft">Lapsed, stale, expiring within {report.horizonDays} days of {formatDate(asOf)}, or still in draft.</p>
+          <p className="text-sm text-ink-soft">Lapsed, stale, expiring within {report.horizonDays} day{report.horizonDays === 1 ? "" : "s"} of {formatDate(asOf)}, or still in draft.</p>
           {staleItems.length > 1 && (
             <button
               type="button"
@@ -195,7 +195,14 @@ export function FreshnessPanel({
           <p className="rounded-xl border border-line bg-paper px-5 py-6 text-sm text-ink-soft">Nothing lapsed, stale, expiring or waiting for approval on this date.</p>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-line bg-paper">
-            <table className="w-full min-w-[820px] text-left text-sm">
+            <table className="w-full min-w-[820px] table-fixed text-left text-sm">
+              <colgroup>
+                <col className="w-[28%]" />
+                <col className="w-[14%]" />
+                <col className="w-[14%]" />
+                <col className="w-[26%]" />
+                <col className="w-[18%]" />
+              </colgroup>
               <thead className="border-b border-line bg-canvas text-[13px] text-ink-soft">
                 <tr>
                   <th className="px-4 py-3 font-medium">Record</th>
@@ -230,14 +237,14 @@ export function FreshnessPanel({
                               ? "ends today"
                               : `${item.daysToEnd} day${item.daysToEnd === 1 ? "" : "s"} left`
                             : item.daysToStart > 0
-                              ? `would go live in ${item.daysToStart} days`
+                              ? `would go live in ${item.daysToStart} day${item.daysToStart === 1 ? "" : "s"}`
                               : "window already open"}
                       </p>
                     </td>
-                    <td className="px-3 py-3 text-ink-soft tabular-nums whitespace-nowrap">{formatWindow(item.publishWindow)}</td>
+                    <td className="px-3 py-3 text-ink-soft tabular-nums">{formatWindow(item.publishWindow)}</td>
                     <td className="px-3 py-3 text-ink-soft">
                       <p>Last verified {formatDate(item.lastVerified)}</p>
-                      <p className="mt-0.5 text-[13px] text-muted">{item.maxAgeDays === null ? "No age limit" : `Re-verify every ${item.maxAgeDays} days`} · {item.maintainedBy === "system" ? "kept current by a system" : "re-attested by a person"}</p>
+                      <p className="mt-0.5 text-[13px] text-muted">{item.maxAgeDays === null ? "No age limit" : item.maxAgeDays === 1 ? "Re-verify every day" : `Re-verify every ${item.maxAgeDays} days`} · {item.maintainedBy === "system" ? "kept current by a system" : "re-attested by a person"}</p>
                       {item.state === "stale" && (() => {
                         const src = sources.find((s) => s.id === item.id);
                         const canReverify = persona ? can(persona, "reverify", { ownerId: src?.ownerId }) : { ok: true as const };

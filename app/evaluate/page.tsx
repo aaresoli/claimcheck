@@ -152,14 +152,17 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
       <div role="tablist" aria-label="Evaluation mode" className="mb-5 flex flex-wrap gap-2"><ButtonLink href="/evaluate" variant={usingHosted ? "secondary" : "primary"} className="h-auto! min-h-10 py-2 whitespace-normal! text-left" role="tab" aria-selected={!usingHosted}>Results from the built-in checker</ButtonLink><ButtonLink href="/evaluate?mode=hosted" variant={usingHosted ? "primary" : "secondary"} className="h-auto! min-h-10 py-2 whitespace-normal! text-left" role="tab" aria-selected={usingHosted}>{hosted ? `${llmRunLabel(hosted)} · ${hosted.model ?? "model not recorded"}` : "LLM-assisted evaluation · not run"}</ButtonLink></div>
       {usingHosted && hosted && llmRunProvenance(hosted, committedMock)}
 
-      <div role="tablist" aria-label="Test set" className="mb-6 inline-flex flex-wrap rounded-lg bg-paper p-1 text-sm ring-1 ring-line">
+      <div role="tablist" aria-label="Test set" className="mb-6 flex flex-wrap gap-2">
         {tabs.map((t) => (
           <Link
             key={t.key}
             role="tab"
             aria-selected={view === t.key}
             href={`/evaluate?${usingHosted ? "mode=hosted&" : ""}set=${t.key}`}
-            className={cn("rounded-md px-3 py-1.5 font-medium", view === t.key ? "bg-ink text-white" : "text-muted hover:text-ink")}
+            className={cn(
+              "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+              view === t.key ? "bg-ink text-white shadow-xs ring-1 ring-ink" : "bg-paper text-ink-soft ring-1 ring-line hover:bg-canvas hover:text-ink",
+            )}
           >
             {t.label} ({t.report.metrics.emails})
           </Link>

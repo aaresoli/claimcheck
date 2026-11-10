@@ -10,6 +10,7 @@ import { pastEmails } from "@/data/past-emails";
 import { VOICE_FLOOR } from "@/lib/voice/fidelity";
 import { TONE_CITATION, TONE_DIMENSIONS } from "@/lib/voice/tone";
 import { VoiceProfileForm } from "@/components/brand/voice-profile-form";
+import type { BrandZones } from "@/lib/domain/schemas";
 
 export const metadata: Metadata = { title: "Brand voice & fidelity" };
 
@@ -27,6 +28,21 @@ const DEFINITIONS = [
     body: "Factual fidelity (a gate) + voice fidelity (a score) + compliance (a gate). An email with an unverified claim or a compliance issue can't be “on brand”, however it sounds.",
   },
 ];
+
+/** Display labels for each creative-latitude zone; a new zone key fails typecheck until it gets a label here. */
+const ZONE_LABEL: Record<keyof BrandZones, string> = {
+  prices: "Prices",
+  fees: "Fees",
+  offerTerms: "Offer terms",
+  footer: "Footer",
+  offerFraming: "Offer framing",
+  cta: "Call to action (CTA)",
+  subjectLine: "Subject line",
+  imagery: "Imagery",
+};
+
+/** Joins rule strings with "; " after stripping each one's trailing period, so punctuation is never doubled. */
+const joinRules = (items: readonly string[]) => items.map((item) => item.trim().replace(/[.;,\s]+$/, "")).join("; ");
 
 export default function BrandPage() {
   return (
@@ -83,25 +99,36 @@ export default function BrandPage() {
           <div>
             <h3 className="text-sm font-semibold text-ink">Shared enterprise guidance</h3>
             <dl className="mt-2 space-y-2 text-sm text-ink-soft">
-              <div><dt className="font-medium text-ink">Do</dt><dd>{enterprise.voiceDo.join("; ")}</dd></div>
-              <div><dt className="font-medium text-ink">Do not</dt><dd>{enterprise.voiceDont.join("; ")}</dd></div>
-              <div><dt className="font-medium text-ink">Banned phrases</dt><dd>{enterprise.bannedPhrases.join("; ")}</dd></div>
-              <div><dt className="font-medium text-ink">IP rules</dt><dd>{enterprise.ipRules.join("; ")}</dd></div>
-              <div><dt className="font-medium text-ink">Required elements</dt><dd>{enterprise.requiredElements.map((item) => item.label).join("; ")}</dd></div>
+              <div><dt className="font-medium text-ink">Do</dt><dd>{joinRules(enterprise.voiceDo)}</dd></div>
+              <div><dt className="font-medium text-ink">Do not</dt><dd>{joinRules(enterprise.voiceDont)}</dd></div>
+              <div><dt className="font-medium text-ink">Banned phrases</dt><dd>{joinRules(enterprise.bannedPhrases)}</dd></div>
+              <div><dt className="font-medium text-ink">IP rules</dt><dd>{joinRules(enterprise.ipRules)}</dd></div>
+              <div><dt className="font-medium text-ink">Required elements</dt><dd>{joinRules(enterprise.requiredElements.map((item) => item.label))}</dd></div>
               <div><dt className="font-medium text-ink">Retired names</dt><dd>{enterprise.retiredNames.map((item) => `${item.term} → ${item.replacement}`).join("; ")} (verified against {enterprise.retiredNamesSourceId})</dd></div>
             </dl>
           </div>
           <div>
             <h3 className="text-sm font-semibold text-ink">Each brand adds</h3>
             <ul className="mt-2 space-y-3 text-sm text-ink-soft">
-              {brandPackAdditions.map((pack) => <li key={pack.id}><strong className="text-ink">{pack.name}:</strong> {pack.voiceDo.join("; ")}. Avoid: {pack.voiceDont.join("; ")}. Banned: {pack.bannedPhrases.join(", ")}. IP: {pack.ipRules.join("; ")}. Additional required elements: {pack.requiredElements.length ? pack.requiredElements.map((item) => item.label).join(", ") : "none"}.</li>)}
+              {brandPackAdditions.map((pack) => (
+                <li key={pack.id} className="rounded-lg bg-canvas p-3 ring-1 ring-line">
+                  <p className="font-semibold text-ink">{pack.name}</p>
+                  <dl className="mt-2 space-y-1.5">
+                    <div><dt className="font-medium text-ink">Do</dt><dd>{joinRules(pack.voiceDo)}</dd></div>
+                    <div><dt className="font-medium text-ink">Avoid</dt><dd>{joinRules(pack.voiceDont)}</dd></div>
+                    <div><dt className="font-medium text-ink">Banned phrases</dt><dd>{joinRules(pack.bannedPhrases)}</dd></div>
+                    <div><dt className="font-medium text-ink">IP rules</dt><dd>{joinRules(pack.ipRules)}</dd></div>
+                    <div><dt className="font-medium text-ink">Additional required elements</dt><dd>{pack.requiredElements.length ? joinRules(pack.requiredElements.map((item) => item.label)) : "None"}</dd></div>
+                  </dl>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
         <h3 className="mt-6 text-sm font-semibold text-ink">Creative latitude by email element</h3>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-left text-sm"><thead><tr className="border-b border-line text-ink"><th className="py-2 pr-4">Element</th><th className="py-2 pr-4">Enterprise zone</th>{brands.map((brand) => <th key={brand.id} className="py-2 pr-4">{brand.name}</th>)}</tr></thead>
-            <tbody>{Object.entries(enterprise.zones).map(([element, zone]) => <tr key={element} className="border-b border-line/60"><th className="py-2 pr-4 font-medium text-ink">{element.replace(/([A-Z])/g, " $1")}</th><td className="py-2 pr-4 capitalize text-ink-soft">{zone}</td>{brands.map((brand) => <td key={brand.id} className="py-2 pr-4 capitalize text-ink-soft">{brand.zones[element as keyof typeof brand.zones]}</td>)}</tr>)}</tbody>
+            <tbody>{(Object.entries(enterprise.zones) as Array<[keyof BrandZones, string]>).map(([element, zone]) => <tr key={element} className="border-b border-line/60"><th className="py-2 pr-4 font-medium text-ink">{ZONE_LABEL[element]}</th><td className="py-2 pr-4 capitalize text-ink-soft">{zone}</td>{brands.map((brand) => <td key={brand.id} className="py-2 pr-4 capitalize text-ink-soft">{brand.zones[element]}</td>)}</tr>)}</tbody>
           </table>
         </div>
         <p className="mt-2 text-xs text-muted">Locked: source values or approved copy. Guided: brand copy templates. Free: subject wording and imagery, with factual claims still sourced. Brands may tighten a zone.</p>
