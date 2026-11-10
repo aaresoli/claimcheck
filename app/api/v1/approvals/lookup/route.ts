@@ -3,6 +3,7 @@ import { apiError, apiOk, guardApi, MAX_BODY_BYTES, readJson } from "@/lib/api/h
 import { canonicalizeHtmlEmail } from "@/lib/extract/html";
 import { textHash } from "@/lib/review/hash";
 import { effectiveRegistry, readState } from "@/lib/runtime/store";
+import { demoToday } from "@/lib/runtime/clock";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
     state.audits,
     effectiveRegistry(state),
     intent,
-    new Date().toISOString().slice(0, 10)
+    demoToday(state)
   );
 
   return status

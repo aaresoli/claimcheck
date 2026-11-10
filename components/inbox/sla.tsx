@@ -8,7 +8,7 @@ import { formatSpan, slaStatus } from "@/lib/runtime/sla";
 import type { Ticket } from "@/lib/runtime/types";
 import { cn } from "@/lib/cn";
 
-/** Live SLA countdown on the demo clock (real time + simulated offset). */
+/** Live SLA countdown on the demo clock. `offsetMs` is the total offset from real time (sample-data base + simulated). */
 export function SlaCountdown({ ticket, offsetMs, slaHours }: { ticket: Ticket; offsetMs: number; slaHours: number }) {
   const [now, setNow] = useState(() => Date.now() + offsetMs);
   useEffect(() => {
@@ -60,8 +60,11 @@ export function SimulateTimeButton() {
   );
 }
 
-/** The demo clock (real time + simulated offset), refreshed every 30 s. */
-export function DemoClock({ offsetMs }: { offsetMs: number }) {
+/**
+ * The demo clock, refreshed every 30 s. `offsetMs` is the total offset from real time (sample-data base + simulated);
+ * `simulatedMs` is only the part moved forward in the demo; `anchorLabel` is set when the sample-data clock is on.
+ */
+export function DemoClock({ offsetMs, simulatedMs, anchorLabel }: { offsetMs: number; simulatedMs: number; anchorLabel: string | null }) {
   const [now, setNow] = useState(() => Date.now() + offsetMs);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now() + offsetMs), 30_000);
@@ -70,7 +73,8 @@ export function DemoClock({ offsetMs }: { offsetMs: number }) {
   return (
     <span className="text-ink-soft">
       Demo clock: <strong className="text-ink" suppressHydrationWarning>{new Date(now).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</strong>
-      {offsetMs > 0 && <span className="text-muted"> (moved forward {Math.round(offsetMs / 3_600_000)} h)</span>}
+      {simulatedMs > 0 && <span className="text-muted"> (moved forward {Math.round(simulatedMs / 3_600_000)} h)</span>}
+      {anchorLabel && <span className="text-xs text-muted"> · Sample-data clock: starts on {anchorLabel} when the app starts or the demo is reset</span>}
     </span>
   );
 }

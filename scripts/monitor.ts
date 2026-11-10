@@ -1,12 +1,13 @@
 import { effectiveRegistry, readState, updateState } from "@/lib/runtime/store";
 import { runMonitoring } from "@/lib/review/monitor";
+import { demoIso } from "@/lib/runtime/clock";
 
 async function main() {
   const state = readState();
   const registry = effectiveRegistry(state);
-  const now = new Date();
-  const today = now.toISOString().slice(0, 10);
-  const nowIso = now.toISOString();
+  // The sample-data clock (see lib/runtime/clock.ts); a separate process, so it starts on the anchor date today.
+  const nowIso = demoIso(state);
+  const today = nowIso.slice(0, 10);
 
   const res = runMonitoring(state, registry, today, nowIso);
 

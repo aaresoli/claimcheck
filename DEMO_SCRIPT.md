@@ -1,6 +1,6 @@
 # ClaimCheck — six-minute live demo
 
-**Before the meeting:** Run the app in sample-data mode and open `/review`. From **Owner inbox**, **Registry**, or **Approved**, choose **Reset demo → Yes, reset**. Return to Review and choose **Start over** if a previous draft is showing. The four cards under **Demo path** are the route below, in order. Allow the pre-flight panel a moment to update after typing. This is sample data; ClaimCheck checks and records decisions but never sends an email.
+**Before the meeting:** Run the app in sample-data mode and open `/review`. From **Owner inbox**, **Registry**, or **Approved**, choose **Reset demo → Yes, reset**. Reset demo also puts the sample-data clock back on Nov 10, 2026. Return to Review and choose **Start over** if a previous draft is showing. The four cards under **Demo path** are the route below, in order. Allow the pre-flight panel a moment to update after typing. This is sample data; ClaimCheck checks and records decisions but never sends an email.
 
 **One-line story:** “A marketer can draft quickly, but every factual claim still needs an approved source valid for this hotel, audience, region, and date.”
 

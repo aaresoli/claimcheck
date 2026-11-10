@@ -3,6 +3,7 @@ import { getOwner, type Registry } from "@/lib/domain/registry";
 import { ClaimType } from "@/lib/domain/schemas";
 import { API_VERSION, apiCheck, apiScope, approvalStatus, CheckRequest, ScopeRequest, SendIntent, unknownReferences, invalidRequest, type ApiError } from "@/lib/api/v1";
 import { effectiveRegistry, readState } from "@/lib/runtime/store";
+import { demoNow, demoToday } from "@/lib/runtime/clock";
 import { selectSources } from "@/lib/scope/assess";
 import type { AuditRecord } from "@/lib/runtime/types";
 
@@ -57,7 +58,7 @@ export function lookupSourcesTool(input: unknown, registry: Registry = registryN
 }
 
 /** Same validated request and pure handler as POST /api/v1/check. */
-export function checkDraftTool(input: unknown, registry: Registry = registryNow().registry, now: Date = new Date()) {
+export function checkDraftTool(input: unknown, registry: Registry = registryNow().registry, now: Date = new Date(demoNow(readState()))) {
   const request = parsed(CheckRequest, input);
   if ("error" in request) return jsonResult(request.error, true);
   const unknown = unknownReferences(request.data.campaign, registry);
@@ -65,7 +66,7 @@ export function checkDraftTool(input: unknown, registry: Registry = registryNow(
 }
 
 /** Same hash, campaign and send-date semantics as GET /api/v1/approvals/{textSha256}. */
-export function approvalStatusTool(input: unknown, registry?: Registry, audits?: AuditRecord[], today: string = new Date().toISOString().slice(0, 10)) {
+export function approvalStatusTool(input: unknown, registry?: Registry, audits?: AuditRecord[], today: string = demoToday(readState())) {
   const request = parsed(ApprovalRequest, input);
   if ("error" in request) return jsonResult(request.error, true);
   const current = registry && audits ? { registry, audits } : registryNow();

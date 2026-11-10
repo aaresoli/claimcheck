@@ -12,6 +12,7 @@ import { sendWindowReport } from "@/lib/temporal/send-window";
 import { freshnessPolicy, isStaleOn } from "@/lib/temporal/staleness";
 import { canonicalizeHtmlEmail } from "@/lib/extract/html";
 import { audienceSweep } from "@/lib/review/audiences";
+import { demoNow } from "@/lib/runtime/clock";
 
 /**
  * Integration API, version 1: ClaimCheck as a pre-send gate another system can call (an email platform's pre-send hook,
@@ -369,7 +370,7 @@ const ref = (registry: Registry, id: string) => {
 };
 
 /** Run the deterministic check and shape it as the v1 response. Pure given the registry (no state is read or written). */
-export function apiCheck(req: CheckRequest, registry: Registry, now: Date = new Date()): CheckResponse {
+export function apiCheck(req: CheckRequest, registry: Registry, now: Date = new Date(demoNow({ clockOffsetMs: 0 }))): CheckResponse {
   let canonical: EmailDraft | undefined;
   let draftToCheck: EmailDraft;
   if ("html" in req.draft) {

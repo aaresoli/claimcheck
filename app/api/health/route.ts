@@ -2,7 +2,8 @@ import pkg from "@/package.json";
 import { staticRegistry } from "@/lib/domain/registry";
 import { llmConfigured } from "@/lib/llm/config";
 import { healthChecks, type HealthResponse } from "@/lib/runtime/health";
-import { readRecoveryRecord } from "@/lib/runtime/store";
+import { readRecoveryRecord, readState } from "@/lib/runtime/store";
+import { clockInfo, demoToday } from "@/lib/runtime/clock";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ export async function GET(): Promise<Response> {
       ...(recovery ? { recoveredFrom: recovery } : {}),
     },
     time: new Date().toISOString(),
+    clock: { mode: clockInfo().mode, today: demoToday(readState()) },
   };
   return Response.json(data, { status: healthy ? 200 : 503, headers: { "cache-control": "no-store" } });
 }

@@ -5,12 +5,15 @@ import type { Campaign, Claim, EmailDraft, VerdictRecord } from "@/lib/domain/sc
 import type { AuditRecord } from "@/lib/runtime/types";
 import { auditValidUntil } from "@/lib/runtime/types";
 import { DATA_VERSION } from "@/data/config";
+import { demoNow, sampleClockNote } from "@/lib/runtime/clock";
 import type { EmailCheck } from "@/lib/verify/email-checks";
 
 export const NEVER_SENDS = "ClaimCheck never sends email. This record documents a human approval decision; sending happens outside this tool.";
 
 export function buildAuditRecord(input: {
   id: string;
+  /** When the approval happened; defaults to the sample-data clock with no simulated offset. */
+  approvedAt?: string;
   reviewer: string;
   approvedBy?: { personaId: string; label: string; kind: string };
   campaign: Campaign;
@@ -41,7 +44,7 @@ export function buildAuditRecord(input: {
         : null;
   return {
     id: input.id,
-    approvedAt: new Date().toISOString(),
+    approvedAt: input.approvedAt ?? new Date(demoNow({ clockOffsetMs: 0 })).toISOString(),
     reviewer: input.reviewer,
     ...(input.approvedBy ? { approvedBy: input.approvedBy } : {}),
     ...(input.overrideCosignedBy ? { overrideCosignedBy: input.overrideCosignedBy } : {}),
@@ -108,12 +111,14 @@ const mdCell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
 export function auditToMarkdown(r: AuditRecord): string {
   const c = r.campaign;
   const validUntil = auditValidUntil(r);
+  const clockNote = sampleClockNote();
   const lines = [
     `# ClaimCheck audit record ${r.id}`,
     "",
     `> ${r.statement}`,
     "",
     `- **Approved:** ${r.approvedAt} by **${r.reviewer}**`,
+    ...(clockNote ? [`- **Clock:** ${clockNote}`] : []),
     `- **Brand / property:** ${r.brandName} — ${r.propertyName} (${c.region})`,
     `- **Dates checked:** send ${formatDate(c.sendDate)} · booking ${formatWindow(c.bookingWindow)} · stay ${formatWindow(c.stayWindow)}`,
     `- **Audience / intent:** ${c.audience || "—"} / ${c.offerIntent || "—"}`,

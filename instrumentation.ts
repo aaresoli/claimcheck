@@ -17,13 +17,13 @@ export async function register() {
     const intervalMs = Math.round(intervalMin * 60 * 1000);
     const { effectiveRegistry, updateState } = await import("@/lib/runtime/store");
     const { runMonitoring } = await import("@/lib/review/monitor");
+    const { demoIso } = await import("@/lib/runtime/clock");
 
     const timer = setInterval(async () => {
       try {
-        const now = new Date();
-        const today = now.toISOString().slice(0, 10);
-        const nowIso = now.toISOString();
         await updateState((state) => {
+          const nowIso = demoIso(state);
+          const today = nowIso.slice(0, 10);
           const registry = effectiveRegistry(state);
           const res = runMonitoring(state, registry, today, nowIso);
           state.alerts = res.alerts;

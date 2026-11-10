@@ -3,6 +3,7 @@ import { auditValidUntil } from "@/lib/runtime/types";
 import { formatDate, formatWindow } from "@/lib/dates";
 import { CLAIM_TYPE_LABEL, REASON_LABEL } from "@/lib/domain/labels";
 import { sendWindowLine } from "@/lib/review/audit";
+import { sampleClockNote } from "@/lib/runtime/clock";
 
 /** Strict HTML escaping for injection prevention */
 export function escHtml(str: unknown): string {
@@ -20,6 +21,7 @@ export function renderPrintableAudit(r: AuditRecord): string {
   const validUntil = auditValidUntil(r);
   const reviewerLabel = r.approvedBy ? `${r.approvedBy.label} (${r.reviewer})` : r.reviewer;
   const hasOverride = Boolean(r.overrideJustification);
+  const clockNote = sampleClockNote();
 
   const paragraphs = r.draft.body
     .split(/\n{2,}/)
@@ -291,7 +293,8 @@ export function renderPrintableAudit(r: AuditRecord): string {
         <div>
           <p class="brand-eyebrow">ClaimCheck · Temporal Authority Audit</p>
           <h1>Promotional Email Approval Record</h1>
-          <p class="audit-id">Audit ID: <strong>${escHtml(r.id)}</strong> · Approved on ${escHtml(formatDate(r.approvedAt.slice(0, 10)))}</p>
+          <p class="audit-id">Audit ID: <strong>${escHtml(r.id)}</strong> · Approved on ${escHtml(formatDate(r.approvedAt.slice(0, 10)))}</p>${clockNote ? `
+          <p class="audit-id">${escHtml(clockNote)}</p>` : ""}
         </div>
         <div style="text-align: right;">
           <span class="pill ${r.summary.escalate > 0 ? "pill-escalate" : r.summary.clarify > 0 ? "pill-clarify" : "pill-pass"}">

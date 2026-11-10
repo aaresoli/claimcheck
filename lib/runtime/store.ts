@@ -3,7 +3,7 @@ import path from "node:path";
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Source } from "@/lib/domain/schemas";
 import { emptyState, RuntimeState, type ActivityEvent } from "./types";
-import { demoNow } from "./sla";
+import { demoNow, rearmClock } from "./clock";
 import { runtimeDir } from "./paths";
 
 /** Local JSON persistence for demo state. Single-process demo app: read-modify-write is serialized per call. */
@@ -108,7 +108,7 @@ export function updateState<T>(fn: (state: RuntimeState) => T): Promise<T> {
   return run;
 }
 
-/** Log an event on the demo clock (real time + simulated offset), so the log lines up with ticket SLAs. */
+/** Log an event on the demo clock (sample-data clock + simulated offset), so the log lines up with ticket SLAs. */
 export function logActivity(state: RuntimeState, type: string, message: string) {
   const ev: ActivityEvent = { at: new Date(demoNow(state)).toISOString(), type, message };
   state.activity.unshift(ev);
@@ -117,6 +117,7 @@ export function logActivity(state: RuntimeState, type: string, message: string) 
 
 export function resetState() {
   rmSync(DIR(), { recursive: true, force: true });
+  rearmClock();
 }
 
 /** Static sources with runtime overrides applied (status/windows edited in the demo). */

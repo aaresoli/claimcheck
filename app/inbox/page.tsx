@@ -12,6 +12,8 @@ import { DemoClock, SimulateTimeButton } from "@/components/inbox/sla";
 import { currentPersona } from "@/lib/auth/session";
 import { AcknowledgeAlertButton } from "@/components/inbox/acknowledge-alert-button";
 import { cn } from "@/lib/cn";
+import { clientClockOffsetMs, clockInfo } from "@/lib/runtime/clock";
+import { formatDate } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Owner inbox" };
 export const dynamic = "force-dynamic";
@@ -19,6 +21,8 @@ export const dynamic = "force-dynamic";
 export default async function InboxPage() {
   const persona = await currentPersona();
   const state = readState();
+  const clockOffset = clientClockOffsetMs(state);
+  const clock = clockInfo();
   const registry = effectiveRegistry(state);
   const open = state.tickets.filter((t) => t.status === "open").length;
 
@@ -45,7 +49,7 @@ export default async function InboxPage() {
         actions={<ResetDemo />}
       />
       <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-paper px-4 py-3 text-sm">
-        <DemoClock key={state.clockOffsetMs} offsetMs={state.clockOffsetMs} />
+        <DemoClock key={clockOffset} offsetMs={clockOffset} simulatedMs={state.clockOffsetMs} anchorLabel={clock.anchor ? formatDate(clock.anchor) : null} />
         <span className="flex-1" />
         <SimulateTimeButton />
       </div>
@@ -86,7 +90,7 @@ export default async function InboxPage() {
                         ticket={t}
                         ownerRole={o.role}
                         slaHours={o.slaHours}
-                        clockOffsetMs={state.clockOffsetMs}
+                        clockOffsetMs={clockOffset}
                         sources={t.sourceIds.map((id) => registry.sources.find((s) => s.id === id)!).filter(Boolean)}
                         persona={persona}
                       />

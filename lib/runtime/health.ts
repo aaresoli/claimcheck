@@ -17,6 +17,8 @@ export interface HealthResponse {
     recoveredFrom?: { at: string; file: string; error: string } | null;
   };
   time: string;
+  /** The sample-data clock (see lib/runtime/clock.ts): "sample" when anchored, "real" on the real calendar. */
+  clock: { mode: "sample" | "real"; today: string };
 }
 
 /** The static registry still validates against the domain schemas (a bad data edit makes the app degraded). */

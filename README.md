@@ -55,6 +55,13 @@ npm run dev
 
 Open http://localhost:3000. The sample-data mode works offline with deterministic extraction and verification.
 
+**Sample-data clock.** The sample registry and scenarios are a snapshot with fixed 2026 dates, so the app runs on a
+clock that starts on **Nov 10, 2026** (`SAMPLE_DATA_AS_OF` in `data/config.ts`) at 15:00 UTC (10 AM US Eastern) when
+the app starts or the demo is reset, and then runs on in real time. Checks, approvals, tickets, the pre-send gate and
+`/data-sources` all use it, so the demo behaves the same whatever today's date is. Set `CLAIMCHECK_DEMO_DATE=real` for
+the real calendar, or `CLAIMCHECK_DEMO_DATE=YYYY-MM-DD` to start on another date. `/api/health` reports the clock mode
+and date.
+
 | Command | What it does |
 |---|---|
 | `npm run dev` | Development server |
@@ -73,6 +80,7 @@ Open http://localhost:3000. The sample-data mode works offline with deterministi
 | `npm run mcp` | Start the read-only stdio MCP server; see [MCP setup](docs/MCP.md) |
 | `npm run monitor` | One monitoring run over approved emails (drift, expiry, stale sources → owner alerts); for cron |
 | `npm run test:e2e` | Builds, then runs the Playwright browser and axe accessibility tests (first time: `npx playwright install chromium`) |
+| `DATE_SHIFT_MS=2678400000 NODE_OPTIONS="--require ./scripts/shift-clock.cjs" npx playwright test` | The same tests as if run 31 days later (after `npm run build`), to check the app doesn't depend on today's date |
 | `docker build -t claimcheck . && docker run -p 3000:3000 claimcheck` | Containerized production build (runs as the non-root `node` user with a health check; verified Nov 5) |
 
 ### Optional LLM mode

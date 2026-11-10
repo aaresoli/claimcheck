@@ -17,7 +17,8 @@ import { properties } from "@/data/properties";
 import { llmConfigured } from "@/lib/llm/config";
 import { llmExtractClaims, llmGenerateDraft, llmScoreVoice } from "@/lib/llm/client";
 import { approvalGate, hashLock, resultsLock } from "@/lib/review/gate";
-import { addBusinessHours, autoEscalate, demoNow } from "@/lib/runtime/sla";
+import { addBusinessHours, autoEscalate } from "@/lib/runtime/sla";
+import { demoIso, demoNow } from "@/lib/runtime/clock";
 import { campaignKey, resultDigest, textHash } from "@/lib/review/hash";
 import { computeRevisionDiff } from "@/lib/review/revisions";
 import { draftAcceptance } from "@/lib/generate/accept";
@@ -153,11 +154,12 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
   // Record the check (hash of the exact text + campaign) so approval can insist on a check of the same text (F14), with
   // the LLM-found claims and a fingerprint of the results shown, so approval approves exactly these results.
   const hash = textHash(draft);
-  const checkedAt = new Date().toISOString();
   const digest = resultDigest(claims, verdicts, emailChecks);
-  const record = { hash, campaignKey: campaignKey(campaign), at: checkedAt, mode, llmClaims: extra, resultDigest: digest };
-  await updateState((state) => {
+  const checkedAt = await updateState((state) => {
+    const at = demoIso(state);
+    const record = { hash, campaignKey: campaignKey(campaign), at, mode, llmClaims: extra, resultDigest: digest };
     state.checks = [record, ...state.checks].slice(0, 200);
+    return at;
   });
   if (study) {
     // Counts as the study task's check only if this is the assigned email's exact text (see recordStudyCheck).
@@ -422,6 +424,7 @@ function sealAuditRecord(params: SealAuditParams): {
 
   const audit = buildAuditRecord({
     id: newId("AUD"),
+    approvedAt: demoIso(state),
     reviewer: approver.label,
     approvedBy: approver,
     campaign,
@@ -911,7 +914,7 @@ const ReturnSubmissionInput = z.object({
 });
 
 export type ReturnSubmissionResult =
-  | { ok: true }
+  | { ok: true; reviewedAt: string }
   | { ok: false; error: string; requiredRole?: string; suggestPersonaId?: string };
 
 export async function returnSubmissionAction(input: unknown): Promise<ReturnSubmissionResult> {
@@ -941,7 +944,7 @@ export async function returnSubmissionAction(input: unknown): Promise<ReturnSubm
       "return",
       `${persona.label} returned submission ${sub.id} (Rev ${sub.revision}) to ${sub.submitterLabel}: "${a.comment}"`,
     );
-    return { ok: true };
+    return { ok: true, reviewedAt: sub.reviewedAt };
   });
 }
 
@@ -951,7 +954,7 @@ export async function rateAction(input: unknown): Promise<{ ok: true }> {
   const r = RateInput.parse(input);
   const persona = await currentPersona();
   await updateState((state) => {
-    state.ratings.unshift({ id: newId("RAT"), at: new Date().toISOString(), score: r.score, comment: r.comment, auditId: r.auditId });
+    state.ratings.unshift({ id: newId("RAT"), at: demoIso(state), score: r.score, comment: r.comment, auditId: r.auditId });
     logActivity(state, "rating", `${persona.label} rated usefulness ${r.score}/5`);
   });
   return { ok: true };

@@ -15,6 +15,7 @@ import { inventoryBreakdowns, portfolioMatrix, smePackMarkdown, type PropertyPor
 import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { currentPersona } from "@/lib/auth/session";
+import { demoToday } from "@/lib/runtime/clock";
 
 export const metadata: Metadata = { title: "Data sources" };
 export const dynamic = "force-dynamic";
@@ -209,7 +210,7 @@ export default async function DataSourcesPage() {
   const breakdownMap = inventoryBreakdowns(registry, state.overrides);
   const breakdownsObj = Object.fromEntries(breakdownMap.entries());
   const portfolio = portfolioMatrix(registry);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = demoToday(state);
   const freshness = freshnessReport(registry, today);
 
   const totalRecords = [...breakdownMap.values()].reduce((acc, b) => acc + b.totalRecords, 0);

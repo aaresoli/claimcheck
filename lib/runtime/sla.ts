@@ -48,10 +48,8 @@ export function formatSpan(ms: number): string {
   return d ? `${d}d ${h}h` : h ? `${h}h ${min}m` : `${min}m`;
 }
 
-/** The demo's "now": real time plus the simulated offset. */
-export function demoNow(state: Pick<RuntimeState, "clockOffsetMs">, realNow = Date.now()): number {
-  return realNow + (state.clockOffsetMs ?? 0);
-}
+/** The demo's "now" lives in ./clock (sample-data anchor + simulated offset); re-exported for existing imports. */
+export { demoNow } from "./clock";
 
 /** Escalate every open ticket whose SLA has passed (once). Mutates and returns the escalated tickets. */
 export function autoEscalate(state: Pick<RuntimeState, "tickets">, nowMs: number, owners: Owner[]): Ticket[] {

@@ -5,7 +5,8 @@ import { z } from "zod";
 import { DateWindow, SourceStatus } from "@/lib/domain/schemas";
 import { staticRegistry } from "@/lib/domain/registry";
 import { effectiveRegistry, logActivity, readState, resetState, updateState } from "@/lib/runtime/store";
-import { addBusinessHours, autoEscalate, demoNow } from "@/lib/runtime/sla";
+import { addBusinessHours, autoEscalate } from "@/lib/runtime/sla";
+import { demoIso, demoNow } from "@/lib/runtime/clock";
 import type { RuntimeState, SourceOverride } from "@/lib/runtime/types";
 import { impactOf } from "@/lib/review/drift";
 import { currentPersona } from "@/lib/auth/session";
@@ -24,7 +25,7 @@ const OverrideInput = z.object({
 });
 type OverrideInput = z.infer<typeof OverrideInput>;
 
-function toOverride(o: OverrideInput, personaLabel: string, personaId?: string): SourceOverride {
+function toOverride(o: OverrideInput, at: string, personaLabel: string, personaId?: string): SourceOverride {
   const base = staticRegistry.sources.find((s) => s.id === o.sourceId);
   if (!base) throw new Error("Unknown source");
   return {
@@ -33,7 +34,7 @@ function toOverride(o: OverrideInput, personaLabel: string, personaId?: string):
     bookingWindow: base.bookingWindow ? (o.bookingWindow ?? base.bookingWindow) : undefined,
     stayWindow: base.stayWindow ? (o.stayWindow ?? base.stayWindow) : undefined,
     note: o.note || "Edited in the authority registry (demo)",
-    updatedAt: new Date().toISOString(),
+    updatedAt: at,
     by: personaLabel,
     byId: personaId,
   };
@@ -41,7 +42,7 @@ function toOverride(o: OverrideInput, personaLabel: string, personaId?: string):
 
 /** Approved emails that the proposed override would change, compared with the registry as it is now. */
 function impactFor(state: RuntimeState, o: OverrideInput, personaLabel: string, personaId?: string) {
-  const next: RuntimeState = { ...state, overrides: { ...state.overrides, [o.sourceId]: toOverride(o, personaLabel, personaId) } };
+  const next: RuntimeState = { ...state, overrides: { ...state.overrides, [o.sourceId]: toOverride(o, demoIso(state), personaLabel, personaId) } };
   return impactOf(state.audits, effectiveRegistry(state), effectiveRegistry(next));
 }
 
@@ -65,7 +66,7 @@ export async function saveOverrideAction(input: unknown): Promise<{ ok: true }> 
 
   await updateState((state) => {
     const affected = impactFor(state, o, persona.label, persona.id).filter((x) => x.worse > 0);
-    state.overrides[o.sourceId] = toOverride(o, persona.label, persona.id);
+    state.overrides[o.sourceId] = toOverride(o, demoIso(state), persona.label, persona.id);
     logActivity(state, "override", `${persona.label} edited ${o.sourceId}: status ${o.status}`);
     for (const x of affected) {
       logActivity(
@@ -130,11 +131,12 @@ export async function reverifySource(sourceId: unknown): Promise<{ ok: true }> {
   if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
 
   await updateState((state) => {
+    const at = demoIso(state);
     state.overrides[id] = {
       ...state.overrides[id],
-      lastVerified: new Date().toISOString().slice(0, 10),
+      lastVerified: at.slice(0, 10),
       note: "Re-verified by the record owner",
-      updatedAt: new Date().toISOString(),
+      updatedAt: at,
       by: persona.label,
       byId: persona.id,
     };
@@ -169,6 +171,7 @@ export async function resolveTicketAction(input: unknown): Promise<{ ok: true }>
     if (!ticket) throw new Error("Unknown ticket");
     const by = persona.label;
     const byId = persona.id;
+    const at = demoIso(st);
     let approvedAny = false;
     let primarySourceId: string | undefined = undefined;
 
@@ -183,7 +186,7 @@ export async function resolveTicketAction(input: unknown): Promise<{ ok: true }>
           ...st.overrides[base.id],
           status: "approved",
           note: `Approved by ${by} via ticket ${ticket.id}: ${r.note}`,
-          updatedAt: new Date().toISOString(),
+          updatedAt: at,
           by,
           byId,
         };
@@ -202,7 +205,7 @@ export async function resolveTicketAction(input: unknown): Promise<{ ok: true }>
               ...st.overrides[other.id],
               status: "approved",
               note: `Approved by ${by} via ticket ${ticket.id}: ${r.note}`,
-              updatedAt: new Date().toISOString(),
+              updatedAt: at,
               by,
               byId,
             };
@@ -218,7 +221,7 @@ export async function resolveTicketAction(input: unknown): Promise<{ ok: true }>
       note: r.note,
       action: approvedAny ? "approved_source" : "none",
       sourceId: primarySourceId,
-      at: new Date().toISOString(),
+      at,
       by,
       byId,
     };
