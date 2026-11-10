@@ -1507,3 +1507,73 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
 - **Final checks (Nov 5):** typecheck, lint (0 warnings), Vitest 902/902 (85 files), build with 0 warnings, Playwright
   55/55, `npm audit --omit=dev` 0 vulnerabilities, `npm run eval` reproduces `latest.json` exactly (timestamps aside),
   Docker image built and run (non-root `node`, healthy, 302 MB of content, every page 200, the check API answers).
+
+## Final pass (Nov 10, 2026, branch `improvements/final-pass`)
+
+### FP.1 Configurable state folders; hermetic tests
+- **What was wrong.** Both suites used the checkout's own folders. `resetState()` in several Vitest suites removed
+  `.runtime` (the audit key with it), and one left `blindTests: 1` behind, so after a plain `npm test` the Evaluate
+  page showed "Brand blind test 62.5% · 8 guesses from 1 session(s)" as if a person had taken it. Every Playwright
+  spec began by deleting `.runtime`, and the study spec wrote into `.study`. One test meant to protect study data
+  mocked `process.cwd()`, which never worked because the folder was fixed when the module loaded.
+- **Decision.** `lib/runtime/paths.ts` resolves `runtimeDir()` (`CLAIMCHECK_RUNTIME_DIR`, default `<cwd>/.runtime`)
+  and `studyDir()` (`CLAIMCHECK_STUDY_DIR`, default `<cwd>/.study`; an explicit root still means `<root>/.study`) at
+  call time. Vitest gives each test file its own `mkdtemp` folders through `tests/setup-runtime.ts`, so files run in
+  parallel again (64 s → 23 s, green three runs in a row). Playwright uses fixed per-port folders under the OS temp
+  directory, wiped in `globalSetup` and passed to the server through `webServer.env`.
+- **Review change.** The delegate let a `CLAIMCHECK_RUNTIME_DIR` already set in the shell win for Playwright (as its
+  brief said) and guarded only the default folder; the specs wipe whatever that points at, so a shell exporting
+  `.runtime-llm` would have lost that instance's state. The browser tests now always use their own temporary folders.
+- **Side effect worth having.** A second instance from one checkout needs only its own runtime folder
+  (`CLAIMCHECK_RUNTIME_DIR=.runtime-llm …`), replacing the directory of symlinks used for the Nov 6 demo.
+
+### FP.2 One sample-data clock, anchored by default
+- **What was wrong.** The sample registry and scenarios carry fixed 2026 dates, but the pre-send gate, `/data-sources`,
+  registry edits, audit `approvedAt`, check times and the monitoring API read the real calendar, while tickets, the
+  activity log and `/approved` used the demo clock (real time + simulated offset). Running the suites with the process
+  clock shifted showed the consequence: at +11 days (Nov 21) the pre-send gate answers "Approval expired on
+  2026-11-20" for every W sample approval and `e2e/smoke.spec.ts` "integration API: exact-text approval needs stale
+  records re-verified before send" fails; at +31 days (Dec 11, presentation day) the November records are lapsed and
+  the "Re-verify …" buttons that test and DEMO_SCRIPT Scene 3 rely on do not exist. Unit tests were already
+  date-independent (904/904 at +31 days).
+- **Decision.** `lib/runtime/clock.ts` is the only source of runtime time. By default it is anchored: it starts on
+  `SAMPLE_DATA_AS_OF` (`data/config.ts`, 2026-11-10, a Tuesday) when the process first reads it or when the demo is
+  reset, and runs on in real time; the simulated offset adds on top. `CLAIMCHECK_DEMO_DATE=real` uses the real
+  calendar and a `YYYY-MM-DD` value moves the anchor. The epoch lives on `globalThis` because Next.js bundles route
+  handlers, server components and server actions separately and module state would differ between them.
+- **Why anchored by default, not opt-in.** The sample data is a snapshot; a clone opened next month (a grader, the
+  sponsor, the presentation laptop) should show the designed demo without anyone remembering a setting.
+- **Why a fixed start time (review change).** The delegate anchored the date and kept the real time of day, computed
+  from the UTC day. In an evening session (after 7 PM Eastern) the UTC date and the locally displayed date then differ
+  by a day; it had switched the inbox clock to UTC to hide that, while ticket times and the activity log stayed in
+  local time. The clock now starts at 15:00 UTC (10 AM Eastern) on the anchor date, so the displayed date and the date
+  the code compares agree for nine hours after a start or reset in US time zones (six or more in Europe), tickets open
+  on a weekday whenever the demo is run, and every display stays in local time.
+- **Stays on the real clock.** Human-study and blind-test records under `.study` (real evidence), evaluation and
+  fabrication `generatedAt`, the API rate limiter, store-recovery timestamps and ids, elapsed-time measurements, and
+  `/api/health` `time` (which now also reports `clock: { mode, today }`).
+- **Honesty.** The inbox says "Sample-data clock: starts on Nov 10, 2026 when the app starts or the demo is reset",
+  and the Markdown and printable audit exports carry one line saying their timestamps use that clock.
+- **Proof.** `scripts/shift-clock.cjs` moves the process clock. Playwright 59/59 at +0, +31 and +200 days; Vitest
+  922/922 at +0 and +200 days. Verdict snapshot 0 differences (the verifier takes its dates from the campaign and was
+  not touched).
+
+### FP.3 and FP.4 UI polish
+- **Scope.** Refinements found in a screenshot review, none of them a redesign and none touching verifier or
+  extraction logic; the list is in PROGRESS.md. Brands remain config (the brand page gets its zone labels from a typed
+  map keyed by `BrandZones`, so a new zone fails typecheck until it has a label).
+- **One real bug among them.** The "Request all from owners" overlay was `position: fixed` inside the sticky toolbar,
+  whose `backdrop-blur` makes it the containing block, so the overlay was laid out inside the toolbar (1238 × 104 px
+  at 1440 × 900) instead of over the page. It is now rendered through a portal.
+- **Left alone.** Pre-flight is in the first screen at 1440×900 but its headline is still about 70 px below the fold
+  at 1280×720; moving it further would mean redesigning the draft step.
+
+### How this pass was run
+- Four briefs went to Claude Opus 5.5 (medium), each in its own worktree with its own ports. One finished and reported;
+  the other three were cut off by a rate limit after writing their code and before verifying it. Their diffs were
+  reviewed line by line and verified here instead of being restarted. Changes made in review: the two noted above
+  (Playwright folders, the clock's start time and local display), a wrong selector in the new registry-tile browser
+  test (the label wraps its select, so its text includes every option), and a wider segment column in the audience
+  table.
+- A second Playwright process run in the same checkout cleared `test-results/` under the first and produced one false
+  failure (a missing trace file); browser suites were then run one at a time.

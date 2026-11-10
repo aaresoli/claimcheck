@@ -123,6 +123,9 @@ Empty scope arrays mean "applies to all"; an absent booking or stay window means
 | `CLAIMCHECK_TRUST_PROXY` | unset | `1` keys rate limits on the first `X-Forwarded-For` hop; only behind a trusted reverse proxy |
 | `CLAIMCHECK_MONITOR_INTERVAL_MIN` | unset | Optional in-process monitoring timer in minutes (Node runtime); otherwise use `npm run monitor` or `POST /api/v1/monitor/run` |
 | `CLAIMCHECK_AUDIT_KEY` | local private key in `/.runtime` | Stable HMAC key for the audit chain; production needs managed key storage |
+| `CLAIMCHECK_DEMO_DATE` | unset = `2026-11-10` | Sample-data clock (`lib/runtime/clock.ts`): every runtime "now" starts at 15:00 UTC on this date when the app starts or the demo is reset, then runs in real time. `real` uses the real calendar; a `YYYY-MM-DD` value starts on that date |
+| `CLAIMCHECK_RUNTIME_DIR` | `/.runtime` | Folder for demo state (state file, generated audit key, UI-triggered evaluation run); a second instance from the same checkout needs its own |
+| `CLAIMCHECK_STUDY_DIR` | `/.study` | Folder for human-study and blind-test sessions; never wiped by Reset demo |
 | `BASE_URL` (scripts only) | `http://localhost:3210` | Target for `scripts/screenshots.ts` and `scripts/demo-shots.ts` |
 
 `.env*` is gitignored except `.env.example`.
@@ -683,7 +686,8 @@ brand-standards owner). It is triggered by "Run monitoring now" on `/approved`, 
 - **Tickets** (`CLR-…` for clarifications, `ESC-…` for escalations) get `dueAt` = created + SLA in business hours. A
   business hour is any hour Monday–Friday in UTC (weekends skipped, no holidays), so 24 business hours = one weekday.
   "Simulate 24 business hours" moves a demo clock offset and auto-escalates overdue open tickets once, to the owner's
-  `escalatesTo` role.
+  `escalatesTo` role. The demo clock is the sample-data clock (it starts on Nov 10, 2026 unless `CLAIMCHECK_DEMO_DATE`
+  says otherwise) plus that offset.
 - **Closed loop:** resolving a ticket may approve a draft source attached to it, but only if the selected persona is
   that record's owner. The server enforces the role, yet the demo persona cookie can be switched by anyone and is not
   trusted authentication. Example: the franchisee revenue manager approves December rates → re-check passes.

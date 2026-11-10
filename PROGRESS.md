@@ -207,3 +207,40 @@ neither Release 5 nor Release 6; merging this branch (a fast-forward, 46 commits
 
 - [x] UI check before the presentation: every page at 1440, 1280×720 and phone width (no console errors, failed requests or broken images) and the four DEMO_SCRIPT scenes end to end. Fixes: the main nav no longer clips Registry, Data sources and Evaluate (it fits on one row from 1280px and wraps below); `formatDate` accepts full ISO timestamps (the queue showed "Nov NaN, 2026"); the queue card shows a readable audience and send date; the approval banner names the reviewer and date instead of "on review"; segment labels use sentence case; matching button sizes and "days" wording on `/approved`; DEMO_SCRIPT spells out Queue → Open in Review → Approval → Approve for send. Checks: typecheck, lint, Vitest 904/904 (86 files), build with 0 warnings, Playwright 55/55; verdict snapshot 0 changes.
 - [x] Phone-width overflow fixed on `/sources` (filter selects capped to the row), `/evaluate` (tab and button rows wrap; single-column card grids shrink), `/research` (interval-chart label column narrows below 470px; desktop unchanged) and `/api-docs` (single-column grids shrink; terminal block scrolls inside itself). Every page now has 0 horizontal overflow at 360 and 390 px, with no change at 1280 or 1440. Checks: typecheck, lint, build, Vitest 904/904, Playwright 55/55.
+
+## Final pass (Nov 10, 2026, branch `improvements/final-pass`)
+
+One pass over the whole app before the Nov 13 code freeze: baseline checks, every page at 1440, 1280×720 and phone
+width, the four demo scenes end to end, the check timed stage by stage (about 15 ms of computation, 135 ms in the
+browser), and both test suites run with the process clock moved forward. Planned and reviewed by Claude Fable 5.2;
+code by Claude Opus 5.5 (medium) in separate worktrees. Decisions: DECISIONS.md "Final pass".
+
+- [x] FP.1 State folders and hermetic tests. `CLAIMCHECK_RUNTIME_DIR` / `CLAIMCHECK_STUDY_DIR` move the demo state and
+  the human-study data; Vitest gives each test file its own temporary folders and runs files in parallel again (64 s →
+  23 s); Playwright always uses per-port temporary folders. Before this, `npm test` wiped `.runtime` and left a fake
+  "Brand blind test 62.5%" result on `/evaluate`, and the browser tests wrote into `.study`.
+- [x] FP.2 Sample-data clock. Every runtime "now" (checks, approvals, tickets, registry edits, monitoring, the pre-send
+  gate, `/data-sources`) comes from one clock that starts at 15:00 UTC on Nov 10, 2026 when the app starts or the demo
+  is reset, then runs in real time; `CLAIMCHECK_DEMO_DATE=real` restores the real calendar. Found by running the
+  suites with the clock shifted: from Nov 21 the pre-send gate reported every W sample approval as expired and one
+  browser test failed; from Dec 1 the Re-verify buttons Scene 3 relies on were gone. `scripts/shift-clock.cjs` reruns
+  any command as if on a later day.
+- [x] FP.3 Review workflow polish: Pre-flight sits directly under the draft controls (in the first screen at 1440×900;
+  on phones it follows the editor); the "Request all from owners" dialog is a real dialog (Escape, backdrop click,
+  focus in and back, and it is no longer trapped inside the sticky toolbar); the audience table gives the blocking
+  claims the width; "Checking…" stays on through Apply all safe fixes; a failed rating shows an inline error instead
+  of the error page; `/queue` explains itself when empty; `/rollout` has one run button.
+- [x] FP.4 Pages and navigation polish: registry type tiles fit one row, show full labels and act as a Type filter;
+  the registry filter bar is an even grid; the "Needs an owner's attention" table has fixed proportions; "every 1
+  days" and "1 days" read correctly; the brand page shows each brand's additions as labelled rows and proper element
+  names; evaluation test sets are pill links; the "Acting as" button shows about twice as much of the persona name;
+  on phones the active nav link scrolls into view; headings wrap evenly; in-page anchors clear the sticky header; the
+  404 page has its own title.
+- [x] Final checks (Nov 10): typecheck, lint (0 warnings), Vitest 922/922 (89 files), build with 0 warnings,
+  Playwright 59/59 today, 59/59 at +31 days and 59/59 at +200 days, Vitest 922/922 at +200 days, verdict snapshot 0
+  differences against the pre-pass baseline, `npm run eval` reproduces `latest.json` exactly (timestamps aside). The
+  checkout's `.runtime` and `.study` were unchanged by every run.
+
+Not changed, and why: the extra false positives in local-LLM mode on the scripted scenes (needs the GPU model to
+evaluate); `/evaluate/blind` still writes one small session file per page view (harmless, and pruning files in the
+study folder automatically is not worth the risk). Merge to `main` and push await the owner's decision.
