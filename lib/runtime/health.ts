@@ -1,7 +1,10 @@
+import { existsSync } from "node:fs";
 import { access, constants } from "node:fs/promises";
+import path from "node:path";
 import { z } from "zod";
 import { staticRegistry } from "@/lib/domain/registry";
 import { Brand, CampaignParticipation, Feature, Owner, Property, Source } from "@/lib/domain/schemas";
+import { runtimeDir } from "./paths";
 
 /** Liveness/readiness facts for GET /api/health. Kept out of the route file, which may only export handlers. */
 export interface HealthResponse {
@@ -32,10 +35,15 @@ function validateRegistry(): boolean {
   }
 }
 
-/** Runtime state lives under the project directory (/.runtime); checked without writing the state file. */
+/**
+ * Runtime state lives in runtimeDir() (/.runtime unless CLAIMCHECK_RUNTIME_DIR is set). Checks the folder if it exists,
+ * else the nearest existing parent it would be created in, without writing the state file.
+ */
 async function isProjectWritable(): Promise<boolean> {
+  let target = runtimeDir();
+  while (!existsSync(target) && path.dirname(target) !== target) target = path.dirname(target);
   try {
-    await access(process.cwd(), constants.W_OK);
+    await access(target, constants.W_OK);
     return true;
   } catch {
     return false;

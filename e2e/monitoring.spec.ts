@@ -1,9 +1,9 @@
 import { rmSync } from "node:fs";
-import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { e2eRuntimeDir } from "./paths";
 
 test("approve an email, view valid-until on /approved, and run monitoring", async ({ page }) => {
-  rmSync(path.join(process.cwd(), ".runtime"), { recursive: true, force: true });
+  rmSync(e2eRuntimeDir, { recursive: true, force: true });
   await page.goto("/review");
   await page.evaluate(() => localStorage.clear());
 

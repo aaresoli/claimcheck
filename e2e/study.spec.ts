@@ -2,9 +2,10 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { e2eStudyDir } from "./paths";
 
 let studyId: string;
-const studyDir = path.join(process.cwd(), ".study");
+const studyDir = e2eStudyDir;
 test.beforeEach(() => {
   studyId = randomUUID();
   mkdirSync(studyDir, { recursive: true });

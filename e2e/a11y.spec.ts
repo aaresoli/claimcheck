@@ -1,7 +1,7 @@
 import { rmSync } from "node:fs";
-import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { e2eRuntimeDir } from "./paths";
 
 /** Automated accessibility pass (WCAG 2.1 A/AA rules) on every page and on the review check step. */
 const ROUTES = ["/", "/review", "/sources", "/inbox", "/approved", "/queue", "/evaluate", "/evaluate?set=holdout", "/evaluate?set=holdout-b", "/evaluate?set=v2", "/evaluate?set=holdout-v2", "/evaluate/blind?seed=7", "/evaluate/rubric", "/how-it-works", "/why", "/brand", "/data-sources", "/research", "/api-docs"];
@@ -43,7 +43,7 @@ test("no serious accessibility violations: review draft step with pre-flight iss
 });
 
 test("no serious accessibility violations: approved emails with a drifted approval", async ({ page }) => {
-  rmSync(path.join(process.cwd(), ".runtime"), { recursive: true, force: true });
+  rmSync(e2eRuntimeDir, { recursive: true, force: true });
   await page.goto("/review");
   await page.evaluate(() => localStorage.clear());
   await page.goto("/review");

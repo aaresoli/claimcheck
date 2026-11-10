@@ -87,6 +87,14 @@ Release 6 (Nov 4, 101 emails); rerun it with `CLAIMCHECK_LLM=ollama npm run eval
 Fabrication testing uses a pressure axis on the shipped `CLAIMCHECK_MODEL` and a separate temperature
 grid on `CLAIMCHECK_FABRICATION_MODEL` (default `claude-sonnet-4-6`); results require a key-backed run.
 
+### State folders
+
+Demo state (`state.json`, the generated audit key, UI-triggered evaluation runs) lives in `.runtime/` and human-study sessions in
+`.study/`, both in the working directory; `CLAIMCHECK_RUNTIME_DIR` and `CLAIMCHECK_STUDY_DIR` move them elsewhere. The
+Vitest and Playwright suites always use temporary folders, so running the tests never touches demo state or study data.
+A second instance from the same checkout (for example LLM mode beside rules-only) just needs its own runtime folder:
+`CLAIMCHECK_RUNTIME_DIR=.runtime-llm CLAIMCHECK_LLM=ollama npx next start -p 3001`.
+
 ---
 
 ## Pages

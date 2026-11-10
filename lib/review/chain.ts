@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { AuditRecord } from "@/lib/runtime/types";
+import { runtimeDir } from "@/lib/runtime/paths";
 
 /**
  * Tamper-evident audit trail with keyed authentication (HMAC-SHA-256).
@@ -13,12 +14,12 @@ import type { AuditRecord } from "@/lib/runtime/types";
 
 export const GENESIS = "0".repeat(64);
 
-const AUDIT_KEY_FILE = path.join(process.cwd(), ".runtime", "audit-key");
+const AUDIT_KEY_FILE = () => path.join(runtimeDir(), "audit-key");
 /** Used only when the key file can't be written (read-only disk), so the key stays stable for this process. */
 let memoryKey: string | null = null;
 
 /**
- * Audit key: retrieved from env CLAIMCHECK_AUDIT_KEY or persisted to .runtime/audit-key (0o600).
+ * Audit key: retrieved from env CLAIMCHECK_AUDIT_KEY or persisted to <runtime dir>/audit-key (0o600; .runtime unless CLAIMCHECK_RUNTIME_DIR is set).
  * In production this key would live in a key-management service (KMS), not on local disk.
  */
 export function getAuditKey(): string {
@@ -27,8 +28,8 @@ export function getAuditKey(): string {
     return envKey.trim();
   }
   try {
-    if (existsSync(AUDIT_KEY_FILE)) {
-      return readFileSync(AUDIT_KEY_FILE, "utf8").trim();
+    if (existsSync(AUDIT_KEY_FILE())) {
+      return readFileSync(AUDIT_KEY_FILE(), "utf8").trim();
     }
   } catch {
     // Proceed to generate if reading fails
@@ -36,8 +37,8 @@ export function getAuditKey(): string {
   if (memoryKey) return memoryKey;
   const generated = randomBytes(32).toString("hex");
   try {
-    mkdirSync(path.dirname(AUDIT_KEY_FILE), { recursive: true });
-    writeFileSync(AUDIT_KEY_FILE, generated, { mode: 0o600, encoding: "utf8" });
+    mkdirSync(path.dirname(AUDIT_KEY_FILE()), { recursive: true });
+    writeFileSync(AUDIT_KEY_FILE(), generated, { mode: 0o600, encoding: "utf8" });
   } catch {
     // Read-only disk: keep the key in memory so records signed by this process still verify.
     memoryKey = generated;

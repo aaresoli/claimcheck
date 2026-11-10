@@ -1,13 +1,14 @@
 /** Dev aid: drive the demo flow in a browser and screenshot key states (needs `next start` on BASE_URL, default :3210). */
 import { rmSync } from "node:fs";
-import path from "node:path";
 import { chromium } from "@playwright/test";
+import { runtimeDir } from "@/lib/runtime/paths";
 
 const base = process.env.BASE_URL ?? "http://localhost:3210";
 const out = process.argv[2] ?? "/tmp/claimcheck-shots";
 
 (async () => {
-  rmSync(path.join(process.cwd(), ".runtime"), { recursive: true, force: true });
+  // Resets the folder the app on BASE_URL uses: run this with the same CLAIMCHECK_RUNTIME_DIR as that server.
+  rmSync(runtimeDir(), { recursive: true, force: true });
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   await page.goto(`${base}/review`);

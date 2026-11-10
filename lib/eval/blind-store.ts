@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { studyDir } from "@/lib/runtime/paths";
 
 export interface BlindSession {
   id: string;
@@ -11,8 +12,8 @@ export interface BlindSession {
   studySessionId?: string;
 }
 
-const dir = (root: string) => path.join(root, ".study", "blind");
-const file = (root: string, id: string) => path.join(dir(root), `${id}.json`);
+const dir = (root?: string) => path.join(studyDir(root), "blind");
+const file = (root: string | undefined, id: string) => path.join(dir(root), `${id}.json`);
 const validId = (id: string) => /^[0-9a-f-]{36}$/.test(id);
 
 let queue: Promise<unknown> = Promise.resolve();
@@ -22,7 +23,7 @@ function serialize<T>(fn: () => T): Promise<T> {
   return result;
 }
 
-export function readBlindSession(id: string, root = process.cwd()): BlindSession | null {
+export function readBlindSession(id: string, root?: string): BlindSession | null {
   if (!validId(id)) return null;
   try {
     return JSON.parse(readFileSync(file(root, id), "utf8")) as BlindSession;
@@ -31,7 +32,7 @@ export function readBlindSession(id: string, root = process.cwd()): BlindSession
   }
 }
 
-function writeBlindSession(session: BlindSession, root: string) {
+function writeBlindSession(session: BlindSession, root?: string) {
   mkdirSync(dir(root), { recursive: true });
   const target = file(root, session.id);
   const tmp = `${target}.${process.pid}.tmp`;
@@ -41,7 +42,7 @@ function writeBlindSession(session: BlindSession, root: string) {
 
 export function createBlindSession(
   input: { itemIds: string[]; studySessionId?: string },
-  root = process.cwd(),
+  root?: string,
 ): Promise<BlindSession> {
   return serialize(() => {
     const session: BlindSession = {
@@ -56,7 +57,7 @@ export function createBlindSession(
   });
 }
 
-export function completeBlindSession(id: string, root = process.cwd()): Promise<BlindSession> {
+export function completeBlindSession(id: string, root?: string): Promise<BlindSession> {
   return serialize(() => {
     const session = readBlindSession(id, root);
     if (!session) throw new Error("Blind session not found");

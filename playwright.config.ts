@@ -1,9 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
+import { e2ePort as port, e2eRuntimeDir, e2eStudyDir } from "./e2e/paths";
 
-const port = Number(process.env.CLAIMCHECK_E2E_PORT ?? 3210);
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  throw new Error("CLAIMCHECK_E2E_PORT must be a valid TCP port");
-}
+// The app under test and the specs (which reset state between tests) share isolated folders, never /.runtime or /.study.
+process.env.CLAIMCHECK_RUNTIME_DIR = e2eRuntimeDir;
+process.env.CLAIMCHECK_STUDY_DIR = e2eStudyDir;
 const baseURL = `http://localhost:${port}`;
 
 /**
@@ -12,6 +12,7 @@ const baseURL = `http://localhost:${port}`;
  */
 export default defineConfig({
   testDir: "e2e",
+  globalSetup: "./e2e/global-setup.ts",
   timeout: 180_000,
   expect: { timeout: 45_000 },
   fullyParallel: false,
@@ -23,6 +24,7 @@ export default defineConfig({
     command: `npx next start -p ${port}`,
     url: baseURL,
     reuseExistingServer: false,
+    env: { CLAIMCHECK_RUNTIME_DIR: e2eRuntimeDir, CLAIMCHECK_STUDY_DIR: e2eStudyDir },
     timeout: 60_000,
   },
 });

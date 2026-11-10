@@ -4,14 +4,14 @@ import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Source } from "@/lib/domain/schemas";
 import { emptyState, RuntimeState, type ActivityEvent } from "./types";
 import { demoNow } from "./sla";
+import { runtimeDir } from "./paths";
 
 /** Local JSON persistence for demo state. Single-process demo app: read-modify-write is serialized per call. */
 
-const DIR = path.join(process.cwd(), ".runtime");
-const FILE = path.join(DIR, "state.json");
-const PREV_FILE = path.join(DIR, "state.prev.json");
-const RECOVERED_FILE = path.join(DIR, "recovered.json");
-export const EVAL_FILE = path.join(DIR, "eval-latest.json");
+const DIR = () => runtimeDir();
+const FILE = () => path.join(DIR(), "state.json");
+const PREV_FILE = () => path.join(DIR(), "state.prev.json");
+const RECOVERED_FILE = () => path.join(DIR(), "recovered.json");
 
 export interface RecoveryRecord {
   at: string;
@@ -21,8 +21,8 @@ export interface RecoveryRecord {
 
 export function readRecoveryRecord(): RecoveryRecord | null {
   try {
-    if (existsSync(RECOVERED_FILE)) {
-      return JSON.parse(readFileSync(RECOVERED_FILE, "utf8"));
+    if (existsSync(RECOVERED_FILE())) {
+      return JSON.parse(readFileSync(RECOVERED_FILE(), "utf8"));
     }
   } catch {
     return null;
@@ -31,9 +31,9 @@ export function readRecoveryRecord(): RecoveryRecord | null {
 }
 
 function handleCorruptState(filePath: string, errorMessage: string) {
-  mkdirSync(DIR, { recursive: true });
+  mkdirSync(DIR(), { recursive: true });
   const timestamp = Date.now();
-  const corruptFile = path.join(DIR, `state.corrupt-${timestamp}.json`);
+  const corruptFile = path.join(DIR(), `state.corrupt-${timestamp}.json`);
   try {
     renameSync(filePath, corruptFile);
   } catch {
@@ -45,19 +45,19 @@ function handleCorruptState(filePath: string, errorMessage: string) {
     error: errorMessage,
   };
   try {
-    writeFileSync(RECOVERED_FILE, JSON.stringify(record, null, 2));
+    writeFileSync(RECOVERED_FILE(), JSON.stringify(record, null, 2));
   } catch {
     // ignore write error
   }
 }
 
 export function readState(): RuntimeState {
-  if (!existsSync(FILE)) {
+  if (!existsSync(FILE())) {
     return emptyState();
   }
   let raw: string;
   try {
-    raw = readFileSync(FILE, "utf8");
+    raw = readFileSync(FILE(), "utf8");
   } catch (err) {
     // A failed read (permissions, a busy file) is not corruption: leave the file in place rather than moving good state
     // aside. Only unparseable or invalid content is recovered below.
@@ -71,27 +71,27 @@ export function readState(): RuntimeState {
     if (parsed.success) {
       return parsed.data;
     }
-    handleCorruptState(FILE, parsed.error.message);
+    handleCorruptState(FILE(), parsed.error.message);
     return emptyState();
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    handleCorruptState(FILE, msg);
+    handleCorruptState(FILE(), msg);
     return emptyState();
   }
 }
 
 function writeState(state: RuntimeState) {
-  mkdirSync(DIR, { recursive: true });
-  if (existsSync(FILE)) {
+  mkdirSync(DIR(), { recursive: true });
+  if (existsSync(FILE())) {
     try {
-      copyFileSync(FILE, PREV_FILE);
+      copyFileSync(FILE(), PREV_FILE());
     } catch {
       // ignore copy failure
     }
   }
-  const tmp = `${FILE}.${process.pid}.tmp`;
+  const tmp = `${FILE()}.${process.pid}.tmp`;
   writeFileSync(tmp, JSON.stringify(state, null, 2));
-  renameSync(tmp, FILE);
+  renameSync(tmp, FILE());
 }
 
 let queue: Promise<unknown> = Promise.resolve();
@@ -116,7 +116,7 @@ export function logActivity(state: RuntimeState, type: string, message: string) 
 }
 
 export function resetState() {
-  rmSync(DIR, { recursive: true, force: true });
+  rmSync(DIR(), { recursive: true, force: true });
 }
 
 /** Static sources with runtime overrides applied (status/windows edited in the demo). */

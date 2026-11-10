@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -33,7 +33,10 @@ import { loadHostedEval } from "@/lib/eval/load";
 import { GET as exportStudy } from "@/app/api/study/route";
 import { startStudyAction, submitStudyAction } from "@/app/actions/study";
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 const pool = ["main", "v2", "holdout", "holdout-v2"] as const;
 
 describe("controlled human study", () => {
@@ -293,7 +296,11 @@ describe("controlled human study", () => {
     mkdirSync(path.join(root, ".runtime"));
     writeFileSync(path.join(root, ".runtime", "state.json"), "{}");
     const cwdSpy = vi.spyOn(process, "cwd").mockReturnValue(root);
+    // The app resolves its folders from the environment (the test setup points them at temp folders); point them at root.
+    vi.stubEnv("CLAIMCHECK_RUNTIME_DIR", path.join(root, ".runtime"));
+    vi.stubEnv("CLAIMCHECK_STUDY_DIR", path.join(root, ".study"));
     resetState();
+    expect(existsSync(path.join(root, ".runtime"))).toBe(false);
 
     expect(readStudy(session.id, root)?.responses).toHaveLength(1);
     expect(allStudies(root)).toHaveLength(1);
@@ -321,6 +328,7 @@ describe("controlled human study", () => {
     expect(jsonData.sessions[0].id).toBe(session.id);
     expect(jsonData.sessions[0].version).toBe(2);
     cwdSpy.mockRestore();
+    vi.unstubAllEnvs();
     expect(readStudy(session.id, root)?.blind?.correct).toBe(1);
 
     // Backward compatibility: reading unversioned legacy file with string marks

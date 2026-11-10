@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { runtimeDir } from "@/lib/runtime/paths";
 import type { AblationFile } from "./ablation";
 import type { EvalReport } from "./harness";
 import type { MutationFile } from "./mutation";
@@ -34,7 +35,7 @@ export interface EvalFile {
 /** Latest evaluation: a run triggered from the UI (/.runtime) if present, else the committed eval-results/latest.json. */
 export function loadLatestEval(): { file: EvalFile; origin: "runtime" | "committed" } | null {
   try {
-    const runtimePath = path.join(process.cwd(), ".runtime", "eval-latest.json");
+    const runtimePath = path.join(runtimeDir(), "eval-latest.json");
     return { file: JSON.parse(readFileSync(runtimePath, "utf8")) as EvalFile, origin: "runtime" };
   } catch {
     /* fallback to committed */

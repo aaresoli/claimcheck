@@ -1,9 +1,9 @@
 import { rmSync } from "node:fs";
-import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { e2eRuntimeDir } from "./paths";
 
 test.beforeEach(async ({ page }) => {
-  rmSync(path.join(process.cwd(), ".runtime"), { recursive: true, force: true });
+  rmSync(e2eRuntimeDir, { recursive: true, force: true });
   await page.goto("/review");
   await page.evaluate(() => localStorage.clear());
 });

@@ -2,10 +2,11 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { readRecoveryRecord, readState, resetState, updateState } from "@/lib/runtime/store";
+import { runtimeDir } from "@/lib/runtime/paths";
 import { GET } from "@/app/api/health/route";
 import type { HealthResponse } from "@/lib/runtime/health";
 
-const DIR = path.join(process.cwd(), ".runtime");
+const DIR = runtimeDir();
 const FILE = path.join(DIR, "state.json");
 const PREV_FILE = path.join(DIR, "state.prev.json");
 const RECOVERED_FILE = path.join(DIR, "recovered.json");

@@ -14,6 +14,7 @@ import { effectiveRegistry, logActivity, newId, updateState } from "@/lib/runtim
 import { staticRegistry } from "@/lib/domain/registry";
 import { brands } from "@/data/brands";
 import { saveStudyBlind } from "@/lib/eval/study-store";
+import { runtimeDir } from "@/lib/runtime/paths";
 
 /**
  * Re-run the evaluation over the committed corpus. Uses the committed registry (not demo overrides), so the
@@ -75,7 +76,7 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
     file = { generatedAt: main.generatedAt, mode: "mock", main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL };
   }
   const main = file.main;
-  const dir = path.join(process.cwd(), ".runtime");
+  const dir = runtimeDir();
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, "eval-latest.json"), JSON.stringify(file));
   const overridesIgnored = effectiveRegistry().sources.some((s, i) => s !== staticRegistry.sources[i]);

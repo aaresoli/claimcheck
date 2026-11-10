@@ -1,7 +1,8 @@
 import { effectiveRegistry } from "@/lib/runtime/store";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { runtimeDir, studyDir } from "@/lib/runtime/paths";
 import { describe, expect, it } from "vitest";
 import { scenarios } from "@/data/scenarios";
 import { staticRegistry } from "@/lib/domain/registry";
@@ -78,6 +79,12 @@ describe("ClaimCheck MCP tools", () => {
       command: process.execPath,
       args: [path.join(process.cwd(), "node_modules/tsx/dist/cli.mjs"), path.join(process.cwd(), "mcp/claimcheck-server.ts")],
       cwd: process.cwd(),
+      // The SDK passes only a minimal environment to the child; hand it this file's runtime and study folders too.
+      env: {
+        ...getDefaultEnvironment(),
+        CLAIMCHECK_RUNTIME_DIR: runtimeDir(),
+        CLAIMCHECK_STUDY_DIR: studyDir(),
+      },
       stderr: "pipe",
     });
     try {
@@ -87,7 +94,7 @@ describe("ClaimCheck MCP tools", () => {
         "claimcheck_approval_status", "claimcheck_check_draft", "claimcheck_lookup_sources", "claimcheck_scope",
       ]);
       const result = await client.callTool({ name: "claimcheck_scope", arguments: { campaign: scenarios[0].campaign } });
-      // The spawned server reads the same /.runtime state (demo overrides) as this process, so compare against the
+      // The spawned server reads the same runtime state (demo overrides) as this process, so compare against the
       // effective registry, not the static one: leftover demo state from another run must not fail the test.
       expect(result.structuredContent).toEqual(apiScope(scenarios[0].campaign, effectiveRegistry()));
       expect(result.content).toEqual([{ type: "text", text: JSON.stringify(result.structuredContent) }]);

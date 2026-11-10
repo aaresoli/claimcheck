@@ -42,6 +42,7 @@ next-env.d.ts
 
 # ClaimCheck runtime state (tickets, overrides, audit log) — never committed
 /.runtime/
+/.runtime-*
 /.study/
 # allow the env template
 !.env.example

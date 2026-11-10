@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { studyDir } from "@/lib/runtime/paths";
 import { loadCorpus, type CorpusSet } from "@/lib/eval/corpus";
 import {
   assignStudy,
@@ -16,8 +17,8 @@ import { checkEmail } from "@/lib/pipeline";
 import { campaignKey, resultDigest, textHash } from "@/lib/review/hash";
 
 export const STUDY_SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-v2"];
-const dir = (root: string) => path.join(root, ".study");
-const file = (root: string, id: string) => path.join(dir(root), `${id}.json`);
+const dir = (root?: string) => studyDir(root);
+const file = (root: string | undefined, id: string) => path.join(dir(root), `${id}.json`);
 const validId = (id: string) => /^[0-9a-f-]{36}$/.test(id);
 
 let queue: Promise<unknown> = Promise.resolve();
@@ -27,7 +28,7 @@ function serialize<T>(fn: () => T): Promise<T> {
   return result;
 }
 
-export function readStudy(id: string, root = process.cwd()): StudySession | null {
+export function readStudy(id: string, root?: string): StudySession | null {
   if (!validId(id)) return null;
   try {
     const raw = JSON.parse(readFileSync(file(root, id), "utf8")) as Record<string, unknown>;
@@ -112,7 +113,7 @@ function upgradeSession(raw: Record<string, unknown>): StudySession {
   };
 }
 
-export function allStudies(root = process.cwd()): StudySession[] {
+export function allStudies(root?: string): StudySession[] {
   try {
     return readdirSync(dir(root))
       .filter((f) => validId(f.replace(/\.json$/, "")) && f.endsWith(".json"))
@@ -124,7 +125,7 @@ export function allStudies(root = process.cwd()): StudySession[] {
   }
 }
 
-function writeStudy(session: StudySession, root: string) {
+function writeStudy(session: StudySession, root?: string) {
   mkdirSync(dir(root), { recursive: true });
   const target = file(root, session.id);
   const tmp = `${target}.${process.pid}.tmp`;
@@ -132,7 +133,7 @@ function writeStudy(session: StudySession, root: string) {
   renameSync(tmp, target);
 }
 
-export function createStudy(participantCode: string, root = process.cwd()): Promise<StudySession> {
+export function createStudy(participantCode: string, root?: string): Promise<StudySession> {
   return serialize(() => {
     const participantIndex = allStudies(root).length;
     const pool = STUDY_SETS.flatMap((set) => loadCorpus(set, root).map((item) => ({ set, item })));
@@ -153,7 +154,7 @@ export function createStudy(participantCode: string, root = process.cwd()): Prom
 }
 
 /** Record server-side startedAt when opening a study task. */
-export function openStudyTask(sessionId: string, emailId: string, root = process.cwd()): Promise<StudySession> {
+export function openStudyTask(sessionId: string, emailId: string, root?: string): Promise<StudySession> {
   return serialize(() => {
     const session = readStudy(sessionId, root);
     if (!session) throw new Error("Study session not found");
@@ -171,7 +172,7 @@ export function openStudyTask(sessionId: string, emailId: string, root = process
  * True when (sessionId, emailId) is a participant's current task, in the tool condition, and `checkedTextHash` is the
  * assigned email's exact text and campaign. Used to let a study participant (not a persona) run the check on that one email.
  */
-export function isCurrentStudyToolTask(sessionId: string, emailId: string, checkedTextHash: string, checkedCampaignKey: string, root = process.cwd()): boolean {
+export function isCurrentStudyToolTask(sessionId: string, emailId: string, checkedTextHash: string, checkedCampaignKey: string, root?: string): boolean {
   const session = readStudy(sessionId, root);
   const current = session?.assignments[session.responses.length];
   if (!session || !current || current.emailId !== emailId || current.condition !== "tool") return false;
@@ -191,7 +192,7 @@ export function recordStudyCheck(
   checkDigest: string,
   checkedTextHash: string,
   checkedCampaignKey: string,
-  root = process.cwd(),
+  root?: string,
 ): Promise<{ recorded: boolean }> {
   return serialize(() => {
     const session = readStudy(sessionId, root);
@@ -207,7 +208,7 @@ export function recordStudyCheck(
 }
 
 /** Run checkEmail server-side for the assigned email and record its result digest. */
-export function runStudyCheck(sessionId: string, emailId: string, root = process.cwd()): Promise<StudySession> {
+export function runStudyCheck(sessionId: string, emailId: string, root?: string): Promise<StudySession> {
   return serialize(() => {
     const session = readStudy(sessionId, root);
     if (!session) throw new Error("Study session not found");
@@ -230,7 +231,7 @@ export function submitStudy(
   marks: Array<StudyMark | string>,
   note: string,
   usefulness?: number,
-  root = process.cwd(),
+  root?: string,
 ): Promise<StudySession> {
   return serialize(() => {
     const session = readStudy(id, root);
@@ -299,7 +300,7 @@ export function submitStudy(
   });
 }
 
-export function saveStudyBlind(id: string, blind: StudyBlindResult, root = process.cwd()): Promise<void> {
+export function saveStudyBlind(id: string, blind: StudyBlindResult, root?: string): Promise<void> {
   return serialize(() => {
     const session = readStudy(id, root);
     if (!session) throw new Error("Study session not found");

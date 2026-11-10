@@ -1,9 +1,9 @@
 import { rmSync } from "node:fs";
-import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { e2eRuntimeDir } from "./paths";
 
 test("a drifted approval shows severity and exports a recall CSV", async ({ page, request }) => {
-  rmSync(path.join(process.cwd(), ".runtime"), { recursive: true, force: true });
+  rmSync(e2eRuntimeDir, { recursive: true, force: true });
   await page.goto("/review");
   await page.getByRole("button", { name: /W holiday weekend — clean/ }).click();
   await page.getByRole("button", { name: "Draft the email →" }).click();
