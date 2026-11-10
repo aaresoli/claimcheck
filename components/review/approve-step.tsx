@@ -81,7 +81,7 @@ export function ApproveStep({
   const [returnText, setReturnText] = useState("");
   const [showDiff, setShowDiff] = useState(false);
 
-  if (approval) return <Approved audit={approval.audit} markdown={approval.markdown} html={approval.html} rated={rated} score={score} setScore={setScore} comment={comment} setComment={setComment} onRate={onRate} onNew={onNew} />;
+  if (approval) return <Approved audit={approval.audit} markdown={approval.markdown} html={approval.html} rated={rated} score={score} setScore={setScore} comment={comment} setComment={setComment} onRate={onRate} onNew={onNew} error={error} />;
 
   const unresolvedClaims = check ? check.claims.map((c, i) => ({ c, v: check.verdicts[i] })).filter((x) => x.v.result !== "PASS") : [];
   const missing = (check?.emailChecks ?? []).filter((c) => c.status === "fail");
@@ -426,6 +426,7 @@ function Approved({
   setComment,
   onRate,
   onNew,
+  error,
 }: {
   audit: AuditRecord;
   markdown: string;
@@ -437,6 +438,7 @@ function Approved({
   setComment: (s: string) => void;
   onRate: (score: number, comment: string) => void;
   onNew: () => void;
+  error: string | null;
 }) {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -529,6 +531,11 @@ function Approved({
               <Button type="submit" size="sm" disabled={!score}>
                 Submit rating
               </Button>
+              {error && (
+                <p className="rounded-md bg-escalate-soft px-3 py-2 text-sm text-escalate" role="alert">
+                  {error}
+                </p>
+              )}
             </form>
           )}
         </CardBody>

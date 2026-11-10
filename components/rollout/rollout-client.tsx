@@ -783,13 +783,8 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
         <div className="rounded-xl border border-dashed border-line-strong p-12 text-center bg-paper/50">
           <h3 className="text-base font-semibold text-ink">Ready to verify rollout across hotels</h3>
           <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted">
-            Configure your campaign template, select target hotels, and run the check. The resulting grid aligns every claim and email-level requirement side-by-side.
+            Run the check above to see every claim and email-level requirement side by side, one column per selected hotel.
           </p>
-          <div className="mt-5">
-            <Button size="md" onClick={handleRunCheck} disabled={isPending || selectedHotelIds.length === 0}>
-              {isPending ? "Running check…" : "Run rollout check now"}
-            </Button>
-          </div>
         </div>
       )}
     </div>

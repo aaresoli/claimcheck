@@ -287,7 +287,7 @@ export function CampaignStep({
       </Card>
 
       <section aria-labelledby="scenarios-h">
-        <div className="mb-3 flex items-baseline justify-between">
+        <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
           <h2 id="scenarios-h" className="text-sm font-semibold text-ink">
             Try a sample email
           </h2>

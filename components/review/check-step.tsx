@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AudienceSegment, Campaign, EmailDraft, Verdict } from "@/lib/domain/schemas";
@@ -77,6 +78,48 @@ export function CheckStep({
   const [submittingBatch, setSubmittingBatch] = useState(false);
   const [batchSuccess, setBatchSuccess] = useState(false);
   const [batchError, setBatchError] = useState<string | null>(null);
+  const batchTriggerRef = useRef<HTMLButtonElement>(null);
+  const batchDialogRef = useRef<HTMLDivElement>(null);
+  const batchNoteRef = useRef<HTMLTextAreaElement>(null);
+
+  // Focus the note when the dialog opens; give focus back to the trigger when it closes.
+  const batchWasOpen = useRef(false);
+  useEffect(() => {
+    if (showBatchModal) {
+      batchWasOpen.current = true;
+      batchNoteRef.current?.focus();
+    } else if (batchWasOpen.current) {
+      batchWasOpen.current = false;
+      batchTriggerRef.current?.focus();
+    }
+  }, [showBatchModal]);
+
+  const closeBatchModal = () => {
+    if (!submittingBatch) setShowBatchModal(false);
+  };
+
+  const onBatchDialogKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeBatchModal();
+      return;
+    }
+    if (e.key !== "Tab" || !batchDialogRef.current) return;
+    const focusable = [
+      ...batchDialogRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), textarea:not([disabled]), a[href], input:not([disabled])"),
+    ];
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || !batchDialogRef.current.contains(active))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (active === last || !batchDialogRef.current.contains(active))) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
 
   const safeFixCount = useMemo(() => {
     if (!check) return 0;
@@ -201,7 +244,7 @@ export function CheckStep({
             </Button>
           )}
           {attention > 0 && onRequestAllFromOwners && (
-            <Button size="sm" variant="secondary" onClick={() => setShowBatchModal(true)} disabled={checking || stale}>
+            <Button ref={batchTriggerRef} size="sm" variant="secondary" onClick={() => setShowBatchModal(true)} disabled={checking || stale}>
               Request all from owners
             </Button>
           )}
@@ -255,17 +298,31 @@ export function CheckStep({
             )}
           </div>
         )}
-        {showBatchModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-            <div className="w-full max-w-lg rounded-xl border border-line bg-paper p-5 shadow-xl space-y-4" role="dialog" aria-modal="true" aria-labelledby="batch-req-title">
+        {/* Portalled to <body>: the sticky toolbar's backdrop-blur would otherwise trap this fixed overlay inside it. */}
+        {showBatchModal && createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) closeBatchModal();
+            }}
+          >
+            <div
+              ref={batchDialogRef}
+              className="w-full max-w-lg rounded-xl border border-line bg-paper p-5 shadow-xl space-y-4"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="batch-req-title"
+              onKeyDown={onBatchDialogKeyDown}
+            >
               <div className="flex items-center justify-between">
                 <h3 id="batch-req-title" className="text-base font-semibold text-ink">
                   Request all from owners
                 </h3>
                 <button
                   type="button"
-                  onClick={() => setShowBatchModal(false)}
-                  className="text-muted hover:text-ink text-sm"
+                  onClick={closeBatchModal}
+                  disabled={submittingBatch}
+                  className="rounded text-muted hover:text-ink text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   aria-label="Close"
                 >
                   &times;
@@ -298,11 +355,12 @@ export function CheckStep({
                 </label>
                 <textarea
                   id="batch-req-note"
+                  ref={batchNoteRef}
                   rows={2}
                   value={batchNote}
                   onChange={(e) => setBatchNote(e.target.value)}
                   placeholder="e.g., Please review and clarify these items before send date."
-                  className="w-full rounded-md border border-line-strong bg-paper p-2 text-xs"
+                  className="w-full rounded-md border border-line-strong bg-paper p-2 text-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
                 />
               </div>
 
@@ -321,7 +379,7 @@ export function CheckStep({
                     size="sm"
                     variant="secondary"
                     type="button"
-                    onClick={() => setShowBatchModal(false)}
+                    onClick={closeBatchModal}
                     disabled={submittingBatch}
                   >
                     Cancel
@@ -337,7 +395,8 @@ export function CheckStep({
                 </div>
               )}
             </div>
-          </div>
+          </div>,
+          document.body,
         )}
         {scenarioEdit && (
           <div className="mt-2 flex flex-wrap items-center gap-3 rounded-md bg-canvas px-3 py-2 text-xs text-ink-soft ring-1 ring-line">
@@ -351,7 +410,7 @@ export function CheckStep({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-3 lg:col-span-7">
+        <div className="min-w-0 space-y-3 lg:col-span-7">
           {stale ? (
             <DiffPreview checked={check.draft} current={draft} propertyName={propertyName} />
           ) : (
@@ -547,7 +606,7 @@ function AudienceSweepCard({
   onSelectSegment?: (segment: AudienceSegment) => void;
 }) {
   return (
-    <details className="group rounded-xl border border-line bg-paper p-4 text-xs" id="audience-sweep-card">
+    <details className="group rounded-xl border border-line bg-paper px-3 py-4 text-xs" id="audience-sweep-card">
       <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         <span className="flex items-center gap-2">
           <span className="text-sm">Who can receive this email?</span>
@@ -561,10 +620,11 @@ function AudienceSweepCard({
           <caption className="sr-only">Audience eligibility and blocking claims by segment</caption>
           <thead className="border-b border-line bg-canvas text-xs text-muted">
             <tr>
-              <th scope="col" className="px-3 py-2 font-medium">Segment</th>
-              <th scope="col" className="px-3 py-2 font-medium">Result</th>
-              <th scope="col" className="px-3 py-2 font-medium">Claims that block it</th>
-              <th scope="col" className="px-3 py-2 font-medium text-right">Action</th>
+              {/* Segment, Result and Action shrink to their content; the blocking claims take the rest. */}
+              <th scope="col" className="w-40 px-2 py-2 font-medium">Segment</th>
+              <th scope="col" className="w-px whitespace-nowrap px-2 py-2 font-medium">Result</th>
+              <th scope="col" className="px-2 py-2 font-medium">Claims that block it</th>
+              <th scope="col" className="w-px whitespace-nowrap py-2 pr-0 pl-2 font-medium text-right">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line align-top">
@@ -572,11 +632,11 @@ function AudienceSweepCard({
               const isCurrent = sameSegment(currentSegment, row.segment);
               return (
                 <tr key={row.label} className={cn(isCurrent && "bg-canvas/50")}>
-                  <td className="px-3 py-2.5 font-medium text-ink">
+                  <td className="px-2 py-2.5 font-medium text-ink">
                     <span className="inline-block first-letter:uppercase">{row.label}</span>
                     {isCurrent && <span className="ml-2 text-[11px] font-normal text-muted">(current)</span>}
                   </td>
-                  <td className="px-3 py-2.5">
+                  <td className="whitespace-nowrap px-2 py-2.5">
                     {row.ok ? (
                       <span className="inline-flex items-center gap-1 rounded bg-pass-soft px-1.5 py-0.5 text-[11px] font-semibold text-pass ring-1 ring-pass-line">
                         Safe
@@ -587,7 +647,7 @@ function AudienceSweepCard({
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-2.5 text-ink-soft">
+                  <td className="px-2 py-2.5 text-ink-soft">
                     {row.blocking.length === 0 ? (
                       <span className="text-muted">—</span>
                     ) : (
@@ -595,13 +655,13 @@ function AudienceSweepCard({
                         {row.blocking.map((b) => (
                           <li key={b.claimId}>
                             <span className="font-medium text-ink">&ldquo;{b.text}&rdquo;</span>
-                            <span className="text-muted"> (requires {b.requiredAudience})</span>
+                            <span className="text-[11px] text-muted"> (requires {b.requiredAudience})</span>
                           </li>
                         ))}
                       </ul>
                     )}
                   </td>
-                  <td className="px-3 py-2.5 text-right">
+                  <td className="whitespace-nowrap py-2.5 pr-0 pl-2 text-right">
                     {row.ok ? (
                       isCurrent ? (
                         <span className="text-muted text-[11px]">Active</span>
@@ -609,6 +669,7 @@ function AudienceSweepCard({
                         <Button
                           size="sm"
                           variant="secondary"
+                          className="h-7 px-2.5 text-xs"
                           onClick={() => onSelectSegment?.(row.segment)}
                         >
                           Use this segment

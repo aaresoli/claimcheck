@@ -168,9 +168,11 @@ export function DraftStep({
   );
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <div className="space-y-6 lg:col-span-1">
-        <Card>
+    // One grid, four cards. DOM (and phone) order: controls → editor → Pre-flight → library.
+    // On lg+ the editor spans the right two columns and the left column reads
+    // controls → Pre-flight → library, so Pre-flight sits in the first viewport.
+    <div className="grid gap-6 lg:grid-cols-3 lg:grid-rows-[auto_auto_1fr] lg:items-start">
+        <Card className="lg:col-start-1 lg:row-start-1">
         <CardHeader>
           <CardTitle>Step 3 · Draft</CardTitle>
           <p className="mt-1 text-sm text-muted">Generate a starting draft from approved sources, or paste copy written by property staff.</p>
@@ -247,95 +249,8 @@ export function DraftStep({
         </CardBody>
       </Card>
 
-      <Card aria-label="Approved claim library">
-        <CardHeader>
-          <CardTitle>Approved claim library</CardTitle>
-          <p className="mt-1 text-sm text-muted">
-            Verified blocks built from approved, in-scope sources for this campaign.
-          </p>
-        </CardHeader>
-        <CardBody className="space-y-3">
-          <div className="space-y-2">
-            <label htmlFor="library-search" className="sr-only">
-              Search claim library
-            </label>
-            <input
-              id="library-search"
-              type="search"
-              placeholder="Search approved claims…"
-              value={librarySearch}
-              onChange={(e) => setLibrarySearch(e.target.value)}
-              className={cn(field, "text-xs py-1.5")}
-            />
-            <div className="flex flex-wrap gap-1">
-              {(["all", "rates", "offers", "loyalty", "amenities", "fees", "links"] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={cn(
-                    "rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
-                    selectedCategory === cat
-                      ? "bg-ink text-paper"
-                      : "bg-canvas text-muted hover:text-ink ring-1 ring-line",
-                  )}
-                >
-                  {CATEGORY_LABELS[cat]}
-                </button>
-              ))}
-            </div>
-          </div>
 
-          {libraryLoading ? (
-            <p className="text-xs text-muted">Loading approved blocks…</p>
-          ) : filteredBlocks.length === 0 ? (
-            <p className="text-xs text-muted">No matching approved claims found.</p>
-          ) : (
-            <div className="max-h-96 space-y-4 overflow-y-auto pr-1">
-              {Object.entries(groupedBlocks).map(([category, blocks]) => {
-                if (blocks.length === 0) return null;
-                return (
-                  <div key={category} className="space-y-2">
-                    <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                      {CATEGORY_LABELS[category] ?? category} ({blocks.length})
-                    </h4>
-                    <div className="space-y-2">
-                      {blocks.map((block) => (
-                        <div
-                          key={block.id}
-                          className="rounded-lg border border-line bg-canvas p-2.5 text-xs ring-1 ring-line/50 space-y-1.5"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="font-medium text-ink">{block.label}</span>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="secondary"
-                              onClick={() => insertBlock(block.text)}
-                              className="h-6 px-2 text-[11px] shrink-0"
-                            >
-                              Insert
-                            </Button>
-                          </div>
-                          <p className="text-ink-soft leading-relaxed">{block.text}</p>
-                          <p className="text-[10px] text-muted">
-                            Source: {block.sourceIds.join(", ")} · {block.ownerRole}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardBody>
-      </Card>
-
-      <PreflightPanel campaign={campaign} draft={draft} llm={llm} onShow={showInDraft} />
-    </div>
-
-    <Card className="lg:col-span-2">
+    <Card className="lg:col-span-2 lg:col-start-2 lg:row-span-3 lg:row-start-1">
         <CardBody className="space-y-4">
           <div className="flex items-center justify-between border-b border-line pb-2">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">Draft copy</h3>
@@ -426,6 +341,93 @@ export function DraftStep({
               Check every claim →
             </Button>
           </div>
+        </CardBody>
+      </Card>
+
+      <PreflightPanel campaign={campaign} draft={draft} llm={llm} onShow={showInDraft} className="lg:col-start-1 lg:row-start-2" />
+
+      <Card aria-label="Approved claim library" className="lg:col-start-1 lg:row-start-3">
+        <CardHeader>
+          <CardTitle>Approved claim library</CardTitle>
+          <p className="mt-1 text-sm text-muted">
+            Verified blocks built from approved, in-scope sources for this campaign.
+          </p>
+        </CardHeader>
+        <CardBody className="space-y-3">
+          <div className="space-y-2">
+            <label htmlFor="library-search" className="sr-only">
+              Search claim library
+            </label>
+            <input
+              id="library-search"
+              type="search"
+              placeholder="Search approved claims…"
+              value={librarySearch}
+              onChange={(e) => setLibrarySearch(e.target.value)}
+              className={cn(field, "text-xs py-1.5")}
+            />
+            <div className="flex flex-wrap gap-1">
+              {(["all", "rates", "offers", "loyalty", "amenities", "fees", "links"] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={cn(
+                    "rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
+                    selectedCategory === cat
+                      ? "bg-ink text-paper"
+                      : "bg-canvas text-muted hover:text-ink ring-1 ring-line",
+                  )}
+                >
+                  {CATEGORY_LABELS[cat]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {libraryLoading ? (
+            <p className="text-xs text-muted">Loading approved blocks…</p>
+          ) : filteredBlocks.length === 0 ? (
+            <p className="text-xs text-muted">No matching approved claims found.</p>
+          ) : (
+            <div className="max-h-96 space-y-4 overflow-y-auto pr-1">
+              {Object.entries(groupedBlocks).map(([category, blocks]) => {
+                if (blocks.length === 0) return null;
+                return (
+                  <div key={category} className="space-y-2">
+                    <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                      {CATEGORY_LABELS[category] ?? category} ({blocks.length})
+                    </h4>
+                    <div className="space-y-2">
+                      {blocks.map((block) => (
+                        <div
+                          key={block.id}
+                          className="rounded-lg border border-line bg-canvas p-2.5 text-xs ring-1 ring-line/50 space-y-1.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-medium text-ink">{block.label}</span>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => insertBlock(block.text)}
+                              className="h-6 px-2 text-[11px] shrink-0"
+                            >
+                              Insert
+                            </Button>
+                          </div>
+                          <p className="text-ink-soft leading-relaxed">{block.text}</p>
+                          <p className="text-[10px] text-muted">
+                            Source: {block.sourceIds.join(", ")} · {block.ownerRole}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </CardBody>
       </Card>
     </div>

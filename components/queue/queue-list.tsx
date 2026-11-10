@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { RolePrompt } from "@/components/auth/role-prompt";
+import { EmptyState } from "@/components/empty-state";
 import { formatDate } from "@/lib/dates";
 import { describeAudience } from "@/lib/verify/audience";
 import { diffSegments } from "@/lib/review/staleness";
@@ -340,7 +341,11 @@ export function QueueList({
         <p className="text-xs text-muted">Sorted by actionable risk derived server-side</p>
       </div>
 
-      {filtered.length === 0 ? (
+      {items.length === 0 ? (
+        <EmptyState title="No submissions yet" action={<ButtonLink href="/review">Start a review</ButtonLink>}>
+          A franchised hotel&rsquo;s marketer sends an email here from Step 5 of the review workspace, after checking every claim.
+        </EmptyState>
+      ) : filtered.length === 0 ? (
         <div className="rounded-xl border border-line bg-paper p-8 text-center text-sm text-muted">
           No submissions match this filter.
         </div>

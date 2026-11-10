@@ -114,23 +114,28 @@ export function ReviewWorkspace({
     });
   }, [persona, study]);
 
+  /** Run the check and store its result; never throws (a failure shows the inline error). Callers own the busy state. */
+  const checkNow = useCallback(async (campaign: Campaign, draft: EmailDraft) => {
+    try {
+      const check = await checkAction({
+        campaign,
+        draft,
+        study: study ? { sessionId: study.sessionId, emailId: study.emailId } : undefined,
+      });
+      setState((s) => ({ ...s, check, checkedKey: keyOf(campaign, draft) }));
+    } catch {
+      setError("The check failed. Please try again.");
+    }
+  }, [study]);
+
   const runCheck = useCallback((campaign: Campaign, draft: EmailDraft) => {
     setBusyWhat("check");
     setError(null);
     startTransition(async () => {
-      try {
-        const check = await checkAction({
-          campaign,
-          draft,
-          study: study ? { sessionId: study.sessionId, emailId: study.emailId } : undefined,
-        });
-        setState((s) => ({ ...s, check, checkedKey: keyOf(campaign, draft) }));
-      } catch {
-        setError("The check failed. Please try again.");
-      }
+      await checkNow(campaign, draft);
       setBusyWhat(null);
     });
-  }, [study]);
+  }, [checkNow]);
 
   // After switching persona (the page refreshes with the new one), load the sources the previous persona couldn't.
   useEffect(() => {
@@ -208,12 +213,14 @@ export function ReviewWorkspace({
     const s = state;
     if (!s.check) return;
     setBusyWhat("check");
+    setError(null);
     startTransition(async () => {
       try {
         const res = await applyAllSafeFixesAction({ campaign: s.campaign, draft: s.draft });
         setAppliedFixesResult({ applied: res.applied, remaining: res.remaining });
         patch({ draft: res.draft });
-        runCheck(s.campaign, res.draft);
+        // Re-check inside this same transition so "Checking…" stays on until the new results are in.
+        await checkNow(s.campaign, res.draft);
       } catch {
         setError("Couldn't apply all safe fixes. Please try again.");
       }
@@ -368,7 +375,7 @@ export function ReviewWorkspace({
                   returnComment: comment,
                   reviewerId: persona?.id,
                   reviewerLabel: persona?.label,
-                  reviewedAt: new Date().toISOString(),
+                  reviewedAt: res.reviewedAt,
                 }
               : prev,
           );
@@ -383,9 +390,14 @@ export function ReviewWorkspace({
   };
 
   const onRate = (score: number, comment: string) => {
+    setError(null);
     startTransition(async () => {
-      await rateAction({ score, comment, auditId: state.approval?.audit.id });
-      patch({ rated: true });
+      try {
+        await rateAction({ score, comment, auditId: state.approval?.audit.id });
+        patch({ rated: true });
+      } catch {
+        setError("Couldn't save your rating. Please try again.");
+      }
     });
   };
 
