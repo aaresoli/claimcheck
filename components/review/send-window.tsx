@@ -97,9 +97,9 @@ export function SendWindowPanel({
   const canMove = !r.window && r.nearest && !stale;
 
   return (
-    <section aria-labelledby="send-window-h" className={cn("rounded-xl border border-line bg-paper p-4", stale && "opacity-60")}>
+    <section aria-labelledby="send-window-h" className={cn("border-t border-line pt-5", stale && "opacity-60")}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id="send-window-h" className="text-sm font-semibold text-ink">
+        <h3 id="send-window-h" className="font-heading text-lg text-ink">
           Send window
         </h3>
         <span className="text-[11px] text-muted">

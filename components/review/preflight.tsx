@@ -127,7 +127,7 @@ function Findings({ view, fresh, onShow }: { view: Preflight; fresh: boolean; on
     <div className={cn("space-y-3 transition-opacity", !fresh && "opacity-60")}>
       <div className="flex flex-wrap gap-1.5">
         {(["ESCALATE", "CLARIFY", "PASS"] as Verdict[]).map((v) => (
-          <span key={v} className={cn("inline-flex items-baseline gap-1 rounded-md px-2 py-0.5 text-xs ring-1 ring-inset", VERDICT_STYLE[v].chip)}>
+          <span key={v} className={cn("inline-flex items-baseline gap-1 rounded-md px-2 py-1 text-xs ring-1 ring-inset", VERDICT_STYLE[v].chip)}>
             <span className="font-bold tabular-nums">{summary[COUNT_KEY[v]]}</span>
             <span className="font-stamp">{COUNT_KEY[v]}</span>
           </span>
@@ -140,7 +140,7 @@ function Findings({ view, fresh, onShow }: { view: Preflight; fresh: boolean; on
               <button
                 type="button"
                 onClick={() => onShow(issue)}
-                className="w-full rounded-lg px-2.5 py-2 text-left ring-1 ring-line hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="w-full border-b border-line px-1 py-3 text-left hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <span className="flex items-start gap-2">
                   <VerdictChip verdict={issue.verdict} size="sm" className="mt-0.5 shrink-0" />

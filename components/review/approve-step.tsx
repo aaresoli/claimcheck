@@ -127,16 +127,30 @@ export function ApproveStep({
                   ? `Unresolved claims require a written justification (at least ${MIN_JUSTIFICATION} characters)`
                   : undefined;
 
+  const noticeKind = pendingOverride
+    ? "co-sign"
+    : stale
+      ? "stale"
+      : noSegment
+        ? "audience"
+        : legalCount > 0
+          ? "legal"
+          : franchiseGateBlocked
+            ? "franchise"
+            : check && unresolved.length === 0
+              ? "pass"
+              : null;
+
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <Card className="lg:col-span-2">
+      <Card className="min-w-0 lg:col-span-2">
         <CardHeader>
           <CardTitle>Step 5 · Human approval</CardTitle>
           <p className="mt-1 text-sm text-muted">A person makes the final send decision. ClaimCheck never sends email — approving exports the draft and an audit record.</p>
         </CardHeader>
         <CardBody className="space-y-4">
-          {pendingOverride && (
-            <div className="rounded-lg bg-clarify-soft p-4 ring-1 ring-clarify-line space-y-2" role="status">
+          {noticeKind === "co-sign" && pendingOverride && (
+            <div className="space-y-2 rounded-lg bg-clarify-soft px-4 py-3 ring-1 ring-clarify-line" role="status">
               <div className="flex items-center justify-between">
                 <p className="font-semibold text-ink">Sent for co-sign: a second reviewer must confirm the override in the review queue</p>
                 <Badge tone="clarify">Awaiting Co-Sign</Badge>
@@ -151,37 +165,38 @@ export function ApproveStep({
               </div>
             </div>
           )}
-          {!check ? (
-            <p className="text-sm text-muted">Run the check first.</p>
-          ) : unresolved.length === 0 ? (
+          {noticeKind === "pass" && check && (
             <div className="rounded-lg bg-pass-soft px-4 py-3 text-sm text-pass ring-1 ring-pass-line">
               <strong>All {check.claims.length} claims pass.</strong> Every claim has a current, approved, in-scope source with an owner
               {check.emailChecks?.length ? ", and every required email element is present" : ""}.
             </div>
-          ) : (
+          )}
+          {!check ? (
+            <p className="text-sm text-muted">Run the check first.</p>
+          ) : unresolved.length > 0 ? (
             <div className="space-y-2">
               <p className="text-sm font-medium text-ink">
                 {[unresolvedClaims.length && `${unresolvedClaims.length} claim(s) unresolved`, missing.length && `${missing.length} required element(s) missing`].filter(Boolean).join(" and ")}, so approval
                 is locked:
               </p>
-              <ul className="divide-y divide-line rounded-lg ring-1 ring-line">
+              <ul className="divide-y divide-line border-y border-line">
                 {unresolvedClaims.map(({ c, v }) => (
-                  <li key={c.id} className="flex items-center gap-2 px-3 py-2 text-sm">
+                  <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm">
                     <VerdictChip verdict={v.result} size="sm" />
                     <span className="font-medium text-ink">“{c.text}”</span>
-                    <span className="text-xs text-muted">{REASON_LABEL[v.reasonCode]}</span>
+                    <span className="font-label text-xs text-muted">{REASON_LABEL[v.reasonCode]}</span>
                   </li>
                 ))}
                 {missing.map((m) => (
-                  <li key={m.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-                    <span className="inline-flex items-center rounded-full bg-escalate-soft px-2 py-0.5 text-[11px] font-semibold text-escalate ring-1 ring-escalate-line">MISSING</span>
+                  <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm">
+                    <Badge tone="escalate">MISSING</Badge>
                     <span className="font-medium text-ink">{m.label}</span>
-                    <span className="text-xs text-muted">{m.basis === "legal" ? "Required by a legal rule for this region" : "Required by the brand standard"}</span>
+                    <span className="font-label text-xs text-muted">{m.basis === "legal" ? "Required by a legal rule for this region" : "Required by the brand standard"}</span>
                   </li>
                 ))}
               </ul>
               {legalCount > 0 ? (
-                <p className="rounded-md bg-escalate-soft px-3 py-2 text-sm text-escalate ring-1 ring-escalate-line">
+                noticeKind === "legal" && <p className="rounded-lg bg-escalate-soft px-4 py-3 text-sm text-escalate ring-1 ring-escalate-line">
                   <strong>
                     {legalCount} {legalCount === 1 ? "item is a legal requirement" : "items are legal requirements"}
                   </strong>{" "}
@@ -192,14 +207,14 @@ export function ApproveStep({
                 <>
                   <p className="text-xs text-muted">Resolve them in Step 4 (apply a fix, or get the owner to approve and re-check) — or override below with a written justification. Overrides are logged.</p>
                   <label className="flex items-center gap-2 pt-2 text-sm text-ink">
-                    <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} />
+                    <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} className="size-4 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" />
                     Override with written justification
                   </label>
                 </>
               )}
               {override && legalCount === 0 && (
                 <div>
-                  <label htmlFor="justification" className="sr-only">
+                  <label htmlFor="justification" className="font-label mb-1.5 block text-xs text-muted">
                     Justification
                   </label>
                   <textarea
@@ -208,33 +223,34 @@ export function ApproveStep({
                     value={justification}
                     onChange={(e) => setJustification(e.target.value)}
                     placeholder={`Why is it acceptable to send with these claims unresolved? (min. ${MIN_JUSTIFICATION} characters)`}
-                    className="w-full rounded-md border border-line-strong bg-paper p-2 text-sm"
+                    className="w-full rounded-md border border-line-strong bg-paper px-3 py-2 text-sm text-ink focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
                   />
                   <p className={cn("text-xs", justification.trim().length >= MIN_JUSTIFICATION ? "text-pass" : "text-muted")}>{justification.trim().length}/{MIN_JUSTIFICATION} characters minimum</p>
                 </div>
               )}
             </div>
-          )}
+          ) : null}
           {check?.sendWindow && !stale && (
-            <p className="rounded-md bg-canvas px-3 py-2 text-xs leading-5 text-ink-soft ring-1 ring-line">
-              <span className="font-medium text-ink">Send window:</span>{" "}
+            <p className="border-t border-line pt-4 text-sm leading-6 text-ink-soft">
+              <span className="font-label text-xs text-muted">Send window:</span>{" "}
               {sendWindowLine({ ...check.sendWindow, persistent: check.sendWindow.persistent.length })}. It goes into the audit record, and approved emails are re-checked
               against the registry until they are sent.
             </p>
           )}
-          {noSegment && (
-            <p className="rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify" role="status">
+          {noticeKind === "audience" && (
+            <p className="rounded-lg bg-clarify-soft px-4 py-3 text-sm text-clarify ring-1 ring-clarify-line" role="status">
               <strong>Audience segment not set.</strong> Choose who receives this email in Step 1 and re-check: without a segment, member and elite-tier perks aren&apos;t
               checked against the recipients, so approval is locked.
             </p>
           )}
-          {stale && (
-            <p className="rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify" role="status">
+          {noticeKind === "stale" && (
+            <p className="rounded-lg bg-clarify-soft px-4 py-3 text-sm text-clarify ring-1 ring-clarify-line" role="status">
               <strong>Stale: re-check needed.</strong> The text changed after the last check, so approval is locked. Go back to Step 4 and re-check.
             </p>
           )}
           {isFranchised && franchiseGateBlocked && (
-            <div className="rounded-lg bg-clarify-soft p-4 ring-1 ring-clarify-line space-y-2">
+            <div className="space-y-3 border-t border-line pt-4">
+              {noticeKind === "franchise" && <div className="space-y-2 rounded-lg bg-clarify-soft px-4 py-3 ring-1 ring-clarify-line">
               <div className="flex items-center justify-between">
                 <p className="font-semibold text-ink">Franchise submission required</p>
                 <Badge tone="clarify">Franchised property</Badge>
@@ -243,16 +259,18 @@ export function ApproveStep({
                 Emails for {prop?.name ?? "franchised hotels"} must be checked and submitted by the property marketer and reviewed through the brand queue before brand approval.
               </p>
               {submission?.status === "returned" && (
-                <div className="rounded bg-paper p-2.5 text-xs ring-1 ring-line">
+                <div className="border-l-2 border-clarify-line py-1 pl-3 text-xs">
                   <p className="font-semibold text-clarify">Returned for revision by {submission.reviewerLabel ?? "Brand reviewer"}:</p>
                   <p className="mt-0.5 text-ink">&ldquo;{submission.returnComment}&rdquo;</p>
                 </div>
               )}
+              </div>}
               {(!persona?.propertyIds?.includes(prop?.id ?? "")) && (
                 <div className="pt-1">
                   <RolePrompt
                     message={`Switch to the ${prop?.name} marketer to submit this draft:`}
                     suggestPersonaId={`mkt-${prop?.id}`}
+                    className="border-t border-line pt-3 text-xs"
                   />
                 </div>
               )}
@@ -276,7 +294,7 @@ export function ApproveStep({
           )}
 
           {isFranchised && franchisePending && submission && (
-            <div className="rounded-lg bg-canvas p-3 text-xs ring-1 ring-line space-y-2">
+            <section className="space-y-3 border-t border-line pt-4 text-xs">
               <div className="flex items-center justify-between">
                 <div>
                   <span className="font-semibold text-ink">Franchise submission Rev {submission.revision}</span>
@@ -306,13 +324,13 @@ export function ApproveStep({
                     )}
                   </div>
                   {showDiff && check?.draft && (
-                    <div className="rounded border border-line bg-paper p-2.5 text-xs leading-relaxed space-y-1">
+                    <div className="space-y-2 border-l-2 border-line-strong py-1 pl-3 text-xs leading-relaxed">
                       <p className="font-semibold text-muted">Diff summary: {submission.history[submission.history.length - 1].diff?.summary}</p>
                       {submission.history[submission.history.length - 1].diff?.subjectChanged && (
                         <p className="text-[11px] text-ink font-medium">Subject changed from previous revision.</p>
                       )}
                       <p className="font-semibold text-muted text-[11px]">Body word diff:</p>
-                      <div className="rounded bg-canvas/30 p-2">
+                      <div className="rounded-lg bg-canvas px-4 py-3">
                         {diffSegments(submission.history[submission.history.length - 1].draft.body, check.draft.body).map((s, idx) => {
                           if (s.op === "added") return <span key={idx} className="bg-pass-soft text-pass font-medium px-0.5 rounded">{s.text}</span>;
                           if (s.op === "removed") return <span key={idx} className="bg-escalate-soft text-escalate line-through px-0.5 rounded">{s.text}</span>;
@@ -338,14 +356,14 @@ export function ApproveStep({
                 </div>
               )}
               {showReturnModal && (
-                <div className="mt-2 space-y-2 rounded border border-line bg-paper p-3">
+                <div className="space-y-2 border-t border-line pt-3">
                   <p className="font-semibold text-ink">Return comments for {submission.submitterLabel}</p>
                   <textarea
                     rows={3}
                     value={returnText}
                     onChange={(e) => setReturnText(e.target.value)}
                     placeholder="Explain what needs to be changed before this email can be approved..."
-                    className="w-full rounded border border-line p-2 text-xs"
+                    className="w-full rounded-md border border-line-strong bg-paper px-3 py-2 text-sm text-ink focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
                   />
                   <div className="flex justify-end gap-2">
                     <Button
@@ -362,7 +380,7 @@ export function ApproveStep({
                   </div>
                 </div>
               )}
-            </div>
+            </section>
           )}
 
           {error && (
@@ -371,14 +389,12 @@ export function ApproveStep({
             </p>
           )}
           {!permission.ok && (
-            <RolePrompt message={permission.reason} suggestPersonaId={permission.suggestPersonaId} />
+            <RolePrompt message={permission.reason} suggestPersonaId={permission.suggestPersonaId} className="border-t border-line pt-4 text-xs" />
           )}
-          <div className="rounded-md bg-canvas px-3 py-2 text-xs text-ink-soft ring-1 ring-line">
-            <span className="text-muted">Approving as: </span>
-            <span className="font-semibold text-ink">{persona?.label ?? "Brand marketing reviewer"}</span>
-          </div>
         </CardBody>
-        <div className="flex items-center justify-between border-t border-line px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3">
+          <p className="font-label w-full text-xs text-muted sm:w-auto">Approving as: <span className="text-ink">{persona?.label ?? "Brand marketing reviewer"}</span></p>
+          <div className="flex w-full flex-col gap-2 sm:ml-auto sm:w-auto sm:flex-row sm:items-center">
           <Button variant="secondary" onClick={onBack}>
             ← Back to check
           </Button>
@@ -396,21 +412,22 @@ export function ApproveStep({
                   ? "Approve with override"
                   : "Approve for send"}
           </Button>
+          </div>
         </div>
       </Card>
-      <Card className="h-fit">
-        <CardBody className="space-y-3 text-sm">
-          <p className="font-semibold text-ink">What approval does</p>
+      <section className="min-w-0 h-fit border-t border-line pt-5 text-sm">
+        <div className="space-y-3">
+          <h2 className="font-heading text-lg text-ink">What approval does</h2>
           <ul className="list-disc space-y-1 pl-5 text-ink-soft">
             <li>Re-checks the final text on the server and refuses it if its SHA-256 hash differs from the text you checked, or if the results differ from the ones you saw.</li>
             <li>Stores the exact claim set you reviewed, including any claims the LLM found, so later monitoring re-verifies every one of them.</li>
             <li>Exports the email (HTML) and an audit record (JSON + Markdown) with every claim, verdict, source, owner and the dates checked.</li>
             <li>Stores the review time for the ≤ 5 min metric.</li>
           </ul>
-          <p className="rounded-md bg-canvas px-3 py-2 text-xs font-medium text-ink ring-1 ring-line">ClaimCheck never sends email.</p>
+          <p className="rounded-lg bg-canvas px-4 py-3 text-xs font-medium text-ink">ClaimCheck never sends email.</p>
           <ReviewTimer startedAt={timer.startedAt} stoppedAt={timer.stoppedAt} />
-        </CardBody>
-      </Card>
+        </div>
+      </section>
     </div>
   );
 }
@@ -445,30 +462,29 @@ function Approved({
       <Card className="lg:col-span-2">
         <CardBody className="space-y-4">
           <div className="flex items-start gap-3">
-            <span className="flex size-10 items-center justify-center rounded-full bg-pass text-lg text-white" aria-hidden>
+            <span className="font-heading flex size-10 items-center justify-center text-2xl text-pass" aria-hidden>
               ✓
             </span>
-            <div>
-              <h2 className="text-lg font-semibold text-ink">Approved for send by {audit.reviewer}</h2>
-              <p className="text-sm text-muted">
-                Audit {audit.id} · {audit.summary.pass} pass · {audit.summary.clarify} clarify · {audit.summary.escalate} escalate
-                {audit.reviewDurationMs != null && <> · review time {formatDuration(audit.reviewDurationMs)}</>}
-              </p>
-              {audit.overrideJustification && <p className="mt-1 text-sm text-escalate">Override logged: “{audit.overrideJustification}”</p>}
+            <div className="min-w-0 flex-1">
+              <h2 className="font-heading text-lg text-ink">Approved for send by {audit.reviewer}</h2>
+              <dl className="mt-4 grid grid-cols-1 gap-x-4 gap-y-1.5 text-sm text-ink-soft sm:grid-cols-[auto_minmax(0,1fr)]">
+                <dt className="font-label text-xs leading-5 text-muted">Audit</dt>
+                <dd><code className="font-mono text-xs text-ink">{audit.id}</code></dd>
+                <dt className="font-label text-xs leading-5 text-muted">Results</dt>
+                <dd className="flex flex-wrap gap-x-3"><span>{audit.summary.pass} pass</span><span>{audit.summary.clarify} clarify</span><span>{audit.summary.escalate} escalate</span></dd>
+                {audit.reviewDurationMs != null && <><dt className="font-label text-xs leading-5 text-muted">review time</dt><dd className="tabular-nums">{formatDuration(audit.reviewDurationMs)}</dd></>}
               {audit.textHash && (
-                <p className="mt-1 text-xs text-muted">
-                  Approved text SHA-256 <code className="break-all">{audit.textHash}</code> — any later edit no longer matches this record.
-                </p>
+                <><dt className="font-label text-xs leading-5 text-muted">Approved text SHA-256</dt><dd className="min-w-0 text-xs"><code className="break-all font-mono text-ink-soft">{audit.textHash}</code> — any later edit no longer matches this record.</dd></>
               )}
-              {audit.sendWindow && <p className="mt-1 text-xs text-muted">Send window: {sendWindowLine(audit.sendWindow)}.</p>}
+              {audit.sendWindow && <><dt className="font-label text-xs leading-5 text-muted">Send window:</dt><dd>{sendWindowLine(audit.sendWindow)}.</dd></>}
               {auditValidUntil(audit) && (
-                <p className="mt-1 text-xs text-muted">
-                  Approval valid until <strong className="text-ink">{formatDate(auditValidUntil(audit)!)}</strong>.
-                </p>
+                <><dt className="font-label text-xs leading-5 text-muted">Approval valid until</dt><dd><strong className="font-medium text-ink">{formatDate(auditValidUntil(audit)!)}</strong>.</dd></>
               )}
+              {audit.overrideJustification && <><dt className="font-label text-xs leading-5 text-muted">Override logged:</dt><dd className="text-escalate">“{audit.overrideJustification}”</dd></>}
+              </dl>
             </div>
           </div>
-          <p className="rounded-md bg-canvas px-3 py-2 text-sm text-ink ring-1 ring-line">
+          <p className="rounded-lg bg-canvas px-4 py-3 text-sm text-ink">
             <strong>ClaimCheck never sends email.</strong> Hand the exported HTML to your email platform; keep the audit record with the campaign.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -483,7 +499,7 @@ function Approved({
               Printable audit ↗
             </ButtonLink>
           </div>
-          <div className="flex gap-2 pt-2">
+          <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
             <Button variant="secondary" onClick={onNew}>
               Start a new review
             </Button>
@@ -511,9 +527,9 @@ function Approved({
             >
               <fieldset>
                 <legend className="sr-only">Usefulness, 1 to 5</legend>
-                <div className="flex gap-1.5">
+                <div className="inline-flex overflow-hidden rounded-md border border-line-strong">
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <label key={n} className={cn("flex size-10 cursor-pointer items-center justify-center rounded-lg text-sm font-semibold ring-1", score === n ? "bg-ink text-white ring-ink" : "bg-paper text-ink ring-line-strong hover:bg-canvas")}>
+                    <label key={n} className={cn("flex size-10 cursor-pointer items-center justify-center border-r border-line-strong text-sm last:border-r-0 focus-within:z-10 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent", score === n ? "bg-accent-soft font-semibold text-accent" : "bg-paper text-ink-soft hover:bg-canvas")}>
                       <input type="radio" name="score" value={n} className="sr-only" checked={score === n} onChange={() => setScore(n)} />
                       {n}
                     </label>
@@ -527,7 +543,7 @@ function Approved({
               <label htmlFor="comment" className="sr-only">
                 Comment
               </label>
-              <textarea id="comment" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Optional comment" className="w-full rounded-md border border-line-strong bg-paper p-2 text-sm" />
+              <textarea id="comment" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Optional comment" className="w-full rounded-md border border-line-strong bg-paper px-3 py-2 text-sm text-ink focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30" />
               <Button type="submit" size="sm" disabled={!score}>
                 Submit rating
               </Button>

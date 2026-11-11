@@ -19,8 +19,7 @@ export function ReviewTimer({ startedAt, stoppedAt }: { startedAt: number | null
   const elapsed = Math.max(0, (stoppedAt ?? now) - startedAt);
   const over = elapsed > 5 * 60_000;
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas px-2.5 py-1 text-xs text-ink-soft ring-1 ring-line" title="Review time (target ≤ 5 min)">
-      <span aria-hidden className={stoppedAt ? "size-1.5 rounded-full bg-muted" : "size-1.5 animate-pulse rounded-full bg-escalate"} />
+    <span className="inline-flex items-baseline gap-1.5 font-label text-xs tabular-nums text-ink-soft" title="Review time (target ≤ 5 min)">
       <span className="sr-only">Review time</span>
       <span className={over ? "font-semibold text-clarify" : "font-mono"}>{formatDuration(elapsed)}</span>
       <span className="text-muted">/ 5:00</span>

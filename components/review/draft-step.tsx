@@ -23,7 +23,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const field =
-  "w-full rounded-md border border-line-strong bg-paper px-3 py-2 text-sm text-ink shadow-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
+  "w-full rounded-md border border-line-strong bg-paper px-3 py-2 text-sm text-ink focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
 
 export function DraftStep({
   campaign,
@@ -178,7 +178,7 @@ export function DraftStep({
           <p className="mt-1 text-sm text-muted">Generate a starting draft from approved sources, or paste copy written by property staff.</p>
         </CardHeader>
         <CardBody className="space-y-4">
-          <div role="tablist" aria-label="Draft source" className="grid grid-cols-2 rounded-lg bg-canvas p-1 ring-1 ring-line">
+          <div role="tablist" aria-label="Draft source" className="grid grid-cols-2 overflow-hidden rounded-md border border-line-strong">
             {(["generate", "paste"] as const).map((t) => (
               <button
                 key={t}
@@ -189,7 +189,7 @@ export function DraftStep({
                   setTab(t);
                   if (t === "paste") onPasteMode();
                 }}
-                className={cn("rounded-md px-3 py-1.5 text-sm font-medium", tab === t ? "bg-paper text-ink shadow-sm" : "text-muted hover:text-ink")}
+                className={cn("px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent first:border-r first:border-line-strong", tab === t ? "bg-accent-soft font-medium text-accent" : "text-ink-soft hover:bg-canvas")}
               >
                 {t === "generate" ? "Generate draft" : "Paste my own"}
               </button>
@@ -216,7 +216,7 @@ export function DraftStep({
                 {generating ? "Generating…" : origin === "generated" ? "Regenerate draft" : "Generate draft"}
               </Button>
               {generator && (
-                <div className="rounded-lg bg-canvas p-3 text-xs leading-5 text-ink-soft ring-1 ring-line">
+                <div className="rounded-lg bg-canvas px-4 py-3 text-xs leading-5 text-ink-soft">
                   <p className="font-semibold text-ink">Generator tags (not trusted)</p>
                   <p>
                     The {generator.generator === "llm" ? "LLM" : "template"} generator says it used {generator.usedSourceIds.length} source(s). The verifier ignores these tags
@@ -252,8 +252,8 @@ export function DraftStep({
 
     <Card className="lg:col-span-2 lg:col-start-2 lg:row-span-3 lg:row-start-1">
         <CardBody className="space-y-4">
-          <div className="flex items-center justify-between border-b border-line pb-2">
-            <h3 className="font-label text-xs text-muted">Draft copy</h3>
+          <div className="flex items-center justify-between border-b border-line pb-4">
+            <h3 className="font-heading text-lg text-ink">Draft copy</h3>
             <Button
               type="button"
               variant="secondary"
@@ -267,7 +267,7 @@ export function DraftStep({
           </div>
 
           {showPasteHtml && (
-            <div id="paste-html-panel" className="space-y-3 rounded-lg border border-line bg-canvas p-4 ring-1 ring-line">
+            <div id="paste-html-panel" className="space-y-3 rounded-lg bg-canvas p-4">
               <div>
                 <label htmlFor="paste-html" className="mb-1 block text-xs font-medium text-ink-soft">
                   Paste HTML email
@@ -309,19 +309,19 @@ export function DraftStep({
           )}
 
           <div>
-            <label htmlFor="subject" className="mb-1 block text-xs font-medium text-ink-soft">
+            <label htmlFor="subject" className="font-label mb-1.5 block text-xs text-muted">
               Subject
             </label>
             <input id="subject" ref={subjectRef} className={field} value={draft.subject} onChange={(e) => onDraft({ ...draft, subject: e.target.value })} />
           </div>
           <div>
-            <label htmlFor="preheader" className="mb-1 block text-xs font-medium text-ink-soft">
+            <label htmlFor="preheader" className="font-label mb-1.5 block text-xs text-muted">
               Preheader
             </label>
             <input id="preheader" ref={preheaderRef} className={field} value={draft.preheader} onChange={(e) => onDraft({ ...draft, preheader: e.target.value })} />
           </div>
           <div>
-            <label htmlFor="body" className="mb-1 block text-xs font-medium text-ink-soft">
+            <label htmlFor="body" className="font-label mb-1.5 block text-xs text-muted">
               Body
             </label>
             <textarea
@@ -373,10 +373,10 @@ export function DraftStep({
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
                   className={cn(
-                    "rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
+                    "rounded-full border px-3 py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                     selectedCategory === cat
-                      ? "bg-ink text-paper"
-                      : "bg-canvas text-muted hover:text-ink ring-1 ring-line",
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-line-strong text-ink-soft hover:bg-canvas",
                   )}
                 >
                   {CATEGORY_LABELS[cat]}
@@ -398,11 +398,11 @@ export function DraftStep({
                     <h4 className="font-label text-xs text-muted">
                       {CATEGORY_LABELS[category] ?? category} ({blocks.length})
                     </h4>
-                    <div className="space-y-2">
+                    <div className="divide-y divide-line border-t border-line">
                       {blocks.map((block) => (
                         <div
                           key={block.id}
-                          className="rounded-lg border border-line bg-canvas p-2.5 text-xs ring-1 ring-line/50 space-y-1.5"
+                          className="space-y-1.5 py-3 text-xs"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <span className="font-medium text-ink">{block.label}</span>

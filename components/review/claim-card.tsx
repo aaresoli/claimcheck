@@ -19,7 +19,7 @@ function DecisionTrace({ decision }: { decision: NonNullable<VerdictRecord["deci
   return (
     <details className="text-xs">
       <summary className="cursor-pointer text-muted hover:text-ink">How ClaimCheck reached this result</summary>
-      <ol className="mt-1.5 space-y-1 rounded-lg bg-canvas p-2.5 ring-1 ring-line">
+      <ol className="mt-2 space-y-2 rounded-lg bg-canvas px-4 py-3">
         {rows.map((r) => {
           const fired = r.rule === decision.rule;
           return (
@@ -90,13 +90,12 @@ export function ClaimCard({
     <li
       id={`card-${claim.id}`}
       className={cn(
-        "rounded-xl border bg-paper shadow-sm transition-shadow",
+        "rounded-xl border bg-paper",
         focused && !stale ? cn("ring-2", style.ring, "border-transparent") : "border-line",
         stale && "border-dashed border-clarify-line bg-canvas opacity-70 grayscale-[60%]",
       )}
     >
-      <button type="button" onClick={() => { setOpen(!expanded); onFocus(); }} aria-expanded={expanded} className="flex w-full items-start gap-3 px-4 py-3 text-left">
-        <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", style.dot)} />
+      <button type="button" onClick={() => { setOpen(!expanded); onFocus(); }} aria-expanded={expanded} className="flex w-full items-start gap-3 px-5 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-1.5">
             <VerdictChip verdict={verdict.result} size="sm" />
@@ -106,7 +105,7 @@ export function ClaimCard({
             {claim.extractor === "llm" && <Badge tone="accent">LLM-found</Badge>}
             {ticket && <Badge tone="accent">{ticket.kind === "clarification" ? "Clarification sent" : "Escalated"}</Badge>}
           </span>
-          <span className="mt-1 block text-sm font-medium text-ink">“{claim.text}”</span>
+          <span className="font-heading mt-2 block text-base leading-snug text-ink">“{claim.text}”</span>
           {!expanded && (
             <span className="mt-0.5 block truncate text-xs text-muted">
               {matched[0] ? matched[0].title : "No source found"} · {owner?.role}
@@ -117,23 +116,23 @@ export function ClaimCard({
       </button>
 
       {expanded && (
-        <div className="space-y-3 border-t border-line px-4 py-3 text-sm">
+        <div className="space-y-4 border-t border-line px-5 py-4 text-sm">
           <p className="leading-6 text-ink-soft">{verdict.explanation}</p>
 
           {verdict.nextSteps && (
-            <div className="rounded-lg bg-accent-soft p-2.5 text-xs ring-1 ring-accent/20">
-              <p className="font-label text-xs text-accent">What to do next</p>
-              <p className="mt-1 leading-5 text-ink">{verdict.nextSteps.action}</p>
-              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[11px] text-ink-soft">
-                <dt className="font-medium text-ink">Ask</dt>
+            <div className="rounded-lg bg-canvas px-4 py-3 text-xs">
+              <p className="font-heading text-sm text-ink">What to do next</p>
+              <p className="mt-2 leading-5 text-ink-soft">{verdict.nextSteps.action}</p>
+              <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm text-ink-soft">
+                <dt className="font-label text-xs leading-5 text-muted">Ask</dt>
                 <dd>{verdict.nextSteps.ownerRole}</dd>
-                <dt className="font-medium text-ink">Response</dt>
+                <dt className="font-label text-xs leading-5 text-muted">Response</dt>
                 <dd>within {verdict.nextSteps.slaHours} business hours (sample SLA) · then {verdict.nextSteps.escalatesTo}</dd>
-                <dt className="font-medium text-ink">Helpline</dt>
+                <dt className="font-label text-xs leading-5 text-muted">Helpline</dt>
                 <dd>{verdict.nextSteps.helpline}</dd>
                 {verdict.nextSteps.faqUrl && (
                   <>
-                    <dt className="font-medium text-ink">FAQ</dt>
+                    <dt className="font-label text-xs leading-5 text-muted">FAQ</dt>
                     <dd>
                       <a className="text-accent underline" href={verdict.nextSteps.faqUrl} target="_blank" rel="noreferrer" title="Sample link on a reserved .example domain">
                         {verdict.nextSteps.faqLabel}
@@ -146,8 +145,8 @@ export function ClaimCard({
           )}
 
           {verdict.result !== "PASS" && (
-            <div className="rounded-lg border border-dashed border-line-strong p-2.5">
-              <p className="font-label text-xs text-muted">Suggested fix</p>
+            <div className="border-t border-line pt-4">
+              <p className="font-heading text-sm text-ink">Suggested fix</p>
               <p className="mt-1 text-xs text-ink-soft">{verdict.fix.description}</p>
               {(verdict.fix.kind === "replace" || verdict.fix.kind === "replace_sentence") && (
                 <p className="mt-1 text-xs">
@@ -174,11 +173,11 @@ export function ClaimCard({
             </div>
           )}
 
-          <details className="rounded-lg border border-line p-2.5 text-xs">
-            <summary className="cursor-pointer font-medium text-ink-soft">Evidence and check details</summary>
+          <details className="border-t border-line pt-4 text-xs">
+            <summary className="cursor-pointer font-label text-xs text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Evidence and check details</summary>
             <div className="mt-3 space-y-3">
               <div className="grid gap-2 sm:grid-cols-2">
-                <div className="rounded-lg bg-canvas p-2.5 ring-1 ring-line">
+                <div className="rounded-lg bg-canvas px-4 py-3">
                   <p className="font-label text-xs text-muted">Source</p>
                   {matched.length ? (
                     matched.slice(0, 3).map((s) => (
@@ -195,7 +194,7 @@ export function ClaimCard({
                     <p className="mt-1 text-xs font-medium text-escalate">No source found</p>
                   )}
                 </div>
-                <div className="rounded-lg bg-canvas p-2.5 ring-1 ring-line">
+                <div className="rounded-lg bg-canvas px-4 py-3">
                   <p className="font-label text-xs text-muted">Owner</p>
                   <p className="mt-1 text-xs font-medium text-ink">{owner?.role}</p>
                   <p className="text-[11px] text-muted">{owner?.team}</p>

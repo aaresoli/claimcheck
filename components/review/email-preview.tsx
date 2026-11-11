@@ -34,7 +34,7 @@ function Highlighted({
         onClick={() => onFocus(c.id)}
         aria-label={`${c.text} — ${VERDICT_LABEL[verdict]} (${CLAIM_TYPE_LABEL[c.claimType]})`}
         className={cn(
-          "inline cursor-pointer rounded-sm px-0.5 text-left underline decoration-2 underline-offset-4 transition-colors [box-decoration-break:clone]",
+          "inline cursor-pointer px-0.5 text-left underline decoration-2 underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [box-decoration-break:clone]",
           VERDICT_STYLE[verdict].mark,
           focusedId === c.id && cn("ring-2 ring-offset-1", VERDICT_STYLE[verdict].ring),
         )}
@@ -65,19 +65,19 @@ export function EmailPreview({
 }) {
   const of = (p: EmailPart) => claims.filter((c) => c.part === p);
   return (
-    <article aria-label="Email preview with highlighted claims" className="overflow-hidden rounded-xl border border-line bg-paper shadow-sm">
-      <div className="space-y-1 border-b border-line bg-canvas/60 px-6 py-4">
+    <article aria-label="Email preview with highlighted claims" className="overflow-hidden rounded-xl border border-line-strong bg-paper shadow-md">
+      <div className="space-y-2 border-b border-line px-5 py-5 sm:px-8">
         <p className="font-label text-xs text-muted">{propertyName}</p>
-        <p className="text-lg font-semibold text-ink">
+        <p className="font-heading max-w-[65ch] text-xl leading-snug text-ink">
           <span className="sr-only">Subject: </span>
           <Highlighted text={draft.subject} claims={of("subject")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} />
         </p>
-        <p className="text-sm text-muted">
+        <p className="max-w-[68ch] text-sm leading-6 text-ink-soft">
           <span className="sr-only">Preheader: </span>
           <Highlighted text={draft.preheader} claims={of("preheader")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} />
         </p>
       </div>
-      <div className="px-6 py-5 text-[15px] leading-7 whitespace-pre-wrap text-ink">
+      <div className="max-w-[76ch] px-5 py-6 text-[15px] leading-7 whitespace-pre-wrap text-ink sm:px-8 sm:py-8">
         <Highlighted text={draft.body} claims={of("body")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} />
       </div>
     </article>
@@ -109,10 +109,10 @@ function Diff({ before, after }: { before: string; after: string }) {
 /** The current draft with text added or changed since the last check highlighted (edit-after-check, F14). */
 export function DiffPreview({ checked, current, propertyName }: { checked: EmailDraft; current: EmailDraft; propertyName: string }) {
   return (
-    <article aria-label="Email changed since the last check" className="overflow-hidden rounded-xl border-2 border-dashed border-clarify-line bg-paper shadow-sm">
-      <div className="space-y-1 border-b border-line bg-canvas/60 px-6 py-4">
+    <article aria-label="Email changed since the last check" className="overflow-hidden rounded-xl border-2 border-dashed border-clarify-line bg-paper shadow-md">
+      <div className="space-y-2 border-b border-line px-5 py-5 sm:px-8">
         <p className="font-label text-xs text-muted">{propertyName} · changed since the last check</p>
-        <p className="text-lg font-semibold text-ink">
+        <p className="font-heading max-w-[65ch] text-xl leading-snug text-ink">
           <span className="sr-only">Subject: </span>
           <Diff before={checked.subject} after={current.subject} />
         </p>
@@ -121,7 +121,7 @@ export function DiffPreview({ checked, current, propertyName }: { checked: Email
           <Diff before={checked.preheader} after={current.preheader} />
         </p>
       </div>
-      <div className="px-6 py-5 text-[15px] leading-7 whitespace-pre-wrap text-ink">
+      <div className="max-w-[76ch] px-5 py-6 text-[15px] leading-7 whitespace-pre-wrap text-ink sm:px-8 sm:py-8">
         <Diff before={checked.body} after={current.body} />
       </div>
     </article>

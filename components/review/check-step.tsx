@@ -206,10 +206,10 @@ export function CheckStep({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="z-20 -mx-1 xl:sticky xl:top-14 rounded-xl border border-line bg-paper/95 px-4 py-3 shadow-sm backdrop-blur">
+    <div className="space-y-6">
+      <div className="z-20 rounded-xl border border-line bg-paper px-5 xl:sticky xl:top-14">
         {stale && (
-          <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify ring-1 ring-clarify-line" role="status">
+          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify ring-1 ring-clarify-line" role="status">
             <span className="flex-1">
               <strong>Stale: re-check needed.</strong> The draft or campaign changed. The results below describe the previous version; approval stays locked until you re-check.
             </span>
@@ -218,28 +218,32 @@ export function CheckStep({
             </Button>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className={cn("flex flex-wrap items-center gap-2", stale && "opacity-60")} aria-label="Verdict summary">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3 lg:flex-nowrap">
+          <div className={cn("flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0", stale && "opacity-60")} aria-label="Verdict summary">
             {stale && <span className="text-xs font-semibold text-muted">Previous check</span>}
             {(["PASS", "CLARIFY", "ESCALATE"] as Verdict[]).map((v) => (
-              <span key={v} className={cn("inline-flex items-baseline gap-1.5 rounded-lg px-3 py-1 ring-1 ring-inset", VERDICT_STYLE[v].chip)}>
-                <span className="text-lg font-bold tabular-nums">{counts[v]}</span>
+              <span key={v} className={cn("inline-flex min-w-20 items-baseline justify-center gap-2 rounded-md border-2 px-3 py-2", VERDICT_STYLE[v].chip)}>
+                <span className="text-2xl font-bold leading-none tabular-nums">{counts[v]}</span>
                 <span className="font-stamp text-xs">{v.toLowerCase()}</span>
               </span>
             ))}
           </div>
-          <FidelityControl
-            fidelity={brandFidelity(check.verdicts, check.voice.overall, missingElements.length)}
-            voice={check.voice}
-            stale={stale}
-          />
-          <span className="flex-1" />
-          <span className="flex items-center gap-2" title={check.mode === "llm" ? `LLM + rules (${check.llmClaims} LLM-found claims); the verifier is deterministic` : "Sample-data mode: rule-based extraction; the verifier is deterministic in every mode"}>
+          <div className="w-full min-w-0 sm:w-auto">
+            <FidelityControl
+              fidelity={brandFidelity(check.verdicts, check.voice.overall, missingElements.length)}
+              voice={check.voice}
+              stale={stale}
+            />
+          </div>
+          <span className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto sm:shrink-0" title={check.mode === "llm" ? `LLM + rules (${check.llmClaims} LLM-found claims); the verifier is deterministic` : "Sample-data mode: rule-based extraction; the verifier is deterministic in every mode"}>
             <ReviewTimer startedAt={timer.startedAt} stoppedAt={timer.stoppedAt} />
-            <span className="hidden text-[11px] text-muted xl:inline">{check.mode === "llm" ? "LLM + rules" : "Rules"}</span>
+            <span className="font-label text-xs text-muted">{check.mode === "llm" ? "LLM + rules" : "Rules"}</span>
           </span>
+        </div>
+        <div className="flex flex-col gap-3 border-t border-line py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
           {safeFixCount > 0 && onApplyAllFixes && (
-            <Button size="sm" onClick={onApplyAllFixes} disabled={checking}>
+            <Button size="sm" variant="secondary" onClick={onApplyAllFixes} disabled={checking}>
               Apply all safe fixes ({safeFixCount})
             </Button>
           )}
@@ -251,7 +255,8 @@ export function CheckStep({
           {!stale && <Button size="sm" variant="secondary" onClick={onRecheck} disabled={checking}>
             {checking ? "Checking…" : "Re-check"}
           </Button>}
-          <Button size="sm" onClick={onNext}>
+          </div>
+          <Button size="sm" onClick={onNext} className="w-full sm:ml-auto sm:w-auto sm:shrink-0">
             Approval →
           </Button>
         </div>
@@ -410,7 +415,7 @@ export function CheckStep({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="min-w-0 space-y-3 lg:col-span-7">
+        <div className="min-w-0 space-y-6 lg:col-span-7">
           {stale ? (
             <DiffPreview checked={check.draft} current={draft} propertyName={propertyName} />
           ) : (
@@ -439,12 +444,12 @@ export function CheckStep({
           </div>
         </div>
 
-        <section aria-labelledby="claims-h" className="lg:col-span-5">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 id="claims-h" className="text-sm font-semibold text-ink">
+        <section aria-labelledby="claims-h" className="min-w-0 lg:col-span-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="claims-h" className="font-heading text-lg text-ink">
               Claims ({check.claims.length})
             </h2>
-            <div role="tablist" aria-label="Filter claims" className="flex rounded-lg bg-canvas p-0.5 text-xs ring-1 ring-line">
+            <div role="tablist" aria-label="Filter claims" className="flex flex-wrap gap-1 text-xs">
               {(
                 [
                   ["attention", `Needs attention (${attention})`],
@@ -458,7 +463,7 @@ export function CheckStep({
                   type="button"
                   aria-selected={filter === f}
                   onClick={() => setFilter(f)}
-                  className={cn("rounded-md px-2.5 py-1 font-medium", filter === f ? "bg-paper text-ink shadow-sm" : "text-muted hover:text-ink")}
+                  className={cn("rounded-full border px-3 py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", filter === f ? "border-accent bg-accent-soft text-accent" : "border-line-strong text-ink-soft hover:bg-canvas")}
                 >
                   {l}
                 </button>
@@ -510,8 +515,8 @@ function FidelityControl({ fidelity: f, voice, stale }: { fidelity: ReturnType<t
       <summary
         title={stale ? "Results are stale: re-check to update brand fidelity" : f.summary}
         className={cn(
-          "inline-flex cursor-pointer list-none flex-wrap items-center gap-x-2 rounded-lg px-2.5 py-1 ring-1 ring-inset",
-          stale ? "bg-canvas opacity-60 ring-line" : f.onBrand ? "bg-pass-soft ring-pass-line" : "bg-canvas ring-line",
+          "inline-flex cursor-pointer list-none flex-wrap items-center gap-x-2 rounded-md border border-line-strong px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+          stale && "bg-canvas opacity-60",
         )}
       >
         <span className="font-semibold text-ink">Brand fidelity</span>
@@ -523,7 +528,7 @@ function FidelityControl({ fidelity: f, voice, stale }: { fidelity: ReturnType<t
         <span aria-hidden className="text-muted">▾</span>
         <span className="sr-only">{f.summary}</span>
       </summary>
-      <div className="absolute left-0 z-30 mt-2 w-96 rounded-lg border border-line bg-paper p-3 shadow-lg">
+      <div className="absolute left-0 z-30 mt-2 w-[min(24rem,calc(100vw-3rem))] rounded-lg border border-line bg-paper p-4 shadow-lg">
         <p className="text-xs leading-5 text-ink">{f.summary}</p>
         <p className="mt-2 text-[11px] text-muted">Facts and compliance are gates; the voice score is secondary and never blocks approval.</p>
         <div data-testid="voice-scorecard" className="mt-2 max-h-96 space-y-3 overflow-y-auto border-t border-line pt-2">
@@ -552,9 +557,9 @@ function FidelityControl({ fidelity: f, voice, stale }: { fidelity: ReturnType<t
 function EmailChecksPanel({ checks, owners, stale }: { checks: NonNullable<CheckResponse["emailChecks"]>; owners: CheckResponse["owners"]; stale: boolean }) {
   const failing = checks.filter((c) => c.status === "fail").length;
   return (
-    <section aria-labelledby="email-checks-h" className={cn("rounded-xl border bg-paper p-4", failing && !stale ? "border-escalate-line" : "border-line", stale && "opacity-60")}>
+    <section aria-labelledby="email-checks-h" className={cn("border-t border-line pt-5", stale && "opacity-60")}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id="email-checks-h" className="text-sm font-semibold text-ink">
+        <h3 id="email-checks-h" className="font-heading text-lg text-ink">
           Email-level checks
         </h3>
         <span className={cn("text-xs font-medium", failing ? "text-escalate" : "text-pass")}>
@@ -606,19 +611,19 @@ function AudienceSweepCard({
   onSelectSegment?: (segment: AudienceSegment) => void;
 }) {
   return (
-    <details className="group rounded-xl border border-line bg-paper px-3 py-4 text-xs" id="audience-sweep-card">
+    <details className="group border-t border-line pt-5 text-xs" id="audience-sweep-card">
       <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         <span className="flex items-center gap-2">
-          <span className="text-sm">Who can receive this email?</span>
+          <span className="font-heading text-lg">Who can receive this email?</span>
         </span>
         <span className="text-xs font-normal text-muted">
           {audiences.summary} <span aria-hidden className="ml-1 text-muted">▾</span>
         </span>
       </summary>
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[500px] text-left text-xs" aria-label="Audience eligibility by segment">
+        <table className="w-full min-w-[500px] text-left text-sm" aria-label="Audience eligibility by segment">
           <caption className="sr-only">Audience eligibility and blocking claims by segment</caption>
-          <thead className="border-b border-line bg-canvas text-xs text-muted">
+          <thead className="border-y border-line bg-canvas font-label text-xs text-muted">
             <tr>
               {/* Segment, Result and Action shrink to their content; the blocking claims take the rest. */}
               <th scope="col" className="w-40 px-2 py-2 font-medium">Segment</th>

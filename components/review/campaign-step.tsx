@@ -16,7 +16,7 @@ import { cn } from "@/lib/cn";
 
 const input =
   "h-10 w-full rounded-md border border-line-strong bg-paper px-3 text-sm text-ink shadow-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
-const label = "mb-1 block text-xs font-medium text-ink-soft";
+const label = "font-label mb-1.5 block text-xs text-muted";
 
 function WindowInput({ id, value, onChange }: { id: string; value: DateWindow; onChange: (w: DateWindow) => void }) {
   return (
@@ -37,7 +37,7 @@ function WindowInput({ id, value, onChange }: { id: string; value: DateWindow; o
   );
 }
 
-function ScenarioCard({ scenario: s, active, onPick }: { scenario: Scenario; active: boolean; onPick: () => void }) {
+function ScenarioCard({ scenario: s, active, onPick, scene }: { scenario: Scenario; active: boolean; onPick: () => void; scene?: number }) {
   const hotel = properties.find((p) => p.id === s.campaign.propertyId);
   return (
     <button
@@ -45,20 +45,20 @@ function ScenarioCard({ scenario: s, active, onPick }: { scenario: Scenario; act
       onClick={onPick}
       aria-pressed={active}
       className={cn(
-        "flex flex-col rounded-xl border bg-paper p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-ink-soft hover:shadow",
-        active ? "border-ink ring-1 ring-ink" : "border-line",
+        "group flex min-w-0 items-start gap-4 border-b border-line bg-paper px-2 py-4 text-left hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+        active && "bg-accent-soft",
       )}
     >
-      <span className="mb-2 flex flex-wrap items-center gap-1.5">
-        <BrandChip brandId={s.campaign.brandId} short />
-        <span className="text-[11px] text-muted">
-          {hotel?.city} · {s.campaign.region}
-          {hotel ? ` · ${hotel.operatingModel}` : ""}
+      {scene && <span aria-hidden className="font-heading w-7 shrink-0 text-xl tabular-nums text-accent">{scene}</span>}
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-2 font-label text-xs text-muted">
+          <BrandChip brandId={s.campaign.brandId} short />
+          <span>{hotel?.city} · {s.campaign.region}{hotel ? ` · ${hotel.operatingModel}` : ""}</span>
         </span>
+        <span className="font-heading mt-2 block text-sm text-ink">{s.title}</span>
+        <span className="mt-1 block text-xs leading-5 text-muted">{s.summary}</span>
+        <span className="font-label mt-2 block text-xs text-accent">{s.expect}</span>
       </span>
-      <span className="text-sm font-semibold text-ink">{s.title}</span>
-      <span className="mt-1 flex-1 text-xs leading-5 text-muted">{s.summary}</span>
-      <span className="font-label mt-3 text-[11px] text-accent">{s.expect}</span>
     </button>
   );
 }
@@ -70,18 +70,18 @@ function HotelProfile({ propertyId }: { propertyId: string }) {
   const role = (t: Parameters<typeof routeOwner>[0]) => owners.find((o) => o.id === routeOwner(t, p.operatingModel))?.role;
   const offered = p.amenities.filter((a) => a.available).length;
   return (
-    <div className="rounded-lg bg-canvas px-3 py-2.5 text-xs ring-1 ring-line" aria-label="Hotel profile">
-      <p className="font-semibold text-ink">
+    <div className="rounded-lg bg-canvas px-4 py-3 text-xs" aria-label="Hotel profile">
+      <p className="font-heading text-sm text-ink">
         {p.name} · {p.operatingModel === "managed" ? "managed by Marriott" : "franchised (owner-operated)"}
       </p>
-      <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-ink-soft">
-        <dt className="text-muted">Rates &amp; fees</dt>
+      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm text-ink-soft">
+        <dt className="font-label text-xs leading-5 text-muted">Rates &amp; fees</dt>
         <dd>{role("rate")}</dd>
-        <dt className="text-muted">Offers</dt>
+        <dt className="font-label text-xs leading-5 text-muted">Offers</dt>
         <dd>{role("offer")}</dd>
-        <dt className="text-muted">Mandatory fee</dt>
+        <dt className="font-label text-xs leading-5 text-muted">Mandatory fee</dt>
         <dd>{p.mandatoryFee ? `${formatMoney(p.mandatoryFee.amount, p.mandatoryFee.currency)}/night ${p.mandatoryFee.name} — prices must show the total` : "None"}</dd>
-        <dt className="text-muted">Fact sheet</dt>
+        <dt className="font-label text-xs leading-5 text-muted">Fact sheet</dt>
         <dd>
           {offered} amenities offered, {p.amenities.length - offered} explicitly not · {p.region} · {p.currency}
         </dd>
@@ -134,7 +134,7 @@ export function CampaignStep({
           </div>
           <p className="mt-1 text-sm text-muted">These dates drive temporal authority: every claim must be backed by a source valid on the send, booking and stay dates.</p>
         </CardHeader>
-        <CardBody className="grid gap-5 md:grid-cols-2">
+        <CardBody className="grid gap-x-6 gap-y-5 md:grid-cols-2">
           <div>
             <label htmlFor="brand" className={label}>
               Brand
@@ -288,7 +288,7 @@ export function CampaignStep({
 
       <section aria-labelledby="scenarios-h">
         <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-          <h2 id="scenarios-h" className="text-sm font-semibold text-ink">
+          <h2 id="scenarios-h" className="font-heading text-lg text-ink">
             Try a sample email
           </h2>
           <p className="text-xs text-muted">Each loads a campaign and a sample draft, then jumps to Step 2.</p>
@@ -303,23 +303,23 @@ export function CampaignStep({
           if (!list.length) return null;
           return (
             <div key={group} role="group" aria-labelledby={`scenario-group-${group}`} className="mb-4 last:mb-0">
-              <h3 id={`scenario-group-${group}`} className="font-label mb-2 text-[11px] text-muted">
-                {heading} <span className="font-normal normal-case tracking-normal">· {list.length} {group === "core" ? "scenes" : "checks"}</span>
+              <h3 id={`scenario-group-${group}`} className="font-label mb-2 text-xs text-muted">
+                {heading} <span>· {list.length} {group === "core" ? "scenes" : "checks"}</span>
               </h3>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {list.map((s) => (
-                  <ScenarioCard key={s.id} scenario={s} active={activeScenario === s.id} onPick={() => onScenario(s)} />
+              <div className={cn("border-t border-line", group === "core" ? "grid md:grid-cols-2 md:gap-x-8" : "grid sm:grid-cols-2 sm:gap-x-8")}>
+                {list.map((s, i) => (
+                  <ScenarioCard key={s.id} scene={group === "core" ? i + 1 : undefined} scenario={s} active={activeScenario === s.id} onPick={() => onScenario(s)} />
                 ))}
               </div>
             </div>
           );
         })}
         {scenarios.some((s) => s.group === "edge") && (
-          <details className="mb-4 rounded-xl border border-line-strong bg-paper p-4">
-            <summary className="font-label cursor-pointer text-[11px] text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              Edge cases <span className="font-normal normal-case tracking-normal">· {scenarios.filter((s) => s.group === "edge").length}</span>
+          <details className="mb-4 border-t border-line py-4">
+            <summary className="font-label cursor-pointer text-xs text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              Edge cases <span>· {scenarios.filter((s) => s.group === "edge").length}</span>
             </summary>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-3 grid border-t border-line sm:grid-cols-2 sm:gap-x-8">
               {scenarios.filter((s) => s.group === "edge").map((s) => (
                 <ScenarioCard key={s.id} scenario={s} active={activeScenario === s.id} onPick={() => onScenario(s)} />
               ))}

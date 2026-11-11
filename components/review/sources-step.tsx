@@ -33,8 +33,8 @@ function SourceRow({ s, overridden, reasons }: { s: Source; overridden: boolean;
       <div className="min-w-0">
         <p className="text-sm font-medium text-ink">{s.title}</p>
         <p className="text-xs text-muted">{sourceValueSummary(s)}</p>
-        <p className="mt-1 text-[11px] text-muted">
-          {s.id} · {s.version} · Owner: {ownerRole(s.ownerId)}
+        <p className="font-label mt-1 text-xs text-muted">
+          <code>{s.id}</code> · {s.version} · Owner: {ownerRole(s.ownerId)}
           {s.stayWindow && <> · Stay {formatWindow(s.stayWindow)}</>}
           {s.bookingWindow && <> · Book {formatWindow(s.bookingWindow)}</>} · Publish {formatWindow(s.publishWindow)}
         </p>
@@ -76,16 +76,16 @@ export function SourcesStep({ scope, loading, onBack, onNext }: { scope: ScopeRe
             <p className="mt-1 text-sm text-muted">Only these can back a claim in this email. Everything else is excluded — with the reason.</p>
           </div>
         </CardHeader>
-        <CardBody className="space-y-5">
+        <CardBody className="space-y-1">
           {ORDER.map((t) => {
             const list = scope.included.filter((x) => x.source.claimType === t);
             if (!list.length) return null;
             return (
-              <details key={t} className="rounded-lg border border-line bg-paper">
-                <summary className="cursor-pointer px-3 py-2.5 text-xs font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <details key={t} className="border-t border-line">
+                <summary className="font-heading cursor-pointer py-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                   {CLAIM_TYPE_LABEL[t]} <span className="font-normal text-muted">· {list.length} sources · {ownerRole(list[0].source.ownerId)}</span>
                 </summary>
-                <ul className="divide-y divide-line border-t border-line px-3">
+                <ul className="divide-y divide-line border-t border-line">
                   {list.map(({ source }) => (
                     <SourceRow key={source.id} s={source} overridden={overridden.has(source.id)} />
                   ))}
@@ -97,21 +97,21 @@ export function SourcesStep({ scope, loading, onBack, onNext }: { scope: ScopeRe
       </Card>
 
       <div className="space-y-4 lg:col-span-2">
-        <div className="flex justify-between gap-3 rounded-xl border border-line bg-paper p-3 shadow-sm">
+        <div className="flex flex-wrap justify-between gap-3 border-b border-line pb-4">
           <Button variant="secondary" onClick={onBack}>
             ← Campaign
           </Button>
           <Button onClick={onNext}>Draft the email →</Button>
         </div>
-        <Card className="border-accent/30 bg-accent-soft/40">
-          <CardBody>
-            <p className="text-sm font-semibold text-ink">Temporal authority</p>
+        <section>
+          <div>
+            <h2 className="font-heading text-lg text-ink">Temporal authority</h2>
             <p className="mt-1 text-sm leading-6 text-ink-soft">
               A source only counts if it is <strong>approved</strong>, applies to <strong>this hotel and region</strong>, and its windows cover the{" "}
               <strong>send date, booking window and stay window</strong>. {temporal} source(s) for this hotel were excluded on dates or status alone.
             </p>
-          </CardBody>
-        </Card>
+          </div>
+        </section>
         <Card>
           <details>
             <summary className="cursor-pointer list-none px-5 py-4">
