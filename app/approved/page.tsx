@@ -77,9 +77,9 @@ export default async function ApprovedPage() {
         }
       />
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper px-4 py-3 text-xs text-muted">
-        <div>
-          <span className="font-semibold text-ink">Last monitoring run:</span>{" "}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs text-muted">
+        <div className="min-w-0">
+          <span className="font-label text-muted">Last monitoring run:</span>{" "}
           {lastRun ? (
             <span>
               {new Date(lastRun.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} at{" "}
@@ -91,7 +91,7 @@ export default async function ApprovedPage() {
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span>Open monitoring alerts:</span>
+          <span className="font-label">Open monitoring alerts:</span>
           <Badge tone={openAlertsCount > 0 ? "clarify" : "pass"}>
             {openAlertsCount} open
           </Badge>

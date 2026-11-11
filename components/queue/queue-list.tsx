@@ -16,6 +16,17 @@ import { cosignOverrideAction, rejectOverrideAction, returnSubmissionAction } fr
 import { properties } from "@/data/properties";
 import type { OverrideRequest } from "@/lib/runtime/types";
 import { cn } from "@/lib/cn";
+import { VERDICT_STYLE } from "@/components/verdict";
+import type { Verdict } from "@/lib/domain/schemas";
+
+function CountStamp({ count, verdict }: { count: number; verdict: Verdict }) {
+  return (
+    <span className={cn("inline-flex items-baseline gap-1 rounded-[3px] px-2 py-1 text-xs ring-[1.5px] ring-inset", VERDICT_STYLE[verdict].chip)}>
+      <span className="font-bold tabular-nums">{count}</span>
+      <span className="font-stamp">{verdict.toLowerCase()}</span>
+    </span>
+  );
+}
 
 export function QueueList({
   items,
@@ -298,7 +309,7 @@ export function QueueList({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {(["all", "pending", "returned", "approved"] as const).map((key) => {
             const count = key === "all" ? items.length : items.filter((i) => i.submission.status === key).length;
             const active = filter === key;
@@ -308,7 +319,7 @@ export function QueueList({
                 type="button"
                 onClick={() => setFilter(key)}
                 className={cn(
-                  "rounded-full border px-3 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  "whitespace-nowrap rounded-full border px-3 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                   active
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line-strong text-ink-soft hover:bg-canvas",
@@ -374,23 +385,15 @@ export function QueueList({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-pass-soft px-2.5 py-0.5 text-xs font-semibold text-pass ring-1 ring-pass-line">
-                      {item.passCount} pass
-                    </span>
+                    <CountStamp count={item.passCount} verdict="PASS" />
                     {item.clarifyCount > 0 && (
-                      <span className="rounded-full bg-clarify-soft px-2.5 py-0.5 text-xs font-semibold text-clarify ring-1 ring-clarify-line">
-                        {item.clarifyCount} clarify
-                      </span>
+                      <CountStamp count={item.clarifyCount} verdict="CLARIFY" />
                     )}
                     {item.escalateCount > 0 && (
-                      <span className="rounded-full bg-escalate-soft px-2.5 py-0.5 text-xs font-semibold text-escalate ring-1 ring-escalate-line">
-                        {item.escalateCount} escalate
-                      </span>
+                      <CountStamp count={item.escalateCount} verdict="ESCALATE" />
                     )}
                     {item.missingElements > 0 && (
-                      <span className="rounded-full bg-escalate-soft px-2.5 py-0.5 text-xs font-semibold text-escalate ring-1 ring-escalate-line">
-                        {item.missingElements} missing elements
-                      </span>
+                      <Badge tone="escalate">{item.missingElements} missing elements</Badge>
                     )}
                     <span className="flex-1" />
                     {item.drift && (

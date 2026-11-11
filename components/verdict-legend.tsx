@@ -8,12 +8,12 @@ const ROWS = [
 
 export function VerdictLegend() {
   return (
-    <ul className="grid gap-3 md:grid-cols-3">
+    <ul className="grid border-y border-line md:grid-cols-3 md:divide-x md:divide-line">
       {ROWS.map((r) => (
-        <li key={r.v} className="rounded-xl border border-line bg-paper p-4">
+        <li key={r.v} className="border-b border-line py-4 last:border-b-0 md:border-b-0 md:px-5 md:first:pl-0 md:last:pr-0">
           <VerdictChip verdict={r.v} size="lg" />
           <p className="mt-3 text-sm text-ink">{r.what}</p>
-          <p className="mt-2 border-t border-line pt-2 font-label text-xs text-muted">e.g., {r.eg}</p>
+          <p className="mt-2 font-label text-xs text-muted">e.g., {r.eg}</p>
         </li>
       ))}
     </ul>

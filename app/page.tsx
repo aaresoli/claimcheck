@@ -47,9 +47,8 @@ export default function OverviewPage() {
   const newTypeNote = newTypePlanted > 0 ? `${newTypeCaught}/${newTypePlanted} (${pct(newTypeCaught / newTypePlanted)})` : "pending";
   return (
     <div className="space-y-14">
-      <section className="grid items-center gap-8 lg:grid-cols-2">
-        <div>
-          <p className="font-label mb-2 text-xs text-accent">ClaimCheck · temporal authority checks for brand marketing emails</p>
+      <section className="grid items-start gap-8 lg:grid-cols-12">
+        <div className="lg:col-span-5">
           <h1 className="font-display text-3xl leading-tight text-ink sm:text-4xl">
             Making AI sound like the brand is easy. Proving every claim is current, approved and in scope is the hard part.
           </h1>
@@ -69,7 +68,7 @@ export default function OverviewPage() {
             sample hotel for EU rules · public and sample data only.
           </p>
         </div>
-        {sampleProof && <ProofSheet proof={sampleProof} />}
+        {sampleProof && <div className="min-w-0 lg:col-span-7"><ProofSheet proof={sampleProof} /></div>}
       </section>
 
       <section aria-labelledby="eval-h" className="space-y-4">
@@ -121,7 +120,7 @@ export default function OverviewPage() {
       </section>
       <section aria-labelledby="glance-h">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="glance-h" className="text-lg font-semibold text-ink">
+          <h2 id="glance-h" className="font-heading text-lg text-ink">
             The authority registry behind every verdict
           </h2>
           <p className="text-xs text-muted">Sample data modeled on public structures — not Marriott data or systems.</p>
@@ -141,7 +140,7 @@ export default function OverviewPage() {
       </section>
 
       <section aria-labelledby="scq-h" className="border-t border-line pt-8">
-        <h2 id="scq-h" className="mb-4 text-lg font-semibold text-ink">
+        <h2 id="scq-h" className="mb-4 font-heading text-lg text-ink">
           Situation → Complication → Question
         </h2>
         <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr_1fr]">
@@ -170,14 +169,14 @@ export default function OverviewPage() {
       </section>
 
       <section aria-labelledby="flow-h">
-        <h2 id="flow-h" className="mb-4 text-lg font-semibold text-ink">
+        <h2 id="flow-h" className="mb-4 font-heading text-lg text-ink">
           The review flow
         </h2>
         <FlowSteps />
       </section>
 
       <section aria-labelledby="verdicts-h">
-        <h2 id="verdicts-h" className="mb-4 text-lg font-semibold text-ink">
+        <h2 id="verdicts-h" className="mb-4 font-heading text-lg text-ink">
           Every claim gets exactly one result — always with its source and owner
         </h2>
         <VerdictLegend />
@@ -189,7 +188,7 @@ export default function OverviewPage() {
           ["A human decides", "ClaimCheck never sends email. A reviewer approves, and the export carries an audit record of every claim, source, owner and date checked."],
           ["One owner per content type", "Rates & fees, loyalty perks, promotions, property facts, brand rules, legal rules and links each route to their own owner — the owner's own staff at a franchised hotel."],
         ].map(([t, b]) => (
-          <div key={t} className="border-l border-line pl-4 first:border-l-0 first:pl-0">
+          <div key={t} className="border-t border-line pt-5 first:border-t-0 first:pt-0 md:border-t-0 md:border-l md:pt-0 md:pl-4 md:first:border-l-0 md:first:pl-0">
             <p className="text-sm font-semibold text-ink">{t}</p>
             <p className="mt-1 text-sm leading-6 text-muted">{b}</p>
           </div>

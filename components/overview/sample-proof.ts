@@ -32,7 +32,7 @@ export interface SampleProof {
   counts: Record<Verdict, number>;
 }
 
-const MAX_NOTES = 4;
+const MAX_NOTES = 3;
 
 function counts(verdicts: VerdictRecord[]): Record<Verdict, number> {
   const c: Record<Verdict, number> = { PASS: 0, CLARIFY: 0, ESCALATE: 0 };
@@ -120,7 +120,7 @@ export function buildSampleProof(): SampleProof | null {
     };
   });
 
-  // The excerpt: the body's paragraphs from the first through the last one that carries a note (the footer is left out).
+  // The excerpt carries the following body copy and footer, so the paper reads as an email beside its margin notes.
   const text = scenario.draft.body;
   const paras: { start: number; end: number }[] = [];
   let at = 0;
@@ -129,7 +129,8 @@ export function buildSampleProof(): SampleProof | null {
     at += chunk.length + 2;
   }
   const lastNoted = Math.max(...chosen.map((c) => paras.findIndex((p) => c.start >= p.start && c.end <= p.end)));
-  const paragraphs = paras.slice(0, lastNoted + 1).map((p) => {
+  const excerptEnd = Math.min(lastNoted + 3, paras.length);
+  const paragraphs = paras.slice(0, excerptEnd).map((p) => {
     const runs: ProofRun[] = [];
     let i = p.start;
     for (const c of chosen.filter((c) => c.start >= p.start && c.end <= p.end)) {

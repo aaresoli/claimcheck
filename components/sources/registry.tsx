@@ -144,8 +144,8 @@ export function Registry({
           );
         })}
       </div>
-      <div className="grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[repeat(6,minmax(0,1fr))_auto]">
-        <label className={filterLabel}>
+      <div className="grid grid-cols-2 items-end gap-3 p-4 lg:grid-cols-[repeat(6,minmax(0,1fr))_auto]">
+        <label className={cn(filterLabel, "col-span-2 sm:col-span-1")}>
           Search
           <input className={filterField} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, ID or value" />
         </label>

@@ -2,47 +2,61 @@ import { VerdictChip } from "@/components/verdict";
 import type { SampleProof } from "./sample-proof";
 
 const mark = {
-  PASS: "decoration-pass",
-  CLARIFY: "decoration-clarify",
-  ESCALATE: "decoration-escalate",
+  PASS: { underline: "decoration-pass", number: "text-pass", reason: "text-pass" },
+  CLARIFY: { underline: "decoration-clarify", number: "text-clarify", reason: "text-clarify" },
+  ESCALATE: { underline: "decoration-escalate", number: "text-escalate", reason: "text-escalate" },
 };
 
-/** An editorial proof: the checked text and the registry notes that decided the marks. */
+/** A checked email sheet with registry notes set in its margin. */
 export function ProofSheet({ proof }: { proof: SampleProof }) {
+  const totalClaims = Object.values(proof.counts).reduce((sum, count) => sum + count, 0);
+
   return (
     <figure className="min-w-0">
-      <div className="border border-line bg-paper shadow-md">
-        <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-3 font-label text-[11px] text-muted">
-          <span>Checked email · {proof.propertyName}</span><span>Send {proof.sendDate}</span>
-        </div>
-        <div className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)]">
-          <div className="min-w-0 px-4 py-4 sm:px-5">
-            <p className="font-label text-[11px] text-muted">Subject</p>
-            <p className="mt-1 font-heading text-sm text-ink">{proof.subject}</p>
-            <div className="mt-4 space-y-2.5 border-t border-line pt-3 text-xs leading-[1.65] text-ink-soft">
+      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
+        <div className="min-w-0 border border-line-strong bg-paper shadow-md">
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-3 font-label text-xs text-muted">
+            <span>Checked email · {proof.propertyName}</span><span>Send {proof.sendDate}</span>
+          </div>
+          <div className="min-w-0 px-4 py-4">
+            <p className="font-label text-xs text-muted">Subject</p>
+            <p className="mt-1 font-heading text-base leading-6 text-ink">{proof.subject}</p>
+            <div className="mt-4 space-y-3 border-t border-line pt-4 text-sm leading-6 text-ink-soft">
               {proof.paragraphs.map((paragraph, i) => (
-                <p key={i}>{paragraph.map((run, j) => run.note ? (
-                  <span key={j} className={`underline decoration-2 underline-offset-[3px] ${mark[run.note.verdict]}`}>
-                    {run.text}<sup className="ml-0.5 font-label text-[10px] text-ink">{run.note.n}</sup>
+                <p key={i} className="whitespace-pre-line">{paragraph.map((run, j) => run.note ? (
+                  <span key={j} className={`underline decoration-2 underline-offset-[3px] ${mark[run.note.verdict].underline}`}>
+                    {run.text}<sup className={`ml-0.5 font-label text-[10px] ${mark[run.note.verdict].number}`}>{run.note.n}</sup>
                   </span>
                 ) : <span key={j}>{run.text}</span>)}</p>
               ))}
             </div>
           </div>
-          <ol className="min-w-0 divide-y divide-line border-t border-line bg-canvas/60 lg:border-t-0 lg:border-l">
-            {proof.notes.map((note) => (
-              <li key={note.n} className="px-4 py-2.5">
-                <div className="flex items-center gap-2"><span className="font-label text-xs text-muted">{note.n}</span><VerdictChip verdict={note.verdict} size="sm" /><span className="min-w-0 truncate font-label text-[11px] text-muted">{note.typeLabel}</span></div>
-                <p className="mt-1 text-[11px] leading-4 text-ink-soft">{note.reason ?? note.claimText}</p>
-                <p className="mt-1 text-[11px] leading-4 text-ink-soft"><span className="font-label text-muted">Source</span> {note.sourceTitle ?? "No source found"}</p>
-                <p className="text-[11px] leading-4 text-ink-soft"><span className="font-label text-muted">Owner</span> {note.ownerRole}</p>
-                {note.windows.length > 0 && <p className="text-[11px] leading-4 text-muted">{note.windows.map((w) => `${w.label} ${w.value}`).join(" · ")}</p>}
-              </li>
-            ))}
-          </ol>
         </div>
+        <ol className="min-w-0 divide-y divide-line border-b border-line">
+          {proof.notes.map((note) => (
+            <li key={note.n} className="min-w-0 py-3 first:pt-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-label text-xs text-muted">{note.n}</span>
+                <VerdictChip verdict={note.verdict} size="sm" className="text-xs!" />
+                <span className="font-label text-xs text-muted">{note.typeLabel}</span>
+              </div>
+              <p className="mt-2 text-sm leading-5 text-ink">“{note.claimText}”</p>
+              {note.reason && <p className={`mt-1 text-xs leading-5 ${mark[note.verdict].reason}`}>{note.reason}</p>}
+              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs leading-5">
+                <dt className="font-label text-xs text-muted">Source</dt><dd className="min-w-0 text-xs text-ink-soft">{note.sourceTitle ?? "No source found"}</dd>
+                <dt className="font-label text-xs text-muted">Owner</dt><dd className="min-w-0 text-xs text-ink-soft">{note.ownerRole}</dd>
+                {note.windows.map((window) => (
+                  <div key={window.label} className="col-span-2 grid grid-cols-subgrid">
+                    <dt className="font-label text-xs text-muted">{window.label}</dt>
+                    <dd className="min-w-0 whitespace-nowrap text-xs text-ink-soft">{window.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          ))}
+        </ol>
       </div>
-      <figcaption className="mt-2 font-label text-xs text-muted">A check of this sample email against the sample registry.</figcaption>
+      <figcaption className="mt-3 font-label text-xs text-muted">A check of this sample email against the sample registry. {proof.notes.length} of its {totalClaims} claims are shown.</figcaption>
     </figure>
   );
 }

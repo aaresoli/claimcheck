@@ -115,7 +115,7 @@ export default function ResearchPage() {
             </p>
           </div>
 
-          <section id="findings" aria-label="Key findings" className="scroll-mt-24 divide-y divide-line border-y border-line">
+          <section id="findings" aria-label="Key findings" className="scroll-mt-24 divide-y divide-line border-t border-line">
             {full && naive && (
               <Finding title="Temporal authority is measurably necessary">
                 A value-only grounding check — does any source, anywhere, ever, say this value? — catches <strong>{naive.pooled.caught} of {naive.pooled.plantedTotal}</strong> planted
@@ -369,7 +369,7 @@ export default function ResearchPage() {
               The development team wrote these earlier sets, so even their first runs are optimistic. A holdout written blind by a teammate is the next independent check.
             </p>
             {holdoutJFirst && (
-              <div className="mt-4 max-w-3xl rounded-xl border border-line bg-paper p-4 text-sm leading-6 text-ink-soft">
+              <div className="mt-4 max-w-3xl rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
                 <p className="font-semibold text-ink">Separate first run: AI-authored Holdout J</p>
                 <p>
                   Committed at <code>{holdoutJFirst.corpusCommit}</code> before scoring: <strong>{holdoutJFirst.report.metrics.caught}/{holdoutJFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{expectedReasonMatches(holdoutJFirst.report.emails)}/{holdoutJFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutJFirst.report.metrics.falsePositives}/{holdoutJFirst.report.metrics.correctTotal}</strong> correct claims flagged. Codex wrote eight sample emails after the checker was built. The breakfast promise was blocked under audience eligibility rather than the annotated property-fact contradiction. This is outcome-blind synthetic evidence, not an external or human-written estimate.
@@ -377,7 +377,7 @@ export default function ResearchPage() {
               </div>
             )}
             {holdoutKFirst && (
-              <div className="mt-4 max-w-3xl rounded-xl border border-line bg-paper p-4 text-sm leading-6 text-ink-soft">
+              <div className="mt-4 max-w-3xl rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
                 <p className="font-semibold text-ink">Separate first run: Red-team Holdout K</p>
                 <p>
                   Committed at <code>{holdoutKFirst.corpusCommit}</code> before scoring: <strong>{holdoutKFirst.report.metrics.caught}/{holdoutKFirst.report.metrics.plantedTotal}</strong> planted mistakes caught (<strong>{holdoutKFirst.report.metrics.caughtCorrectVerdict}/{holdoutKFirst.report.metrics.plantedTotal}</strong> expected verdict, <strong>{expectedReasonMatches(holdoutKFirst.report.emails)}/{holdoutKFirst.report.metrics.plantedTotal}</strong> expected reason), and <strong>{holdoutKFirst.report.metrics.falsePositives}/{holdoutKFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Written by the auditor (Claude Opus 5.5) from the Nov 4 audit probes after reading the checker. Adversarial regression evidence, not a blind estimate.
@@ -386,7 +386,7 @@ export default function ResearchPage() {
               </div>
             )}
             {holdoutLFirst && (
-              <div className="mt-4 max-w-3xl rounded-xl border border-line bg-paper p-4 text-sm leading-6 text-ink-soft">
+              <div className="mt-4 max-w-3xl rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
                 <p className="font-semibold text-ink">Separate first run: Blind Holdout L</p>
                 <p>
                   Committed at <code>{holdoutLFirst.corpusCommit}</code> before scoring: <strong>{holdoutLFirst.report.metrics.caught}/{holdoutLFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{holdoutLFirst.report.metrics.caughtCorrectVerdict}/{holdoutLFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutLFirst.report.emails)}/{holdoutLFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutLFirst.report.metrics.falsePositives}/{holdoutLFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Codex GPT-6 Sol wrote ten sample emails after the Release 6 detectors, from the registry data and verification policy only, without reading the checker&apos;s code or running it. This first run is the Release 6 generalization estimate; the set is small, synthetic and AI-authored, not external or human-written copy.

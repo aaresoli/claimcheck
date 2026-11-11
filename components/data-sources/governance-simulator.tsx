@@ -72,7 +72,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <li className="grid gap-x-6 gap-y-2 px-5 py-5 md:grid-cols-[12rem_1fr]">
       <div className="flex items-start gap-3">
-        <span aria-hidden className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white">
+        <span aria-hidden className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border-[1.5px] border-accent text-xs font-semibold text-accent tabular-nums">
           {n}
         </span>
         <p className="pt-0.5 text-sm font-semibold text-ink">{title}</p>

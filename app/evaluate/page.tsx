@@ -29,6 +29,10 @@ export const metadata: Metadata = { title: "Evaluation" };
 export const dynamic = "force-dynamic";
 
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+const modeLinkClass = (selected: boolean) => cn(
+  "flex min-w-0 items-center px-3 py-2 text-left text-xs leading-4 sm:text-sm",
+  selected ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-canvas",
+);
 
 function Tile({ label, value, sub, ok }: { label: string; value: string; sub?: string; ok?: boolean }) {
   return (
@@ -85,7 +89,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const studyDiff = studyDifferences(studySessions);
 
   if (mode === "hosted" && !hosted) {
-    return <><PageHeader eyebrow="Evaluation" title="LLM-assisted evaluation" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 flex flex-wrap gap-2"><Link href="/evaluate" className="rounded-full border border-line-strong px-3 py-2 text-sm text-ink-soft hover:bg-canvas" role="tab" aria-selected={false}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className="rounded-full border border-accent bg-accent-soft px-3 py-2 text-sm text-accent" role="tab" aria-selected>LLM-assisted evaluation</Link></div><EmptyState title="No LLM-assisted run recorded yet">Run <code>{localEvalCommand}</code> for a local model, or <code>{hostedEvalCommand}</code> for Anthropic (default {DEFAULT_MODEL}). Either writes eval-results/latest-llm.json with provider and model provenance.</EmptyState></>;
+    return <><PageHeader eyebrow="Evaluation" title="LLM-assisted evaluation" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 inline-flex max-w-full overflow-hidden rounded-md border border-line-strong"><Link href="/evaluate" className={modeLinkClass(false)} role="tab" aria-selected={false}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className={cn(modeLinkClass(true), "border-l border-line-strong")} role="tab" aria-selected>LLM-assisted evaluation</Link></div><EmptyState title="No LLM-assisted run recorded yet">Run <code>{localEvalCommand}</code> for a local model, or <code>{hostedEvalCommand}</code> for Anthropic (default {DEFAULT_MODEL}). Either writes eval-results/latest-llm.json with provider and model provenance.</EmptyState></>;
   }
   if (!latest && !hosted) {
     return (
@@ -141,10 +145,10 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         }
       />
 
-      <div role="tablist" aria-label="Evaluation mode" className="mb-5 flex flex-wrap gap-2"><Link href="/evaluate" className={cn("rounded-full border px-3 py-2 text-sm", usingHosted ? "border-line-strong text-ink-soft hover:bg-canvas" : "border-accent bg-accent-soft text-accent")} role="tab" aria-selected={!usingHosted}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className={cn("rounded-full border px-3 py-2 text-sm", usingHosted ? "border-accent bg-accent-soft text-accent" : "border-line-strong text-ink-soft hover:bg-canvas")} role="tab" aria-selected={usingHosted}>{hosted ? `${llmRunLabel(hosted)} · ${hosted.model ?? "model not recorded"}` : "LLM-assisted evaluation · not run"}</Link></div>
+      <div role="tablist" aria-label="Evaluation mode" className="mb-5 inline-flex max-w-full overflow-hidden rounded-md border border-line-strong"><Link href="/evaluate" className={modeLinkClass(!usingHosted)} role="tab" aria-selected={!usingHosted}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className={cn(modeLinkClass(usingHosted), "border-l border-line-strong")} role="tab" aria-selected={usingHosted}>{hosted ? `${llmRunLabel(hosted)} · ${hosted.model ?? "model not recorded"}` : "LLM-assisted evaluation · not run"}</Link></div>
       {usingHosted && hosted && llmRunProvenance(hosted, committedMock)}
 
-      <div role="tablist" aria-label="Test set" className="mb-6 flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Test set" className="mb-6 flex max-w-full flex-nowrap gap-2 overflow-x-auto overscroll-x-contain pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {tabs.map((t) => (
           <Link
             key={t.key}
@@ -152,7 +156,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             aria-selected={view === t.key}
             href={`/evaluate?${usingHosted ? "mode=hosted&" : ""}set=${t.key}`}
             className={cn(
-              "rounded-full border px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+              "shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               view === t.key ? "border-accent bg-accent-soft text-accent" : "border-line-strong bg-paper text-ink-soft hover:bg-canvas",
             )}
           >
@@ -214,7 +218,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         <Tile label="Mode" value={file.mode === "mock" ? "Sample data" : "LLM"} sub="The verifier is deterministic in every mode" />
       </FigureRow>
 
-      <div className="mt-4 rounded-xl border border-line bg-paper p-4 text-sm">
+      <div className="mt-4 rounded-lg bg-canvas px-4 py-3 text-sm">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="font-medium text-ink">
             Sourced-claim share (review effort proxy): <span className="font-semibold">{pct(m.sourcedClaimShare)}</span>
@@ -299,13 +303,13 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
                   <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-5 py-3 hover:bg-canvas/70">
                     <span className="w-16 font-mono text-xs text-ink">{e.id}</span>
                     <BrandChip brandId={e.brandId} short />
-                    <span className="min-w-0 flex-1 truncate text-sm text-ink">{e.subject}</span>
+                    <span className="min-w-0 shrink grow basis-40 truncate text-sm text-ink">{e.subject}</span>
                     <span className="text-xs text-muted tabular-nums">
                       {e.kind === "control" ? "clean control" : `${caught}/${e.planted.length} caught`} · {fp} false flags · {e.claims} claims
                     </span>
-                    <span className="flex flex-wrap gap-1.5">
+                    <span className="ml-auto grid shrink-0 grid-cols-[4.25rem_5.25rem_5.75rem] gap-x-2 text-right">
                       {(["PASS", "CLARIFY", "ESCALATE"] as Verdict[]).map((v) => (
-                        <span key={v} className="text-[11px] text-muted tabular-nums">
+                        <span key={v} className={cn("font-label text-[11px] tabular-nums", e.verdictCounts[v] === 0 ? "text-muted" : v === "PASS" ? "text-pass" : v === "CLARIFY" ? "text-clarify" : "text-escalate")}>
                           {v}: {e.verdictCounts[v]}
                         </span>
                       ))}

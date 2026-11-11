@@ -232,7 +232,12 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
             <h3 className="font-label mb-2 text-xs text-muted">
               Demo scenarios
             </h3>
-            <div className="grid divide-y divide-line border-y border-line md:grid-cols-2 md:divide-y-0 md:[&>*]:border-b md:[&>*]:border-line">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Demo scenarios"
+              className="grid max-h-80 overflow-y-auto border-y border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:grid-cols-2"
+            >
               {scenarios.map((s) => {
                 const active = selectedScenarioId === s.id;
                 const hotel = properties.find((p) => p.id === s.campaign.propertyId);
@@ -243,11 +248,11 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                     onClick={() => handleSelectScenario(s)}
                     aria-pressed={active}
                     className={cn(
-                      "flex min-w-0 flex-col p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
+                      "flex min-w-0 flex-col border-b border-line px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent lg:even:border-l",
                       active ? "bg-accent-soft" : "bg-paper hover:bg-canvas",
                     )}
                   >
-                    <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+                    <div className="mb-1 flex flex-wrap items-center gap-1.5">
                       <BrandChip brandId={s.campaign.brandId} short />
                       <span className="text-[11px] text-muted">
                         {hotel?.city} · {s.campaign.region}
@@ -259,7 +264,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                       )}
                     </div>
                     <span className="font-heading text-sm text-ink">{s.title}</span>
-                    <span className="mt-1 text-xs leading-5 text-muted">
+                    <span className="mt-1 line-clamp-2 text-xs leading-4 text-muted">
                       {s.summary}
                     </span>
                   </button>

@@ -244,3 +244,28 @@ code by Claude Opus 5.5 (medium) in separate worktrees. Decisions: DECISIONS.md 
 Not changed, and why: the extra false positives in local-LLM mode on the scripted scenes (needs the GPU model to
 evaluate); `/evaluate/blind` still writes one small session file per page view (harmless, and pruning files in the
 study folder automatically is not worth the risk). Merge to `main` and push await the owner's decision.
+
+## Visual redesign (Nov 10, 2026, branch `redesign/frontend-design`)
+
+A restyle of every page, using Anthropic's frontend-design skill (`.claude/skills/frontend-design/`). No user-visible
+text, role, id, label or route changed, and nothing under `/lib` or `/data` was touched.
+
+- [x] RD.0 The frontend-design skill added to the repo; Archivo self-hosted through `next/font/local` (`app/fonts.ts`),
+  so the app still works offline.
+- [x] RD.1 Design system and shell ("the official form"): white page, ruled panels and tinted wells, one blue-black
+  ink and one blue accent, four type roles (`font-display`, `font-heading`, `font-label`, `font-stamp`), small radii,
+  no decorative shadows; verdicts drawn as stamps; the review stepper as a progress rail; navigation, buttons, badges,
+  page header and empty state restyled.
+- [x] RD.2A Review workspace: the five steps, claim cards, pre-flight, send window and the approval record.
+- [x] RD.2B Inbox, queue, approved, rollout, login and the error page. Tickets, submissions and approvals are set as
+  records (`components/records/record.tsx`).
+- [x] RD.2C Overview, why, how it works, brand, API docs and the 404 page. The overview opens with a proof sheet: a
+  live check of one sample email, shown as the email with the registry's notes in its margin (`components/overview/`).
+- [x] RD.2D Source registry, data sources, evaluation (results, rubric, study) and research.
+- [x] RD.2E Second review round across 2B–2D, and the review flow and verdict legend as ruled columns.
+- [x] Final checks (Nov 10): typecheck, lint, Vitest 922/922 (89 files), build with 0 warnings, Playwright 59/59
+  today, 59/59 at +31 days and 59/59 at +200 days, Vitest 922/922 at +200 days, verdict snapshot 0 differences against
+  the tree before RD.2. No sideways page scroll at 390 px on the nine pages checked in RD.2E.
+
+Not done: the approval record still labels one fact "review time" in lower case and keeps a colon after "Send window"
+(changing either changes text the tests read). Merge to `main` and push await the owner's decision.

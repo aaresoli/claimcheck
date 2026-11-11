@@ -1577,3 +1577,39 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
   table.
 - A second Playwright process run in the same checkout cleared `test-results/` under the first and produced one false
   failure (a missing trace file); browser suites were then run one at a time.
+
+## Visual redesign (Nov 10, 2026, branch `redesign/frontend-design`)
+
+### Direction: "the official form"
+- **What it is.** ClaimCheck issues a verdict on every claim, so the interface is drawn as a form that has been
+  checked and stamped: a white page, panels with a single rule, tinted wells for secondary material, one blue-black
+  ink (`#171C33`) and one carbon-copy blue accent (`#27348B`). Verdict and brand colors are unchanged.
+- **One bold element.** The verdict stamp (`VerdictChip`) is the only heavy mark on a page. States that are not
+  verdicts use square `Badge` tags; rounded pills are kept for filters and toggles only.
+- **Type.** Archivo in three widths, self-hosted so mock mode still needs no network. Four roles: `font-display`
+  (page titles and figures), `font-heading`, `font-label` (narrow, sentence case) and `font-stamp` (verdict words
+  only). Monospace is for identifiers.
+- **Rules the pages follow.** A panel is one object, so no panel sits inside a panel; no grids of identical cards
+  (ruled rows or columns instead); figures sit in one ruled row (`components/ui/figures.tsx`) instead of stat tiles;
+  one primary button per region; motion only in response to an action.
+- **Words did not change.** The redesign changed class names and wrapper markup only. Text, roles, ids, labels and
+  test ids are as they were, which is why the 59 browser tests, the axe checks and the demo script needed no edits.
+
+### The overview's proof sheet
+- The overview used to open with a static illustration. It now shows a real check: `buildSampleProof()` runs the
+  deterministic verifier on a core scenario chosen by its properties (it has a PASS and an ESCALATE and no CLARIFY),
+  never by id, and renders the email as a sheet with up to three numbered notes in the margin: verdict, the quoted
+  claim, the reason, source, owner and the date windows. The caption states how many of the email's claims are shown.
+- It is computed once at module load. The verifier takes its dates from the campaign, not the demo clock, so the
+  figure is the same on any day.
+
+### How this was run
+- Design direction, briefs and review were done by Claude Fable 5.2. Implementation moved between three models as
+  plan limits were reached: Claude Opus 5.5 (RD.1), GPT 6 Sol (RD.2A–2D, each part in its own worktree) and Gemini 3.8
+  Flash (RD.2E). GPT 6 Sol hit a spend cap during the second review round, after writing those edits and before
+  verifying them; the edits were saved as patches and Gemini 3.8 Flash applied, verified and finished them.
+- Each part was reviewed from screenshots at 1440, 1280 and 390 px and from its diff, and merged with
+  `git apply --3way`. One change was made in review: on `/evaluate` at phone width the subject of a per-email row
+  could be squeezed to a single letter, so it now has a minimum share of the row.
+- Four agents running Playwright at once produced two false failures in one part; both tests passed alone and in the
+  merged run.
