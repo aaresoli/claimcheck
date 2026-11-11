@@ -12,8 +12,8 @@ import { cn } from "@/lib/cn";
 
 const role = (id: string) => owners.find((o) => o.id === id)?.role ?? id;
 const team = (id: string) => owners.find((o) => o.id === id)?.team ?? "";
-const th = "px-4 py-3 text-[13px] font-medium text-muted";
-const td = "px-4 py-3.5 align-top";
+const th = "px-3 py-2 font-label text-xs font-medium text-muted";
+const td = "px-3 py-2.5 align-top";
 
 const RULE_KIND_LABEL: Record<SourceOf<"legal_rule">["value"]["ruleKind"], string> = {
   total_price_disclosure: "Total-price & mandatory-fee rule",
@@ -96,9 +96,9 @@ export function AuthorityMapTable({ linkToInventory = false }: { linkToInventory
   const peers = rules.filter((r) => !isCheckedFirst(r));
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-[0_1px_2px_rgb(15_23_42/0.04)]">
+    <div className="overflow-hidden border-y border-line bg-paper">
       {first.map((r) => (
-        <div key={r.category} className="border-b border-line-strong bg-accent-soft/50 px-5 py-5">
+        <div key={r.category} className="border-b border-line px-5 py-5">
           <p className="mb-3 text-[13px] font-medium text-accent">Checked first, on every claim</p>
           {renderRule(r)}
         </div>
@@ -125,12 +125,12 @@ function rulesFor(region: Region): Array<SourceOf<"legal_rule">> {
 /** Regional legal rule sets (F11): the campaign's region tag selects one, and it is evaluated first. */
 export function RegionalRuleSets() {
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid gap-8 lg:grid-cols-2">
       {Region.options.map((region) => {
         const rules = rulesFor(region);
         const pubCount = rules.filter((s) => s.provenance.kind === "PUBLIC").length;
         return (
-          <div key={region} className="flex flex-col overflow-hidden rounded-xl border border-line bg-paper">
+          <div key={region} className="flex flex-col border-y border-line bg-paper">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-canvas px-5 py-3.5">
               <div className="flex items-center gap-2.5">
                 <p className="text-sm font-semibold text-ink">
@@ -185,9 +185,9 @@ export function OwnerRoutingTable() {
     .join(", ");
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+    <div className="overflow-x-auto">
       <table className="w-full min-w-[720px] text-sm">
-        <thead className="border-b border-line-strong bg-canvas text-left">
+        <thead className="border-y border-line bg-canvas text-left">
           <tr>
             <th className={th}>Content type</th>
             <th className={th}>
@@ -205,7 +205,7 @@ export function OwnerRoutingTable() {
             const r = OWNER_ROUTING[ct];
             const splits = r.managed !== r.franchised;
             return (
-              <tr key={ct} className={cn("transition-colors", splits ? "bg-paper hover:bg-canvas/60" : "bg-canvas/30 hover:bg-canvas/60")}>
+              <tr key={ct} className="border-b border-line">
                 <td className={`${td} font-semibold text-ink`}>
                   <span>{CLAIM_TYPE_LABEL[ct]}</span>
                 </td>

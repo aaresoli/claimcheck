@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { owners } from "@/data/owners";
 import { properties } from "@/data/properties";
@@ -21,7 +21,6 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/cn";
 import { Timeline } from "./timeline";
-import { tileColumns } from "./tile-columns";
 import { STORAGE_KEY } from "@/components/review/state";
 import { can } from "@/lib/auth/permissions";
 import type { Persona } from "@/data/personas";
@@ -29,7 +28,7 @@ import { RolePrompt } from "@/components/auth/role-prompt";
 
 const ownerRole = (id: string) => owners.find((o) => o.id === id)?.role ?? id;
 const field = "h-9 max-w-full rounded-md border border-line-strong bg-paper px-2.5 text-sm";
-const filterLabel = "flex min-w-0 flex-col gap-1 text-xs text-ink-soft";
+const filterLabel = "font-label flex min-w-0 flex-col gap-1 text-xs text-muted";
 const filterField = cn(field, "w-full min-w-0");
 
 
@@ -117,19 +116,13 @@ export function Registry({
     });
 
   const byType = ClaimType.options.map((t) => ({ t, n: sources.filter((s) => s.claimType === t).length }));
-  const tileGrid = {
-    "--tile-cols": tileColumns(byType.length, 3),
-    "--tile-cols-sm": tileColumns(byType.length, 5),
-    "--tile-cols-lg": tileColumns(byType.length, 10),
-  } as CSSProperties;
-
   return (
     <div className="space-y-4">
+      <div className="rounded-xl border border-line bg-paper">
       <div
         role="group"
         aria-label="Sources by content type"
-        style={tileGrid}
-        className="grid grid-cols-[repeat(var(--tile-cols),minmax(0,1fr))] gap-2 sm:grid-cols-[repeat(var(--tile-cols-sm),minmax(0,1fr))] lg:grid-cols-[repeat(var(--tile-cols-lg),minmax(0,1fr))]"
+        className="flex flex-wrap gap-2 border-b border-line px-4 py-3"
       >
         {byType.map(({ t, n }) => {
           const active = type === t;
@@ -141,17 +134,17 @@ export function Registry({
               title={active ? `Showing ${CLAIM_TYPE_LABEL[t]} only — click to show all types` : `Show only ${CLAIM_TYPE_LABEL[t]} sources`}
               onClick={() => setType(active ? "" : t)}
               className={cn(
-                "flex h-full flex-col justify-between rounded-lg border px-3 py-2 text-left transition-colors",
-                active ? "border-ink bg-ink text-white" : "border-line bg-paper hover:border-line-strong hover:bg-canvas",
+                "inline-flex min-w-0 items-center gap-2 rounded-full border px-3 py-1.5 text-left hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                active ? "border-accent bg-accent-soft text-accent" : "border-line-strong bg-paper text-ink-soft",
               )}
             >
-              <span className={cn("line-clamp-2 min-h-[2lh] text-[11px] leading-4", active ? "text-white/80" : "text-muted")}>{CLAIM_TYPE_LABEL[t]}</span>
-              <span className={cn("text-lg font-semibold tabular-nums", active ? "text-white" : "text-ink")}>{n}</span>
+              <span className="font-label text-xs leading-4">{CLAIM_TYPE_LABEL[t]}</span>
+              <span className="font-heading text-xs tabular-nums">{n}</span>
             </button>
           );
         })}
       </div>
-      <div className="grid grid-cols-1 items-end gap-2 rounded-xl border border-line bg-paper p-3 sm:grid-cols-2 lg:grid-cols-[repeat(6,minmax(0,1fr))_auto]">
+      <div className="grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[repeat(6,minmax(0,1fr))_auto]">
         <label className={filterLabel}>
           Search
           <input className={filterField} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, ID or value" />
@@ -209,13 +202,14 @@ export function Registry({
             ))}
           </select>
         </label>
-        <div role="tablist" aria-label="View" className="flex h-9 justify-self-start rounded-lg bg-canvas p-0.5 text-sm ring-1 ring-line sm:col-span-2 lg:col-span-1 lg:justify-self-end">
+        <div role="tablist" aria-label="View" className="inline-flex h-9 justify-self-start overflow-hidden rounded-md border border-line-strong text-sm sm:col-span-2 lg:col-span-1 lg:justify-self-end">
           {(["table", "timeline"] as const).map((v) => (
-            <button key={v} role="tab" type="button" aria-selected={view === v} onClick={() => setView(v)} className={cn("rounded-md px-3 py-1 font-medium capitalize", view === v ? "bg-paper shadow-sm" : "text-muted")}>
+            <button key={v} role="tab" type="button" aria-selected={view === v} onClick={() => setView(v)} className={cn("border-l border-line-strong px-3 py-1 font-medium capitalize first:border-l-0 focus-visible:outline-2 focus-visible:outline-accent", view === v ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-canvas")}>
               {v}
             </button>
           ))}
         </div>
+      </div>
       </div>
       <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted">
         Showing {filtered.length} of {sources.length} sources · {Object.keys(overrides).length} runtime override(s)
@@ -244,14 +238,14 @@ export function Registry({
       ) : (
         <div className="overflow-x-auto rounded-xl border border-line bg-paper">
           <table className="w-full min-w-[960px] text-left text-sm">
-            <thead className="border-b border-line bg-canvas text-xs text-muted">
+            <thead className="border-y border-line bg-canvas text-xs text-muted">
               <tr>
-                <th className="px-4 py-2 font-medium">Source</th>
-                <th className="px-3 py-2 font-medium">Type · owner</th>
-                <th className="px-3 py-2 font-medium">Scope</th>
-                <th className="px-3 py-2 font-medium">Windows</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                <th className="px-3 py-2 font-medium">Provenance</th>
+                <th className="font-label px-4 py-2 font-medium">Source</th>
+                <th className="font-label px-3 py-2 font-medium">Type · owner</th>
+                <th className="font-label px-3 py-2 font-medium">Scope</th>
+                <th className="font-label px-3 py-2 font-medium">Windows</th>
+                <th className="font-label px-3 py-2 font-medium">Status</th>
+                <th className="font-label px-3 py-2 font-medium">Provenance</th>
               </tr>
             </thead>
             {groups.map((g) => {
@@ -291,7 +285,7 @@ export function Registry({
                         {s.title}
                       </button>
                       <p className="text-xs text-muted">{sourceValueSummary(s)}</p>
-                      <p className="text-[11px] text-muted">
+                      <p className="font-mono text-[11px] text-muted">
                         {s.id} · {s.version}
                       </p>
                     </td>
@@ -424,7 +418,7 @@ function Drawer({
             <ProvenanceBadge provenance={s.provenance} />
             {override && <Badge tone="accent">Changed for this demo</Badge>}
           </div>
-          <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 text-sm">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm [&_dt]:font-label [&_dt]:text-xs [&_dt]:leading-5 [&_dt]:text-muted [&_dd]:min-w-0 [&_dd]:break-words [&_dd]:text-ink-soft">
             <dt className="text-muted">Says</dt>
             <dd className="text-ink">{sourceValueSummary(s)}</dd>
             <dt className="text-muted">Owner</dt>
@@ -485,7 +479,7 @@ function Drawer({
             </p>
           )}
 
-          <div className="rounded-lg bg-canvas p-3 ring-1 ring-line">
+          <div className="rounded-lg bg-canvas px-4 py-3">
             <p className="font-label text-xs text-muted">Relied on by approved emails</p>
             {citedBy.length ? (
               <ul className="mt-1 space-y-0.5 text-xs">
@@ -508,7 +502,7 @@ function Drawer({
           </div>
 
           <form
-            className="space-y-3 rounded-xl border border-dashed border-line-strong p-4"
+            className="space-y-3 border-t border-line pt-5"
             onSubmit={(e) => {
               e.preventDefault();
               start(async () => {

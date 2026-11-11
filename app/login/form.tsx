@@ -13,7 +13,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
     <form action={formAction} className="mt-6 space-y-4">
       <input type="hidden" name="next" value={nextPath} />
       <div>
-        <label htmlFor="access-code" className="block text-sm font-medium text-ink">
+        <label htmlFor="access-code" className="font-label block text-xs text-muted">
           Access code
         </label>
         <input
@@ -23,7 +23,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
           required
           autoFocus
           autoComplete="current-password"
-          className="mt-1 block w-full rounded-md border border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink"
+          className="mt-1 block w-full rounded-md border border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           placeholder="Enter access code"
         />
       </div>
@@ -32,7 +32,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
         <div
           role="alert"
           aria-live="polite"
-          className="rounded-md border border-escalate-line bg-escalate-paper p-3 text-sm text-escalate"
+          className="rounded-md border border-escalate-line bg-escalate-soft p-3 text-sm text-escalate"
         >
           {state.error}
         </div>
@@ -41,7 +41,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
       <button
         type="submit"
         disabled={isPending}
-        className="w-full rounded-md bg-ink px-4 py-2 text-sm font-medium text-paper transition hover:opacity-90 disabled:opacity-50"
+        className="w-full rounded-md bg-accent px-4 py-2 text-sm font-medium text-paper hover:bg-ink disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         {isPending ? "Verifying..." : "Sign in"}
       </button>

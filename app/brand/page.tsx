@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { BrandChip } from "@/components/badges";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { brands } from "@/data/brands";
 import { brandPackAdditions } from "@/data/brand-packs";
@@ -57,16 +58,15 @@ export default function BrandPage() {
         <h2 id="defs-h" className="sr-only">
           Definitions
         </h2>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-8 border-y border-line py-6 md:grid-cols-3">
           {DEFINITIONS.map((d) => (
-            <div key={d.term} className="rounded-xl border border-line bg-paper p-5">
-              <p className="font-label text-xs text-accent">Definition</p>
-              <p className="mt-1 text-lg font-semibold text-ink">{d.term}</p>
+            <div key={d.term} className="border-l border-line pl-4 first:border-l-0 first:pl-0">
+              <h3 className="font-heading text-lg text-ink">{d.term}</h3>
               <p className="mt-2 text-sm leading-6 text-ink-soft">{d.body}</p>
             </div>
           ))}
         </div>
-        <div className="mt-4 grid items-stretch gap-2 rounded-xl border border-line bg-canvas p-4 text-sm md:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr]">
+        <div className="mt-6 grid items-stretch gap-2 border-y border-line py-5 text-sm md:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr]">
           {[
             ["Factual fidelity", "Gate", "Every claim PASSes against an approved, current, in-scope source."],
             ["+", "", ""],
@@ -77,7 +77,7 @@ export default function BrandPage() {
             ["On brand", "", `Both gates pass and the voice score is at least ${VOICE_FLOOR}/5 (team policy).`],
           ].map(([t, k, b], i) =>
             k || b ? (
-              <div key={i} className="rounded-lg bg-paper px-3 py-2 ring-1 ring-line">
+              <div key={i} className="px-3 py-2">
                 <p className="font-semibold text-ink">
                   {t} {k && <span className="ml-1 rounded bg-canvas px-1.5 py-0.5 text-[11px] font-medium text-ink-soft ring-1 ring-line">{k}</span>}
                 </p>
@@ -92,7 +92,7 @@ export default function BrandPage() {
         </div>
       </section>
 
-      <section aria-labelledby="enterprise-h" className="mt-10 rounded-xl border border-line bg-paper p-5">
+      <section aria-labelledby="enterprise-h" className="mt-14 border-t border-line pt-8">
         <h2 id="enterprise-h" className="text-lg font-semibold text-ink">Enterprise layer and brand additions</h2>
         <p className="mt-2 text-sm leading-6 text-ink-soft">{enterprise.groundedIn} Brand packs add rules; they cannot remove the enterprise layer. Property exceptions remain in the source registry.</p>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -111,7 +111,7 @@ export default function BrandPage() {
             <h3 className="text-sm font-semibold text-ink">Each brand adds</h3>
             <ul className="mt-2 space-y-3 text-sm text-ink-soft">
               {brandPackAdditions.map((pack) => (
-                <li key={pack.id} className="rounded-lg bg-canvas p-3 ring-1 ring-line">
+                <li key={pack.id} className="border-t border-line py-3">
                   <p className="font-semibold text-ink">{pack.name}</p>
                   <dl className="mt-2 space-y-1.5">
                     <div><dt className="font-medium text-ink">Do</dt><dd>{joinRules(pack.voiceDo)}</dd></div>
@@ -127,14 +127,14 @@ export default function BrandPage() {
         </div>
         <h3 className="mt-6 text-sm font-semibold text-ink">Creative latitude by email element</h3>
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full text-left text-sm"><thead><tr className="border-b border-line text-ink"><th className="py-2 pr-4">Element</th><th className="py-2 pr-4">Enterprise zone</th>{brands.map((brand) => <th key={brand.id} className="py-2 pr-4">{brand.name}</th>)}</tr></thead>
-            <tbody>{(Object.entries(enterprise.zones) as Array<[keyof BrandZones, string]>).map(([element, zone]) => <tr key={element} className="border-b border-line/60"><th className="py-2 pr-4 font-medium text-ink">{ZONE_LABEL[element]}</th><td className="py-2 pr-4 capitalize text-ink-soft">{zone}</td>{brands.map((brand) => <td key={brand.id} className="py-2 pr-4 capitalize text-ink-soft">{brand.zones[element]}</td>)}</tr>)}</tbody>
+          <table className="w-full text-left text-sm"><thead><tr className="border-y border-line bg-canvas font-label text-xs text-muted"><th className="py-2 pr-4">Element</th><th className="py-2 pr-4">Enterprise zone</th>{brands.map((brand) => <th key={brand.id} className="py-2 pr-4">{brand.name}</th>)}</tr></thead>
+            <tbody>{(Object.entries(enterprise.zones) as Array<[keyof BrandZones, string]>).map(([element, zone]) => <tr key={element} className="border-b border-line"><th className="py-2 pr-4 font-medium text-ink">{ZONE_LABEL[element]}</th><td className="py-2 pr-4 capitalize text-ink-soft">{zone}</td>{brands.map((brand) => <td key={brand.id} className="py-2 pr-4 capitalize text-ink-soft">{brand.zones[element]}</td>)}</tr>)}</tbody>
           </table>
         </div>
         <p className="mt-2 text-xs text-muted">Locked: source values or approved copy. Guided: brand copy templates. Free: subject wording and imagery, with factual claims still sourced. Brands may tighten a zone.</p>
       </section>
 
-      <section aria-labelledby="rubric-layers-h" className="mt-10 rounded-xl border border-line bg-paper p-5">
+      <section aria-labelledby="rubric-layers-h" className="mt-14 border-t border-line pt-8">
         <h2 id="rubric-layers-h" className="text-lg font-semibold text-ink">Two layers of the voice rubric</h2>
         <p className="mt-2 text-sm leading-6 text-ink-soft">Mechanics checks brand vocabulary, banned phrases, sentence rhythm, exclamation density, second-person address and register with deterministic rules. Tone locates the copy on four five-point scales. In sample-data mode, tone positions are lexical heuristic estimates; with a configured LLM, they are model assessments. Every row shows evidence and coaching. The voice score never changes a claim verdict.</p>
         <p className="mt-2 text-sm text-ink-soft">Tone framework: <a className="text-accent underline" href={TONE_CITATION.url}>{TONE_CITATION.title}</a>, {TONE_CITATION.author}, Nielsen Norman Group ({TONE_CITATION.date}). The targets below are this team&apos;s interpretation of public positioning, not Marriott brand standards.</p>
@@ -160,9 +160,7 @@ export default function BrandPage() {
                 <CardBody className="space-y-4 text-sm">
                   <div className="flex flex-wrap gap-1.5">
                     {b.voiceDescriptors.map((d) => (
-                      <span key={d} className="rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink-soft ring-1 ring-line">
-                        {d}
-                      </span>
+                      <Badge key={d}>{d}</Badge>
                     ))}
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -204,7 +202,7 @@ export default function BrandPage() {
                     </ul>
                   </div>
                   {example && (
-                    <figure className="rounded-lg bg-canvas p-3 ring-1 ring-line">
+                    <figure className="border-t border-line py-3">
                       <figcaption className="font-label text-xs text-muted">From the approved past emails library (voice example)</figcaption>
                       <p className="mt-1 font-medium text-ink">{example.subject}</p>
                       <p className="mt-1 text-xs leading-5 whitespace-pre-line text-ink-soft">{example.body}</p>
@@ -224,7 +222,7 @@ export default function BrandPage() {
         <h2 id="design-h" className="mb-3 text-lg font-semibold text-ink">
           How voice shaped the design
         </h2>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-6 border-t border-line pt-5 md:grid-cols-3">
           {[
             [
               "Per-brand templates",
@@ -239,7 +237,7 @@ export default function BrandPage() {
               "The voice score is secondary and never approves anything. The verifier is independent of the drafter, and an energetic voice can't turn an unverified price or perk into a PASS — the gates decide first.",
             ],
           ].map(([t, b]) => (
-            <div key={t} className="rounded-xl border border-line bg-paper p-5">
+            <div key={t} className="border-l border-line pl-4 first:border-l-0 first:pl-0">
               <p className="text-sm font-semibold text-ink">{t}</p>
               <p className="mt-1 text-sm leading-6 text-muted">{b}</p>
             </div>

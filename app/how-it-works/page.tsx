@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
-import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { VerdictChip } from "@/components/verdict";
 import { DECISION_TABLE } from "@/lib/verify/decision-table";
 import { sources } from "@/data/sources";
@@ -17,11 +16,11 @@ function Box({ title, body, tone = "neutral" }: { title: string; body: string; t
   return (
     <div
       className={cn(
-        "rounded-lg border px-3 py-2.5 text-sm",
+        "border-l border-line pl-3 py-1 text-sm",
         tone === "neutral" && "border-line bg-paper",
-        tone === "trusted" && "border-pass-line bg-pass-soft",
-        tone === "untrusted" && "border-dashed border-clarify-line bg-clarify-soft",
-        tone === "data" && "border-accent/30 bg-accent-soft",
+        tone === "trusted" && "border-line",
+        tone === "untrusted" && "border-line",
+        tone === "data" && "border-line",
       )}
     >
       <p className="font-semibold text-ink">{title}</p>
@@ -43,7 +42,7 @@ export default function HowItWorksPage() {
   const matrixRows = buildControlMatrix();
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-14">
       <PageHeader
         eyebrow="How it works"
         title="An independent, deterministic verifier for every claim"
@@ -59,7 +58,7 @@ export default function HowItWorksPage() {
         <h2 id="arch-h" className="mb-3 text-lg font-semibold text-ink">
           Architecture
         </h2>
-        <div className="space-y-4 rounded-2xl border border-line bg-canvas p-5">
+        <div className="space-y-5 rounded-xl border border-line bg-paper px-5 py-4">
           <ArchitectureDiagram />
           <div className="grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
             <Box title="1 · Campaign" body="Brand, hotel, region, send date, booking & stay windows, audience segment." />
@@ -103,41 +102,41 @@ export default function HowItWorksPage() {
         <p className="text-sm text-ink-soft">{CONNECTION_PROPOSAL_NOTE} Owners and failure routes shown for a managed hotel; franchised property content routes to the corresponding franchisee role.</p>
 
         {/* Plain-language 3-part summary */}
-        <div className="grid gap-4 rounded-xl border border-line bg-paper p-5 md:grid-cols-3">
+        <div className="grid gap-6 border-y border-line py-5 md:grid-cols-3">
           <div className="space-y-1.5">
-            <p className="font-label text-xs text-accent">1 · Source</p>
+            <p className="font-label text-xs text-muted">1 · Source</p>
             <p className="text-sm font-semibold text-ink">Systems of record</p>
             <p className="text-xs leading-5 text-ink-soft">Every content category maps to an authoritative production system with clear freshness limits and connection methods.</p>
           </div>
           <div className="space-y-1.5">
-            <p className="font-label text-xs text-accent">2 · Refresh owner</p>
+            <p className="font-label text-xs text-muted">2 · Refresh owner</p>
             <p className="text-sm font-semibold text-ink">Accountable owners</p>
             <p className="text-xs leading-5 text-ink-soft">Designated data owners (Revenue, Operations, Brand, Legal) maintain and re-attest records on schedule.</p>
           </div>
           <div className="space-y-1.5">
-            <p className="font-label text-xs text-accent">3 · When it fails</p>
+            <p className="font-label text-xs text-muted">3 · When it fails</p>
             <p className="text-sm font-semibold text-ink">Deterministic hold & routing</p>
             <p className="text-xs leading-5 text-ink-soft">If data is missing, expired, or conflicting, ClaimCheck pauses approval and routes actionable tickets directly to the owner.</p>
           </div>
         </div>
 
         {/* Main visible table with user-facing wording */}
-        <div className="overflow-x-auto rounded-xl border border-line bg-paper">
-          <table className="min-w-[1000px] w-full text-left text-xs leading-5">
+        <div className="overflow-x-auto">
+          <table className="min-w-[1000px] w-full text-left text-sm leading-5">
             <caption className="sr-only">Proposed source connections, controls, and routed failure behavior</caption>
             <thead className="bg-canvas text-ink">
               <tr>
-                <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Content type</th>
-                <th scope="col" className="border-b border-line px-3 py-2 font-semibold">System of record (proposed)</th>
-                <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Connection method</th>
-                <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Refresh frequency / maximum age</th>
-                <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Owner</th>
-                <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Failure behavior</th>
+                <th scope="col" className="border-y border-line px-3 py-2 font-label text-xs font-medium text-muted">Content type</th>
+                <th scope="col" className="border-y border-line px-3 py-2 font-label text-xs font-medium text-muted">System of record (proposed)</th>
+                <th scope="col" className="border-y border-line px-3 py-2 font-label text-xs font-medium text-muted">Connection method</th>
+                <th scope="col" className="border-y border-line px-3 py-2 font-label text-xs font-medium text-muted">Refresh frequency / maximum age</th>
+                <th scope="col" className="border-y border-line px-3 py-2 font-label text-xs font-medium text-muted">Owner</th>
+                <th scope="col" className="border-y border-line px-3 py-2 font-label text-xs font-medium text-muted">Failure behavior</th>
               </tr>
             </thead>
             <tbody>
               {matrixRows.map((row) => (
-                <tr key={`${row.inventoryId}-${row.contentType}`} className="border-b border-line align-top last:border-0 hover:bg-canvas/40">
+                <tr key={`${row.inventoryId}-${row.contentType}`} className="border-b border-line align-top">
                   <th scope="row" className="px-3 py-2 font-medium text-ink">
                     {row.contentType}
                   </th>
@@ -165,11 +164,11 @@ export default function HowItWorksPage() {
             <table className="min-w-[900px] w-full text-left text-xs leading-5 font-mono">
               <thead className="bg-canvas text-ink font-sans">
                 <tr>
-                  <th scope="col" className="border-b border-line px-3 py-2 font-semibold">ID</th>
-                  <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Category</th>
-                  <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Code</th>
-                  <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Controls</th>
-                  <th scope="col" className="border-b border-line px-3 py-2 font-semibold">Reason code</th>
+                  <th scope="col" className="border-y border-line px-3 py-2 font-label text-xs font-medium text-muted">ID</th>
+                  <th scope="col" className="border-y border-line px-3 py-2 font-label text-xs font-medium text-muted">Category</th>
+                  <th scope="col" className="border-y border-line px-3 py-2 font-label text-xs font-medium text-muted">Code</th>
+                  <th scope="col" className="border-y border-line px-3 py-2 font-label text-xs font-medium text-muted">Controls</th>
+                  <th scope="col" className="border-y border-line px-3 py-2 font-label text-xs font-medium text-muted">Reason code</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line text-[11px]">
@@ -189,7 +188,7 @@ export default function HowItWorksPage() {
         <p className="text-xs text-muted">Failure behavior is a representative missing, stale, or conflicting source route. The verifier decides each actual verdict from the full decision table.</p>
       </section>
 
-      <section aria-labelledby="website-authority-h" className="rounded-xl border border-line bg-paper p-5">
+      <section aria-labelledby="website-authority-h" className="border-t border-line pt-6">
         <h2 id="website-authority-h" className="text-lg font-semibold text-ink">Why the public website isn’t the authority</h2>
         <p className="mt-2 text-sm leading-6 text-ink-soft">The public website shows what is live today. Promotional emails can be scheduled weeks ahead, while an approved future rate may not be published yet. The website is a cross-check for live property facts. Approved, dated source records govern future send, booking, and stay dates.</p>
       </section>
@@ -197,20 +196,20 @@ export default function HowItWorksPage() {
       <section aria-labelledby="roadmap-h" className="space-y-4">
         <h2 id="roadmap-h" className="text-lg font-semibold text-ink">Proposed review roadmap</h2>
         <p className="text-sm text-ink-soft">Policy proposal. Progression requires fresh held-out first-run results and a measured human study. Legal escalation remains mandatory in every phase. ClaimCheck itself never sends email.</p>
-        <div className="grid gap-3 lg:grid-cols-3">
-          <Card><CardHeader><CardTitle>Phase 1 · Today</CardTitle></CardHeader><CardBody className="text-sm text-ink-soft">A person approves every email after deterministic checks. CLARIFY and ESCALATE are resolved with the routed owner.</CardBody></Card>
-          <Card><CardHeader><CardTitle>Phase 2 · Risk-tiered review</CardTitle></CardHeader><CardBody className="space-y-2 text-sm text-ink-soft"><p>Sample all-PASS emails from approved templates. ESCALATE always goes to its owner.</p><p>Gate: catch ≥ {(REVIEW_GATE_POLICY.phase2.catchRate * 100).toFixed(0)}%; false positives ≤ {(REVIEW_GATE_POLICY.phase2.maxFalsePositiveRate * 100).toFixed(0)}%; human agreement ≥ {(REVIEW_GATE_POLICY.phase2.humanAgreement * 100).toFixed(0)}% across ≥ {REVIEW_GATE_POLICY.phase2.minHumanJudgments} judgments.</p><p className="font-semibold text-ink">{evaluateRoadmapGate(committedRoadmapMetrics, "phase2") ? "Metrics gate met; requires policy approval" : "Metrics gate not met"}</p></CardBody></Card>
-          <Card><CardHeader><CardTitle>Phase 3 · Limited auto-clear</CardTitle></CardHeader><CardBody className="space-y-2 text-sm text-ink-soft"><p>Low-risk categories auto-clear with drift monitoring. Legal and all escalations remain with people.</p><p>Gate: catch ≥ {(REVIEW_GATE_POLICY.phase3.catchRate * 100).toFixed(0)}%; false positives ≤ {(REVIEW_GATE_POLICY.phase3.maxFalsePositiveRate * 100).toFixed(0)}%; human agreement ≥ {(REVIEW_GATE_POLICY.phase3.humanAgreement * 100).toFixed(0)}% across ≥ {REVIEW_GATE_POLICY.phase3.minHumanJudgments} judgments.</p><p className="font-semibold text-ink">{evaluateRoadmapGate(committedRoadmapMetrics, "phase3") ? "Metrics gate met; requires policy approval" : "Metrics gate not met"}</p></CardBody></Card>
+        <div className="grid gap-6 border-y border-line py-5 lg:grid-cols-3">
+          <div className="border-t border-line pt-5"><div><h2 className="font-heading text-lg text-ink">Phase 1 · Today</h2></div><div className="text-sm text-ink-soft">A person approves every email after deterministic checks. CLARIFY and ESCALATE are resolved with the routed owner.</div></div>
+          <div className="border-t border-line pt-5"><div><h2 className="font-heading text-lg text-ink">Phase 2 · Risk-tiered review</h2></div><div className="space-y-2 text-sm text-ink-soft"><p>Sample all-PASS emails from approved templates. ESCALATE always goes to its owner.</p><p>Gate: catch ≥ {(REVIEW_GATE_POLICY.phase2.catchRate * 100).toFixed(0)}%; false positives ≤ {(REVIEW_GATE_POLICY.phase2.maxFalsePositiveRate * 100).toFixed(0)}%; human agreement ≥ {(REVIEW_GATE_POLICY.phase2.humanAgreement * 100).toFixed(0)}% across ≥ {REVIEW_GATE_POLICY.phase2.minHumanJudgments} judgments.</p><p className="font-semibold text-ink">{evaluateRoadmapGate(committedRoadmapMetrics, "phase2") ? "Metrics gate met; requires policy approval" : "Metrics gate not met"}</p></div></div>
+          <div className="border-t border-line pt-5"><div><h2 className="font-heading text-lg text-ink">Phase 3 · Limited auto-clear</h2></div><div className="space-y-2 text-sm text-ink-soft"><p>Low-risk categories auto-clear with drift monitoring. Legal and all escalations remain with people.</p><p>Gate: catch ≥ {(REVIEW_GATE_POLICY.phase3.catchRate * 100).toFixed(0)}%; false positives ≤ {(REVIEW_GATE_POLICY.phase3.maxFalsePositiveRate * 100).toFixed(0)}%; human agreement ≥ {(REVIEW_GATE_POLICY.phase3.humanAgreement * 100).toFixed(0)}% across ≥ {REVIEW_GATE_POLICY.phase3.minHumanJudgments} judgments.</p><p className="font-semibold text-ink">{evaluateRoadmapGate(committedRoadmapMetrics, "phase3") ? "Metrics gate met; requires policy approval" : "Metrics gate not met"}</p></div></div>
         </div>
         <p className="text-sm text-ink-soft">Held-out first runs ({committedRoadmapMetrics.heldOutSets} sets): catch {committedRoadmapMetrics.caught}/{committedRoadmapMetrics.plantedTotal} ({committedRoadmapMetrics.catchRate === null ? "not yet measured" : `${(committedRoadmapMetrics.catchRate * 100).toFixed(1)}%`}); false positives {committedRoadmapMetrics.falsePositives}/{committedRoadmapMetrics.correctTotal} ({committedRoadmapMetrics.falsePositiveRate === null ? "not yet measured" : `${(committedRoadmapMetrics.falsePositiveRate * 100).toFixed(1)}%`}); human-study agreement: {committedRoadmapMetrics.humanAgreement === null ? "not yet measured" : `${(committedRoadmapMetrics.humanAgreement * 100).toFixed(1)}%`}.</p>
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2" aria-labelledby="ta-h">
-        <Card>
-          <CardHeader>
-            <CardTitle id="ta-h">Temporal authority</CardTitle>
-          </CardHeader>
-          <CardBody className="space-y-3 text-sm leading-6 text-ink-soft">
+        <div className="border-t border-line pt-5">
+          <div>
+            <h2 id="ta-h" className="font-heading text-lg text-ink">Temporal authority</h2>
+          </div>
+          <div className="space-y-3 text-sm leading-6 text-ink-soft">
             <p>A source can back a claim only if <strong className="text-ink">all</strong> of these hold:</p>
             <ol className="list-decimal space-y-1 pl-5">
               <li>Its status is <strong className="text-ink">approved</strong> (not draft or retired).</li>
@@ -220,14 +219,14 @@ export default function HowItWorksPage() {
               <li>Its <strong className="text-ink">stay window</strong> contains the whole campaign stay window.</li>
             </ol>
             <p>All windows are inclusive. Then the value must match: same price (or price + mandatory fee when stated as a total), same %, same multiplier, an amenity the hotel actually has.</p>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Worked example — “King rooms are $149 per night”</CardTitle>
+          </div>
+        </div>
+        <div className="border-t border-line pt-5">
+          <div>
+            <h2 className="font-heading text-lg text-ink">Worked example — “King rooms are $149 per night”</h2>
             <p className="mt-1 text-xs text-muted">Courtyard Riverton Downtown · send Nov 5 · booking Nov 5 – Dec 10 · stay Dec 1 – Dec 17, 2026</p>
-          </CardHeader>
-          <CardBody className="space-y-3">
+          </div>
+          <div className="space-y-3">
             <div className="relative space-y-2 rounded-lg bg-canvas p-3 ring-1 ring-line">
               <div aria-hidden className="absolute inset-y-0 bg-pass/10" style={{ left: "calc(12px + (100% - 24px) * 0.30)", width: "calc((100% - 24px) * 0.17)" }} />
               {[
@@ -255,8 +254,8 @@ export default function HowItWorksPage() {
                 Revenue Management approves it in the Owner inbox → re-check → <VerdictChip verdict="PASS" size="sm" /> with source, version and owner on the card.
               </li>
             </ul>
-          </CardBody>
-        </Card>
+          </div>
+        </div>
       </section>
 
       <section aria-labelledby="dt-h">
@@ -264,14 +263,14 @@ export default function HowItWorksPage() {
           Decision table
         </h2>
         <p className="mb-3 text-sm text-muted">A pure function, evaluated in order — the first matching row wins. Every row is unit-tested.</p>
-        <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+        <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
-            <thead className="border-b border-line bg-canvas text-left text-xs text-muted">
+            <thead className="border-y border-line bg-canvas text-left font-label text-xs text-muted">
               <tr>
-                <th className="px-4 py-2 font-medium">#</th>
-                <th className="px-4 py-2 font-medium">Condition</th>
-                <th className="px-4 py-2 font-medium">Result</th>
-                <th className="px-4 py-2 font-medium">Reason code</th>
+                <th className="px-3 py-2 font-label text-xs font-medium text-muted">#</th>
+                <th className="px-3 py-2 font-label text-xs font-medium text-muted">Condition</th>
+                <th className="px-3 py-2 font-label text-xs font-medium text-muted">Result</th>
+                <th className="px-3 py-2 font-label text-xs font-medium text-muted">Reason code</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -331,31 +330,31 @@ export default function HowItWorksPage() {
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Generator ≠ verifier (defense in depth)</CardTitle>
-          </CardHeader>
-          <CardBody className="space-y-2 text-sm leading-6 text-ink-soft">
+        <div className="border-t border-line pt-5">
+          <div>
+            <h2 className="font-heading text-lg text-ink">Generator ≠ verifier (defense in depth)</h2>
+          </div>
+          <div className="space-y-2 text-sm leading-6 text-ink-soft">
             <p>The generator (template or LLM) may say which sources it used. The verifier ignores that entirely: it re-extracts claims from the final rendered text and verifies each one from scratch. Edits, pasted copy, HTML drafts and LLM mistakes are all caught the same way.</p>
             <p>Drafting and checking are separate: the drafter never decides a result. LLM drafts that contain any claim the verifier can&apos;t back (other than a [NEEDS SOURCE: …] placeholder the drafter wrote instead of guessing) are discarded. For AI-extracted claims, numbers must appear in the quoted text; legal rules use rule-extracted claims only so an AI misread never clears fee disclosure. Suggested fixes only ever substitute values from approved, in-scope, date-valid sources and must preserve the claim&apos;s meaning.</p>
             <p>An HTML email is reduced deterministically to the text that is checked, approved and hashed: links keep their targets, image alt text and hidden text are shown inline, scripts and tracking pixels are ignored, and merge fields outside the safe list are checked as claims. Overriding an escalation needs a second reviewer, who co-signs in the review queue.</p>
             <p>While the marketer writes, a pre-flight runs the same rules through the dry-run API whenever typing pauses. It records nothing and can&apos;t approve anything: approval locks to the recorded check of the exact text.</p>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Data labeling policy</CardTitle>
-          </CardHeader>
-          <CardBody className="space-y-2 text-sm leading-6 text-ink-soft">
+          </div>
+        </div>
+        <div className="border-t border-line pt-5">
+          <div>
+            <h2 className="font-heading text-lg text-ink">Data labeling policy</h2>
+          </div>
+          <div className="space-y-2 text-sm leading-6 text-ink-soft">
             <p>The team has no access to Marriott internal data or systems. Every source is labeled <strong className="text-ink">SAMPLE</strong> (created for this capstone) or <strong className="text-ink">PUBLIC</strong> (with a URL and citation, e.g. the FTC fee rule, former-price guide and consumer-review rule, and the EU Unfair Commercial Practices Directive).</p>
             <p>Hotels, rates, fees and offers are fictional (city “Riverton”: a managed W, a franchised and a managed Courtyard; one EU sample property exists only to exercise EU rules). Every SAMPLE record says what it is grounded in; links use reserved .example domains. Brand voice notes are the team&apos;s interpretation of public positioning. Text wordmarks only — no logos.</p>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Limitations</CardTitle>
-          </CardHeader>
-          <CardBody>
+          </div>
+        </div>
+        <div className="border-t border-line pt-5">
+          <div>
+            <h2 className="font-heading text-lg text-ink">Limitations</h2>
+          </div>
+          <div>
             <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-ink-soft">
               <li>
                 Rule-based extraction misses phrasings outside its patterns (e.g., a fabricated facility described in a new sentence shape). Mutation tests with held-out wording
@@ -374,13 +373,13 @@ export default function HowItWorksPage() {
               <li>Campaign dates are authoritative; dates written in the copy are checked as separate claims.</li>
               <li>Legal rules are simplified team policies, not legal advice.</li>
             </ul>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>What a production version would need</CardTitle>
-          </CardHeader>
-          <CardBody>
+          </div>
+        </div>
+        <div className="border-t border-line pt-5">
+          <div>
+            <h2 className="font-heading text-lg text-ink">What a production version would need</h2>
+          </div>
+          <div>
             <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-ink-soft">
               <li>Connectors to the systems of record: rate and fee management, loyalty promotions, offer calendars, property fact sheets.</li>
               <li>SSO with roles (property marketer, reviewer, each content owner) and owner-only approvals.</li>
@@ -394,8 +393,8 @@ export default function HowItWorksPage() {
               <li>Scheduled drift checks with owner alerts (the monitor runs on page view here), write-once audit storage, and catch-rate tracking on a growing labeled set.</li>
               <li>Legal-reviewed rule library per market, and brand-standards ownership of voice rubrics.</li>
             </ul>
-          </CardBody>
-        </Card>
+          </div>
+        </div>
       </section>
     </div>
   );

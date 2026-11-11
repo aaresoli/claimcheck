@@ -17,6 +17,7 @@ import { SlaCountdown } from "./sla";
 import { can } from "@/lib/auth/permissions";
 import type { Persona } from "@/data/personas";
 import { RolePrompt } from "@/components/auth/role-prompt";
+import { RecordPanel, RecordHeader, RecordBody, RecordFacts } from "@/components/records/record";
 
 export function TicketCard({
   ticket: t,
@@ -53,26 +54,25 @@ export function TicketCard({
     });
 
   return (
-    <li className="rounded-xl border border-line bg-paper p-4 shadow-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={t.kind === "clarification" ? "clarify" : "escalate"}>{t.kind === "clarification" ? "Clarification" : "Escalation"}</Badge>
-        <VerdictChip verdict={t.result} size="sm" />
-        <span className="text-xs text-muted">{REASON_LABEL[t.reasonCode]}</span>
-        {t.status === "open" && (
-          canResolve.ok ? (
-            <Badge tone="pass">You can answer</Badge>
-          ) : (
-            <span className="text-[11px] text-muted">Awaiting {ownerRole}</span>
-          )
-        )}
-        <span className="flex-1" />
-        <span className="text-[11px] text-muted">
-          {t.id} · {new Date(t.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
-        </span>
-      </div>
-      <div className="mt-2">
-        <SlaCountdown key={clockOffsetMs} ticket={t} offsetMs={clockOffsetMs} slaHours={slaHours} />
-      </div>
+    <RecordPanel>
+      <RecordHeader
+        title={t.items && t.items.length > 0 ? `Items (${t.items.length}):` : `“${t.claimText}”`}
+        id={t.id}
+        marks={<>
+          <Badge tone={t.kind === "clarification" ? "clarify" : "escalate"}>{t.kind === "clarification" ? "Clarification" : "Escalation"}</Badge>
+          <VerdictChip verdict={t.result} size="sm" />
+          <span className="font-label text-xs text-muted">{REASON_LABEL[t.reasonCode]}</span>
+          {t.status === "open" && (canResolve.ok ? <Badge tone="pass">You can answer</Badge> : <span className="font-label text-xs text-muted">Awaiting {ownerRole}</span>)}
+        </>}
+      />
+      <RecordBody>
+        <RecordFacts items={[
+          { label: "Created", value: new Date(t.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) },
+          { label: "Property", value: property },
+          { label: "Stay", value: formatWindow(t.campaign.stayWindow) },
+          { label: "Requested by", value: t.requestedBy },
+          { label: "SLA", value: <SlaCountdown key={clockOffsetMs} ticket={t} offsetMs={clockOffsetMs} slaHours={slaHours} /> },
+        ]} />
       {t.escalation && (
         <p className="mt-2 rounded-md bg-escalate-soft px-3 py-2 text-xs text-escalate ring-1 ring-escalate-line">
           <strong>Auto-escalated</strong> to {t.escalation.to} — {t.escalation.reason}
@@ -80,10 +80,10 @@ export function TicketCard({
       )}
       {t.items && t.items.length > 0 ? (
         <div className="mt-2 space-y-2">
-          <p className="text-xs font-semibold text-ink">Items ({t.items.length}):</p>
-          <ul className="divide-y divide-line rounded-md border border-line bg-canvas/40 text-xs">
+
+          <ul className="divide-y divide-line rounded-lg bg-canvas px-4 text-xs">
             {t.items.map((item, idx) => (
-              <li key={idx} className="p-2 space-y-1">
+              <li key={idx} className="py-3 space-y-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <VerdictChip verdict={item.result} size="sm" />
                   <span className="font-medium text-ink">“{item.claimText}”</span>
@@ -96,16 +96,13 @@ export function TicketCard({
         </div>
       ) : (
         <>
-          <p className="mt-2 text-sm font-medium text-ink">“{t.claimText}”</p>
+
           <p className="mt-2 text-xs leading-5 text-muted">{t.explanation}</p>
         </>
       )}
-      <p className="text-xs text-muted">
-        {property} · stay {formatWindow(t.campaign.stayWindow)} · requested by {t.requestedBy}
-      </p>
-      {t.requestNote && <p className="mt-2 rounded-md bg-canvas px-3 py-2 text-sm text-ink-soft ring-1 ring-line">{t.requestNote}</p>}
+      {t.requestNote && <p className="rounded-lg bg-canvas px-4 py-3 text-sm text-ink-soft">{t.requestNote}</p>}
       {sources.length > 0 && (
-        <ul className="mt-2 space-y-1">
+        <ul className="space-y-1 border-t border-line pt-4">
           {sources.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center gap-1.5 text-xs">
               <StatusBadge status={s.status} />
@@ -133,7 +130,7 @@ export function TicketCard({
         </div>
       ) : (
         <form
-          className="mt-3 space-y-2"
+          className="space-y-3 border-t border-line pt-4"
           onSubmit={(e) => {
             e.preventDefault();
             resolve(false);
@@ -159,7 +156,7 @@ export function TicketCard({
             placeholder={draftSource ? "e.g., December rates are confirmed." : "Resolution note"}
             className="w-full rounded-md border border-line-strong bg-paper p-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
           />
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             {draftSource && (
               <Button size="sm" disabled={!canResolve.ok || pending} title={disabledReason} onClick={() => resolve(true)}>
                 Approve draft source & resolve
@@ -171,6 +168,7 @@ export function TicketCard({
           </div>
         </form>
       )}
-    </li>
+      </RecordBody>
+    </RecordPanel>
   );
 }

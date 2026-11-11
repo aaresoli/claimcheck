@@ -101,7 +101,7 @@ export function IntervalBars({ rows, target, caption, beforeLabel, labelWidth = 
   );
 }
 
-const SHADES = ["bg-paper", "bg-blue-50", "bg-blue-100", "bg-blue-200", "bg-blue-300"];
+const SHADES = ["bg-paper", "bg-canvas", "bg-accent-soft", "bg-accent-soft", "bg-accent-soft"];
 
 /**
  * Error type × configuration: caught / total per cell, shaded by the share MISSED (single-hue sequential; darker = more

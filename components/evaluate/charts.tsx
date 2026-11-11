@@ -39,7 +39,7 @@ export function ByTypeBars({ rows, target }: { rows: Metrics["byErrorType"]; tar
 
 const COLS: Actual[] = ["PASS", "CLARIFY", "ESCALATE", "MISSED"];
 // Light single-hue ramp so ink text always clears contrast in every cell.
-const SHADES = ["bg-paper", "bg-blue-50", "bg-blue-100", "bg-blue-200", "bg-blue-300"];
+const SHADES = ["bg-paper", "bg-canvas", "bg-accent-soft", "bg-accent-soft", "bg-accent-soft"];
 
 /** Expected vs actual verdict. Single-hue sequential shading by row share; counts printed in each cell. */
 export function ConfusionMatrix({ confusion }: { confusion: Metrics["confusion"] }) {
@@ -48,7 +48,7 @@ export function ConfusionMatrix({ confusion }: { confusion: Metrics["confusion"]
       <table className="w-full min-w-[360px] text-sm">
         <caption className="sr-only">Expected verdict (rows) versus actual verdict (columns)</caption>
         <thead>
-          <tr className="text-xs text-muted">
+          <tr className="font-label border-y border-line bg-canvas text-xs text-muted">
             <th className="px-2 py-1.5 text-left font-medium">Expected ↓ / Actual →</th>
             {COLS.map((c) => (
               <th key={c} className="px-2 py-1.5 text-center font-medium">

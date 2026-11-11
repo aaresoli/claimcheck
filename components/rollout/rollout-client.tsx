@@ -26,7 +26,7 @@ const inputClass =
   "h-10 w-full rounded-md border border-line-strong bg-paper px-3 text-sm text-ink shadow-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
 const textareaClass =
   "w-full rounded-md border border-line-strong bg-paper p-3 text-sm text-ink shadow-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 font-mono text-xs";
-const labelClass = "mb-1 block text-xs font-medium text-ink-soft";
+const labelClass = "font-label mb-1 block text-xs text-muted";
 
 const ELITE_TIERS: EliteTier[] = ["Silver", "Gold", "Platinum", "Titanium", "Ambassador"];
 
@@ -232,7 +232,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
             <h3 className="font-label mb-2 text-xs text-muted">
               Demo scenarios
             </h3>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid divide-y divide-line border-y border-line md:grid-cols-2 md:divide-y-0 md:[&>*]:border-b md:[&>*]:border-line">
               {scenarios.map((s) => {
                 const active = selectedScenarioId === s.id;
                 const hotel = properties.find((p) => p.id === s.campaign.propertyId);
@@ -243,8 +243,8 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                     onClick={() => handleSelectScenario(s)}
                     aria-pressed={active}
                     className={cn(
-                      "flex flex-col rounded-xl border p-3.5 text-left transition hover:-translate-y-0.5 hover:shadow-xs",
-                      active ? "border-ink bg-paper ring-1 ring-ink" : "border-line bg-paper hover:border-line-strong",
+                      "flex min-w-0 flex-col p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
+                      active ? "bg-accent-soft" : "bg-paper hover:bg-canvas",
                     )}
                   >
                     <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
@@ -258,8 +258,8 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                         </span>
                       )}
                     </div>
-                    <span className="text-xs font-semibold text-ink">{s.title}</span>
-                    <span className="mt-1 flex-1 text-[11px] leading-relaxed text-muted line-clamp-2">
+                    <span className="font-heading text-sm text-ink">{s.title}</span>
+                    <span className="mt-1 text-xs leading-5 text-muted">
                       {s.summary}
                     </span>
                   </button>
@@ -597,20 +597,20 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
             aria-label="Rollout check results table"
             className="w-full overflow-x-auto rounded-xl border border-line bg-paper shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <table className="w-full border-collapse text-left text-xs min-w-[760px]">
+            <table className="w-full min-w-[760px] text-left text-sm">
               <caption className="sr-only">
                 Rollout check results across {result.hotels.length} hotels
               </caption>
               <thead>
                 <tr className="border-b border-line bg-canvas">
-                  <th scope="col" className="w-72 p-3 font-semibold text-ink sticky left-0 z-10 bg-canvas border-r border-line shadow-xs">
+                  <th scope="col" className="font-label w-72 px-3 py-2 text-left text-xs font-medium text-muted sticky left-0 z-10 bg-canvas border-r border-line">
                     Aligned Claims &amp; Requirements
                   </th>
                   {result.hotels.map((h) => (
                     <th
                       key={h.property.id}
                       scope="col"
-                      className="p-3 font-semibold text-ink min-w-[200px] border-r border-line last:border-r-0 align-top"
+                      className="font-label px-3 py-2 text-left text-xs font-medium text-muted min-w-[200px] border-r border-line last:border-r-0 align-top"
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-1">
@@ -644,11 +644,11 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                   <tr key={row.key} className="hover:bg-canvas/50 transition-colors">
                     <th
                       scope="row"
-                      className="p-3 font-normal sticky left-0 z-10 bg-paper border-r border-line hover:bg-canvas/80"
+                      className="px-3 py-2.5 font-normal sticky left-0 z-10 bg-paper border-r border-line"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="rounded bg-canvas px-1.5 py-0.5 text-[10px] font-semibold uppercase text-muted ring-1 ring-line">
+                          <span className="font-label text-xs text-muted">
                             {row.part}
                           </span>
                           <span className="rounded bg-canvas px-1.5 py-0.5 text-[10px] font-medium text-ink-soft ring-1 ring-line">
@@ -668,7 +668,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                       return (
                         <td
                           key={h.property.id}
-                          className="p-3 border-r border-line last:border-r-0 align-top"
+                          className="px-3 py-2.5 border-r border-line last:border-r-0 align-top"
                         >
                           {cell && cell.found ? (
                             <details className="group relative inline-block text-left w-full">
@@ -720,11 +720,11 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                   <tr key={row.key} className="hover:bg-canvas/50 transition-colors">
                     <th
                       scope="row"
-                      className="p-3 font-normal sticky left-0 z-10 bg-paper border-r border-line hover:bg-canvas/80"
+                      className="px-3 py-2.5 font-normal sticky left-0 z-10 bg-paper border-r border-line"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="rounded bg-canvas px-1.5 py-0.5 text-[10px] font-semibold uppercase text-muted ring-1 ring-line">
+                          <span className="font-label text-xs text-muted">
                             {row.basis}
                           </span>
                         </div>
@@ -739,7 +739,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                       return (
                         <td
                           key={h.property.id}
-                          className="p-3 border-r border-line last:border-r-0 align-top"
+                          className="px-3 py-2.5 border-r border-line last:border-r-0 align-top"
                         >
                           {cell && cell.found ? (
                             <details className="group relative inline-block text-left w-full">

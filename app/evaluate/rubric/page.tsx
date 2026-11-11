@@ -19,7 +19,6 @@ export default function RubricPage() {
     <article className="mx-auto max-w-4xl space-y-8 print:max-w-none">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <p className="font-label text-xs text-accent">ClaimCheck · printable</p>
           <h1 className="font-display text-2xl text-ink">Brand voice rubric — W Hotels vs. Courtyard</h1>
           <p className="mt-1 text-sm text-muted">
             The team&apos;s interpretation of public brand positioning (sample, not a Marriott brand standard). Score six mechanics and four tone dimensions 1–5. Required email elements remain a separate compliance gate.
@@ -28,9 +27,9 @@ export default function RubricPage() {
         </div>
         <PrintButton />
       </header>
-      <div className="grid gap-6 md:grid-cols-2 print:grid-cols-2">
+      <div className="grid gap-8 border-y border-line py-6 md:grid-cols-2 md:divide-x md:divide-line print:grid-cols-2">
         {brands.map((b) => (
-          <section key={b.id} className="rounded-xl border border-line bg-paper p-5 break-inside-avoid">
+          <section key={b.id} className="break-inside-avoid md:px-4 md:first:pl-0 md:last:pr-0">
             <h2 className="text-lg font-semibold text-ink">{b.name}</h2>
             <p className="mt-1 text-sm text-ink-soft">{b.positioning}</p>
             <p className="font-label mt-3 text-xs text-muted">Voice</p>
@@ -50,9 +49,9 @@ export default function RubricPage() {
       </div>
       <section className="break-inside-avoid">
         <h2 className="mb-2 text-lg font-semibold text-ink">Scoring sheet</h2>
-        <table className="w-full border-collapse text-sm">
+        <div className="overflow-x-auto"><table className="w-full min-w-[680px] border-collapse text-sm">
           <thead>
-            <tr className="border-b-2 border-ink text-left">
+            <tr className="font-label border-y border-line bg-canvas text-left text-xs text-muted">
               <th className="py-2 pr-3">Dimension</th>
               <th className="py-2 pr-3">Scoring guidance</th>
               {[1, 2, 3, 4, 5].map((n) => (
@@ -75,7 +74,7 @@ export default function RubricPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
         <p className="mt-4 text-sm text-ink-soft">Email ID: ____________ Brand guessed: W / Courtyard Reviewer: ____________ Usefulness (1–5): ____</p>
       </section>
     </article>

@@ -39,10 +39,10 @@ export default function WhyPage() {
         title="Companies answer for what their ads and chatbots say — even when AI wrote it"
         description="Public cases summarized for context. ClaimCheck does not provide legal advice; it routes legal questions to Legal & Compliance."
       />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-x-10 md:grid-cols-2">
         {CASES.map((c) => (
-          <article key={c.title} className="flex flex-col rounded-xl border border-line bg-paper p-5">
-            <p className="font-label text-xs text-accent">{c.tag}</p>
+          <article key={c.title} className="flex flex-col border-t border-line py-6">
+            <p className="font-label text-xs text-muted">{c.tag}</p>
             <h2 className="mt-1 text-lg font-semibold text-ink">{c.title}</h2>
             <p className="mt-2 flex-1 text-sm leading-6 text-ink-soft">{c.body}</p>
             <p className="mt-3 border-t border-line pt-3 text-sm font-medium text-ink">{c.lesson}</p>
@@ -50,13 +50,13 @@ export default function WhyPage() {
         ))}
       </div>
 
-      <section className="mt-10 grid gap-6 rounded-2xl border border-line bg-paper p-6 lg:grid-cols-3">
+      <section className="mt-14 grid gap-8 border-t border-line pt-8 lg:grid-cols-3">
         <div className="lg:col-span-1">
           <h2 className="text-lg font-semibold text-ink">The risk if claims go unchecked</h2>
           <p className="mt-2 text-sm leading-6 text-muted">
             At a multi-brand company where most hotels are franchised, promo emails are often written by property staff — increasingly with AI help — and approved centrally.
           </p>
-          <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-sm leading-6 text-ink-soft ring-1 ring-line">
+          <p className="mt-3 rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
             Marriott&apos;s rooms are roughly <strong className="text-ink">66% franchised</strong> and <strong className="text-ink">32% managed</strong> (Marriott 2025 Form 10-K, approximate). At a
             franchised hotel, the owner&apos;s staff run the property and often write its local marketing.
           </p>

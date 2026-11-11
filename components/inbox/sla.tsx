@@ -23,7 +23,7 @@ export function SlaCountdown({ ticket, offsetMs, slaHours }: { ticket: Ticket; o
     return <span className={cn("text-xs", within ? "text-pass" : "text-clarify")}>{within ? "Answered within SLA" : "Answered after the SLA"}</span>;
   }
   return (
-    <span suppressHydrationWarning className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset", s.breached ? "bg-escalate-soft text-escalate ring-escalate-line" : "bg-canvas text-ink-soft ring-line")}>
+    <span suppressHydrationWarning className={cn("inline-flex flex-wrap items-center gap-1 text-xs", s.breached ? "font-medium text-escalate" : "text-ink-soft")}>
       {s.breached ? (Math.abs(s.remainingMs) < 60_000 ? "SLA just passed" : `SLA passed ${formatSpan(s.remainingMs)} ago`) : `Due in ${formatSpan(s.remainingMs)}`}
       <span className="font-normal text-ink-soft">· {slaHours} business-hour SLA</span>
     </span>

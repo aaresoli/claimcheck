@@ -6,7 +6,7 @@ import type { QueueItem } from "@/lib/review/queue";
 import type { Persona } from "@/data/personas";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { RecordPanel, RecordHeader, RecordBody, RecordFacts } from "@/components/records/record";
 import { RolePrompt } from "@/components/auth/role-prompt";
 import { EmptyState } from "@/components/empty-state";
 import { formatDate } from "@/lib/dates";
@@ -128,7 +128,7 @@ export function QueueList({
       {isReviewer && (
         <section aria-labelledby="overrides-awaiting-cosign-heading" className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 id="overrides-awaiting-cosign-heading" className="text-base font-semibold text-ink">
+            <h2 id="overrides-awaiting-cosign-heading" className="font-heading text-lg text-ink">
               Overrides awaiting co-sign ({pendingOverrides.length})
             </h2>
             <span className="text-xs text-muted">
@@ -137,7 +137,7 @@ export function QueueList({
           </div>
 
           {pendingOverrides.length === 0 ? (
-            <div className="rounded-xl border border-line bg-paper p-4 text-center text-xs text-muted">
+            <div className="border-y border-line py-4 text-sm text-muted">
               No overrides awaiting co-sign.
             </div>
           ) : (
@@ -149,42 +149,23 @@ export function QueueList({
                 const isRejectingThis = rejectingId === req.id;
 
                 return (
-                  <Card key={req.id} className="overflow-hidden border-clarify-line bg-clarify-soft/20">
-                    <CardHeader className="bg-canvas/50 pb-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-ink">{hotelName}</span>
-                          <span className="rounded bg-paper px-2 py-0.5 text-[11px] font-medium text-ink-soft ring-1 ring-line">
-                            {req.campaign.brandId.toUpperCase()}
-                          </span>
-                        </div>
-                        <Badge tone="clarify">Awaiting Co-Sign</Badge>
-                      </div>
-                    </CardHeader>
-                    <CardBody className="space-y-3 pt-2">
-                      <div className="grid gap-2 text-xs sm:grid-cols-3">
-                        <div>
-                          <p className="text-muted">Email Subject</p>
-                          <p className="font-medium text-ink">{req.draft.subject}</p>
-                        </div>
-                        <div>
-                          <p className="text-muted">Requester</p>
-                          <p className="font-medium text-ink">{req.requestedBy.label}</p>
-                        </div>
-                        <div>
-                          <p className="text-muted">Requested</p>
-                          <p className="font-medium text-ink">{formatDate(req.requestedAt.slice(0, 10))}</p>
-                        </div>
-                      </div>
+                  <RecordPanel key={req.id}>
+                    <RecordHeader title={hotelName} id={req.id} marks={<><Badge tone="clarify">Awaiting Co-Sign</Badge><Badge tone="neutral">{req.campaign.brandId.toUpperCase()}</Badge></>} />
+                    <RecordBody>
+                      <RecordFacts items={[
+                        { label: "Email Subject", value: req.draft.subject },
+                        { label: "Requester", value: req.requestedBy.label },
+                        { label: "Requested", value: formatDate(req.requestedAt.slice(0, 10)) },
+                      ]} />
 
-                      <div className="rounded-md bg-paper p-2.5 text-xs ring-1 ring-line">
+                      <div className="rounded-lg bg-canvas px-4 py-3 text-xs">
                         <p className="font-semibold text-ink">Justification:</p>
                         <p className="mt-0.5 text-ink-soft italic">&ldquo;{req.justification}&rdquo;</p>
                       </div>
 
                       <div className="space-y-1 text-xs">
                         <p className="font-semibold text-ink">Escalated items being overridden:</p>
-                        <ul className="divide-y divide-line rounded-md border border-line bg-paper">
+                        <ul className="divide-y divide-line border-y border-line">
                           {req.escalatedItems.map((item, idx) => (
                             <li key={idx} className="flex items-center justify-between p-2">
                               <span className="font-medium text-ink">&ldquo;{item.claimText}&rdquo;</span>
@@ -201,7 +182,7 @@ export function QueueList({
                       )}
 
                       {isCosigningThis && (
-                        <div className="rounded-lg border border-line bg-canvas p-3 space-y-2">
+                        <div className="rounded-lg bg-canvas px-4 py-3 space-y-2">
                           <label htmlFor={`cosign-note-${req.id}`} className="text-xs font-semibold text-ink block">
                             Co-sign note (optional)
                           </label>
@@ -234,7 +215,7 @@ export function QueueList({
                       )}
 
                       {isRejectingThis && (
-                        <div className="rounded-lg border border-line bg-canvas p-3 space-y-2">
+                        <div className="rounded-lg bg-canvas px-4 py-3 space-y-2">
                           <label htmlFor={`reject-note-${req.id}`} className="text-xs font-semibold text-ink block">
                             Rejection note (required)
                           </label>
@@ -307,8 +288,8 @@ export function QueueList({
                           </div>
                         </div>
                       )}
-                    </CardBody>
-                  </Card>
+                    </RecordBody>
+                  </RecordPanel>
                 );
               })}
             </div>
@@ -327,10 +308,10 @@ export function QueueList({
                 type="button"
                 onClick={() => setFilter(key)}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                  "rounded-full border px-3 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                   active
-                    ? "bg-ink text-white shadow-xs"
-                    : "bg-paper text-ink-soft ring-1 ring-line hover:bg-canvas hover:text-ink",
+                    ? "border-accent bg-accent-soft text-accent"
+                    : "border-line-strong text-ink-soft hover:bg-canvas",
                 )}
               >
                 {key.charAt(0).toUpperCase() + key.slice(1)} ({count})
@@ -360,68 +341,28 @@ export function QueueList({
             const showHistory = expandedHistory[item.submission.id];
 
             return (
-              <Card key={item.submission.id} className="overflow-hidden">
-                <CardHeader className="bg-canvas/50 pb-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-ink">
-                        {item.property?.name ?? item.submission.campaign.propertyId}
-                      </span>
-                      <span className="rounded bg-paper px-2 py-0.5 text-[11px] font-medium text-ink-soft ring-1 ring-line">
-                        {item.brandName}
-                      </span>
-                      <span className="rounded bg-paper px-2 py-0.5 text-[11px] font-medium text-ink-soft ring-1 ring-line">
-                        Franchised
-                      </span>
-                    </div>
+              <RecordPanel key={item.submission.id}>
+                <RecordHeader
+                  title={item.property?.name ?? item.submission.campaign.propertyId}
+                  id={item.submission.id}
+                  marks={<>
+                    <Badge tone={isApproved ? "pass" : isReturned ? "escalate" : "clarify"}>{item.submission.status.toUpperCase()}</Badge>
+                    <Badge tone={item.riskTier === "critical" ? "escalate" : item.riskTier === "warning" ? "clarify" : item.riskTier === "clean" ? "pass" : "neutral"}>{item.riskLabel}</Badge>
+                    <Badge tone="neutral">{item.brandName}</Badge>
+                    <Badge tone="neutral">Franchised</Badge>
+                    <Badge tone="neutral">Rev {item.submission.revision}</Badge>
+                  </>}
+                />
 
-                    <div className="flex items-center gap-2">
-                      <Badge tone={isApproved ? "pass" : isReturned ? "escalate" : "clarify"}>
-                        {item.submission.status.toUpperCase()}
-                      </Badge>
-                      <Badge
-                        tone={
-                          item.riskTier === "critical"
-                            ? "escalate"
-                            : item.riskTier === "warning"
-                              ? "clarify"
-                              : item.riskTier === "clean"
-                                ? "pass"
-                                : "neutral"
-                        }
-                      >
-                        {item.riskLabel}
-                      </Badge>
-                      <span className="rounded-md bg-canvas px-2 py-0.5 text-xs font-semibold text-ink ring-1 ring-line">
-                        Rev {item.submission.revision}
-                      </span>
-                    </div>
-                  </div>
-                </CardHeader>
+                <RecordBody>
+                  <RecordFacts items={[
+                    { label: "Submitter", value: item.submission.submitterLabel },
+                    { label: "Submitted", value: formatDate(item.submission.submittedAt) },
+                    { label: "Audience", value: item.submission.campaign.audienceSegment ? describeAudience(item.submission.campaign.audienceSegment) : "Not set" },
+                    { label: "Send date", value: formatDate(item.submission.campaign.sendDate) },
+                  ]} />
 
-                <CardBody className="space-y-4 pt-3">
-                  <div className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
-                    <div>
-                      <p className="text-muted">Submitter</p>
-                      <p className="font-medium text-ink">{item.submission.submitterLabel}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted">Submitted</p>
-                      <p className="font-medium text-ink">{formatDate(item.submission.submittedAt)}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted">Audience</p>
-                      <p className="font-medium text-ink first-letter:uppercase">
-                        {item.submission.campaign.audienceSegment ? describeAudience(item.submission.campaign.audienceSegment) : "Not set"}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-muted">Send date</p>
-                      <p className="font-medium text-ink">{formatDate(item.submission.campaign.sendDate)}</p>
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg bg-canvas p-3 ring-1 ring-line">
+                  <div className="rounded-lg bg-canvas px-4 py-3">
                     <p className="text-xs font-semibold text-ink">
                       Subject: <span className="font-normal">{item.submission.draft.subject}</span>
                     </p>
@@ -504,7 +445,7 @@ export function QueueList({
                             return (
                               <div
                                 key={rev.revision}
-                                className="rounded-lg border border-line bg-paper p-3 text-xs space-y-2"
+                                className="border-t border-line py-3 text-xs space-y-2"
                               >
                                 <div className="flex items-center justify-between">
                                   <span className="font-semibold text-ink">Revision {rev.revision}</span>
@@ -549,7 +490,7 @@ export function QueueList({
                   )}
 
                   {isReturningThis && (
-                    <div className="rounded-lg border border-line bg-canvas p-3 space-y-3">
+                    <div className="rounded-lg bg-canvas px-4 py-3 space-y-3">
                       <p className="text-xs font-semibold text-ink">Return submission with feedback</p>
                       <textarea
                         rows={3}
@@ -583,7 +524,7 @@ export function QueueList({
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+                  <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
                     <ButtonLink href={`/review?submission=${item.submission.id}`} variant="primary" size="sm">
                       Open in Review
                     </ButtonLink>
@@ -610,8 +551,8 @@ export function QueueList({
                       />
                     )}
                   </div>
-                </CardBody>
-              </Card>
+                </RecordBody>
+              </RecordPanel>
             );
           })}
         </div>

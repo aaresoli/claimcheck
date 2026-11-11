@@ -81,10 +81,10 @@ export function ApiConsole({ examples }: { examples: Example[] }) {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <div className="space-y-3">
+    <div className="grid min-w-0 grid-cols-1 gap-5 rounded-xl border border-line bg-paper p-5 lg:grid-cols-2">
+      <div className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-end gap-2">
-          <label className="flex max-w-full min-w-0 flex-col text-xs font-medium text-ink-soft">
+          <label className="flex max-w-full min-w-0 flex-col font-label text-xs text-muted">
             Example request
             <select
               className="mt-1 h-9 max-w-full rounded-md border border-line-strong bg-paper px-2.5 text-sm"
@@ -102,7 +102,7 @@ export function ApiConsole({ examples }: { examples: Example[] }) {
               ))}
             </select>
           </label>
-          <label className="flex max-w-full min-w-0 flex-col text-xs font-medium text-ink-soft">
+          <label className="flex max-w-full min-w-0 flex-col font-label text-xs text-muted">
             API key (optional)
             <input
               type="password"
@@ -159,14 +159,14 @@ export function ApiConsole({ examples }: { examples: Example[] }) {
           the hotel, audience segment and send date in the request above.
         </p>
       </div>
-      <div className="space-y-3" aria-live="polite">
+      <div className="min-w-0 space-y-3" aria-live="polite">
         {results.length === 0 ? (
-          <div className="flex h-full min-h-48 items-center justify-center rounded-lg border border-dashed border-line-strong bg-paper p-6 text-center text-sm text-muted">
+          <div className="flex h-full min-h-48 items-center justify-center rounded-lg bg-canvas p-6 text-center text-sm text-muted">
             Responses appear here.
           </div>
         ) : (
           results.map((r, i) => (
-            <div key={i} className={cn("rounded-lg border bg-paper", i === 0 ? "border-line-strong" : "border-line opacity-70")}>
+            <div key={i} className={cn("rounded-lg bg-canvas", i === 0 ? "" : "opacity-70")}>
               <p className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 text-xs">
                 <span className="font-mono text-ink">{r.label}</span>
                 <span className={cn("rounded px-1.5 py-0.5 font-semibold", r.status < 300 ? "bg-pass-soft text-pass" : "bg-clarify-soft text-clarify")}>{r.status}</span>

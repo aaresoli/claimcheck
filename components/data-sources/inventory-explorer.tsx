@@ -54,7 +54,7 @@ function RecordInspectorTable({ records, total, query }: { records: InspectableR
       )}
       <div className="max-h-[28rem] overflow-auto">
         <table className="w-full min-w-[760px] text-left text-[13px]">
-          <thead className="sticky top-0 z-10 border-b border-line bg-canvas text-ink-soft">
+          <thead className="font-label sticky top-0 z-10 border-y border-line bg-canvas text-xs text-muted">
             <tr>
               <th className="px-5 py-2.5 font-medium">Record</th>
               <th className="px-3 py-2.5 font-medium">Value</th>
@@ -275,13 +275,13 @@ export function InventoryExplorer({ entries, breakdowns }: { entries: InventoryE
   ] as const;
 
   const segBtn = (active: boolean) =>
-    cn("rounded-md px-3 py-1.5 text-sm transition-colors", active ? "bg-paper font-medium text-ink shadow-[0_1px_2px_rgb(15_23_42/0.08)]" : "text-ink-soft hover:text-ink");
+    cn("rounded-full border px-3 py-1.5 text-sm", active ? "border-accent bg-accent-soft text-accent" : "border-line-strong text-ink-soft hover:bg-canvas");
 
   return (
     <div className="space-y-6">
       <p className="text-sm text-ink-soft">{CONNECTION_PROPOSAL_NOTE}</p>
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap gap-1 rounded-lg bg-canvas p-1 ring-1 ring-line ring-inset" role="group" aria-label="Filter by level">
+        <div className="inline-flex flex-wrap gap-1" role="group" aria-label="Filter by level">
           {tabs.map(([val, label, count]) => (
             <button key={val} type="button" onClick={() => setLevelFilter(val)} aria-pressed={levelFilter === val} className={segBtn(levelFilter === val)}>
               {label} <span className="text-muted tabular-nums">{count}</span>
@@ -306,14 +306,14 @@ export function InventoryExplorer({ entries, breakdowns }: { entries: InventoryE
             placeholder="Search sources and records"
             className="h-9 w-64 rounded-lg border border-line-strong bg-paper px-3 text-sm text-ink placeholder:text-muted"
           />
-          <div role="tablist" aria-label="Layout" className="inline-flex rounded-lg bg-canvas p-1 ring-1 ring-line ring-inset">
+          <div role="tablist" aria-label="Layout" className="inline-flex overflow-hidden rounded-md border border-line-strong [&>*+*]:border-l [&>*+*]:border-line-strong">
             {(
               [
                 ["list", "List"],
                 ["matrix", "Table"],
               ] as const
             ).map(([val, label]) => (
-              <button key={val} role="tab" type="button" aria-selected={viewMode === val} onClick={() => setViewMode(val)} className={segBtn(viewMode === val)}>
+              <button key={val} role="tab" type="button" aria-selected={viewMode === val} onClick={() => setViewMode(val)} className={cn("px-3 py-1.5 text-sm", viewMode === val ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-canvas")}>
                 {label}
               </button>
             ))}
@@ -341,7 +341,7 @@ export function InventoryExplorer({ entries, breakdowns }: { entries: InventoryE
       ) : viewMode === "matrix" ? (
         <div className="overflow-x-auto rounded-xl border border-line bg-paper">
           <table className="w-full min-w-[900px] text-left text-sm">
-            <thead className="border-b border-line bg-canvas text-[13px] text-ink-soft">
+            <thead className="font-label border-y border-line bg-canvas text-xs text-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Source</th>
                 <th className="px-3 py-3 font-medium">Owner and refresh</th>

@@ -11,7 +11,7 @@ const steps = [
 
 export function ArchitectureDiagram() {
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-paper p-3">
+    <div className="overflow-x-auto rounded-lg bg-canvas px-3 py-2">
       <svg
         role="img"
         aria-labelledby="e18-architecture-title e18-architecture-desc"
@@ -38,10 +38,10 @@ export function ArchitectureDiagram() {
                 y="35"
                 width="135"
                 height="74"
-                rx="9"
+                rx="3"
                 fill="var(--color-paper)"
                 stroke={i === 7 ? "var(--color-muted)" : "var(--color-line-strong)"}
-                strokeWidth="1.5"
+                strokeWidth="1"
                 strokeDasharray={i === 7 ? "5 4" : undefined}
               />
               <text x={x + 67.5} y="65" textAnchor="middle" fontSize="14" fontWeight="600" fill="var(--color-ink)">{name}</text>
@@ -53,7 +53,7 @@ export function ArchitectureDiagram() {
                   x2={x + 148}
                   y2="72"
                   stroke="var(--color-ink-soft)"
-                  strokeWidth="1.5"
+                  strokeWidth="1"
                   strokeDasharray={i === 6 ? "4 3" : undefined}
                   markerEnd="url(#e18-arrow)"
                 />

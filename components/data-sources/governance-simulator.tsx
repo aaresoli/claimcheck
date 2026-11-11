@@ -109,7 +109,7 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
         : "bg-escalate-soft text-escalate ring-escalate-line";
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-[0_1px_2px_rgb(15_23_42/0.04)]">
+    <div className="overflow-hidden rounded-xl border border-line bg-paper">
       <div className="border-b border-line px-5 py-4">
         <p className="text-sm font-medium text-ink">Pick a scenario</p>
         <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label="Scenarios">
@@ -122,8 +122,8 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
                 onClick={() => applyPreset(p)}
                 aria-pressed={active}
                 className={cn(
-                  "rounded-full px-3.5 py-1.5 text-sm transition-colors",
-                  active ? "bg-ink text-white" : "bg-paper text-ink-soft ring-1 ring-line-strong ring-inset hover:bg-canvas hover:text-ink",
+                  "rounded-full border px-3.5 py-1.5 text-sm",
+                  active ? "border-accent bg-accent-soft text-accent" : "border-line-strong bg-paper text-ink-soft hover:bg-canvas",
                 )}
               >
                 {p.label}
@@ -187,7 +187,7 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
           <ul className="grid gap-2 lg:grid-cols-2">
             {trace.backedByEntries.map((e) => (
               <li key={e.id}>
-                <a href={`#${e.id}`} className="block rounded-lg border border-line px-3 py-2.5 transition-colors hover:border-accent/40 hover:bg-accent-soft/40">
+                <a href={`#${e.id}`} className="block border-b border-line px-3 py-2.5 hover:bg-canvas">
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="text-sm font-medium text-ink">{e.name}</span>
                     <span className="shrink-0 text-[13px] text-muted tabular-nums">{e.matchingRecords} records</span>
@@ -198,7 +198,7 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
             ))}
             {trace.modifiedByEntries.map((e) => (
               <li key={e.id}>
-                <a href={`#${e.id}`} className="block rounded-lg border border-dashed border-line-strong px-3 py-2.5 transition-colors hover:border-accent/40 hover:bg-accent-soft/40">
+                <a href={`#${e.id}`} className="block border-b border-line px-3 py-2.5 hover:bg-canvas">
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="text-sm font-medium text-ink">
                       <span className="font-normal text-muted">Can override: </span>

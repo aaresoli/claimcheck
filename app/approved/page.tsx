@@ -17,6 +17,8 @@ import { sendWindowLine } from "@/lib/review/audit";
 import { verifyChain } from "@/lib/review/chain";
 import { driftReport, type DriftReport, type DriftStatus } from "@/lib/review/drift";
 import { cn } from "@/lib/cn";
+import { Figure, FigureRow } from "@/components/ui/figures";
+import { RecordPanel, RecordHeader, RecordBody, RecordFacts, RecordActions } from "@/components/records/record";
 import { currentPersona } from "@/lib/auth/session";
 import { auditValidUntil, type MonitoringAlert } from "@/lib/runtime/types";
 
@@ -35,16 +37,6 @@ const BROKEN: Record<string, string> = {
   unsealed_in_chain: "an unsealed record sits inside the chain",
   signature_mismatch: "signature mismatch: record rewritten without the audit key",
 };
-
-function Stat({ label, value, note, tone }: { label: string; value: number | string; note: string; tone?: "escalate" | "pass" }) {
-  return (
-    <div className="rounded-xl border border-line bg-paper px-4 py-3">
-      <p className="text-xs font-medium text-muted">{label}</p>
-      <p className={cn("mt-0.5 text-2xl font-semibold", tone === "escalate" ? "text-escalate" : tone === "pass" ? "text-pass" : "text-ink")}>{value}</p>
-      <p className="text-[11px] text-muted">{note}</p>
-    </div>
-  );
-}
 
 function daysBetween(fromIso: string, toIso: string): number {
   return Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86_400_000);
@@ -106,30 +98,23 @@ export default async function ApprovedPage() {
         </div>
       </div>
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Approved emails" value={rows.length} note={`${overrides} registry override(s) in effect`} />
-        <Stat label="Still valid" value={count("current")} note="Same verdicts as at approval" tone={count("current") ? "pass" : undefined} />
-        <Stat label="Drifted" value={count("drifted")} note="A claim no longer passes — re-check" tone={count("drifted") ? "escalate" : undefined} />
-        <div className={cn("rounded-xl border bg-paper px-4 py-3", chain.ok ? "border-line" : "border-escalate-line")}>
-          <p className="text-xs font-medium text-muted">Audit trail (HMAC-keyed)</p>
-          <p className={cn("mt-0.5 text-sm font-semibold", chain.ok ? "text-pass" : "text-escalate")}>
+      <FigureRow cols={4} className="mb-6">
+        <Figure label="Approved emails" value={rows.length} note={`${overrides} registry override(s) in effect`} />
+        <Figure label="Still valid" value={count("current")} note="Same verdicts as at approval" tone="pass" />
+        <Figure label="Drifted" value={count("drifted")} note="A claim no longer passes — re-check" tone="escalate" />
+        <div className="min-w-0">
+          <dt className="font-label text-xs text-muted">Audit trail (HMAC-keyed)</dt>
+          <dd className={cn("mt-1 font-heading text-sm", chain.ok ? "text-pass" : "text-escalate")}>
             <span aria-hidden>{chain.ok ? "✓ " : "✗ "}</span>
             {chain.ok ? (chain.length ? "Chain intact (HMAC verified)" : "No sealed records yet") : "Chain broken"}
-          </p>
-          <p className="text-[11px] text-muted">
+          </dd>
+          <dd className="mt-1.5 text-xs leading-5 text-muted">
             {chain.length} sealed record(s){chain.legacy ? ` · ${chain.legacy} older unsealed` : ""}{chain.unkeyed ? ` · ${chain.unkeyed} unkeyed (written before keyed signing)` : ""}
-            {chain.head ? (
-              <>
-                {" "}
-                · head <code>{chain.head.slice(0, 10)}…</code>
-              </>
-            ) : null}
-          </p>
-          <p className="mt-1 text-[10px] text-muted">
-            Verification is keyed (HMAC). In production the key would live in a key-management service, not on the same disk as the records.
-          </p>
+            {chain.head ? <> · head <code className="font-mono">{chain.head.slice(0, 10)}…</code></> : null}
+          </dd>
+          <dd className="mt-1.5 text-xs leading-5 text-muted">Verification is keyed (HMAC). In production the key would live in a key-management service, not on the same disk as the records.</dd>
         </div>
-      </div>
+      </FigureRow>
 
       {!chain.ok && chain.brokenAt && (
         <p className="mb-6 rounded-lg bg-escalate-soft px-4 py-3 text-sm text-escalate ring-1 ring-escalate-line" role="alert">
@@ -154,8 +139,8 @@ export default async function ApprovedPage() {
         </ul>
       )}
 
-      <section className="mt-10 grid gap-4 lg:grid-cols-[2fr_1fr]" aria-labelledby="how-h">
-        <div className="rounded-xl border border-line bg-paper p-5 text-sm leading-6 text-ink-soft">
+      <section className="mt-10 grid gap-8 lg:grid-cols-[2fr_1fr]" aria-labelledby="how-h">
+        <div className="text-sm leading-6 text-ink-soft">
           <h2 id="how-h" className="mb-2 text-sm font-semibold text-ink">
             How monitoring works
           </h2>
@@ -174,7 +159,7 @@ export default async function ApprovedPage() {
             </li>
           </ul>
         </div>
-        <div className="h-fit rounded-xl border border-dashed border-line-strong bg-paper p-5 text-sm">
+        <div className="h-fit border-l border-line pl-5 text-sm">
           <p className="font-semibold text-ink">Demo: tamper with the record</p>
           <p className="mt-1 text-xs leading-5 text-muted">
             Edits the oldest sealed audit record in place — reviewer and text — the way someone with file access might, without re-sealing it. The chain check and the
@@ -233,39 +218,29 @@ function ApprovedCard({
   const openAlerts = (alerts ?? []).filter((a) => a.auditId === audit.id && a.status === "open");
 
   return (
-    <li className={cn("rounded-xl border bg-paper shadow-sm", drift.status === "drifted" ? "border-escalate-line" : "border-line")}>
-      <div className="flex flex-wrap items-start gap-3 px-5 py-4">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={s.tone}>
-              <span aria-hidden>{s.icon}</span> {s.label}
-            </Badge>
-            {validityText && (
-              <Badge tone={validityTone}>
-                {validityText}
-              </Badge>
-            )}
-            <BrandChip brandId={audit.campaign.brandId} short />
-            <span className="text-xs text-muted">{audit.propertyName}</span>
-          </div>
-          <p className="mt-1.5 text-base font-semibold text-ink">{audit.draft.subject}</p>
-          <p className="mt-0.5 text-xs text-muted">
-            Planned send <span className="font-medium text-ink-soft">{formatDate(audit.campaign.sendDate)}</span>
-            {validUntil && (
-              <> · Valid until <span className="font-medium text-ink-soft">{formatDate(validUntil)}</span> {validUntil < today ? "(expired)" : `(${daysBetween(today, validUntil) === 0 ? "expires today" : `expires in ${daysBetween(today, validUntil)} day${daysBetween(today, validUntil) === 1 ? "" : "s"}`})`}</>
-            )}
-            {passed && " (before today on the demo clock — still checked; ClaimCheck can't know whether it was sent)"} · approved{" "}
-            {formatDate(audit.approvedAt.slice(0, 10))} by {audit.reviewer} · {audit.summary.pass} pass / {audit.summary.clarify} clarify / {audit.summary.escalate} escalate at
-            approval{audit.overrideJustification ? " (with override)" : ""} · {audit.id}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <RecordPanel className={drift.status === "drifted" ? "border-escalate-line" : undefined}>
+      <RecordHeader
+        title={audit.draft.subject}
+        id={audit.id}
+        marks={<>
+          <Badge tone={s.tone}><span aria-hidden>{s.icon}</span> {s.label}</Badge>
+          {validityText && <Badge tone={validityTone}>{validityText}</Badge>}
+          <BrandChip brandId={audit.campaign.brandId} short />
+        </>}
+      />
+      <RecordBody>
+        <RecordFacts items={[
+          { label: "Property", value: audit.propertyName },
+          { label: "Planned send", value: <>{formatDate(audit.campaign.sendDate)}{passed && " (before today on the demo clock — still checked; ClaimCheck can't know whether it was sent)"}</> },
+          ...(validUntil ? [{ label: "Valid until", value: <>{formatDate(validUntil)} {validUntil < today ? "(expired)" : `(${daysBetween(today, validUntil) === 0 ? "expires today" : `expires in ${daysBetween(today, validUntil)} day${daysBetween(today, validUntil) === 1 ? "" : "s"}`})`}</> }] : []),
+          { label: "Approved", value: <>{formatDate(audit.approvedAt.slice(0, 10))} by {audit.reviewer}</> },
+          { label: "At approval", value: <>{audit.summary.pass} pass / {audit.summary.clarify} clarify / {audit.summary.escalate} escalate{audit.overrideJustification ? " (with override)" : ""}</> },
+        ]} />
+        <RecordActions>
           <ReopenButton campaign={audit.campaign} draft={audit.draft} reviewer={audit.reviewer} label={drift.status === "drifted" ? "Re-check in review" : "Re-open in review"} />
-          <a className={buttonClass("secondary", "sm")} href={`/api/audit/${audit.id}?format=print`} target="_blank" rel="noreferrer">
-            Audit record ↗
-          </a>
-        </div>
-      </div>
+          <a className={buttonClass("secondary", "sm")} href={`/api/audit/${audit.id}?format=print`} target="_blank" rel="noreferrer">Audit record ↗</a>
+        </RecordActions>
+      </RecordBody>
 
       <div className="space-y-3 border-t border-line px-5 py-4 text-sm">
         {openAlerts.length > 0 && (
@@ -343,9 +318,9 @@ function ApprovedCard({
             {drift.textIntact ? "Found now but not at approval (a pipeline change)" : "Claims in the edited text"}: {drift.newClaims.map((c) => `“${c.text}” ${c.result}`).join(", ")}
           </p>
         )}
-        <details className="text-xs">
+        <details className="overflow-x-auto text-xs">
           <summary className="cursor-pointer text-accent hover:underline">Every claim: at approval → now</summary>
-          <table className="mt-2 w-full text-left">
+          <table className="mt-2 min-w-[580px] w-full text-left">
             <thead className="text-[11px] text-muted">
               <tr>
                 <th className="py-1 pr-3 font-medium">Claim</th>
@@ -377,6 +352,6 @@ function ApprovedCard({
           </table>
         </details>
       </div>
-    </li>
+    </RecordPanel>
   );
 }

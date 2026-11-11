@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { Figure, FigureRow } from "@/components/ui/figures";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
@@ -31,16 +32,7 @@ const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 
 function Tile({ label, value, sub, ok }: { label: string; value: string; sub?: string; ok?: boolean }) {
   return (
-    <div className="rounded-xl border border-line bg-paper p-4">
-      <p className="text-xs font-medium text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-ink">{value}</p>
-      {sub && (
-        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-          {ok !== undefined && <span aria-hidden className={ok ? "text-pass" : "text-escalate"}>{ok ? "✓" : "✗"}</span>}
-          {sub}
-        </p>
-      )}
-    </div>
+    <Figure label={label} value={value} note={sub && <>{ok !== undefined && <span aria-hidden className={ok ? "text-pass" : "text-escalate"}>{ok ? "✓ " : "✗ "}</span>}{sub}</>} />
   );
 }
 
@@ -93,7 +85,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const studyDiff = studyDifferences(studySessions);
 
   if (mode === "hosted" && !hosted) {
-    return <><PageHeader eyebrow="Evaluation" title="LLM-assisted evaluation" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 flex flex-wrap gap-2"><ButtonLink href="/evaluate" variant="secondary" className="h-auto! min-h-10 py-2 whitespace-normal! text-left" role="tab" aria-selected={false}>Results from the built-in checker</ButtonLink><ButtonLink href="/evaluate?mode=hosted" className="h-auto! min-h-10 py-2 whitespace-normal! text-left" role="tab" aria-selected>LLM-assisted evaluation</ButtonLink></div><EmptyState title="No LLM-assisted run recorded yet">Run <code>{localEvalCommand}</code> for a local model, or <code>{hostedEvalCommand}</code> for Anthropic (default {DEFAULT_MODEL}). Either writes eval-results/latest-llm.json with provider and model provenance.</EmptyState></>;
+    return <><PageHeader eyebrow="Evaluation" title="LLM-assisted evaluation" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 flex flex-wrap gap-2"><Link href="/evaluate" className="rounded-full border border-line-strong px-3 py-2 text-sm text-ink-soft hover:bg-canvas" role="tab" aria-selected={false}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className="rounded-full border border-accent bg-accent-soft px-3 py-2 text-sm text-accent" role="tab" aria-selected>LLM-assisted evaluation</Link></div><EmptyState title="No LLM-assisted run recorded yet">Run <code>{localEvalCommand}</code> for a local model, or <code>{hostedEvalCommand}</code> for Anthropic (default {DEFAULT_MODEL}). Either writes eval-results/latest-llm.json with provider and model provenance.</EmptyState></>;
   }
   if (!latest && !hosted) {
     return (
@@ -149,7 +141,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         }
       />
 
-      <div role="tablist" aria-label="Evaluation mode" className="mb-5 flex flex-wrap gap-2"><ButtonLink href="/evaluate" variant={usingHosted ? "secondary" : "primary"} className="h-auto! min-h-10 py-2 whitespace-normal! text-left" role="tab" aria-selected={!usingHosted}>Results from the built-in checker</ButtonLink><ButtonLink href="/evaluate?mode=hosted" variant={usingHosted ? "primary" : "secondary"} className="h-auto! min-h-10 py-2 whitespace-normal! text-left" role="tab" aria-selected={usingHosted}>{hosted ? `${llmRunLabel(hosted)} · ${hosted.model ?? "model not recorded"}` : "LLM-assisted evaluation · not run"}</ButtonLink></div>
+      <div role="tablist" aria-label="Evaluation mode" className="mb-5 flex flex-wrap gap-2"><Link href="/evaluate" className={cn("rounded-full border px-3 py-2 text-sm", usingHosted ? "border-line-strong text-ink-soft hover:bg-canvas" : "border-accent bg-accent-soft text-accent")} role="tab" aria-selected={!usingHosted}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className={cn("rounded-full border px-3 py-2 text-sm", usingHosted ? "border-accent bg-accent-soft text-accent" : "border-line-strong text-ink-soft hover:bg-canvas")} role="tab" aria-selected={usingHosted}>{hosted ? `${llmRunLabel(hosted)} · ${hosted.model ?? "model not recorded"}` : "LLM-assisted evaluation · not run"}</Link></div>
       {usingHosted && hosted && llmRunProvenance(hosted, committedMock)}
 
       <div role="tablist" aria-label="Test set" className="mb-6 flex flex-wrap gap-2">
@@ -160,8 +152,8 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             aria-selected={view === t.key}
             href={`/evaluate?${usingHosted ? "mode=hosted&" : ""}set=${t.key}`}
             className={cn(
-              "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-              view === t.key ? "bg-ink text-white shadow-xs ring-1 ring-ink" : "bg-paper text-ink-soft ring-1 ring-line hover:bg-canvas hover:text-ink",
+              "rounded-full border px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+              view === t.key ? "border-accent bg-accent-soft text-accent" : "border-line-strong bg-paper text-ink-soft hover:bg-canvas",
             )}
           >
             {t.label} ({t.report.metrics.emails})
@@ -188,15 +180,11 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         </p>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-4">
-        <Card className="lg:col-span-2">
-          <CardBody className="flex h-full flex-col justify-between gap-4">
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-sm font-medium text-ink-soft">Planted mistakes caught — primary measure</p>
-              <TargetBadge ok={catchOk} />
-            </div>
-            <p className="text-6xl font-semibold tracking-tight text-ink">{pct(m.catchRate)}</p>
-            <div>
+      <FigureRow cols={4} className="items-start">
+        <div className="col-span-2 flex min-w-0 flex-col gap-4">
+            <dt className="font-label flex items-start justify-between gap-2 text-xs text-muted">Planted mistakes caught — primary measure <TargetBadge ok={catchOk} /></dt>
+            <dd className="font-display text-5xl leading-none tabular-nums text-ink">{pct(m.catchRate)}</dd>
+            <dd>
               <div className="relative h-2 rounded-full bg-canvas ring-1 ring-line" aria-hidden>
                 <div className="h-2 rounded-full bg-accent" style={{ width: `${m.catchRate * 100}%` }} />
                 <div className="absolute -top-1 h-4 w-px bg-ink" style={{ left: `${TARGETS.catchRate * 100}%` }} />
@@ -207,9 +195,8 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
                 {mostSevereVerdictMatches(report.emails)}/{m.plantedTotal} when only the most severe overlapping verdict counts ·{" "}
                 {expectedReasonMatches(report.emails)}/{m.plantedTotal} with the expected policy reason
               </p>
-            </div>
-          </CardBody>
-        </Card>
+            </dd>
+        </div>
         <Tile
           label="Results showing source and owner"
           value={pct(m.provenanceCoverage)}
@@ -225,7 +212,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         <Tile label="Claims flagged outside the marked examples" value={String(m.unlabeledFlags)} sub="Non-PASS claims outside any annotated span" />
         <Tile label="Emails" value={String(m.emails)} sub={`${m.plantedTotal} planted mistakes · ${m.verdictsTotal} claims checked`} />
         <Tile label="Mode" value={file.mode === "mock" ? "Sample data" : "LLM"} sub="The verifier is deterministic in every mode" />
-      </div>
+      </FigureRow>
 
       <div className="mt-4 rounded-xl border border-line bg-paper p-4 text-sm">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -429,9 +416,9 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             </p>
           </div>
         ) : (
-          <EmptyState title="Not run yet: requires an LLM">
+          <div className="rounded-lg bg-canvas px-4 py-3 text-sm text-ink-soft"><h3 className="font-heading text-base text-ink">Not run yet: requires an LLM</h3><p className="mt-2">
             Run <code>{fabricationCommand}</code>. The shipped model {DEFAULT_MODEL} uses pressure because it rejects custom temperature; the secondary model {fabricationModel()} supports the temperature grid (override with CLAIMCHECK_FABRICATION_MODEL). No numbers are shown until real drafts exist.
-          </EmptyState>
+          </p></div>
         )}
       </section>
 
@@ -442,58 +429,43 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         <p className="mb-4 text-sm text-muted">The controlled manual-versus-ClaimCheck study is stored in /.study and survives Reset demo. The older demo timings below are stored in /.runtime.</p>
         <div className="mb-4 flex flex-wrap gap-2"><ButtonLink href="/evaluate/study" size="sm">Start manual comparison study</ButtonLink><a className={buttonClass("secondary", "sm")} href="/api/study?format=json" download>Export study JSON</a><a className={buttonClass("secondary", "sm")} href="/api/study?format=csv" download>Export study CSV</a></div>
         {studyDiff.timeMinutes.length ? <div className="mb-4 rounded-xl border border-line bg-paper p-4 text-sm"><p className="font-medium">Paired study · {studyDiff.timeMinutes.length} completed participant(s)</p><p className="mt-1 text-xs text-muted">ClaimCheck minus manual; 95% participant bootstrap intervals. Negative time means faster.</p><ul className="mt-2 grid gap-1 text-ink-soft">{([ ["Time (minutes)", studyDiff.timeMinutes], ["Catch-rate difference", studyDiff.catchRate], ["False flags per email", studyDiff.falseFlags] ] as const).map(([label, values]) => { const interval = pairedBootstrap(values); return <li key={label}>{label}: {interval.mean.toFixed(2)} (95% CI {interval.low.toFixed(2)} to {interval.high.toFixed(2)})</li>; })}</ul><p className="mt-2 text-xs text-muted">{studySessions.filter((s) => s.blind).length} linked blind test(s) saved with study sessions.</p></div> : <p className="mb-4 text-sm text-muted">No completed paired sessions yet; no speed claim is available.</p>}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <Card>
-            <CardBody className="space-y-2">
-              <div className="flex items-start justify-between">
-                <p className="text-sm font-medium text-ink">Time to review one email</p>
-                {meanMin != null && <TargetBadge ok={meanMin <= TARGETS.reviewMinutes} />}
-              </div>
-              <p className="text-3xl font-semibold text-ink">{meanMin != null ? `${meanMin.toFixed(1)} min` : "—"}</p>
-              <p className="text-xs text-muted">
+        <FigureRow cols={3}>
+          <div className="space-y-2">
+              <dt className="font-label flex items-start justify-between text-xs text-muted">Time to review one email {meanMin != null && <TargetBadge ok={meanMin <= TARGETS.reviewMinutes} />}</dt>
+              <dd className="font-display text-[1.75rem] text-ink">{meanMin != null ? `${meanMin.toFixed(1)} min` : "—"}</dd>
+              <dd className="text-xs text-muted">
                 {sessions.length ? `Mean of ${sessions.length} timed review(s); ${under5} within 5 min.` : "No timed reviews yet. The timer starts when Step 4 opens and stops at approval."} Target ≤ 5 min.
-              </p>
-              <ButtonLink href="/review" size="sm" variant="secondary">
+              </dd>
+              <dd><ButtonLink href="/review" size="sm" variant="secondary">
                 Run a review
-              </ButtonLink>
-            </CardBody>
-          </Card>
-          <Card>
-            <CardBody className="space-y-2">
-              <div className="flex items-start justify-between">
-                <p className="text-sm font-medium text-ink">Reviewer usefulness</p>
-                {meanRating != null && <TargetBadge ok={meanRating >= TARGETS.usefulness} />}
-              </div>
-              <p className="text-3xl font-semibold text-ink">{meanRating != null ? `${meanRating.toFixed(1)} / 5` : "—"}</p>
-              <p className="text-xs text-muted">{ratings.length ? `${ratings.length} rating(s) after approval.` : "Ratings are collected after each approval."} Target ≥ 4/5.</p>
+              </ButtonLink></dd>
+          </div>
+          <div className="space-y-2">
+              <dt className="font-label flex items-start justify-between text-xs text-muted">Reviewer usefulness {meanRating != null && <TargetBadge ok={meanRating >= TARGETS.usefulness} />}</dt>
+              <dd className="font-display text-[1.75rem] text-ink">{meanRating != null ? `${meanRating.toFixed(1)} / 5` : "—"}</dd>
+              <dd className="text-xs text-muted">{ratings.length ? `${ratings.length} rating(s) after approval.` : "Ratings are collected after each approval."} Target ≥ 4/5.</dd>
               {ratings.filter((r) => r.comment).slice(0, 3).map((r) => (
-                <p key={r.id} className="border-l-2 border-line pl-2 text-xs text-ink-soft">
+                <dd key={r.id} className="border-l-2 border-line pl-2 text-xs text-ink-soft">
                   “{r.comment}” — {r.score}/5
-                </p>
+                </dd>
               ))}
-            </CardBody>
-          </Card>
-          <Card>
-            <CardBody className="space-y-2">
-              <div className="flex items-start justify-between">
-                <p className="text-sm font-medium text-ink">Brand blind test (W vs Courtyard)</p>
-                {blindAcc != null && <TargetBadge ok={blindAcc >= TARGETS.blindTestAccuracy} />}
-              </div>
-              <p className="text-3xl font-semibold text-ink">{blindAcc != null ? pct(blindAcc) : "—"}</p>
-              <p className="text-xs text-muted">
+          </div>
+          <div className="space-y-2">
+              <dt className="font-label flex items-start justify-between text-xs text-muted">Brand blind test (W vs Courtyard) {blindAcc != null && <TargetBadge ok={blindAcc >= TARGETS.blindTestAccuracy} />}</dt>
+              <dd className="font-display text-[1.75rem] text-ink">{blindAcc != null ? pct(blindAcc) : "—"}</dd>
+              <dd className="text-xs text-muted">
                 {blindAnswers.length ? `${blindAnswers.length} guesses from ${state.blindTests.length} session(s).` : "No sessions yet."} Target ≥ 80%.
-              </p>
-              <div className="flex flex-wrap gap-2">
+              </dd>
+              <dd className="flex flex-wrap gap-2">
                 <ButtonLink href="/evaluate/blind" size="sm" variant="secondary">
                   Take the blind test
                 </ButtonLink>
                 <ButtonLink href="/evaluate/rubric" size="sm" variant="ghost">
                   Printable voice rubric
                 </ButtonLink>
-              </div>
-            </CardBody>
-          </Card>
-        </div>
+              </dd>
+          </div>
+        </FigureRow>
       </section>
     </>
   );
@@ -550,15 +522,11 @@ function BeyondTheCorpus() {
           Research notes: method, intervals, threats to validity →
         </Link>
       </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <FigureRow cols={3}>
         {cards.map((c) => (
-          <Link key={c.href} href={c.href} className="group rounded-xl border border-line bg-paper p-4 transition hover:border-ink-soft hover:shadow-sm">
-            <p className="text-xs font-medium text-muted">{c.label}</p>
-            <p className="mt-1 text-2xl font-semibold text-ink">{c.value}</p>
-            <p className="mt-1 text-xs leading-5 text-ink-soft">{c.note}</p>
-          </Link>
+          <Figure key={c.href} label={<Link href={c.href} className="text-accent underline">{c.label}</Link>} value={c.value} note={c.note} />
         ))}
-      </div>
+      </FigureRow>
     </section>
   );
 }

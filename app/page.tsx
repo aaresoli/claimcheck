@@ -6,6 +6,9 @@ import { loadFirstRuns, loadHoldoutLFirstRun, loadLatestEval } from "@/lib/eval/
 import { TARGETS } from "@/lib/eval/harness";
 import { formatInterval, wilson } from "@/lib/eval/stats";
 import { cn } from "@/lib/cn";
+import { Figure, FigureRow } from "@/components/ui/figures";
+import { ProofSheet } from "@/components/overview/proof-sheet";
+import { buildSampleProof } from "@/components/overview/sample-proof";
 import { SCQ } from "@/data/scq";
 import { inventory } from "@/data/inventory";
 import { staticRegistry } from "@/lib/domain/registry";
@@ -15,17 +18,11 @@ export const dynamic = "force-dynamic";
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 
 function Metric({ label, value, target, ok, note }: { label: string; value: string; target: string; ok: boolean; note: string }) {
-  return (
-    <div className="rounded-xl border border-line bg-paper p-4">
-      <p className="text-xs font-medium text-muted">{label}</p>
-      <p className="mt-1 text-3xl font-semibold text-ink">{value}</p>
-      <p className="mt-1 text-xs text-muted">
-        <span aria-hidden className={cn("mr-1", ok ? "text-pass" : "text-escalate")}>{ok ? "✓" : "✗"}</span>
-        target {target} · {note}
-      </p>
-    </div>
-  );
+  return <Figure label={label} value={value} note={<><span aria-hidden className={cn("mr-1", ok ? "text-pass" : "text-escalate")}>{ok ? "✓" : "✗"}</span>target {target} · {note}</>} />;
 }
+
+// The sample registry and scripted scenarios are static; the demo clock affects neither this check nor its windows.
+const sampleProof = buildSampleProof();
 
 export default function OverviewPage() {
   const latest = loadLatestEval();
@@ -49,9 +46,9 @@ export default function OverviewPage() {
   const newTypePlanted = newTypeRuns.reduce((sum, f) => sum + f.metrics.plantedTotal, 0);
   const newTypeNote = newTypePlanted > 0 ? `${newTypeCaught}/${newTypePlanted} (${pct(newTypeCaught / newTypePlanted)})` : "pending";
   return (
-    <div className="space-y-12">
-      <section className="grid items-center gap-8 lg:grid-cols-5">
-        <div className="lg:col-span-3">
+    <div className="space-y-14">
+      <section className="grid items-center gap-8 lg:grid-cols-2">
+        <div>
           <p className="font-label mb-2 text-xs text-accent">ClaimCheck · temporal authority checks for brand marketing emails</p>
           <h1 className="font-display text-3xl leading-tight text-ink sm:text-4xl">
             Making AI sound like the brand is easy. Proving every claim is current, approved and in scope is the hard part.
@@ -72,13 +69,19 @@ export default function OverviewPage() {
             sample hotel for EU rules · public and sample data only.
           </p>
         </div>
-        <div className="space-y-3 rounded-2xl border border-line bg-paper p-5 shadow-sm lg:col-span-2">
-          <p className="text-sm font-semibold text-ink">Live results from the latest evaluation</p>
-          <p className="rounded-lg bg-canvas p-2.5 text-xs leading-5 text-muted ring-1 ring-line">
+        {sampleProof && <ProofSheet proof={sampleProof} />}
+      </section>
+
+      <section aria-labelledby="eval-h" className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="eval-h" className="font-heading text-lg text-ink">Live results from the latest evaluation</h2>
+          <p className="max-w-3xl font-label text-xs leading-5 text-muted">
             <strong className="text-ink">Scope note:</strong> Earlier first-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. {holdoutLFirst && `Codex-authored Holdout L (blind): ${holdoutLFirst.report.metrics.caught}/${holdoutLFirst.report.metrics.plantedTotal} on its first run.`} These are small sample sets; independent validation is pending.
           </p>
+        </div>
           {main ? (
             <>
+              <FigureRow cols={3}>
               <Metric
                 label={combined ? "Planted mistakes caught (original + v2 corpus)" : "Planted mistakes caught (main corpus)"}
                 value={pct((combined ?? main).catchRate)}
@@ -102,19 +105,20 @@ export default function OverviewPage() {
                 ok={(combined ?? main).provenanceCoverage >= 1}
                 note={`${(combined ?? main).provenanceComplete}/${(combined ?? main).verdictsTotal} · ${(combined ?? main).provenanceWithSource} cite a source · ${(combined ?? main).provenanceNoSourceExplicit} state 'no source found'`}
               />
+              </FigureRow>
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
               <Link href="/evaluate" className="block text-sm text-accent hover:underline">
                 Full evaluation, failure modes and human study →
               </Link>
               <Link href="/research" className="block text-sm text-accent hover:underline">
                 How strong is this evidence? Research notes →
               </Link>
+              </div>
             </>
           ) : (
             <p className="text-sm text-muted">No evaluation yet — run it on the Evaluate page.</p>
           )}
-        </div>
       </section>
-
       <section aria-labelledby="glance-h">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="glance-h" className="text-lg font-semibold text-ink">
@@ -122,7 +126,7 @@ export default function OverviewPage() {
           </h2>
           <p className="text-xs text-muted">Sample data modeled on public structures — not Marriott data or systems.</p>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <FigureRow cols={6}>
           {[
             [String(staticRegistry.properties.length), "hotels", `${managed} managed · ${staticRegistry.properties.length - managed} franchised`, "/review"],
             [String(staticRegistry.brands.length), "brand packs", staticRegistry.brands.map((b) => b.shortName).join(" · "), "/brand"],
@@ -131,26 +135,22 @@ export default function OverviewPage() {
             [String(staticRegistry.owners.length), "owner roles", "one per content type × operating model", "/data-sources"],
             [String(inventory.length), "data sources inventoried", "enterprise · property · governance", "/data-sources"],
           ].map(([n, label, note, href]) => (
-            <Link key={label} href={href} className="group rounded-xl border border-line bg-paper p-4 transition hover:border-ink-soft hover:shadow-sm">
-              <p className="text-2xl font-semibold text-ink tabular-nums">{n}</p>
-              <p className="text-sm font-medium text-ink-soft group-hover:text-ink">{label}</p>
-              <p className="mt-1 text-[11px] leading-4 text-muted">{note}</p>
-            </Link>
+            <Figure key={label} label={<Link href={href} className="text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent">{label}</Link>} value={n} note={note} />
           ))}
-        </div>
+        </FigureRow>
       </section>
 
-      <section aria-labelledby="scq-h" className="rounded-2xl border border-line bg-paper p-6 shadow-sm">
+      <section aria-labelledby="scq-h" className="border-t border-line pt-8">
         <h2 id="scq-h" className="mb-4 text-lg font-semibold text-ink">
           Situation → Complication → Question
         </h2>
         <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr_1fr]">
           <div>
-            <p className="font-label text-xs text-accent">Situation</p>
+            <h3 className="font-heading text-base text-ink">Situation</h3>
             <p className="mt-2 text-sm leading-6 text-ink-soft">{SCQ.situation}</p>
           </div>
           <div>
-            <p className="font-label text-xs text-escalate">Complication</p>
+            <h3 className="font-heading text-base text-ink">Complication</h3>
             <ul className="mt-2 space-y-2">
               {SCQ.complication.map((c) => (
                 <li key={c.title} className="text-sm leading-6 text-ink-soft">
@@ -162,8 +162,8 @@ export default function OverviewPage() {
               The cases behind this →
             </Link>
           </div>
-          <div className="h-fit rounded-xl bg-canvas p-4 ring-1 ring-line">
-            <p className="font-label text-xs text-pass">Question</p>
+          <div>
+            <h3 className="font-heading text-base text-ink">Question</h3>
             <p className="mt-2 text-base leading-7 font-medium text-ink">{SCQ.question}</p>
           </div>
         </div>
@@ -183,13 +183,13 @@ export default function OverviewPage() {
         <VerdictLegend />
       </section>
 
-      <section className="grid gap-4 md:grid-cols-3">
+      <section className="grid gap-6 border-t border-line pt-8 md:grid-cols-3">
         {[
           ["Never invents", "If ClaimCheck can't confirm a price, offer, perk or fact, it asks the owner or escalates. Suggested fixes only use approved values."],
           ["A human decides", "ClaimCheck never sends email. A reviewer approves, and the export carries an audit record of every claim, source, owner and date checked."],
           ["One owner per content type", "Rates & fees, loyalty perks, promotions, property facts, brand rules, legal rules and links each route to their own owner — the owner's own staff at a franchised hotel."],
         ].map(([t, b]) => (
-          <div key={t} className="rounded-xl border border-line bg-paper p-5">
+          <div key={t} className="border-l border-line pl-4 first:border-l-0 first:pl-0">
             <p className="text-sm font-semibold text-ink">{t}</p>
             <p className="mt-1 text-sm leading-6 text-muted">{b}</p>
           </div>

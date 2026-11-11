@@ -22,7 +22,7 @@ export function BlindTest({ items, nextSeed, machine, brands, studySessionId, bl
     const machineCorrect = result.answers.filter((a) => machine[a.itemId] === a.truth).length;
     return (
       <div className="space-y-4">
-        <div className="rounded-xl border border-line bg-paper p-6">
+        <div className="border-y border-line py-6">
           <p className="text-sm text-muted">Your accuracy</p>
           <p className="text-5xl font-semibold text-ink">
             {result.correct}/{result.total}
@@ -31,9 +31,9 @@ export function BlindTest({ items, nextSeed, machine, brands, studySessionId, bl
             {Math.round((result.correct / result.total) * 100)}% (target ≥ 80%). For comparison, the heuristic voice scorer guessed {machineCorrect}/{result.total} on the same set.
           </p>
         </div>
-        <ul className="grid gap-2 md:grid-cols-2">
+        <ul className="divide-y divide-line border-y border-line">
           {result.answers.map((a, i) => (
-            <li key={a.itemId} className={cn("rounded-lg px-3 py-2 text-sm ring-1", a.truth === a.guess ? "bg-pass-soft ring-pass-line" : "bg-escalate-soft ring-escalate-line")}>
+            <li key={a.itemId} className="px-3 py-2 text-sm">
               Email {i + 1}: you said <strong>{short(a.guess)}</strong>, it was <strong>{short(a.truth)}</strong>{" "}
               <span className="text-xs text-muted">({a.itemId})</span>
             </li>
@@ -72,8 +72,8 @@ export function BlindTest({ items, nextSeed, machine, brands, studySessionId, bl
                 <label
                   key={g}
                   className={cn(
-                    "flex-1 cursor-pointer rounded-lg px-3 py-2 text-center text-sm font-medium ring-1",
-                    guesses[it.itemId] === g ? "bg-ink text-white ring-ink" : "bg-paper text-ink ring-line-strong hover:bg-canvas",
+                    "flex-1 cursor-pointer rounded-full border px-3 py-2 text-center text-sm font-medium focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
+                    guesses[it.itemId] === g ? "border-accent bg-accent-soft text-accent" : "border-line-strong bg-paper text-ink hover:bg-canvas",
                   )}
                 >
                   <input type="radio" className="sr-only" name={it.itemId} checked={guesses[it.itemId] === g} onChange={() => setGuesses({ ...guesses, [it.itemId]: g })} />

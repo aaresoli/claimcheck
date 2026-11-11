@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { PageToc } from "@/components/data-sources/page-toc";
 import { ContributionMatrix, IntervalBars } from "@/components/research/charts";
 import { EmptyState } from "@/components/empty-state";
+import { Figure, FigureRow } from "@/components/ui/figures";
 import { loadAblation, loadFirstRuns, loadHoldoutJFirstRun, loadHoldoutKFirstRun, loadHoldoutLFirstRun, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
 import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
 import { mutationIntervals } from "@/lib/eval/mutation";
@@ -32,12 +33,12 @@ const TOC = [
 
 function Section({ id, title, lead, children }: { id: string; title: string; lead?: ReactNode; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24 border-t border-line pt-8">
-      <h2 id={`${id}-h`} className="text-lg font-semibold text-ink">
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24 border-t border-line pt-12">
+      <h2 id={`${id}-h`} className="font-heading text-xl text-ink">
         {title}
       </h2>
       {lead && <div className="mt-1 max-w-3xl text-sm leading-6 text-ink-soft">{lead}</div>}
-      <div className="mt-4">{children}</div>
+      <div className="mt-6">{children}</div>
     </section>
   );
 }
@@ -102,8 +103,8 @@ export default function ResearchPage() {
       />
       <div className="grid gap-10 lg:grid-cols-[200px_minmax(0,1fr)]">
         <PageToc items={TOC} />
-        <div className="min-w-0 space-y-10">
-          <div className="rounded-xl border border-accent/30 bg-accent/5 p-5 text-sm">
+        <div className="min-w-0 space-y-16">
+          <div className="max-w-3xl rounded-lg bg-canvas px-4 py-3 text-sm">
             <p className="font-semibold text-ink">What this means for a pilot</p>
             <p className="mt-1 leading-6 text-ink-soft">
               ClaimCheck catches 100% of planted mistakes in the current benchmark after fixes. At first run, it caught <strong>{firstPooled.k} of {firstPooled.n} ({pct(firstPooled.p)})</strong> in fresh-phrasing sets and <strong>{newTypePooled.k} of {newTypePooled.n} ({pct(newTypePooled.p)})</strong> in new error-type sets{holdoutLFirst && (
@@ -114,7 +115,7 @@ export default function ResearchPage() {
             </p>
           </div>
 
-          <section id="findings" aria-label="Key findings" className="scroll-mt-24 grid gap-3 md:grid-cols-2">
+          <section id="findings" aria-label="Key findings" className="scroll-mt-24 divide-y divide-line border-y border-line">
             {full && naive && (
               <Finding title="Temporal authority is measurably necessary">
                 A value-only grounding check — does any source, anywhere, ever, say this value? — catches <strong>{naive.pooled.caught} of {naive.pooled.plantedTotal}</strong> planted
@@ -212,18 +213,18 @@ export default function ResearchPage() {
           >
             <div className="space-y-4">
               <ul className="grid gap-3 text-sm leading-6 text-ink-soft md:grid-cols-2">
-                <li className="rounded-lg bg-paper p-3 ring-1 ring-line">
+                <li className="border-b border-line py-3">
                   <strong className="text-ink">Commit before run.</strong> Corpora and ground truth (exact spans, error type, expected verdict) are committed before scoring. Earlier sets preceded their detectors; AI-authored Holdout J was written after the checker. Corpus files are never edited to improve a result.
                 </li>
-                <li className="rounded-lg bg-paper p-3 ring-1 ring-line">
+                <li className="border-b border-line py-3">
                   <strong className="text-ink">Report the first run.</strong> A set&apos;s first run is its only uncontaminated estimate; once its misses drive a fix, later
                   numbers are in-sample. First runs are recovered from git (<code>npm run eval:first-runs</code>).
                 </li>
-                <li className="rounded-lg bg-paper p-3 ring-1 ring-line">
+                <li className="border-b border-line py-3">
                   <strong className="text-ink">Scoring.</strong> A planted mistake is caught if any claim overlapping its span is not PASS; exact verdict is the stricter
                   secondary metric.
                 </li>
-                <li className="rounded-lg bg-paper p-3 ring-1 ring-line">
+                <li className="border-b border-line py-3">
                   <strong className="text-ink">Anti-overfitting guard & held-out discipline.</strong> A test fails if logic files quote corpus strings; mutation vocabularies for fixes remain strictly separated from held-out lists.
                 </li>
               </ul>
@@ -436,7 +437,7 @@ export default function ResearchPage() {
                 </details>
                 <ul className="grid gap-3 text-sm leading-6 text-ink-soft md:grid-cols-2">
                   {ablation.runs.slice(1).map((r) => (
-                    <li key={r.id} className="rounded-lg bg-paper p-3 ring-1 ring-line">
+                    <li key={r.id} className="border-b border-line py-3">
                       <span className="font-medium text-ink">{r.label}.</span> {r.removes}
                     </li>
                   ))}
@@ -474,7 +475,7 @@ export default function ResearchPage() {
           >
             {mutation ? (
               <div className="space-y-6">
-                <div className="grid gap-3 sm:grid-cols-3">
+                <FigureRow cols={3}>
                   <MiniStat
                     label="Directional mutants flagged"
                     value={pct(mutation.totals.score)}
@@ -482,7 +483,7 @@ export default function ResearchPage() {
                   />
                   <MiniStat label="Invariance kept" value={pct(mutation.totals.preservation)} note={`${mutation.totals.preserved}/${mutation.totals.invMutants} rewordings unchanged`} />
                   <MiniStat label="Seed emails" value={String(mutation.emails)} note={`${mutation.operators.length} operators · ${mutation.totals.equivalent} equivalent excluded`} />
-                </div>
+                </FigureRow>
                 <p className="-mt-3 text-xs leading-5 text-muted">
                   Variants of one seed email aren&rsquo;t independent draws, so the score is also resampled two ways (10,000 draws each).
                   {mi?.bySeed && <> Resampling the {mi.seeds} seed emails gives {formatInterval(mi.bySeed)}: each seed gets a similar mix of changes.</>}
@@ -595,7 +596,7 @@ export default function ResearchPage() {
                   "Wilson intervals everywhere; first runs pooled only across sets of the same kind; mutation adds over a thousand generated cases with known answers.",
                 ],
               ].map(([title, threat, response]) => (
-                <div key={title} className="rounded-xl border border-line bg-paper p-4 text-sm">
+                <div key={title} className="border-b border-line py-4 text-sm">
                   <p className="font-semibold text-ink">{title}</p>
                   <p className="mt-1 leading-6 text-ink-soft">{threat}</p>
                   <p className="mt-2 border-t border-line pt-2 text-xs leading-5 text-muted">
@@ -695,21 +696,15 @@ export default function ResearchPage() {
 
 function Finding({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-line bg-paper p-4">
-      <p className="text-sm font-semibold text-ink">{title}</p>
-      <p className="mt-1 text-sm leading-6 text-ink-soft">{children}</p>
+    <div className="py-5 first:pt-0 last:pb-0">
+      <h2 className="font-heading text-lg text-ink">{title}</h2>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft">{children}</p>
     </div>
   );
 }
 
 function MiniStat({ label, value, note }: { label: string; value: string; note: string }) {
-  return (
-    <div className="rounded-xl border border-line bg-paper px-4 py-3">
-      <p className="text-xs font-medium text-muted">{label}</p>
-      <p className="mt-0.5 text-2xl font-semibold text-ink">{value}</p>
-      <p className="text-[11px] text-muted">{note}</p>
-    </div>
-  );
+  return <Figure label={label} value={value} note={note} />;
 }
 
 function ResultsTable({ file }: { file: EvalFile }) {

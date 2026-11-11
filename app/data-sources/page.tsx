@@ -13,6 +13,7 @@ import { effectiveRegistry, readState } from "@/lib/runtime/store";
 import { freshnessReport } from "@/lib/sme/freshness";
 import { inventoryBreakdowns, portfolioMatrix, smePackMarkdown, type PropertyPortfolioRow } from "@/lib/sme/pack";
 import { buttonClass } from "@/components/ui/button";
+import { Figure, FigureRow } from "@/components/ui/figures";
 import { cn } from "@/lib/cn";
 import { currentPersona } from "@/lib/auth/session";
 import { demoToday } from "@/lib/runtime/clock";
@@ -27,10 +28,10 @@ function Section({ id, title, meta, intro, children }: { id: string; title: stri
     <section aria-labelledby={id} className="border-t border-line pt-12 first:border-t-0 first:pt-0">
       <div className="mb-7 max-w-3xl">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h2 id={id} className="scroll-mt-24 text-2xl font-semibold tracking-tight text-ink">
+          <h2 id={id} className="font-heading scroll-mt-24 text-xl text-ink">
             {title}
           </h2>
-          {meta && <span className="text-sm text-muted tabular-nums">{meta}</span>}
+          {meta && <span className="font-label text-xs text-muted tabular-nums">{meta}</span>}
         </div>
         {intro && <p className="mt-2 text-base leading-7 text-ink-soft">{intro}</p>}
       </div>
@@ -245,7 +246,6 @@ export default async function DataSourcesPage() {
   return (
     <>
       <header className="mb-10 max-w-4xl">
-        <p className="mb-3 text-sm font-medium text-accent">Data sources</p>
         <h1 className="font-display text-3xl leading-tight text-balance text-ink sm:text-[2.5rem] sm:leading-[1.15]">
           What ClaimCheck needs to know, and why each source matters
         </h1>
@@ -265,19 +265,16 @@ export default async function DataSourcesPage() {
         </div>
       </header>
 
-      <div className="mb-8 rounded-xl border border-accent/30 bg-accent/5 p-5 text-sm">
+      <div className="mb-8 max-w-3xl rounded-lg bg-canvas px-4 py-3 text-sm">
         <p className="font-semibold text-ink">What this means for a pilot</p>
         <p className="mt-1 leading-6 text-ink-soft">
           A production pilot would connect ClaimCheck to existing systems of record for rates, fee disclosures, hotel facts, and legal guidance. The proposed control matrix maps questions to responsible teams and refresh targets. A sensible first scope is high-frequency claims such as rates, fees, and standard perks, with a small group of data owners.
         </p>
       </div>
 
-      <dl className="mb-14 grid grid-cols-2 gap-y-6 border-y border-line py-6 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-line">
+      <FigureRow cols={5} className="mb-14">
         {stats.map((s) => (
-          <div key={s.label} className="flex flex-col gap-0.5 px-1 lg:px-6 lg:first:pl-0">
-            <dt className="text-[15px] font-medium text-ink">{s.label}</dt>
-            <dd className="order-first text-3xl font-semibold tracking-tight text-ink tabular-nums">{s.value}</dd>
-            <dd className="mt-0.5 text-[13px] leading-5 text-muted">{s.note}</dd>
+          <Figure key={s.label} label={s.label} value={s.value} note={s.note}>
             {s.href && (
               <dd className="no-print mt-1 text-[13px]">
                 <a href={s.href} className="font-medium text-accent hover:underline">
@@ -285,9 +282,9 @@ export default async function DataSourcesPage() {
                 </a>
               </dd>
             )}
-          </div>
+          </Figure>
         ))}
-      </dl>
+      </FigureRow>
 
       <div className="grid gap-12 lg:grid-cols-[11rem_1fr]">
         <PageToc items={toc} />
@@ -423,7 +420,7 @@ export default async function DataSourcesPage() {
                   const faq = registry.sources.find((s) => s.id === o.faqLinkId);
                   const scope = o.operatingModels.length === 0 ? "All hotels" : o.operatingModels.includes("franchised") ? "Franchised hotels" : "Managed hotels";
                   return (
-                    <li key={o.id} className={cn(card, "p-4")}>
+                    <li key={o.id} className="border-b border-line p-4 last:border-b-0">
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <p className="font-medium text-ink">{o.role}</p>

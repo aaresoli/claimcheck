@@ -103,7 +103,7 @@ export default function ApiDocsPage() {
             ["Wait", "Until the send date, ClaimCheck re-checks the approved email against the registry and flags drift (a rate revised, an offer withdrawn)."],
             ["Send", "The platform calls GET /api/v1/approvals/{textSha256} with the send date, hotel and audience segment, and sends only if sendable is true. The platform sends; ClaimCheck never does."],
           ].map(([t, b], i) => (
-            <li key={t} className="rounded-xl border border-line bg-paper p-4">
+            <li key={t} className="border-t border-line pt-4">
               <p className="flex items-center gap-2 text-sm font-semibold text-ink">
                 <span className="flex size-6 items-center justify-center rounded-full bg-ink text-xs text-white">{i + 1}</span>
                 {t}
@@ -118,30 +118,15 @@ export default function ApiDocsPage() {
         <h2 id="ref-h" className="mb-3 text-lg font-semibold text-ink">
           Endpoints
         </h2>
-        <div className="overflow-x-auto rounded-xl border border-line bg-paper">
-          <table className="w-full min-w-[860px] text-left text-sm">
-            <thead className="border-b border-line bg-canvas text-xs text-muted">
-              <tr>
-                <th className="px-4 py-2 font-medium">Endpoint</th>
-                <th className="px-4 py-2 font-medium">When</th>
-                <th className="px-4 py-2 font-medium">Returns</th>
-                <th className="px-4 py-2 font-medium">Errors</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line align-top">
-              {ENDPOINTS.map((e) => (
-                <tr key={e.path}>
-                  <td className="px-4 py-3">
-                    <span className="mr-2 rounded bg-ink px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">{e.method}</span>
-                    <code className="text-[12px] text-ink">{e.path}</code>
-                  </td>
-                  <td className="px-4 py-3 text-ink-soft">{e.when}</td>
-                  <td className="px-4 py-3 text-ink-soft">{e.what}</td>
-                  <td className="px-4 py-3 text-xs text-muted">{e.errors}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="border-t border-line">
+          {ENDPOINTS.map((e) => (
+            <article key={e.path} className="grid min-w-0 gap-4 border-b border-line py-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1.7fr)_minmax(0,0.9fr)]">
+              <div className="min-w-0"><p className="font-label text-xs text-muted">Endpoint</p><p className="mt-1 flex min-w-0 flex-wrap items-start gap-2"><span className="rounded-sm bg-ink px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">{e.method}</span><code className="min-w-0 break-all rounded-lg bg-canvas px-2 py-1 font-mono text-xs text-ink">{e.path}</code></p></div>
+              <div><p className="font-label text-xs text-muted">When</p><p className="mt-1 text-sm leading-6 text-ink-soft">{e.when}</p></div>
+              <div><p className="font-label text-xs text-muted">Returns</p><p className="mt-1 text-sm leading-6 text-ink-soft">{e.what}</p></div>
+              <div><p className="font-label text-xs text-muted">Errors</p><p className="mt-1 text-xs leading-5 text-muted">{e.errors}</p></div>
+            </article>
+          ))}
         </div>
       </section>
 
@@ -158,7 +143,7 @@ export default function ApiDocsPage() {
           <h2 id="curl-h" className="mb-2 text-sm font-semibold text-ink">
             From a terminal
           </h2>
-          <pre tabIndex={0} aria-label="Example terminal commands" className="overflow-x-auto rounded-xl bg-ink p-4 font-mono text-[12px] leading-5 text-white">
+          <pre tabIndex={0} aria-label="Example terminal commands" className="overflow-x-auto rounded-lg bg-canvas p-4 font-mono text-[12px] leading-5 text-ink-soft">
             {`curl -s localhost:3000/api/v1/check \\
   -H 'content-type: application/json' \\
   -d @draft.json | jq '.summary, .sendWindow'
@@ -169,7 +154,7 @@ curl -s -G "localhost:3000/api/v1/approvals/$SHA" \\
   | jq '{sendable, blockers}'`}
           </pre>
         </div>
-        <div className="rounded-xl border border-line bg-paper p-4 text-sm leading-6 text-ink-soft">
+        <div className="border-t border-line pt-4 text-sm leading-6 text-ink-soft">
           <p className="font-semibold text-ink">What production would add</p>
           <ul className="mt-1 list-disc space-y-1 pl-5">
             <li>Service credentials (or SSO-issued tokens) and per-client rate limits — this demo has no authentication.</li>

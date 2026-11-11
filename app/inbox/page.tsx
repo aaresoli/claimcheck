@@ -48,7 +48,7 @@ export default async function InboxPage() {
         description="Each content type has exactly one owner per operating model. Owners answer within a response SLA (sample: 24 business hours); unanswered tickets escalate automatically. When an owner resolves a ticket — for example, approving December rates — the review re-check passes. That closes the loop."
         actions={<ResetDemo />}
       />
-      <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-paper px-4 py-3 text-sm">
+      <div className="mb-6 flex flex-wrap items-center gap-3 border-y border-line py-4 text-sm">
         <DemoClock key={clockOffset} offsetMs={clockOffset} simulatedMs={state.clockOffsetMs} anchorLabel={clock.anchor ? formatDate(clock.anchor) : null} />
         <span className="flex-1" />
         <SimulateTimeButton />
@@ -70,7 +70,7 @@ export default async function InboxPage() {
             return (
               <section key={o.id} aria-labelledby={`owner-${o.id}`}>
                 <div className="mb-3 flex flex-wrap items-baseline gap-2 border-b border-line pb-2">
-                  <h2 id={`owner-${o.id}`} className="text-base font-semibold text-ink">
+                  <h2 id={`owner-${o.id}`} className="font-heading text-lg text-ink">
                     {o.role}
                   </h2>
                   <span className="text-xs text-muted">
@@ -83,8 +83,9 @@ export default async function InboxPage() {
                 {tickets.length === 0 ? (
                   <p className="text-sm text-muted">Nothing waiting.</p>
                 ) : (
-                  <ul className="grid gap-3 lg:grid-cols-2">
-                    {tickets.map((t) => (
+                  <div className="space-y-6">
+                    {tickets.some((t) => t.status === "open") && <div><h3 className="font-heading mb-3 text-base text-ink">Open tickets</h3><ul className="space-y-4">
+                    {tickets.filter((t) => t.status === "open").map((t) => (
                       <TicketCard
                         key={t.id}
                         ticket={t}
@@ -95,7 +96,21 @@ export default async function InboxPage() {
                         persona={persona}
                       />
                     ))}
-                  </ul>
+                    </ul></div>}
+                    {tickets.some((t) => t.status === "resolved") && <div><h3 className="font-heading mb-3 text-base text-ink">Resolved tickets</h3><ul className="space-y-4">
+                    {tickets.filter((t) => t.status === "resolved").map((t) => (
+                      <TicketCard
+                        key={t.id}
+                        ticket={t}
+                        ownerRole={o.role}
+                        slaHours={o.slaHours}
+                        clockOffsetMs={clockOffset}
+                        sources={t.sourceIds.map((id) => registry.sources.find((s) => s.id === id)!).filter(Boolean)}
+                        persona={persona}
+                      />
+                    ))}
+                    </ul></div>}
+                  </div>
                 )}
               </section>
             );
@@ -113,7 +128,7 @@ export default async function InboxPage() {
       {/* Monitoring alerts section (R6.10) */}
       <section className="mt-10" aria-labelledby="monitoring-alerts-heading">
         <div className="mb-4 flex flex-wrap items-baseline gap-2 border-b border-line pb-2">
-          <h2 id="monitoring-alerts-heading" className="text-base font-semibold text-ink">
+          <h2 id="monitoring-alerts-heading" className="font-heading text-lg text-ink">
             Monitoring alerts
           </h2>
           <span className="text-xs text-muted">
@@ -139,7 +154,7 @@ export default async function InboxPage() {
               const openInGroup = group.alerts.filter((a) => a.status === "open").length;
 
               return (
-                <div key={group.ownerId} className="rounded-xl border border-line bg-paper p-4 space-y-3">
+                <div key={group.ownerId} className="space-y-3">
                   <div className="flex flex-wrap items-center gap-2 border-b border-line/60 pb-2">
                     <h3 className="text-sm font-semibold text-ink">
                       {group.ownerRole}
@@ -154,14 +169,7 @@ export default async function InboxPage() {
                     {group.alerts.map((a) => (
                       <li
                         key={a.id}
-                        className={cn(
-                          "rounded-lg border p-3.5 text-xs transition-colors space-y-2",
-                          a.status === "open"
-                            ? a.kind === "drift" || a.kind === "expired"
-                              ? "border-escalate-line bg-escalate-soft/30"
-                              : "border-clarify-line bg-clarify-soft/30"
-                            : "border-line bg-canvas/40 text-muted",
-                        )}
+                        className={cn("border-b border-line py-3 text-xs space-y-2", a.status !== "open" && "text-muted")}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
@@ -200,8 +208,8 @@ export default async function InboxPage() {
           </h2>
           <ol className="divide-y divide-line rounded-xl border border-line bg-paper text-sm">
             {state.activity.slice(0, 25).map((a, i) => (
-              <li key={i} className="flex gap-3 px-4 py-2">
-                <span className="w-40 shrink-0 text-xs text-muted">{new Date(a.at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</span>
+              <li key={i} className="flex flex-wrap gap-2 px-4 py-3 sm:flex-nowrap">
+                <span className="w-full sm:w-40 shrink-0 text-xs text-muted">{new Date(a.at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</span>
                 <span className="text-ink-soft">{a.message}</span>
               </li>
             ))}
