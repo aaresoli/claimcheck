@@ -9,38 +9,56 @@ const STEPS: Array<{ n: Step; label: string; hint: string }> = [
   { n: 5, label: "Approve", hint: "Make decision" },
 ];
 
+/** A connected progress rail: numbered nodes joined by a rule, the current step in accent, done steps ticked. */
 export function Stepper({ step, reachable, onGo }: { step: Step; reachable: (s: Step) => boolean; onGo: (s: Step) => void }) {
   return (
-    <nav aria-label="Review steps" className="mb-6">
-      <ol className="grid grid-cols-5 gap-2">
-        {STEPS.map((s) => {
+    <nav aria-label="Review steps" className="mb-8 border-b border-line pb-5">
+      <ol className="grid grid-cols-5">
+        {STEPS.map((s, i) => {
           const active = s.n === step;
           const done = s.n < step;
           const can = reachable(s.n);
           return (
-            <li key={s.n}>
+            <li key={s.n} className="relative">
+              {i < STEPS.length - 1 && (
+                <span
+                  aria-hidden
+                  className={cn("absolute top-[19px] right-0 left-10 h-0.5", done ? "bg-accent" : "bg-line")}
+                />
+              )}
               <button
                 type="button"
                 disabled={!can}
                 onClick={() => onGo(s.n)}
                 aria-current={active ? "step" : undefined}
                 className={cn(
-                  "group flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors",
-                  active ? "border-ink bg-ink text-white" : "border-line bg-paper hover:border-line-strong",
-                  !can && "cursor-not-allowed opacity-50 hover:border-line",
+                  "group flex w-full max-w-[calc(100%-1rem)] flex-col items-start gap-2 rounded-md p-1.5 text-left transition-colors",
+                  can && !active && "hover:bg-canvas",
+                  !can && "cursor-not-allowed opacity-50",
                 )}
               >
                 <span
                   className={cn(
-                    "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                    active ? "bg-white text-ink" : done ? "bg-pass text-white" : "bg-canvas text-ink-soft ring-1 ring-line-strong",
+                    "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors",
+                    active
+                      ? "bg-accent text-white ring-4 ring-accent-soft"
+                      : done
+                        ? "bg-accent-soft text-accent ring-[1.5px] ring-accent ring-inset"
+                        : "bg-paper text-ink-soft ring-[1.5px] ring-line-strong ring-inset group-hover:ring-ink-soft",
                   )}
                 >
                   {done ? "✓" : s.n}
                 </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{s.label}</span>
-                  <span className={cn("hidden text-xs md:block", active ? "text-white/70" : "text-muted")}>{s.hint}</span>
+                <span className="block w-full min-w-0">
+                  <span
+                    className={cn(
+                      "block truncate text-xs sm:not-sr-only sm:text-sm",
+                      active ? "font-heading text-accent" : "sr-only font-medium text-ink",
+                    )}
+                  >
+                    {s.label}
+                  </span>
+                  <span className="hidden font-label text-xs text-muted md:block">{s.hint}</span>
                 </span>
               </button>
             </li>

@@ -8,14 +8,14 @@ type Size = "sm" | "md";
 const base =
   "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap";
 const variants: Record<Variant, string> = {
-  primary: "bg-ink text-white hover:bg-ink-soft",
-  secondary: "border border-line-strong bg-paper text-ink hover:bg-canvas",
-  ghost: "text-ink-soft hover:bg-line/60",
-  danger: "bg-escalate text-white hover:bg-escalate/90",
+  primary: "border border-accent bg-accent text-white hover:border-ink hover:bg-ink",
+  secondary: "border border-line-strong bg-paper text-ink hover:border-ink-soft hover:bg-canvas",
+  ghost: "text-ink-soft hover:bg-canvas hover:text-ink",
+  danger: "border border-escalate bg-escalate text-white hover:bg-escalate/90",
 };
 const sizes: Record<Size, string> = {
   sm: "h-8 px-3 text-sm",
-  md: "h-10 px-4 text-sm",
+  md: "h-10 px-4 text-[0.9375rem]",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {

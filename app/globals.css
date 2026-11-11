@@ -1,23 +1,25 @@
 @import "tailwindcss";
 
 /*
- * ClaimCheck design tokens. Neutral "ink on paper" palette, one product accent,
- * one accent per brand (chips/badges only) and three verdict colors.
+ * ClaimCheck design tokens: "the official form". A white page, ruled panels, tinted wells, one blue-black ink and one
+ * carbon-copy blue. The only bold element is the verdict stamp. Brand colors are for chips/badges only; the three
+ * verdict colors are validated for color-blind safety, so leave them alone.
  */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* One family (Archivo, self-hosted in app/fonts.ts) in three widths; see the type roles below. */
+  --font-sans: var(--font-archivo), "Archivo Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
-  --color-ink: #0f172a;
-  --color-ink-soft: #334155;
-  --color-muted: #64748b;
-  --color-line: #e2e8f0;
-  --color-line-strong: #cbd5e1;
-  --color-paper: #ffffff;
-  --color-canvas: #f8fafc;
+  --color-paper: #ffffff; /* the page and its panels */
+  --color-canvas: #f4f6fb; /* security tint: wells, table heads, insets, hover fills (not the page background) */
+  --color-line: #d9deea;
+  --color-line-strong: #b9c1d4;
+  --color-ink: #171c33;
+  --color-ink-soft: #343b57;
+  --color-muted: #5a6480;
 
-  --color-accent: #1d4ed8;
-  --color-accent-soft: #eff6ff;
+  --color-accent: #27348b; /* carbon-copy blue: links, primary actions, focus, active navigation */
+  --color-accent-soft: #eceffa;
 
   --color-brand-w: #a21caf;
   --color-brand-w-soft: #fdf4ff;
@@ -43,6 +45,94 @@
   --color-mark-pass: #047857;
   --color-mark-clarify: #d97706;
   --color-mark-escalate: #be123c;
+
+  /*
+   * Radii are a hierarchy: chips and controls small, panels 8px, nothing rounder. The scale is remapped so the existing
+   * rounded-* classes follow (rounded-xl was the card radius, rounded-lg the inner box, rounded-md the control).
+   */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius: 4px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
+  --radius-4xl: 8px;
+
+  /* Flat panels: shadow-2xs/xs/sm/shadow draw nothing (panels use a 1px rule). Only floating things are elevated. */
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow: 0 0 #0000;
+  --shadow-md: 0 2px 4px -1px rgb(23 28 51 / 0.08), 0 4px 10px -2px rgb(23 28 51 / 0.08);
+  --shadow-lg: 0 2px 6px -1px rgb(23 28 51 / 0.08), 0 12px 28px -6px rgb(23 28 51 / 0.18);
+  --shadow-xl: 0 2px 6px -1px rgb(23 28 51 / 0.08), 0 16px 36px -8px rgb(23 28 51 / 0.2);
+  --shadow-2xl: 0 4px 10px -2px rgb(23 28 51 / 0.1), 0 24px 48px -12px rgb(23 28 51 / 0.25);
+}
+
+/*
+ * Type roles (one family, three widths). Use these instead of hand-written font-stretch:
+ *   font-display  page h1 (h1 gets it by default)
+ *   font-heading  section headings, card titles (h2/h3 get it by default)
+ *   font-label    dense labels: table column heads, field labels, meta lines, the small line over a heading.
+ *                 Sentence case, no tracking; pair with a text size and color (text-xs text-muted, or text-accent).
+ *   font-stamp    the verdict stamp only (narrow, bold, uppercase)
+ * Body text needs nothing. Identifiers (source IDs, hashes, code) use font-mono; numerals in tables use tabular-nums.
+ */
+@utility font-display {
+  font-stretch: 112%;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+@utility font-heading {
+  font-stretch: 104%;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+@utility font-label {
+  font-stretch: 88%;
+  font-weight: 500;
+  /* The narrow cut closes up its word gaps at small sizes; open them slightly. */
+  letter-spacing: 0;
+  word-spacing: 0.05em;
+  text-transform: none;
+}
+
+@utility font-stamp {
+  font-stretch: 84%;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@layer base {
+  h1 {
+    font-stretch: 112%;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+  h2,
+  h3 {
+    font-stretch: 104%;
+  }
+  th,
+  dt,
+  legend,
+  caption {
+    font-stretch: 88%;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  code,
+  kbd,
+  samp,
+  pre {
+    font-stretch: normal;
+  }
 }
 
 html {
@@ -80,23 +170,30 @@ li {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  /* No hover lift effects (only elements that opt into a hover translate; other translates are positioning). */
-  [class*="hover:translate"]:hover,
-  [class*="hover:-translate"]:hover {
-    translate: none !important;
-  }
 }
 
 body {
-  background: var(--color-canvas);
+  background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  font-optical-sizing: auto;
+}
+
+/* Motion only answers an action: no hover lifts anywhere (cards used hover:-translate-y-0.5). */
+[class*="hover:translate"]:hover,
+[class*="hover:-translate"]:hover {
+  translate: none !important;
 }
 
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
 }
 
 @media print {

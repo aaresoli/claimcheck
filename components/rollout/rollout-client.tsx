@@ -229,7 +229,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
         <CardBody className="space-y-6">
           {/* Preset scenarios list */}
           <div>
-            <h3 className="mb-2 text-xs font-semibold tracking-wider text-muted uppercase">
+            <h3 className="font-label mb-2 text-xs text-muted">
               Demo scenarios
             </h3>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -709,7 +709,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                   <th
                     colSpan={1 + result.hotels.length}
                     scope="colgroup"
-                    className="p-2.5 font-semibold text-xs tracking-wider text-muted uppercase"
+                    className="font-label p-2.5 text-xs text-muted"
                   >
                     Email-level requirements
                   </th>

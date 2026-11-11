@@ -246,7 +246,7 @@ export default async function DataSourcesPage() {
     <>
       <header className="mb-10 max-w-4xl">
         <p className="mb-3 text-sm font-medium text-accent">Data sources</p>
-        <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance text-ink sm:text-[2.5rem] sm:leading-[1.15]">
+        <h1 className="font-display text-3xl leading-tight text-balance text-ink sm:text-[2.5rem] sm:leading-[1.15]">
           What ClaimCheck needs to know, and why each source matters
         </h1>
         <p className="mt-5 max-w-3xl text-lg leading-8 text-ink-soft">

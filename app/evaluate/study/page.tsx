@@ -29,12 +29,12 @@ export default async function StudyPage({ searchParams }: { searchParams: Promis
         <aside className="rounded-xl border border-line bg-paper p-5 space-y-4 text-sm text-ink-soft">
           <h2 className="text-base font-semibold text-ink">Study outline & protocol</h2>
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent">1 · Objective</p>
+            <p className="font-label text-xs text-accent">1 · Objective</p>
             <p className="font-medium text-ink">Review speed & accuracy</p>
             <p className="text-xs leading-5">Measure review duration, error catch rate, and reviewer experience with and without automated temporal authority checks.</p>
           </div>
           <div className="space-y-1.5 border-t border-line pt-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent">2 · Counterbalanced design</p>
+            <p className="font-label text-xs text-accent">2 · Counterbalanced design</p>
             <ul className="list-disc pl-4 text-xs space-y-1 leading-5">
               <li><strong>8 emails total</strong> assigned in balanced order.</li>
               <li><strong>4 manual reviews:</strong> check drafts against an authority source packet.</li>
@@ -43,7 +43,7 @@ export default async function StudyPage({ searchParams }: { searchParams: Promis
             </ul>
           </div>
           <div className="space-y-1.5 border-t border-line pt-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent">3 · Privacy & timing</p>
+            <p className="font-label text-xs text-accent">3 · Privacy & timing</p>
             <p className="text-xs leading-5">Takes ~15–20 minutes. Responses are saved under your participant code and persist across demo resets.</p>
           </div>
         </aside>

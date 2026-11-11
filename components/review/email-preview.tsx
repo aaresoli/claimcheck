@@ -67,7 +67,7 @@ export function EmailPreview({
   return (
     <article aria-label="Email preview with highlighted claims" className="overflow-hidden rounded-xl border border-line bg-paper shadow-sm">
       <div className="space-y-1 border-b border-line bg-canvas/60 px-6 py-4">
-        <p className="text-[11px] font-semibold tracking-widest text-muted uppercase">{propertyName}</p>
+        <p className="font-label text-xs text-muted">{propertyName}</p>
         <p className="text-lg font-semibold text-ink">
           <span className="sr-only">Subject: </span>
           <Highlighted text={draft.subject} claims={of("subject")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} />
@@ -111,7 +111,7 @@ export function DiffPreview({ checked, current, propertyName }: { checked: Email
   return (
     <article aria-label="Email changed since the last check" className="overflow-hidden rounded-xl border-2 border-dashed border-clarify-line bg-paper shadow-sm">
       <div className="space-y-1 border-b border-line bg-canvas/60 px-6 py-4">
-        <p className="text-[11px] font-semibold tracking-widest text-muted uppercase">{propertyName} · changed since the last check</p>
+        <p className="font-label text-xs text-muted">{propertyName} · changed since the last check</p>
         <p className="text-lg font-semibold text-ink">
           <span className="sr-only">Subject: </span>
           <Diff before={checked.subject} after={current.subject} />

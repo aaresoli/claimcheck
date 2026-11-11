@@ -327,7 +327,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
                   </summary>
                   <div className="grid gap-4 bg-canvas/50 px-5 py-4 md:grid-cols-2">
                     <div>
-                      <p className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">Planted mistakes</p>
+                      <p className="font-label mb-2 text-xs text-muted">Planted mistakes</p>
                       {e.planted.length === 0 ? (
                         <p className="text-sm text-muted">None — clean control email.</p>
                       ) : (
@@ -351,7 +351,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
                       )}
                     </div>
                     <div>
-                      <p className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">Annotated correct claims ({e.correct.length})</p>
+                      <p className="font-label mb-2 text-xs text-muted">Annotated correct claims ({e.correct.length})</p>
                       <ul className="flex flex-wrap gap-1.5">
                         {e.correct.map((c, i) => (
                           <li

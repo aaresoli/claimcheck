@@ -58,7 +58,7 @@ function ScenarioCard({ scenario: s, active, onPick }: { scenario: Scenario; act
       </span>
       <span className="text-sm font-semibold text-ink">{s.title}</span>
       <span className="mt-1 flex-1 text-xs leading-5 text-muted">{s.summary}</span>
-      <span className="mt-3 text-[11px] font-semibold tracking-wide text-accent uppercase">{s.expect}</span>
+      <span className="font-label mt-3 text-[11px] text-accent">{s.expect}</span>
     </button>
   );
 }
@@ -303,7 +303,7 @@ export function CampaignStep({
           if (!list.length) return null;
           return (
             <div key={group} role="group" aria-labelledby={`scenario-group-${group}`} className="mb-4 last:mb-0">
-              <h3 id={`scenario-group-${group}`} className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
+              <h3 id={`scenario-group-${group}`} className="font-label mb-2 text-[11px] text-muted">
                 {heading} <span className="font-normal normal-case tracking-normal">· {list.length} {group === "core" ? "scenes" : "checks"}</span>
               </h3>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -316,7 +316,7 @@ export function CampaignStep({
         })}
         {scenarios.some((s) => s.group === "edge") && (
           <details className="mb-4 rounded-xl border border-line-strong bg-paper p-4">
-            <summary className="cursor-pointer text-[11px] font-semibold tracking-wider text-muted uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <summary className="font-label cursor-pointer text-[11px] text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               Edge cases <span className="font-normal normal-case tracking-normal">· {scenarios.filter((s) => s.group === "edge").length}</span>
             </summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

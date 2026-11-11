@@ -23,7 +23,7 @@ export function RolePrompt({
   const label = suggestLabel ?? (suggestPersonaId ? findPersona(suggestPersonaId)?.label : undefined);
 
   return (
-    <div className={className ?? "rounded-md bg-canvas p-3 ring-1 ring-line text-xs"}>
+    <div className={className ?? "rounded-md border-l-2 border-accent bg-canvas p-3 text-xs"}>
       <p className="text-ink-soft mb-2">{message}</p>
       {suggestPersonaId && (
         <Button

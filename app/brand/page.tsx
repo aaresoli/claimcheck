@@ -60,7 +60,7 @@ export default function BrandPage() {
         <div className="grid gap-4 md:grid-cols-3">
           {DEFINITIONS.map((d) => (
             <div key={d.term} className="rounded-xl border border-line bg-paper p-5">
-              <p className="text-[11px] font-semibold tracking-wider text-accent uppercase">Definition</p>
+              <p className="font-label text-xs text-accent">Definition</p>
               <p className="mt-1 text-lg font-semibold text-ink">{d.term}</p>
               <p className="mt-2 text-sm leading-6 text-ink-soft">{d.body}</p>
             </div>
@@ -167,7 +167,7 @@ export default function BrandPage() {
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <p className="text-xs font-semibold tracking-wide text-pass uppercase">Do</p>
+                      <p className="font-label text-xs text-pass">Do</p>
                       <ul className="mt-1 list-disc space-y-1 pl-4 text-ink-soft">
                         {b.voiceDo.map((x) => (
                           <li key={x}>{x}</li>
@@ -175,7 +175,7 @@ export default function BrandPage() {
                       </ul>
                     </div>
                     <div>
-                      <p className="text-xs font-semibold tracking-wide text-escalate uppercase">Never</p>
+                      <p className="font-label text-xs text-escalate">Never</p>
                       <ul className="mt-1 list-disc space-y-1 pl-4 text-ink-soft">
                         {b.voiceDont.map((x) => (
                           <li key={x}>{x}</li>
@@ -205,7 +205,7 @@ export default function BrandPage() {
                   </div>
                   {example && (
                     <figure className="rounded-lg bg-canvas p-3 ring-1 ring-line">
-                      <figcaption className="text-[11px] font-semibold tracking-wide text-muted uppercase">From the approved past emails library (voice example)</figcaption>
+                      <figcaption className="font-label text-xs text-muted">From the approved past emails library (voice example)</figcaption>
                       <p className="mt-1 font-medium text-ink">{example.subject}</p>
                       <p className="mt-1 text-xs leading-5 whitespace-pre-line text-ink-soft">{example.body}</p>
                     </figure>

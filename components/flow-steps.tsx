@@ -21,8 +21,8 @@ export function FlowSteps() {
       <ol className="grid gap-3 md:grid-cols-4">
         {STEPS.map((s, i) => (
           <li key={s.n} className="relative rounded-xl border border-line bg-paper p-4">
-            <span className="flex size-7 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white">{s.n}</span>
-            <p className="mt-3 text-sm font-semibold text-ink">{s.title}</p>
+            <span className="flex size-7 items-center justify-center rounded-full border-[1.5px] border-accent text-xs font-semibold text-accent tabular-nums">{s.n}</span>
+            <p className="mt-3 font-heading text-sm text-ink">{s.title}</p>
             <p className="mt-1 text-sm leading-6 text-muted">{s.body}</p>
             {i < STEPS.length - 1 && (
               <span aria-hidden className="absolute top-1/2 -right-3 z-10 hidden -translate-y-1/2 text-line-strong md:block">
@@ -32,15 +32,15 @@ export function FlowSteps() {
           </li>
         ))}
       </ol>
-      <div className="rounded-xl border border-dashed border-line-strong bg-canvas p-3">
-        <p className="mb-2 px-1 text-xs font-medium text-ink-soft">…and authority is still checked after the review, until the email goes out:</p>
+      <div className="rounded-xl border border-line bg-canvas p-3">
+        <p className="mb-2 px-1 font-label text-xs text-ink-soft">…and authority is still checked after the review, until the email goes out:</p>
         <ol className="grid gap-3 md:grid-cols-3">
           {AFTER.map((s) => (
             <li key={s.n}>
-              <Link href={s.href} className="flex h-full gap-3 rounded-lg bg-paper p-3 ring-1 ring-line transition hover:ring-ink-soft">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-white">{s.n}</span>
+              <Link href={s.href} className="flex h-full gap-3 rounded-lg bg-paper p-3 ring-1 ring-line transition-colors hover:ring-accent">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-white tabular-nums">{s.n}</span>
                 <span>
-                  <span className="block text-sm font-semibold text-ink">{s.title}</span>
+                  <span className="block font-heading text-sm text-ink">{s.title}</span>
                   <span className="block text-xs leading-5 text-muted">{s.body}</span>
                 </span>
               </Link>

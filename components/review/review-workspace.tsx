@@ -419,8 +419,8 @@ export function ReviewWorkspace({
     <div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-1 text-xs font-semibold tracking-wider text-accent uppercase">Review workspace</p>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">Check a promotional email before it goes out</h1>
+          <p className="font-label mb-1 text-xs text-accent">Review workspace</p>
+          <h1 className="font-display text-2xl text-ink">Check a promotional email before it goes out</h1>
           {state.step > 1 && (
             <div className="mt-2">
               <CampaignSummary campaign={state.campaign} />

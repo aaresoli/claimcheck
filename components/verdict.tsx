@@ -4,21 +4,21 @@ import { cn } from "@/lib/cn";
 
 export const VERDICT_STYLE: Record<Verdict, { chip: string; mark: string; dot: string; ring: string; text: string }> = {
   PASS: {
-    chip: "bg-pass-soft text-pass ring-pass-line",
+    chip: "bg-pass-soft/60 text-pass ring-pass",
     mark: "decoration-pass/60 decoration-dotted hover:bg-pass-soft",
     dot: "bg-pass",
     ring: "ring-pass",
     text: "text-pass",
   },
   CLARIFY: {
-    chip: "bg-clarify-soft text-clarify ring-clarify-line",
+    chip: "bg-clarify-soft/60 text-clarify ring-clarify",
     mark: "bg-clarify-soft decoration-clarify hover:bg-amber-100",
     dot: "bg-clarify",
     ring: "ring-clarify",
     text: "text-clarify",
   },
   ESCALATE: {
-    chip: "bg-escalate-soft text-escalate ring-escalate-line",
+    chip: "bg-escalate-soft/60 text-escalate ring-escalate",
     mark: "bg-escalate-soft decoration-escalate hover:bg-rose-100",
     dot: "bg-escalate",
     ring: "ring-escalate",
@@ -32,10 +32,11 @@ export function VerdictChip({ verdict, size = "md", className }: { verdict: Verd
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full font-semibold tracking-wide uppercase ring-1 ring-inset",
-        size === "sm" && "px-1.5 py-0.5 text-[10px]",
-        size === "md" && "px-2 py-0.5 text-[11px]",
-        size === "lg" && "px-3 py-1 text-xs",
+        // An inked stamp: rectangular, a 1.5px rule in the verdict color, the narrow cut in bold capitals.
+        "inline-flex items-center rounded-[3px] font-stamp leading-none whitespace-nowrap ring-[1.5px] ring-inset",
+        size === "sm" && "gap-1 px-1.5 py-[3px] text-[10.5px]",
+        size === "md" && "gap-1 px-2 py-1 text-[11.5px]",
+        size === "lg" && "gap-1.5 px-2.5 py-1.5 text-sm tracking-[0.09em] ring-2",
         VERDICT_STYLE[verdict].chip,
         className,
       )}

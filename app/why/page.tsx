@@ -42,7 +42,7 @@ export default function WhyPage() {
       <div className="grid gap-4 md:grid-cols-2">
         {CASES.map((c) => (
           <article key={c.title} className="flex flex-col rounded-xl border border-line bg-paper p-5">
-            <p className="text-[11px] font-semibold tracking-wider text-accent uppercase">{c.tag}</p>
+            <p className="font-label text-xs text-accent">{c.tag}</p>
             <h2 className="mt-1 text-lg font-semibold text-ink">{c.title}</h2>
             <p className="mt-2 flex-1 text-sm leading-6 text-ink-soft">{c.body}</p>
             <p className="mt-3 border-t border-line pt-3 text-sm font-medium text-ink">{c.lesson}</p>

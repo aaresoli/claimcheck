@@ -61,7 +61,7 @@ export function BlindTest({ items, nextSeed, machine, brands, studySessionId, bl
         {items.map((it, idx) => (
           <li key={it.itemId} className="flex flex-col rounded-xl border border-line bg-paper">
             <div className="border-b border-line px-4 py-3">
-              <p className="text-[11px] font-semibold tracking-wider text-muted uppercase">Email {idx + 1}</p>
+              <p className="font-label text-xs text-muted">Email {idx + 1}</p>
               <p className="font-semibold text-ink">{it.draft.subject}</p>
               <p className="text-xs text-muted">{it.draft.preheader}</p>
             </div>

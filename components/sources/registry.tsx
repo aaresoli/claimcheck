@@ -407,7 +407,7 @@ function Drawer({
       <aside role="dialog" aria-modal="true" aria-labelledby="drawer-title" className="h-full w-full max-w-lg overflow-y-auto bg-paper shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="sticky top-0 flex items-start justify-between gap-3 border-b border-line bg-paper px-5 py-4">
           <div>
-            <p className="text-[11px] font-semibold tracking-wider text-muted uppercase">
+            <p className="font-label text-xs text-muted">
               {CLAIM_TYPE_LABEL[s.claimType]} · {s.id} · {s.version}
             </p>
             <h2 id="drawer-title" className="text-lg font-semibold text-ink">
@@ -486,7 +486,7 @@ function Drawer({
           )}
 
           <div className="rounded-lg bg-canvas p-3 ring-1 ring-line">
-            <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Relied on by approved emails</p>
+            <p className="font-label text-xs text-muted">Relied on by approved emails</p>
             {citedBy.length ? (
               <ul className="mt-1 space-y-0.5 text-xs">
                 {citedBy.map((c) => (

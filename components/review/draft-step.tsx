@@ -253,7 +253,7 @@ export function DraftStep({
     <Card className="lg:col-span-2 lg:col-start-2 lg:row-span-3 lg:row-start-1">
         <CardBody className="space-y-4">
           <div className="flex items-center justify-between border-b border-line pb-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">Draft copy</h3>
+            <h3 className="font-label text-xs text-muted">Draft copy</h3>
             <Button
               type="button"
               variant="secondary"
@@ -395,7 +395,7 @@ export function DraftStep({
                 if (blocks.length === 0) return null;
                 return (
                   <div key={category} className="space-y-2">
-                    <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    <h4 className="font-label text-xs text-muted">
                       {CATEGORY_LABELS[category] ?? category} ({blocks.length})
                     </h4>
                     <div className="space-y-2">

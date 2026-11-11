@@ -19,8 +19,8 @@ export default function RubricPage() {
     <article className="mx-auto max-w-4xl space-y-8 print:max-w-none">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-wider text-accent uppercase">ClaimCheck · printable</p>
-          <h1 className="text-2xl font-semibold text-ink">Brand voice rubric — W Hotels vs. Courtyard</h1>
+          <p className="font-label text-xs text-accent">ClaimCheck · printable</p>
+          <h1 className="font-display text-2xl text-ink">Brand voice rubric — W Hotels vs. Courtyard</h1>
           <p className="mt-1 text-sm text-muted">
             The team&apos;s interpretation of public brand positioning (sample, not a Marriott brand standard). Score six mechanics and four tone dimensions 1–5. Required email elements remain a separate compliance gate.
           </p>
@@ -33,17 +33,17 @@ export default function RubricPage() {
           <section key={b.id} className="rounded-xl border border-line bg-paper p-5 break-inside-avoid">
             <h2 className="text-lg font-semibold text-ink">{b.name}</h2>
             <p className="mt-1 text-sm text-ink-soft">{b.positioning}</p>
-            <p className="mt-3 text-xs font-semibold text-muted uppercase">Voice</p>
+            <p className="font-label mt-3 text-xs text-muted">Voice</p>
             <p className="text-sm text-ink-soft">{b.voiceDescriptors.join(" · ")}</p>
-            <p className="mt-3 text-xs font-semibold text-muted uppercase">Do</p>
+            <p className="font-label mt-3 text-xs text-muted">Do</p>
             <ul className="list-disc pl-5 text-sm text-ink-soft">{b.voiceDo.map((d) => <li key={d}>{d}</li>)}</ul>
-            <p className="mt-3 text-xs font-semibold text-muted uppercase">Don&apos;t</p>
+            <p className="font-label mt-3 text-xs text-muted">Don&apos;t</p>
             <ul className="list-disc pl-5 text-sm text-ink-soft">{b.voiceDont.map((d) => <li key={d}>{d}</li>)}</ul>
-            <p className="mt-3 text-xs font-semibold text-muted uppercase">Banned phrases</p>
+            <p className="font-label mt-3 text-xs text-muted">Banned phrases</p>
             <p className="text-sm text-ink-soft">{b.bannedPhrases.map((p) => `“${p}”`).join(", ")}</p>
-            <p className="mt-3 text-xs font-semibold text-muted uppercase">Exclusive terms (never in the other brand&apos;s emails)</p>
+            <p className="font-label mt-3 text-xs text-muted">Exclusive terms (never in the other brand&apos;s emails)</p>
             <p className="text-sm text-ink-soft">{b.exclusiveTerms.join(", ")}</p>
-            <p className="mt-3 text-xs font-semibold text-muted uppercase">Tone targets</p>
+            <p className="font-label mt-3 text-xs text-muted">Tone targets</p>
             <ul className="text-sm text-ink-soft">{TONE_DIMENSIONS.map((d) => <li key={d.id}>{d.label}: {b.toneTargets[d.id].target}/5</li>)}</ul>
           </section>
         ))}

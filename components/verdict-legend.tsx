@@ -13,7 +13,7 @@ export function VerdictLegend() {
         <li key={r.v} className="rounded-xl border border-line bg-paper p-4">
           <VerdictChip verdict={r.v} size="lg" />
           <p className="mt-3 text-sm text-ink">{r.what}</p>
-          <p className="mt-1 text-xs text-muted">e.g., {r.eg}</p>
+          <p className="mt-2 border-t border-line pt-2 font-label text-xs text-muted">e.g., {r.eg}</p>
         </li>
       ))}
     </ul>

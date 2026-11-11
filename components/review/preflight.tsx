@@ -129,7 +129,7 @@ function Findings({ view, fresh, onShow }: { view: Preflight; fresh: boolean; on
         {(["ESCALATE", "CLARIFY", "PASS"] as Verdict[]).map((v) => (
           <span key={v} className={cn("inline-flex items-baseline gap-1 rounded-md px-2 py-0.5 text-xs ring-1 ring-inset", VERDICT_STYLE[v].chip)}>
             <span className="font-bold tabular-nums">{summary[COUNT_KEY[v]]}</span>
-            <span className="font-semibold uppercase">{COUNT_KEY[v]}</span>
+            <span className="font-stamp">{COUNT_KEY[v]}</span>
           </span>
         ))}
       </div>

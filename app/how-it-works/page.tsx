@@ -105,17 +105,17 @@ export default function HowItWorksPage() {
         {/* Plain-language 3-part summary */}
         <div className="grid gap-4 rounded-xl border border-line bg-paper p-5 md:grid-cols-3">
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent">1 · Source</p>
+            <p className="font-label text-xs text-accent">1 · Source</p>
             <p className="text-sm font-semibold text-ink">Systems of record</p>
             <p className="text-xs leading-5 text-ink-soft">Every content category maps to an authoritative production system with clear freshness limits and connection methods.</p>
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent">2 · Refresh owner</p>
+            <p className="font-label text-xs text-accent">2 · Refresh owner</p>
             <p className="text-sm font-semibold text-ink">Accountable owners</p>
             <p className="text-xs leading-5 text-ink-soft">Designated data owners (Revenue, Operations, Brand, Legal) maintain and re-attest records on schedule.</p>
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent">3 · When it fails</p>
+            <p className="font-label text-xs text-accent">3 · When it fails</p>
             <p className="text-sm font-semibold text-ink">Deterministic hold & routing</p>
             <p className="text-xs leading-5 text-ink-soft">If data is missing, expired, or conflicting, ClaimCheck pauses approval and routes actionable tickets directly to the owner.</p>
           </div>

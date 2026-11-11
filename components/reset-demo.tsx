@@ -18,7 +18,7 @@ export function ResetDemo({ size = "sm" }: { size?: "sm" | "md" } = {}) {
       </Button>
     );
   return (
-    <span className="inline-flex items-center gap-2 rounded-lg bg-escalate-soft px-2 py-1 text-xs text-escalate ring-1 ring-escalate-line">
+    <span className="inline-flex items-center gap-2 rounded-md bg-escalate-soft px-2 py-1 text-xs text-escalate ring-1 ring-escalate-line">
       Clear all tickets, overrides, approvals and ratings?
       <Button
         size="sm"

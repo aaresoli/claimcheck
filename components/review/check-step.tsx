@@ -224,7 +224,7 @@ export function CheckStep({
             {(["PASS", "CLARIFY", "ESCALATE"] as Verdict[]).map((v) => (
               <span key={v} className={cn("inline-flex items-baseline gap-1.5 rounded-lg px-3 py-1 ring-1 ring-inset", VERDICT_STYLE[v].chip)}>
                 <span className="text-lg font-bold tabular-nums">{counts[v]}</span>
-                <span className="text-xs font-semibold uppercase">{v.toLowerCase()}</span>
+                <span className="font-stamp text-xs">{v.toLowerCase()}</span>
               </span>
             ))}
           </div>

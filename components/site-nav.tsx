@@ -47,28 +47,35 @@ function MoreMenu({ pathname }: { pathname: string }) {
     };
   }, [open]);
   return (
-    <div ref={ref} className="relative ml-auto xl:ml-0">
+    <div ref={ref} className="relative ml-auto xl:ml-0 xl:flex xl:self-stretch">
       <button
         type="button"
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen(!open)}
-        className={cn("rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap transition-colors", active ? "bg-ink text-white" : "text-ink-soft hover:bg-canvas hover:text-ink")}
+        className={cn(
+          "relative rounded-sm px-2.5 py-1.5 text-sm whitespace-nowrap transition-colors after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:bg-accent xl:rounded-none xl:py-0",
+          active ? "text-accent after:block" : "text-ink-soft after:hidden hover:text-ink",
+          open && "bg-canvas text-ink",
+        )}
       >
         More <span aria-hidden>▾</span>
       </button>
       {open && (
-        <ul className="absolute right-0 z-40 mt-2 w-72 rounded-xl border border-line bg-paper p-1.5 shadow-lg">
+        <ul className="absolute top-full right-0 z-40 mt-1 w-72 rounded-xl border border-line-strong bg-paper p-1 shadow-lg">
           {more.map((m) => (
             <li key={m.href}>
               <Link
                 href={m.href}
                 onClick={() => setOpen(false)}
                 aria-current={isActive(pathname, m.href) ? "page" : undefined}
-                className={cn("block rounded-lg px-3 py-2 hover:bg-canvas", isActive(pathname, m.href) && "bg-canvas")}
+                className={cn(
+                  "block rounded-sm border-l-2 px-3 py-2 hover:bg-canvas",
+                  isActive(pathname, m.href) ? "border-accent bg-canvas" : "border-transparent",
+                )}
               >
                 <span className="block text-sm font-medium text-ink">{m.label}</span>
-                <span className="block text-[11px] text-muted">{m.note}</span>
+                <span className="block font-label text-xs leading-snug text-muted">{m.note}</span>
               </Link>
             </li>
           ))}
@@ -139,27 +146,27 @@ function ActingAsMenu({ persona }: { persona?: Persona }) {
         disabled={pending}
         title={`Acting as: ${current.label} (${current.kind})`}
         className={cn(
-          "flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 text-xs transition-colors hover:bg-canvas",
-          open && "border-line-strong bg-canvas ring-1 ring-line-strong",
+          "flex items-center gap-1.5 rounded-md border border-line-strong bg-paper px-2.5 py-1 text-xs transition-colors hover:bg-canvas",
+          open && "bg-canvas",
         )}
       >
         <span className="sr-only">Acting as:</span>
         <span aria-hidden className={cn("size-2 shrink-0 rounded-full", KIND_DOT[current.kind])} />
-        <span className="max-w-[92px] truncate font-semibold text-ink sm:max-w-[200px] xl:max-w-[196px]">{current.label}</span>
+        <span className="max-w-[92px] truncate font-medium text-ink sm:max-w-[200px] xl:max-w-[196px]">{current.label}</span>
         <span className="sr-only">({current.kind})</span>
         <span aria-hidden className="text-muted">▾</span>
       </button>
 
       {open && (
-        <div className="absolute right-0 z-40 mt-2 max-h-[85vh] w-80 overflow-y-auto rounded-xl border border-line bg-paper shadow-xl">
-          <div className="p-1.5">
+        <div className="absolute right-0 z-40 mt-2 max-h-[85vh] w-80 overflow-y-auto rounded-xl border border-line-strong bg-paper shadow-xl">
+          <div className="p-1">
             {groups.map((g) => (
               <div key={g.heading} className="mb-2 last:mb-0">
-                <div className="flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-semibold tracking-wider text-muted uppercase">
+                <div className="flex items-center gap-1.5 border-b border-line px-2.5 pt-1.5 pb-1 font-label text-xs text-muted">
                   <span aria-hidden className={cn("size-2 rounded-full", KIND_DOT[g.kind])} />
                   {g.heading}
                 </div>
-                <div className="space-y-0.5">
+                <div className="mt-0.5 space-y-px">
                   {g.list.map((p) => {
                     const active = p.id === current.id;
                     return (
@@ -168,17 +175,17 @@ function ActingAsMenu({ persona }: { persona?: Persona }) {
                         type="button"
                         onClick={() => selectPersona(p.id)}
                         className={cn(
-                          "w-full rounded-lg px-2.5 py-1.5 text-left transition-colors hover:bg-canvas",
-                          active && "bg-canvas",
+                          "w-full rounded-sm border-l-2 px-2.5 py-1.5 text-left transition-colors hover:bg-canvas",
+                          active ? "border-accent bg-canvas" : "border-transparent",
                         )}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className={cn("text-xs font-medium", active ? "font-semibold text-accent" : "text-ink")}>
+                          <span className={cn("text-sm", active ? "font-medium text-accent" : "text-ink")}>
                             {p.label}
                           </span>
                           {active && <span className="text-xs text-accent">✓</span>}
                         </div>
-                        <div className="text-[11px] text-muted">{p.note}</div>
+                        <div className="font-label text-xs leading-snug text-muted">{p.note}</div>
                       </button>
                     );
                   })}
@@ -186,7 +193,7 @@ function ActingAsMenu({ persona }: { persona?: Persona }) {
               </div>
             ))}
           </div>
-          <div className="border-t border-line bg-canvas/50 px-3 py-2 text-[11px] text-muted">
+          <div className="border-t border-line bg-canvas px-3 py-2 font-label text-xs text-muted">
             Simulated sign-in for this demo — production uses SSO; no passwords here.
           </div>
         </div>
@@ -226,8 +233,8 @@ function PrimaryLinks({ pathname }: { pathname: string }) {
   }, [pathname]);
 
   return (
-    <div className="relative order-last min-w-0 basis-full xl:order-none xl:flex-1 xl:basis-auto">
-      <nav ref={navRef} aria-label="Main" className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
+    <div className="relative order-last -mx-2 min-w-0 basis-full xl:order-none xl:mx-0 xl:flex-1 xl:basis-auto xl:self-stretch">
+      <nav ref={navRef} aria-label="Main" className="flex h-full min-w-0 items-center overflow-x-auto [scrollbar-width:none]">
         {links.map((l) => {
           const active = isActive(pathname, l.href);
           return (
@@ -236,8 +243,9 @@ function PrimaryLinks({ pathname }: { pathname: string }) {
               href={l.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "rounded-md px-2 py-1.5 text-sm whitespace-nowrap transition-colors",
-                active ? "bg-ink text-white" : "text-ink-soft hover:bg-canvas hover:text-ink",
+                "relative flex h-10 items-center px-2 text-sm whitespace-nowrap transition-colors focus-visible:-outline-offset-2 xl:h-full",
+                "after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-accent",
+                active ? "text-accent after:block" : "text-ink-soft after:hidden hover:text-ink hover:after:block hover:after:bg-line-strong",
               )}
             >
               {l.label}
@@ -259,10 +267,10 @@ function PrimaryLinks({ pathname }: { pathname: string }) {
 export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Persona }) {
   const pathname = usePathname();
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur">
-      <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:px-6 xl:flex-nowrap xl:gap-x-2 xl:py-0">
-        <Link href="/" className="flex shrink-0 items-baseline gap-2" aria-label="ClaimCheck home">
-          <span className="text-lg font-bold tracking-tight text-ink">
+    <header className="no-print sticky top-0 z-30 border-b border-line bg-paper">
+      <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-x-3 px-4 pt-2 sm:px-6 xl:flex-nowrap xl:gap-x-2 xl:pt-0">
+        <Link href="/" className="flex shrink-0 items-baseline gap-2 xl:mr-3" aria-label="ClaimCheck home">
+          <span className="font-display text-xl text-ink">
             Claim<span className="text-accent">Check</span>
           </span>
         </Link>
@@ -276,7 +284,7 @@ export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Per
               : "LLM assists drafting, an extra extraction pass and voice scoring. The verifier is always deterministic."
           }
           className={cn(
-            "hidden shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset sm:inline-flex",
+            "hidden shrink-0 rounded-sm px-2 py-0.5 font-label text-xs ring-1 ring-inset sm:inline-flex",
             mode === "mock" ? "bg-canvas text-ink-soft ring-line-strong" : "bg-accent-soft text-accent ring-accent/30",
           )}
         >

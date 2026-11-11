@@ -12,11 +12,11 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
       <div className="max-w-3xl">
-        {eyebrow && <p className="mb-1 text-xs font-semibold tracking-wider text-accent uppercase">{eyebrow}</p>}
-        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{title}</h1>
-        {description && <div className="mt-2 text-sm leading-6 text-muted">{description}</div>}
+        {eyebrow && <p className="mb-1.5 font-label text-sm text-accent">{eyebrow}</p>}
+        <h1 className="font-display text-[1.75rem] leading-tight text-ink sm:text-[2.25rem]">{title}</h1>
+        {description && <div className="mt-3 text-[0.9375rem] leading-6 text-ink-soft">{description}</div>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>

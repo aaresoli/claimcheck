@@ -52,8 +52,8 @@ export default function OverviewPage() {
     <div className="space-y-12">
       <section className="grid items-center gap-8 lg:grid-cols-5">
         <div className="lg:col-span-3">
-          <p className="mb-2 text-xs font-semibold tracking-wider text-accent uppercase">ClaimCheck · temporal authority checks for brand marketing emails</p>
-          <h1 className="text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl">
+          <p className="font-label mb-2 text-xs text-accent">ClaimCheck · temporal authority checks for brand marketing emails</p>
+          <h1 className="font-display text-3xl leading-tight text-ink sm:text-4xl">
             Making AI sound like the brand is easy. Proving every claim is current, approved and in scope is the hard part.
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-ink-soft">
@@ -146,11 +146,11 @@ export default function OverviewPage() {
         </h2>
         <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr_1fr]">
           <div>
-            <p className="text-[11px] font-semibold tracking-wider text-accent uppercase">Situation</p>
+            <p className="font-label text-xs text-accent">Situation</p>
             <p className="mt-2 text-sm leading-6 text-ink-soft">{SCQ.situation}</p>
           </div>
           <div>
-            <p className="text-[11px] font-semibold tracking-wider text-escalate uppercase">Complication</p>
+            <p className="font-label text-xs text-escalate">Complication</p>
             <ul className="mt-2 space-y-2">
               {SCQ.complication.map((c) => (
                 <li key={c.title} className="text-sm leading-6 text-ink-soft">
@@ -163,7 +163,7 @@ export default function OverviewPage() {
             </Link>
           </div>
           <div className="h-fit rounded-xl bg-canvas p-4 ring-1 ring-line">
-            <p className="text-[11px] font-semibold tracking-wider text-pass uppercase">Question</p>
+            <p className="font-label text-xs text-pass">Question</p>
             <p className="mt-2 text-base leading-7 font-medium text-ink">{SCQ.question}</p>
           </div>
         </div>

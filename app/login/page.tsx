@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-line bg-paper p-8 shadow-sm">
-        <h1 className="text-xl font-semibold text-ink">ClaimCheck Access</h1>
+        <h1 className="font-display text-xl text-ink">ClaimCheck Access</h1>
         <p className="mt-2 text-sm text-muted">
           This demo is protected by an access code. Enter the code below to proceed.
         </p>

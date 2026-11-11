@@ -371,7 +371,7 @@ export function StudyDecisionForm({
 
         {marks.length > 0 ? (
           <div className="mt-3 space-y-1.5">
-            <p className="text-xs font-semibold text-muted tracking-wider uppercase">Active marks ({marks.length})</p>
+            <p className="font-label text-xs text-muted">Active marks ({marks.length})</p>
             <ul className="space-y-1" aria-label="Problem phrases">
               {marks.map((m, idx) => (
                 <li
