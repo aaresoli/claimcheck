@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </a>
         <div
           role="note"
-          className="no-print border-b border-amber-200/80 bg-amber-50 px-4 py-1 text-center font-label text-xs text-amber-900"
+          className="no-print border-b border-line bg-canvas px-4 py-1 text-center font-label text-xs text-ink"
         >
           Sample data for a university capstone — not Marriott data or systems.
         </div>

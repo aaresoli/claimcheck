@@ -16,11 +16,11 @@ function Box({ title, body, tone = "neutral" }: { title: string; body: string; t
   return (
     <div
       className={cn(
-        "border-l border-line pl-3 py-1 text-sm",
-        tone === "neutral" && "border-line bg-paper",
-        tone === "trusted" && "border-line",
-        tone === "untrusted" && "border-line",
-        tone === "data" && "border-line",
+        "min-w-0 py-1 text-sm",
+        tone === "neutral" && "border-l border-line pl-3",
+        tone === "trusted" && "border-l-[3px] border-pass pl-3",
+        tone === "untrusted" && "rounded-sm border border-dashed border-clarify px-3 py-2",
+        tone === "data" && "rounded-sm border border-accent/40 px-3 py-2",
       )}
     >
       <p className="font-semibold text-ink">{title}</p>
@@ -36,6 +36,9 @@ const Arrow = ({ label }: { label?: string }) => (
   </div>
 );
 
+/** Connection codes are protocol acronyms; show them in capitals without uppercasing them in CSS. */
+const CONNECTION_LABEL: Record<string, string> = { mcp: "MCP", api: "API" };
+
 const W = (start: number, end: number) => ({ left: `${start}%`, width: `${end - start}%` });
 
 export default function HowItWorksPage() {
@@ -44,7 +47,6 @@ export default function HowItWorksPage() {
   return (
     <div className="space-y-14">
       <PageHeader
-        eyebrow="How it works"
         title="An independent, deterministic verifier for every claim"
         description="The generator may help write the email, but it is never trusted. The verifier re-extracts claims from the final text and checks each one from scratch against the authority registry."
         actions={
@@ -58,38 +60,40 @@ export default function HowItWorksPage() {
         <h2 id="arch-h" className="mb-3 text-lg font-semibold text-ink">
           Architecture
         </h2>
-        <div className="space-y-5 rounded-xl border border-line bg-paper px-5 py-4">
+        <div className="space-y-5">
           <ArchitectureDiagram />
-          <div className="grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
+          <div className="grid items-stretch gap-2 md:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)_5.5rem_minmax(0,1fr)]">
             <Box title="1 · Campaign" body="Brand, hotel, region, send date, booking & stay windows, audience segment." />
             <Arrow />
             <Box tone="untrusted" title="Generator (optional)" body="Template (mock) or LLM limited to in-scope approved sources and registered links; writes [NEEDS SOURCE: …] instead of guessing. Its source tags are informational only." />
             <Arrow label="final text" />
             <Box title="Email draft" body="Generated, edited, or pasted by property staff (plain text or Paste HTML canonicalized deterministically to plain text). This text is what gets checked." />
           </div>
-          <div className="grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
+          <div className="grid items-stretch gap-2 md:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)_5.5rem_minmax(0,1fr)]">
             <Box tone="trusted" title="Extractor" body="Rule-based pattern families (prices, savings, former prices, per-person rates, fees, taxes, %, points, dates & deadlines, offer conditions, perks, location & distance, renovation, reviews & ratings, awards & rankings, competitor comparisons, urgency & scarcity, brand terms, links, contacts, merge fields, placeholders) + quote-checked LLM pass, merged." />
             <Arrow label="claims" />
             <Box tone="trusted" title="Verifier (always deterministic)" body="Source selection by scope & dates, value comparison, conflict detection, then the 17-row decision table." />
             <Arrow label="verdicts" />
             <Box title="Review & approval" body="Inline highlights, claim cards, owner tickets (one request per owner), approved claim library and fallback copy, Apply all safe fixes, human approval (an escalation override needs a second reviewer), exported email + audit record. Never sends email." />
           </div>
-          <div className="grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
+          <div className="grid items-stretch gap-2 md:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)_5.5rem_minmax(0,1fr)]">
             <Box tone="trusted" title="Send window & validity" body="The same verifier re-run across send dates — exactly, at the edges of publish windows: when the email can go out, what opens or closes that window, and the approval's valid-until date." />
             <Arrow label="approved" />
             <Box tone="trusted" title="Scheduled monitoring" body="Approved emails re-checked as the registry changes and on a schedule (cron, API or in-process timer); edits previewed for impact before they're saved; drift and stale sources alerted to their owners, expiring approvals to the approving reviewer." />
             <Arrow label="pre-send" />
             <Box title="Audit trail + integration API" body="Approvals sealed into a SHA-256 hash chain; the email platform asks ClaimCheck for a final send decision right before sending, by hash or with the HTML it will send (POST /api/v1/approvals/lookup). The platform sends; ClaimCheck never does." />
           </div>
-          <div className="grid gap-2 md:grid-cols-3">
+          <div className="grid items-stretch gap-2 md:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)_5.5rem_minmax(0,1fr)]">
             <Box tone="data" title="Authority records" body={`${sources.length} versioned sample sources: rates, fees, offers, loyalty perks, fact sheets, brand & legal rules — grounded in Marriott and Bonvoy patterns; demo changes are stored separately.`} />
+            <div aria-hidden className="hidden md:block" />
             <Box tone="data" title="Demo changes" body="Demo overrides (e.g., owner approves December rates), tickets, approvals, timings, ratings. Demo changes are stored separately from the sample source records." />
+            <div aria-hidden className="hidden md:block" />
             <Box tone="data" title="Evaluation harness" body="Planted-mistake corpora scored by the same pipeline, holdouts reported at first run, an ablation of each layer, and mutation tests with held-out wording." />
           </div>
-          <p className="text-xs text-muted">
-            <span className="mr-3 inline-block size-2.5 rounded-sm border border-pass-line bg-pass-soft align-middle" /> trusted, deterministic
-            <span className="mx-3 inline-block size-2.5 rounded-sm border border-dashed border-clarify-line bg-clarify-soft align-middle" /> helpful but untrusted
-            <span className="mx-3 inline-block size-2.5 rounded-sm border border-accent/30 bg-accent-soft align-middle" /> data
+          <p className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted">
+            <span className="inline-flex items-center gap-2"><span aria-hidden className="inline-block h-3.5 w-3 border-l-[3px] border-pass" /> trusted, deterministic</span>
+            <span className="inline-flex items-center gap-2"><span aria-hidden className="inline-block size-3.5 rounded-sm border border-dashed border-clarify" /> helpful but untrusted</span>
+            <span className="inline-flex items-center gap-2"><span aria-hidden className="inline-block size-3.5 rounded-sm border border-accent/40" /> data</span>
           </p>
         </div>
       </section>
@@ -121,7 +125,7 @@ export default function HowItWorksPage() {
         </div>
 
         {/* Main visible table with user-facing wording */}
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Control matrix table">
           <table className="min-w-[1000px] w-full text-left text-sm leading-5">
             <caption className="sr-only">Proposed source connections, controls, and routed failure behavior</caption>
             <thead className="bg-canvas text-ink">
@@ -160,7 +164,7 @@ export default function HowItWorksPage() {
             </span>
             <span aria-hidden className="text-muted transition-transform group-open:rotate-180">▾</span>
           </summary>
-          <div className="mt-3 overflow-x-auto border-t border-line pt-3">
+          <div className="mt-3 overflow-x-auto border-t border-line pt-3" tabIndex={0} role="region" aria-label="Control matrix technical details table">
             <table className="min-w-[900px] w-full text-left text-xs leading-5 font-mono">
               <thead className="bg-canvas text-ink font-sans">
                 <tr>
@@ -176,7 +180,7 @@ export default function HowItWorksPage() {
                   <tr key={`tech-${row.inventoryId}-${row.contentType}`} className="align-top hover:bg-canvas/50">
                     <td className="px-3 py-1.5 font-bold text-ink">{row.inventoryId}</td>
                     <td className="px-3 py-1.5 font-sans font-medium text-ink">{row.contentType}</td>
-                    <td className="px-3 py-1.5 uppercase">{row.connection}</td>
+                    <td className="px-3 py-1.5 font-sans font-label">{CONNECTION_LABEL[row.connection] ?? row.connection}</td>
                     <td className="px-3 py-1.5 font-sans text-ink-soft">{row.control}</td>
                     <td className="px-3 py-1.5 text-muted">{row.reasonCode}</td>
                   </tr>
@@ -231,7 +235,7 @@ export default function HowItWorksPage() {
               <div aria-hidden className="absolute inset-y-0 bg-pass/10" style={{ left: "calc(12px + (100% - 24px) * 0.30)", width: "calc((100% - 24px) * 0.17)" }} />
               {[
                 { label: "Nov rate $159 · approved", bar: W(0, 30), cls: "bg-ink/80" },
-                { label: "Dec rate $149 · draft", bar: W(30, 61), cls: "bg-[repeating-linear-gradient(45deg,#f59e0b,#f59e0b_4px,#fde68a_4px,#fde68a_8px)]" },
+                { label: "Dec rate $149 · draft", bar: W(30, 61), cls: "bg-[repeating-linear-gradient(45deg,var(--color-mark-clarify),var(--color-mark-clarify)_4px,var(--color-clarify-line)_4px,var(--color-clarify-line)_8px)]" },
                 { label: "Jan rate $139 · approved", bar: W(61, 92), cls: "bg-ink/80" },
               ].map((r) => (
                 <div key={r.label} className="relative">
@@ -263,7 +267,7 @@ export default function HowItWorksPage() {
           Decision table
         </h2>
         <p className="mb-3 text-sm text-muted">A pure function, evaluated in order — the first matching row wins. Every row is unit-tested.</p>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Decision table">
           <table className="w-full min-w-[720px] text-sm">
             <thead className="border-y border-line bg-canvas text-left font-label text-xs text-muted">
               <tr>

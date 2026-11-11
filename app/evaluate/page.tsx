@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
+import { LinkedFigure } from "@/components/linked-figure";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Figure, FigureRow } from "@/components/ui/figures";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +36,7 @@ const modeLinkClass = (selected: boolean) => cn(
   selected ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-canvas",
 );
 
-function Tile({ label, value, sub, ok }: { label: string; value: string; sub?: string; ok?: boolean }) {
+function Tile({ label, value, sub, ok }: { label: string; value: ReactNode; sub?: string; ok?: boolean }) {
   return (
     <Figure label={label} value={value} note={sub && <>{ok !== undefined && <span aria-hidden className={ok ? "text-pass" : "text-escalate"}>{ok ? "✓ " : "✗ "}</span>}{sub}</>} />
   );
@@ -89,12 +91,12 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const studyDiff = studyDifferences(studySessions);
 
   if (mode === "hosted" && !hosted) {
-    return <><PageHeader eyebrow="Evaluation" title="LLM-assisted evaluation" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 inline-flex max-w-full overflow-hidden rounded-md border border-line-strong"><Link href="/evaluate" className={modeLinkClass(false)} role="tab" aria-selected={false}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className={cn(modeLinkClass(true), "border-l border-line-strong")} role="tab" aria-selected>LLM-assisted evaluation</Link></div><EmptyState title="No LLM-assisted run recorded yet">Run <code>{localEvalCommand}</code> for a local model, or <code>{hostedEvalCommand}</code> for Anthropic (default {DEFAULT_MODEL}). Either writes eval-results/latest-llm.json with provider and model provenance.</EmptyState></>;
+    return <><PageHeader title="LLM-assisted evaluation" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 inline-flex max-w-full overflow-hidden rounded-md border border-line-strong"><Link href="/evaluate" className={modeLinkClass(false)} role="tab" aria-selected={false}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className={cn(modeLinkClass(true), "border-l border-line-strong")} role="tab" aria-selected>LLM-assisted evaluation</Link></div><EmptyState title="No LLM-assisted run recorded yet">Run <code>{localEvalCommand}</code> for a local model, or <code>{hostedEvalCommand}</code> for Anthropic (default {DEFAULT_MODEL}). Either writes eval-results/latest-llm.json with provider and model provenance.</EmptyState></>;
   }
   if (!latest && !hosted) {
     return (
       <>
-        <PageHeader eyebrow="Evaluation" title="How well does ClaimCheck catch planted mistakes?" actions={<RunEvalButton />} />
+        <PageHeader title="How well does ClaimCheck catch planted mistakes?" actions={<RunEvalButton />} />
         <EmptyState title="No evaluation results yet">Run the evaluation here or with `npm run eval`.</EmptyState>
         <ButtonLink href="/evaluate?mode=hosted" variant="secondary" className="mt-4">LLM-mode results and run command</ButtonLink>
       </>
@@ -122,7 +124,6 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader
-        eyebrow="Evaluation"
         title="How well does ClaimCheck catch planted mistakes?"
         description={
           <>
@@ -184,8 +185,8 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         </p>
       )}
 
-      <FigureRow cols={4} className="items-start">
-        <div className="col-span-2 flex min-w-0 flex-col gap-4">
+      <FigureRow cols={3} className="items-start">
+        <div className="flex min-w-0 flex-col gap-4">
             <dt className="font-label flex items-start justify-between gap-2 text-xs text-muted">Planted mistakes caught — primary measure <TargetBadge ok={catchOk} /></dt>
             <dd className="font-display text-5xl leading-none tabular-nums text-ink">{pct(m.catchRate)}</dd>
             <dd>
@@ -212,10 +213,12 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
           value={pct(m.falsePositiveRate)}
           sub={`${m.falsePositives} of ${m.correctTotal} annotated correct claims flagged · 95% CI ${formatInterval(wilson(m.falsePositives, m.correctTotal))}`}
         />
+      </FigureRow>
+      <FigureRow cols={4} className="items-start border-t-0">
         <Tile label="Correct claims extracted" value={`${m.correctExtracted}/${m.correctTotal}`} sub="Annotated correct claims the extractor found" />
         <Tile label="Claims flagged outside the marked examples" value={String(m.unlabeledFlags)} sub="Non-PASS claims outside any annotated span" />
         <Tile label="Emails" value={String(m.emails)} sub={`${m.plantedTotal} planted mistakes · ${m.verdictsTotal} claims checked`} />
-        <Tile label="Mode" value={file.mode === "mock" ? "Sample data" : "LLM"} sub="The verifier is deterministic in every mode" />
+        <Tile label="Mode" value={<span className="font-heading text-base leading-6">{file.mode === "mock" ? "Sample data" : "LLM"}</span>} sub="The verifier is deterministic in every mode" />
       </FigureRow>
 
       <div className="mt-4 rounded-lg bg-canvas px-4 py-3 text-sm">
@@ -230,7 +233,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         <p className="mt-1 text-xs text-ink-soft">
           Share of all extracted claims that PASS with at least one cited approved source — &ldquo;claims a reviewer confirms rather than researches&rdquo;.
         </p>
-        <p className="mt-1 text-[11px] text-muted">
+        <p className="mt-1 text-xs text-muted">
           Caveat: measured on sample emails with deliberately planted mistakes, so it understates a real inbox&apos;s share and is not a time measurement.
         </p>
       </div>
@@ -274,7 +277,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
           <CardHeader>
             <CardTitle>Catch rate by error type</CardTitle>
           </CardHeader>
-          <CardBody className="min-w-0 overflow-x-auto">
+          <CardBody className="min-w-0">
             <ByTypeBars rows={m.byErrorType} target={TARGETS.catchRate} />
           </CardBody>
         </Card>
@@ -282,7 +285,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
           <CardHeader>
             <CardTitle>Expected vs. actual verdict</CardTitle>
           </CardHeader>
-          <CardBody className="min-w-0 overflow-x-auto">
+          <CardBody className="min-w-0">
             <ConfusionMatrix confusion={m.confusion} />
           </CardBody>
         </Card>
@@ -377,7 +380,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             <h2 id="fab-h" className="text-lg font-semibold text-ink">
               Fabrication stress test <span className="text-sm font-normal text-muted">· LLM mode only</span>
             </h2>
-            <p className="mt-1 max-w-3xl text-sm text-muted">
+            <p className="mt-1 max-w-[70ch] text-sm text-muted">
               Does an upbeat brand voice make the drafter “people-please” by inventing facts? {FABRICATION_BRIEFS.length} fixed briefs ask for facts that are deliberately missing
               from the sources. The shipped model is tested across pressure {PRESSURES.join(" / ")} × {RUNS_PER_CELL} runs ({FABRICATION_BRIEFS.length * PRESSURES.length * RUNS_PER_CELL} drafts). A separate temperature-capable model uses {TEMPERATURES.join(" / ")} × voice {VOICES.join(" / ")} × {RUNS_PER_CELL} runs ({FABRICATION_BRIEFS.length * TEMPERATURES.length * VOICES.length * RUNS_PER_CELL} drafts). The independent verifier scores every draft: the unsupported-claim rate
               counts claims it can&apos;t back; placeholder compliance counts missing facts the drafter marked [NEEDS SOURCE: …] instead of inventing.
@@ -386,7 +389,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
           {llmConfigured() && <RunFabricationButton count={FABRICATION_BRIEFS.length * (PRESSURES.length * RUNS_PER_CELL + TEMPERATURES.length * VOICES.length * RUNS_PER_CELL)} />}
         </div>
         {fabrication ? (
-          <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-paper">
+          <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-paper" tabIndex={0} role="region" aria-label="LLM fabrication test results table">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="border-b border-line bg-canvas text-left text-xs text-muted">
                 <tr>
@@ -420,9 +423,11 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             </p>
           </div>
         ) : (
-          <div className="rounded-lg bg-canvas px-4 py-3 text-sm text-ink-soft"><h3 className="font-heading text-base text-ink">Not run yet: requires an LLM</h3><p className="mt-2">
-            Run <code>{fabricationCommand}</code>. The shipped model {DEFAULT_MODEL} uses pressure because it rejects custom temperature; the secondary model {fabricationModel()} supports the temperature grid (override with CLAIMCHECK_FABRICATION_MODEL). No numbers are shown until real drafts exist.
-          </p></div>
+          <div className="mt-4">
+            <EmptyState title="Not run yet: requires an LLM">
+              Run <code>{fabricationCommand}</code>. The shipped model {DEFAULT_MODEL} uses pressure because it rejects custom temperature; the secondary model {fabricationModel()} supports the temperature grid (override with CLAIMCHECK_FABRICATION_MODEL). No numbers are shown until real drafts exist.
+            </EmptyState>
+          </div>
         )}
       </section>
 
@@ -528,7 +533,7 @@ function BeyondTheCorpus() {
       </div>
       <FigureRow cols={3}>
         {cards.map((c) => (
-          <Figure key={c.href} label={<Link href={c.href} className="text-accent underline">{c.label}</Link>} value={c.value} note={c.note} />
+          <LinkedFigure key={c.href} href={c.href} label={c.label} value={c.value} note={c.note} />
         ))}
       </FigureRow>
     </section>

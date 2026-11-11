@@ -23,11 +23,11 @@ export function Timeline({ sources, campaign, onSelect }: { sources: Source[]; c
   const hidden = sources.length - rows.length;
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+    <div className="overflow-x-auto rounded-xl border border-line bg-paper" tabIndex={0} role="region" aria-label="Source validity timeline">
       <div className="min-w-[1040px]">
         <div className="flex items-center gap-4 border-b border-line px-4 py-2 text-[11px] text-muted">
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-6 rounded-sm bg-ink/80" />Stay window (approved)</span>
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-6 rounded-sm bg-[repeating-linear-gradient(45deg,#f59e0b,#f59e0b_4px,#fde68a_4px,#fde68a_8px)]" />Draft</span>
+          <span className="flex items-center gap-1.5"><span className="h-2.5 w-6 rounded-sm bg-[repeating-linear-gradient(45deg,var(--color-mark-clarify),var(--color-mark-clarify)_4px,var(--color-clarify-line)_4px,var(--color-clarify-line)_8px)]" />Draft</span>
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-6 rounded-sm bg-line-strong" />Retired</span>
           <span className="flex items-center gap-1.5"><span className="h-0.5 w-6 bg-accent" />Publish window</span>
           {campaign && (
@@ -77,7 +77,7 @@ export function Timeline({ sources, campaign, onSelect }: { sources: Source[]; c
                       className={cn(
                         "absolute top-3.5 h-3.5 rounded-sm",
                         s.status === "approved" && "bg-ink/80",
-                        s.status === "draft" && "bg-[repeating-linear-gradient(45deg,#f59e0b,#f59e0b_4px,#fde68a_4px,#fde68a_8px)]",
+                        s.status === "draft" && "bg-[repeating-linear-gradient(45deg,var(--color-mark-clarify),var(--color-mark-clarify)_4px,var(--color-clarify-line)_4px,var(--color-clarify-line)_8px)]",
                         s.status === "retired" && "bg-line-strong",
                       )}
                       style={bar(main)}

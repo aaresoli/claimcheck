@@ -25,7 +25,7 @@ export default async function QueuePage() {
   return (
     <>
       <PageHeader
-        eyebrow="Brand review queue"
+        rule={false}
         title="Franchise promotional email submissions"
         description="Franchise property marketers submit checked emails for brand approval. Reviewers see an actionable, risk-sorted queue derived from deterministic claim checks, can return submissions with feedback, and can approve only the exact submitted and reviewed text."
         actions={<ResetDemo />}
@@ -33,9 +33,9 @@ export default async function QueuePage() {
 
       <FigureRow cols={4} className="mb-6">
         <Figure label="Pending review" value={pendingCount} note="Awaiting brand reviewer" />
-        <Figure label="High actionable risk" value={criticalCount} note="Escalations or required email checks" tone="escalate" />
-        <Figure label="Returned for revision" value={returnedCount} note="With reviewer feedback" tone="clarify" />
-        <Figure label="Approved for send" value={approvedCount} note="Audit sealed to chain" tone="pass" />
+        <Figure label="High actionable risk" value={criticalCount} note="Escalations or required email checks" tone={criticalCount ? "escalate" : undefined} />
+        <Figure label="Returned for revision" value={returnedCount} note="With reviewer feedback" tone={returnedCount ? "clarify" : undefined} />
+        <Figure label="Approved for send" value={approvedCount} note="Audit sealed to chain" tone={approvedCount ? "pass" : undefined} />
       </FigureRow>
 
       <QueueList

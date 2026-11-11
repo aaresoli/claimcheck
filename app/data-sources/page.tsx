@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AuthorityMapTable, OwnerRoutingTable, RegionalRuleSets } from "@/components/authority-tables";
@@ -33,7 +34,7 @@ function Section({ id, title, meta, intro, children }: { id: string; title: stri
           </h2>
           {meta && <span className="font-label text-xs text-muted tabular-nums">{meta}</span>}
         </div>
-        {intro && <p className="mt-2 text-base leading-7 text-ink-soft">{intro}</p>}
+        {intro && <p className="mt-2 max-w-[70ch] text-base leading-7 text-ink-soft">{intro}</p>}
       </div>
       {children}
     </section>
@@ -67,7 +68,7 @@ function HotelComparison({ rows }: { rows: PropertyPortfolioRow[] }) {
   );
 
   return (
-    <div className={cn(card, "overflow-x-auto")}>
+    <div className={cn(card, "overflow-x-auto")} tabIndex={0} role="region" aria-label="Hotel comparison table">
       <table className="w-full min-w-[960px] table-fixed text-sm">
         <thead className="border-b border-line-strong">
           <tr>
@@ -245,29 +246,33 @@ export default async function DataSourcesPage() {
 
   return (
     <>
-      <header className="mb-10 max-w-4xl">
-        <h1 className="font-display text-3xl leading-tight text-balance text-ink sm:text-[2.5rem] sm:leading-[1.15]">
-          What ClaimCheck needs to know, and why each source matters
-        </h1>
-        <p className="mt-5 max-w-3xl text-lg leading-8 text-ink-soft">
-          When a source is missing or out of date, a language model fills the gap by inventing a price, a perk or a link. Every record ClaimCheck checks against traces
-          back to one of these sources, each with a named owner, a refresh cadence and the production system it would come from.
-        </p>
-        <p className="mt-4 text-[13px] text-muted">All values are sample data modeled on public information. Legal rules cite the real regulations. Role names only.</p>
-        <div className="no-print mt-5 flex flex-wrap gap-2">
-          <SmePackDrawerButton markdown={smePackMarkdown(today, registry)} />
-          <a className={buttonClass("secondary", "sm")} href="/api/sme-pack?format=md" download>
-            Download pack (Markdown)
-          </a>
-          <a className={buttonClass("secondary", "sm")} href="/api/sme-pack?format=csv" download>
-            Inventory (CSV)
-          </a>
-        </div>
-      </header>
+      <PageHeader
+        title="What ClaimCheck needs to know, and why each source matters"
+        description={
+          <>
+            <p>
+              When a source is missing or out of date, a language model fills the gap by inventing a price, a perk or a link. Every record ClaimCheck checks against traces
+              back to one of these sources, each with a named owner, a refresh cadence and the production system it would come from.
+            </p>
+            <p className="mt-3 text-[13px] text-muted">All values are sample data modeled on public information. Legal rules cite the real regulations. Role names only.</p>
+          </>
+        }
+        actions={
+          <div className="no-print flex flex-wrap gap-2">
+            <SmePackDrawerButton markdown={smePackMarkdown(today, registry)} />
+            <a className={buttonClass("secondary", "sm")} href="/api/sme-pack?format=md" download>
+              Download pack (Markdown)
+            </a>
+            <a className={buttonClass("secondary", "sm")} href="/api/sme-pack?format=csv" download>
+              Inventory (CSV)
+            </a>
+          </div>
+        }
+      />
 
       <div className="mb-8 max-w-3xl rounded-lg bg-canvas px-4 py-3 text-sm">
         <p className="font-semibold text-ink">What this means for a pilot</p>
-        <p className="mt-1 leading-6 text-ink-soft">
+        <p className="mt-1 max-w-[70ch] leading-6 text-ink-soft">
           A production pilot would connect ClaimCheck to existing systems of record for rates, fee disclosures, hotel facts, and legal guidance. The proposed control matrix maps questions to responsible teams and refresh targets. A sensible first scope is high-frequency claims such as rates, fees, and standard perks, with a small group of data owners.
         </p>
       </div>

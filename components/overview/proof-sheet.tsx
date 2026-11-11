@@ -25,7 +25,7 @@ export function ProofSheet({ proof }: { proof: SampleProof }) {
               {proof.paragraphs.map((paragraph, i) => (
                 <p key={i} className="whitespace-pre-line">{paragraph.map((run, j) => run.note ? (
                   <span key={j} className={`underline decoration-2 underline-offset-[3px] ${mark[run.note.verdict].underline}`}>
-                    {run.text}<sup className={`ml-0.5 font-label text-[10px] ${mark[run.note.verdict].number}`}>{run.note.n}</sup>
+                    {run.text}<sup className={`ml-0.5 font-label text-xs ${mark[run.note.verdict].number}`}>{run.note.n}</sup>
                   </span>
                 ) : <span key={j}>{run.text}</span>)}</p>
               ))}
@@ -43,8 +43,12 @@ export function ProofSheet({ proof }: { proof: SampleProof }) {
               <p className="mt-2 text-sm leading-5 text-ink">“{note.claimText}”</p>
               {note.reason && <p className={`mt-1 text-xs leading-5 ${mark[note.verdict].reason}`}>{note.reason}</p>}
               <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs leading-5">
-                <dt className="font-label text-xs text-muted">Source</dt><dd className="min-w-0 text-xs text-ink-soft">{note.sourceTitle ?? "No source found"}</dd>
-                <dt className="font-label text-xs text-muted">Owner</dt><dd className="min-w-0 text-xs text-ink-soft">{note.ownerRole}</dd>
+                <div className="col-span-2 grid grid-cols-subgrid">
+                  <dt className="font-label text-xs text-muted">Source</dt><dd className="min-w-0 text-xs text-ink-soft">{note.sourceTitle ?? "No source found"}</dd>
+                </div>
+                <div className="col-span-2 grid grid-cols-subgrid">
+                  <dt className="font-label text-xs text-muted">Owner</dt><dd className="min-w-0 text-xs text-ink-soft">{note.ownerRole}</dd>
+                </div>
                 {note.windows.map((window) => (
                   <div key={window.label} className="col-span-2 grid grid-cols-subgrid">
                     <dt className="font-label text-xs text-muted">{window.label}</dt>

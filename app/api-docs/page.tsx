@@ -70,7 +70,6 @@ export default function ApiDocsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Integration API"
         title="ClaimCheck as a pre-send gate"
         description={
           <>
@@ -124,7 +123,7 @@ export default function ApiDocsPage() {
           </div>
           {ENDPOINTS.map((e) => (
             <article key={e.path} className="grid min-w-0 gap-4 border-b border-line py-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1.7fr)_minmax(0,0.9fr)] md:px-3">
-              <div className="min-w-0"><p className="font-label text-xs text-muted md:hidden">Endpoint</p><p className="mt-1 flex min-w-0 flex-wrap items-start gap-2 md:mt-0"><span className="rounded-sm bg-ink px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">{e.method}</span><code className="min-w-0 break-all rounded-lg bg-canvas px-2 py-1 font-mono text-xs text-ink">{e.path}</code></p></div>
+              <div className="min-w-0"><p className="font-label text-xs text-muted md:hidden">Endpoint</p><p className="mt-1 flex min-w-0 flex-wrap items-start gap-2 md:mt-0"><span className="rounded-sm px-1.5 py-0.5 font-mono text-xs font-medium text-ink-soft ring-1 ring-inset ring-line-strong">{e.method}</span><code className="min-w-0 break-all rounded-lg bg-canvas px-2 py-1 font-mono text-xs text-ink">{e.path}</code></p></div>
               <div><p className="font-label text-xs text-muted md:hidden">When</p><p className="mt-1 text-sm leading-6 text-ink-soft md:mt-0">{e.when}</p></div>
               <div><p className="font-label text-xs text-muted md:hidden">Returns</p><p className="mt-1 text-sm leading-6 text-ink-soft md:mt-0">{e.what}</p></div>
               <div><p className="font-label text-xs text-muted md:hidden">Errors</p><p className="mt-1 text-xs leading-5 text-muted md:mt-0">{e.errors}</p></div>

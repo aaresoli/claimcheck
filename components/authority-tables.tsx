@@ -185,7 +185,7 @@ export function OwnerRoutingTable() {
     .join(", ");
 
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Owner routing table">
       <table className="w-full min-w-[720px] text-sm">
         <thead className="border-y border-line bg-canvas text-left">
           <tr>

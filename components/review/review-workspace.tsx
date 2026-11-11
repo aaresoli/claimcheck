@@ -417,18 +417,19 @@ export function ReviewWorkspace({
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="font-label mb-1 text-xs text-accent">Review workspace</p>
-          <h1 className="font-display text-2xl text-ink">Check a promotional email before it goes out</h1>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          {/* Smaller than PageHeader's title: the workspace is dense, and the navigation already says where you are. */}
+          <h1 className="font-display text-[1.625rem] leading-tight text-ink sm:text-[1.875rem]">Check a promotional email before it goes out</h1>
           {state.step > 1 && (
-            <div className="mt-2">
+            <div className="mt-3">
               <CampaignSummary campaign={state.campaign} />
             </div>
           )}
         </div>
         {state.step > 1 && (
-          <Button variant="ghost" size="sm" onClick={onNew}>
+          // The ghost button's padding is pulled back so its text lines up with the content's right edge.
+          <Button variant="ghost" size="sm" onClick={onNew} className="ml-auto -mr-3">
             Start over
           </Button>
         )}

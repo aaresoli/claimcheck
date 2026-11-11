@@ -27,7 +27,7 @@ import type { Persona } from "@/data/personas";
 import { RolePrompt } from "@/components/auth/role-prompt";
 
 const ownerRole = (id: string) => owners.find((o) => o.id === id)?.role ?? id;
-const field = "h-9 max-w-full rounded-md border border-line-strong bg-paper px-2.5 text-sm";
+const field = "h-9 max-w-full rounded-md border border-control bg-paper px-2.5 text-sm";
 const filterLabel = "font-label flex min-w-0 flex-col gap-1 text-xs text-muted";
 const filterField = cn(field, "w-full min-w-0");
 
@@ -236,7 +236,7 @@ export function Registry({
       ) : view === "timeline" ? (
         <Timeline sources={filtered} campaign={overlay} onSelect={setSelected} />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+        <div className="overflow-x-auto rounded-xl border border-line bg-paper" tabIndex={0} role="region" aria-label="Source registry table">
           <table className="w-full min-w-[960px] text-left text-sm">
             <thead className="border-y border-line bg-canvas text-xs text-muted">
               <tr>

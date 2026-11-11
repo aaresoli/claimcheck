@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { brands } from "@/data/brands";
 import { PrintButton } from "@/components/print-button";
+import { PageHeader } from "@/components/page-header";
 import { TONE_CITATION, TONE_DIMENSIONS } from "@/lib/voice/tone";
 
 export const metadata: Metadata = { title: "Voice rubric" };
@@ -17,16 +18,20 @@ const DIMENSIONS = [
 export default function RubricPage() {
   return (
     <article className="mx-auto max-w-4xl space-y-8 print:max-w-none">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl text-ink">Brand voice rubric — W Hotels vs. Courtyard</h1>
-          <p className="mt-1 text-sm text-muted">
-            The team&apos;s interpretation of public brand positioning (sample, not a Marriott brand standard). Score six mechanics and four tone dimensions 1–5. Required email elements remain a separate compliance gate.
-          </p>
-          <p className="mt-2 text-xs text-muted">Tone scales: <a href={TONE_CITATION.url} className="text-accent underline">{TONE_CITATION.title}</a>, {TONE_CITATION.author}, Nielsen Norman Group ({TONE_CITATION.date}).</p>
-        </div>
-        <PrintButton />
-      </header>
+      <PageHeader
+        rule={false}
+        className="mb-0"
+        title="Brand voice rubric — W Hotels vs. Courtyard"
+        description={
+          <>
+            <p>
+              The team&apos;s interpretation of public brand positioning (sample, not a Marriott brand standard). Score six mechanics and four tone dimensions 1–5. Required email elements remain a separate compliance gate.
+            </p>
+            <p className="mt-2 text-xs text-muted">Tone scales: <a href={TONE_CITATION.url} className="text-accent underline">{TONE_CITATION.title}</a>, {TONE_CITATION.author}, Nielsen Norman Group ({TONE_CITATION.date}).</p>
+          </>
+        }
+        actions={<PrintButton />}
+      />
       <div className="grid gap-8 border-y border-line py-6 md:grid-cols-2 md:divide-x md:divide-line print:grid-cols-2">
         {brands.map((b) => (
           <section key={b.id} className="break-inside-avoid md:px-4 md:first:pl-0 md:last:pr-0">
@@ -49,7 +54,7 @@ export default function RubricPage() {
       </div>
       <section className="break-inside-avoid">
         <h2 className="mb-2 text-lg font-semibold text-ink">Scoring sheet</h2>
-        <div className="overflow-x-auto"><table className="w-full min-w-[680px] border-collapse text-sm">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Scoring sheet table"><table className="w-full min-w-[680px] border-collapse text-sm">
           <thead>
             <tr className="font-label border-y border-line bg-canvas text-left text-xs text-muted">
               <th className="py-2 pr-3">Dimension</th>

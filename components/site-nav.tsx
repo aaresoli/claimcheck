@@ -54,7 +54,7 @@ function MoreMenu({ pathname }: { pathname: string }) {
         aria-haspopup="true"
         onClick={() => setOpen(!open)}
         className={cn(
-          "relative rounded-sm px-2.5 py-1.5 text-sm whitespace-nowrap transition-colors after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:bg-accent xl:rounded-none xl:py-0",
+          "relative min-h-10 rounded-sm px-2.5 py-1.5 text-sm whitespace-nowrap sm:min-h-0 transition-colors after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:bg-accent xl:rounded-none xl:py-0",
           active ? "text-accent after:block" : "text-ink-soft after:hidden hover:text-ink",
           open && "bg-canvas text-ink",
         )}
@@ -86,10 +86,10 @@ function MoreMenu({ pathname }: { pathname: string }) {
 }
 
 const KIND_DOT: Record<PersonaKind, string> = {
-  marketer: "bg-blue-600",
-  reviewer: "bg-purple-600",
-  owner: "bg-amber-500",
-  admin: "bg-rose-600",
+  marketer: "bg-accent",
+  reviewer: "bg-brand-w",
+  owner: "bg-clarify",
+  admin: "bg-escalate",
 };
 
 function ActingAsMenu({ persona }: { persona?: Persona }) {
@@ -146,7 +146,7 @@ function ActingAsMenu({ persona }: { persona?: Persona }) {
         disabled={pending}
         title={`Acting as: ${current.label} (${current.kind})`}
         className={cn(
-          "flex items-center gap-1.5 rounded-md border border-line-strong bg-paper px-2.5 py-1 text-xs transition-colors hover:bg-canvas",
+          "flex min-h-10 items-center gap-1.5 rounded-md border border-line-strong bg-paper px-2.5 py-1 text-xs transition-colors hover:bg-canvas sm:min-h-0",
           open && "bg-canvas",
         )}
       >
@@ -266,6 +266,8 @@ function PrimaryLinks({ pathname }: { pathname: string }) {
 
 export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Persona }) {
   const pathname = usePathname();
+  // Before sign-in there is nowhere to go and no one to act as: show the wordmark and the mode only.
+  const signIn = pathname === "/login";
   return (
     <header className="no-print sticky top-0 z-30 border-b border-line bg-paper">
       <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-x-3 px-4 pt-2 sm:px-6 xl:flex-nowrap xl:gap-x-2 xl:pt-0">
@@ -274,9 +276,13 @@ export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Per
             Claim<span className="text-accent">Check</span>
           </span>
         </Link>
-        <PrimaryLinks pathname={pathname} />
-        <MoreMenu pathname={pathname} />
-        <ActingAsMenu persona={persona} />
+        {!signIn && (
+          <>
+            <PrimaryLinks pathname={pathname} />
+            <MoreMenu pathname={pathname} />
+            <ActingAsMenu persona={persona} />
+          </>
+        )}
         <span
           title={
             mode === "mock"
@@ -285,6 +291,7 @@ export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Per
           }
           className={cn(
             "hidden shrink-0 rounded-sm px-2 py-0.5 font-label text-xs ring-1 ring-inset sm:inline-flex",
+            signIn && "ml-auto",
             mode === "mock" ? "bg-canvas text-ink-soft ring-line-strong" : "bg-accent-soft text-accent ring-accent/30",
           )}
         >

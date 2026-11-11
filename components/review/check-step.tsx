@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,13 +11,13 @@ import type { AppliedFix, RemainingItem } from "@/lib/review/apply-all";
 import { properties } from "@/data/properties";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { VERDICT_STYLE } from "@/components/verdict";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/cn";
 import { ClaimCard } from "./claim-card";
 import { brandFidelity } from "@/lib/voice/fidelity";
 import { DiffPreview, EmailPreview } from "./email-preview";
 import { ReviewTimer } from "./timer";
+import { VerdictCounts } from "./verdict-counts";
 import { SendWindowPanel } from "./send-window";
 import type { ReviewState } from "./state";
 
@@ -219,14 +219,9 @@ export function CheckStep({
           </div>
         )}
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3 lg:flex-nowrap">
-          <div className={cn("flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0", stale && "opacity-60")} aria-label="Verdict summary">
-            {stale && <span className="text-xs font-semibold text-muted">Previous check</span>}
-            {(["PASS", "CLARIFY", "ESCALATE"] as Verdict[]).map((v) => (
-              <span key={v} className={cn("inline-flex min-w-20 items-baseline justify-center gap-2 rounded-md border-2 px-3 py-2", VERDICT_STYLE[v].chip)}>
-                <span className="text-2xl font-bold leading-none tabular-nums">{counts[v]}</span>
-                <span className="font-stamp text-xs">{v.toLowerCase()}</span>
-              </span>
-            ))}
+          <div className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 sm:w-auto sm:shrink-0" aria-label="Verdict summary">
+            {stale && <Badge tone="clarify">Previous check</Badge>}
+            <VerdictCounts counts={counts} muted={stale} />
           </div>
           <div className="w-full min-w-0 sm:w-auto">
             <FidelityControl
@@ -256,9 +251,15 @@ export function CheckStep({
             {checking ? "Checking…" : "Re-check"}
           </Button>}
           </div>
-          <Button size="sm" onClick={onNext} className="w-full sm:ml-auto sm:w-auto sm:shrink-0">
-            Approval →
-          </Button>
+          {/* The step's navigation, together: back to the draft, on to approval. */}
+          <div className="flex items-center gap-2 sm:ml-auto sm:shrink-0">
+            <Button variant="ghost" size="sm" onClick={onBack} className="max-sm:flex-1">
+              ← Edit draft
+            </Button>
+            <Button size="sm" onClick={onNext} className="max-sm:flex-1">
+              Approval →
+            </Button>
+          </div>
         </div>
         {appliedFixesResult && (
           <div className="mt-3 rounded-md bg-canvas p-3 text-xs text-ink ring-1 ring-line space-y-2" role="status">
@@ -327,7 +328,7 @@ export function CheckStep({
                   type="button"
                   onClick={closeBatchModal}
                   disabled={submittingBatch}
-                  className="rounded text-muted hover:text-ink text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="-mr-2 flex size-10 items-center justify-center rounded text-lg leading-none text-muted hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   aria-label="Close"
                 >
                   &times;
@@ -338,10 +339,11 @@ export function CheckStep({
                 Non-PASS claims are grouped by owner. Below is the breakdown of owners and how many items will be requested:
               </p>
 
-              <div className="rounded-lg border border-line bg-canvas/40 p-3 space-y-2">
-                <ul className="divide-y divide-line text-xs">
+              {/* Ruled rows, not a box: the dialog is the panel. */}
+              <div>
+                <ul className="divide-y divide-line border-y border-line text-xs">
                   {ownersBreakdown.map((ob) => (
-                    <li key={ob.ownerId} className="py-2 first:pt-0 last:pb-0 flex items-center justify-between">
+                    <li key={ob.ownerId} className="flex items-center justify-between gap-3 py-2.5">
                       <div>
                         <span className="font-semibold text-ink">{ob.role}</span>
                         {ob.team && <span className="text-muted ml-1.5">({ob.team})</span>}
@@ -365,7 +367,7 @@ export function CheckStep({
                   value={batchNote}
                   onChange={(e) => setBatchNote(e.target.value)}
                   placeholder="e.g., Please review and clarify these items before send date."
-                  className="w-full rounded-md border border-line-strong bg-paper p-2 text-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                  className="w-full rounded-md border border-control bg-paper p-2 text-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
                 />
               </div>
 
@@ -421,7 +423,7 @@ export function CheckStep({
           ) : (
             <EmailPreview draft={draft} claims={check.claims} verdicts={verdictById} focusedId={focused} onFocus={(id) => focus(id, "mark")} propertyName={propertyName} />
           )}
-          <p className="text-xs leading-5 text-muted">
+          <p className="max-w-[70ch] text-xs leading-5 text-muted">
             {stale
               ? "Highlighted text was added or changed after the last check; struck-through text was removed. Re-check to verify the new text."
               : "Click any highlight to see its claim card. Claims are re-extracted from this final text and verified from scratch — generator tags are never trusted. The verifier is deterministic in every mode."}{" "}
@@ -437,11 +439,6 @@ export function CheckStep({
           )}
           {emailChecks.length > 0 && <EmailChecksPanel checks={emailChecks} owners={check.owners} stale={stale} />}
           {check.sendWindow && <SendWindowPanel report={check.sendWindow} campaign={check.campaign} stale={stale} busy={checking} onMove={onMoveSendDate} />}
-          <div className="flex justify-start">
-            <Button variant="secondary" size="sm" onClick={onBack}>
-              ← Edit draft
-            </Button>
-          </div>
         </div>
 
         <section aria-labelledby="claims-h" className="min-w-0 lg:col-span-5">
@@ -475,7 +472,8 @@ export function CheckStep({
               {filter === "attention" ? "Every claim has a current, approved, in-scope source." : check.claims.length === 0 ? "No prices, fees, offers, perks or hotel facts were found." : null}
             </EmptyState>
           ) : (
-            <ul className="space-y-2 lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto lg:pr-1" aria-label={stale ? "Claims from the last check (stale)" : "Claims"}>
+            <ClaimsScroller>
+            <ul className="space-y-2" aria-label={stale ? "Claims from the last check (stale)" : "Claims"}>
               {rows.map(({ claim, verdict }) => (
                 <ClaimCard
                   key={`${claim.id}-${check.checkedAt}`}
@@ -493,8 +491,43 @@ export function CheckStep({
                 />
               ))}
             </ul>
+            </ClaimsScroller>
           )}
         </section>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * From `lg` up the claims scroll beside the email (clicking a highlight scrolls its card into view here). From `xl` the
+ * toolbar is sticky, so the region is shorter: its bottom edge stays on screen under the toolbar and heading. The region
+ * fades at an edge while there is more in that direction (`scroll-shade` in globals.css), keeps a little room under the
+ * last card, and takes keyboard focus only while it actually scrolls, so it can be scrolled with the arrow keys.
+ */
+function ClaimsScroller({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [scrollable, setScrollable] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setScrollable(el.scrollHeight > el.clientHeight + 1);
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    measure();
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div className="lg:scroll-shade">
+      <div
+        ref={ref}
+        role={scrollable ? "region" : undefined}
+        aria-label={scrollable ? "Claim cards (scrolls)" : undefined}
+        tabIndex={scrollable ? 0 : undefined}
+        className="lg:scroll-shade-body lg:max-h-[calc(100dvh-12rem)] xl:max-h-[calc(100dvh-17rem)] lg:overflow-y-auto lg:pr-1 lg:pb-6 focus-visible:outline-offset-0"
+      >
+        {children}
       </div>
     </div>
   );
@@ -515,8 +548,8 @@ function FidelityControl({ fidelity: f, voice, stale }: { fidelity: ReturnType<t
       <summary
         title={stale ? "Results are stale: re-check to update brand fidelity" : f.summary}
         className={cn(
-          "inline-flex cursor-pointer list-none flex-wrap items-center gap-x-2 rounded-md border border-line-strong px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-          stale && "bg-canvas opacity-60",
+          "inline-flex cursor-pointer list-none flex-wrap items-center gap-x-2 rounded-md border px-3 py-2 max-sm:min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+          stale ? "border-dashed border-clarify bg-canvas" : "border-line-strong",
         )}
       >
         <span className="font-semibold text-ink">Brand fidelity</span>
@@ -557,16 +590,18 @@ function FidelityControl({ fidelity: f, voice, stale }: { fidelity: ReturnType<t
 function EmailChecksPanel({ checks, owners, stale }: { checks: NonNullable<CheckResponse["emailChecks"]>; owners: CheckResponse["owners"]; stale: boolean }) {
   const failing = checks.filter((c) => c.status === "fail").length;
   return (
-    <section aria-labelledby="email-checks-h" className={cn("border-t border-line pt-5", stale && "opacity-60")}>
+    <section aria-labelledby="email-checks-h" className="border-t border-line pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id="email-checks-h" className="font-heading text-lg text-ink">
           Email-level checks
         </h3>
-        <span className={cn("text-xs font-medium", failing ? "text-escalate" : "text-pass")}>
-          {stale ? "Stale — re-check" : failing ? `${failing} missing · blocks approval` : "All present"}
-        </span>
+        {stale ? (
+          <Badge tone="clarify">Stale — re-check</Badge>
+        ) : (
+          <span className={cn("text-xs font-medium", failing ? "text-escalate" : "text-pass")}>{failing ? `${failing} missing · blocks approval` : "All present"}</span>
+        )}
       </div>
-      <p className="mt-0.5 text-xs text-muted">Required in every message by the region&apos;s legal rule set and the brand standard — checked once per email, not per claim.</p>
+      <p className="mt-0.5 max-w-[70ch] text-xs text-muted">Required in every message by the region&apos;s legal rule set and the brand standard — checked once per email, not per claim.</p>
       <ul className="mt-2 space-y-1.5">
         {checks.map((c) => (
           <li key={c.id} className="flex gap-2 text-xs">
@@ -612,7 +647,7 @@ function AudienceSweepCard({
 }) {
   return (
     <details className="group border-t border-line pt-5 text-xs" id="audience-sweep-card">
-      <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent max-sm:py-2">
         <span className="flex items-center gap-2">
           <span className="font-heading text-lg">Who can receive this email?</span>
         </span>

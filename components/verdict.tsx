@@ -12,14 +12,14 @@ export const VERDICT_STYLE: Record<Verdict, { chip: string; mark: string; dot: s
   },
   CLARIFY: {
     chip: "bg-clarify-soft/60 text-clarify ring-clarify",
-    mark: "bg-clarify-soft decoration-clarify hover:bg-amber-100",
+    mark: "bg-clarify-soft decoration-clarify hover:bg-clarify-line/40",
     dot: "bg-clarify",
     ring: "ring-clarify",
     text: "text-clarify",
   },
   ESCALATE: {
     chip: "bg-escalate-soft/60 text-escalate ring-escalate",
-    mark: "bg-escalate-soft decoration-escalate hover:bg-rose-100",
+    mark: "bg-escalate-soft decoration-escalate hover:bg-escalate-line/40",
     dot: "bg-escalate",
     ring: "ring-escalate",
     text: "text-escalate",

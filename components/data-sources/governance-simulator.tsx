@@ -66,7 +66,7 @@ const SITUATIONS: Array<{ id: TraceSituation; label: string; hint: string }> = [
   { id: "modifier", label: "Exception or opt-in", hint: "An active exception, a declined campaign or conflicting sources." },
 ];
 
-const selectCls = "mt-1.5 h-10 w-full rounded-lg border border-line-strong bg-paper px-3 text-sm text-ink";
+const selectCls = "mt-1.5 h-10 w-full rounded-lg border border-control bg-paper px-3 text-sm text-ink";
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (

@@ -14,6 +14,12 @@
   --color-canvas: #f4f6fb; /* security tint: wells, table heads, insets, hover fills (not the page background) */
   --color-line: #d9deea;
   --color-line-strong: #b9c1d4;
+  /*
+   * The edge of a form control (input, select, textarea, checkbox, segmented control). WCAG 1.4.11 asks 3:1 for a
+   * control's boundary: 3.49:1 on paper, 3.23:1 on the canvas well, 3.04:1 on accent-soft. Panel rules stay `line`.
+   * Use it as `border-control` (or `ring-control`).
+   */
+  --color-control: #7f89a3;
   --color-ink: #171c33;
   --color-ink-soft: #343b57;
   --color-muted: #5a6480;
@@ -189,6 +195,70 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/*
+ * A scroll region that says it scrolls: a fade at the bottom edge while there is more below, and at the top edge once
+ * scrolled. Pure CSS (a scroll-driven animation on the scroller's own timeline); when the region does not scroll the
+ * timeline is inactive and neither edge shows. Put `scroll-shade` on the wrapper and `scroll-shade-body` on
+ * the scrolling child. Browsers without scroll timelines simply show no fades.
+ */
+@utility scroll-shade {
+  position: relative;
+  timeline-scope: --scroll-shade;
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0 0.5rem;
+    z-index: 1;
+    height: 2.5rem;
+    pointer-events: none;
+    opacity: 0;
+  }
+  &::before {
+    top: 0;
+    background: linear-gradient(to bottom, var(--color-paper) 0.75rem, transparent);
+    border-top: 1px solid var(--color-line);
+  }
+  &::after {
+    bottom: 0;
+    background: linear-gradient(to top, var(--color-paper) 0.75rem, transparent);
+    border-bottom: 1px solid var(--color-line);
+  }
+  @supports (animation-timeline: scroll()) {
+    &::before {
+      animation: scroll-shade-in linear both;
+      animation-timeline: --scroll-shade;
+      animation-range: 0 2rem;
+    }
+    &::after {
+      animation: scroll-shade-out linear both;
+      animation-timeline: --scroll-shade;
+      animation-range: calc(100% - 2rem) 100%;
+    }
+  }
+}
+
+@utility scroll-shade-body {
+  scroll-timeline: --scroll-shade y;
+}
+
+@keyframes scroll-shade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes scroll-shade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 ::selection {

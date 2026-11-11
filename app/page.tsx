@@ -7,6 +7,7 @@ import { TARGETS } from "@/lib/eval/harness";
 import { formatInterval, wilson } from "@/lib/eval/stats";
 import { cn } from "@/lib/cn";
 import { Figure, FigureRow } from "@/components/ui/figures";
+import { LinkedFigure } from "@/components/linked-figure";
 import { ProofSheet } from "@/components/overview/proof-sheet";
 import { buildSampleProof } from "@/components/overview/sample-proof";
 import { SCQ } from "@/data/scq";
@@ -63,7 +64,7 @@ export default function OverviewPage() {
               How it works
             </ButtonLink>
           </div>
-          <p className="mt-4 text-xs text-muted">
+          <p className="mt-4 max-w-[70ch] text-xs text-muted">
             Scope: promotional emails · W Hotels and Courtyard by Marriott · one test city (fictional “Riverton”: a managed W, a franchised and a managed Courtyard) plus one EU
             sample hotel for EU rules · public and sample data only.
           </p>
@@ -74,7 +75,7 @@ export default function OverviewPage() {
       <section aria-labelledby="eval-h" className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="eval-h" className="font-heading text-lg text-ink">Live results from the latest evaluation</h2>
-          <p className="max-w-3xl font-label text-xs leading-5 text-muted">
+          <p className="max-w-[70ch] font-label text-xs leading-5 text-muted">
             <strong className="text-ink">Scope note:</strong> Earlier first-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. {holdoutLFirst && `Codex-authored Holdout L (blind): ${holdoutLFirst.report.metrics.caught}/${holdoutLFirst.report.metrics.plantedTotal} on its first run.`} These are small sample sets; independent validation is pending.
           </p>
         </div>
@@ -134,12 +135,12 @@ export default function OverviewPage() {
             [String(staticRegistry.owners.length), "owner roles", "one per content type × operating model", "/data-sources"],
             [String(inventory.length), "data sources inventoried", "enterprise · property · governance", "/data-sources"],
           ].map(([n, label, note, href]) => (
-            <Figure key={label} label={<Link href={href} className="text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent">{label}</Link>} value={n} note={note} />
+            <LinkedFigure key={label} href={href} label={label} value={n} note={note} />
           ))}
         </FigureRow>
       </section>
 
-      <section aria-labelledby="scq-h" className="border-t border-line pt-8">
+      <section aria-labelledby="scq-h">
         <h2 id="scq-h" className="mb-4 font-heading text-lg text-ink">
           Situation → Complication → Question
         </h2>
@@ -182,7 +183,7 @@ export default function OverviewPage() {
         <VerdictLegend />
       </section>
 
-      <section className="grid gap-6 border-t border-line pt-8 md:grid-cols-3">
+      <section className="grid gap-6 md:grid-cols-3">
         {[
           ["Never invents", "If ClaimCheck can't confirm a price, offer, perk or fact, it asks the owner or escalates. Suggested fixes only use approved values."],
           ["A human decides", "ClaimCheck never sends email. A reviewer approves, and the export carries an audit record of every claim, source, owner and date checked."],

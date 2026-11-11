@@ -32,19 +32,22 @@ export function Stepper({ step, reachable, onGo }: { step: Step; reachable: (s: 
                 onClick={() => onGo(s.n)}
                 aria-current={active ? "step" : undefined}
                 className={cn(
-                  "group flex w-full max-w-[calc(100%-1rem)] flex-col items-start gap-2 rounded-md p-1.5 text-left transition-colors",
+                  // Colors transition, the focus outline does not. An unreachable step is muted, never faded with opacity.
+                  "group flex w-full flex-col items-start gap-2 rounded-md p-1.5 text-left transition-[color,background-color,border-color] sm:max-w-[calc(100%-1rem)]",
                   can && !active && "hover:bg-canvas",
-                  !can && "cursor-not-allowed opacity-50",
+                  !can && "cursor-not-allowed",
                 )}
               >
                 <span
                   className={cn(
-                    "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors",
+                    "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-[color,background-color,box-shadow]",
                     active
                       ? "bg-accent text-white ring-4 ring-accent-soft"
                       : done
                         ? "bg-accent-soft text-accent ring-[1.5px] ring-accent ring-inset"
-                        : "bg-paper text-ink-soft ring-[1.5px] ring-line-strong ring-inset group-hover:ring-ink-soft",
+                        : can
+                          ? "bg-paper text-ink-soft ring-[1.5px] ring-line-strong ring-inset group-hover:ring-ink-soft"
+                          : "bg-paper text-muted ring-[1.5px] ring-line ring-inset",
                   )}
                 >
                   {done ? "✓" : s.n}
@@ -52,8 +55,9 @@ export function Stepper({ step, reachable, onGo }: { step: Step; reachable: (s: 
                 <span className="block w-full min-w-0">
                   <span
                     className={cn(
-                      "block truncate text-xs sm:not-sr-only sm:text-sm",
-                      active ? "font-heading text-accent" : "sr-only font-medium text-ink",
+                      "block text-xs sm:not-sr-only sm:truncate sm:text-sm",
+                      // On a phone only the current step is named; it may run past its column (the rule ends at the next node).
+                      active ? "font-heading whitespace-nowrap text-accent" : cn("sr-only font-medium", can ? "text-ink" : "text-muted"),
                     )}
                   >
                     {s.label}

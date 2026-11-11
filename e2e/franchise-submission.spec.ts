@@ -36,6 +36,8 @@ test("franchise submission lifecycle: submit → reviewer return → marketer re
   // Explain submission gate is shown
   await expect(page.getByText("Franchise submission required")).toBeVisible();
   await expect(page.getByText(/must be checked and submitted by the property marketer/i)).toBeVisible();
+  // Every notice renders on its own condition: an all-pass franchised email shows the pass sentence too.
+  await expect(page.getByText(/All \d+ claims pass\./)).toBeVisible();
 
   // Marketer submits for brand review (Rev 1)
   const submitButton = page.getByRole("button", { name: "Submit for brand review" });
@@ -92,6 +94,13 @@ test("franchise submission lifecycle: submit → reviewer return → marketer re
   const bodyTextarea = page.getByLabel("Body");
   const currentBody = await bodyTextarea.inputValue();
   await bodyTextarea.fill(currentBody.replace("Wrapping up the year", "Finishing up the year"));
+
+  // While the edited draft is stale, the approval step still shows the reviewer's return comment next to the stale notice.
+  await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Approve/ }).click();
+  await expect(page.getByText(/Stale: re-check needed\./)).toBeVisible();
+  await expect(page.getByText(/Returned for revision by/i).first()).toBeVisible();
+  await expect(page.getByText("Please refine the opening greeting for Riverton travelers.").first()).toBeVisible();
+  await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Draft/ }).click();
 
   // Marketer re-checks
   await page.getByRole("button", { name: "Check every claim →" }).click();

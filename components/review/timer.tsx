@@ -21,7 +21,7 @@ export function ReviewTimer({ startedAt, stoppedAt }: { startedAt: number | null
   return (
     <span className="inline-flex items-baseline gap-1.5 font-label text-xs tabular-nums text-ink-soft" title="Review time (target ≤ 5 min)">
       <span className="sr-only">Review time</span>
-      <span className={over ? "font-semibold text-clarify" : "font-mono"}>{formatDuration(elapsed)}</span>
+      <span className={over ? "font-semibold text-clarify" : "text-ink-soft"}>{formatDuration(elapsed)}</span>
       <span className="text-muted">/ 5:00</span>
     </span>
   );

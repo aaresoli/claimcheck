@@ -23,7 +23,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const field =
-  "w-full rounded-md border border-line-strong bg-paper px-3 py-2 text-sm text-ink focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
+  "w-full rounded-md border border-control bg-paper px-3 py-2 text-sm text-ink focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
 
 export function DraftStep({
   campaign,
@@ -178,7 +178,7 @@ export function DraftStep({
           <p className="mt-1 text-sm text-muted">Generate a starting draft from approved sources, or paste copy written by property staff.</p>
         </CardHeader>
         <CardBody className="space-y-4">
-          <div role="tablist" aria-label="Draft source" className="grid grid-cols-2 overflow-hidden rounded-md border border-line-strong">
+          <div role="tablist" aria-label="Draft source" className="grid grid-cols-2 overflow-hidden rounded-md border border-control">
             {(["generate", "paste"] as const).map((t) => (
               <button
                 key={t}
@@ -189,7 +189,7 @@ export function DraftStep({
                   setTab(t);
                   if (t === "paste") onPasteMode();
                 }}
-                className={cn("px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent first:border-r first:border-line-strong", tab === t ? "bg-accent-soft font-medium text-accent" : "text-ink-soft hover:bg-canvas")}
+                className={cn("px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent first:border-r first:border-control", tab === t ? "bg-accent-soft font-medium text-accent" : "text-ink-soft hover:bg-canvas")}
               >
                 {t === "generate" ? "Generate draft" : "Paste my own"}
               </button>
@@ -200,9 +200,10 @@ export function DraftStep({
               <p className="text-sm text-ink-soft">
                 {llm ? "LLM drafting constrained to in-scope approved sources (falls back to templates on error)." : "Template generator (sample-data mode): fills brand templates only with values from in-scope approved sources."}
               </p>
-              <details className="rounded-lg border border-line px-3 py-2">
-                <summary className="cursor-pointer text-xs font-medium text-ink-soft">Try a review scenario: add a mistake</summary>
-                <div className="mt-2">
+              {/* A ruled disclosure, not a box inside the Draft panel. */}
+              <details className="border-y border-line">
+                <summary className="cursor-pointer py-2.5 text-xs font-medium text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Try a review scenario: add a mistake</summary>
+                <div className="pb-3">
                   <label htmlFor="risk" className="mb-1 block text-xs font-medium text-ink-soft">Mistake to add</label>
                   <select id="risk" value={risk} onChange={(e) => setRisk(e.target.value as RiskKind | "")} className={cn(field, "h-10 py-0")}>
                     <option value="">None — clean draft</option>

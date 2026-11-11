@@ -5,16 +5,20 @@ import { cn } from "@/lib/cn";
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md";
 
+// Colors transition, the focus outline does not: it appears at once, in the accent. Disabled buttons are never dimmed with
+// opacity (that takes their text below 4.5:1); they turn into a quiet well with muted text, still legible.
 const base =
-  "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap";
+  "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-[color,background-color,border-color] whitespace-nowrap disabled:cursor-not-allowed";
+const disabledLook = "disabled:border-line disabled:bg-canvas disabled:text-muted";
 const variants: Record<Variant, string> = {
-  primary: "border border-accent bg-accent text-white hover:border-ink hover:bg-ink",
-  secondary: "border border-line-strong bg-paper text-ink hover:border-ink-soft hover:bg-canvas",
-  ghost: "text-ink-soft hover:bg-canvas hover:text-ink",
-  danger: "border border-escalate bg-escalate text-white hover:bg-escalate/90",
+  primary: cn("border border-accent bg-accent text-white not-disabled:hover:border-ink not-disabled:hover:bg-ink", disabledLook),
+  secondary: cn("border border-line-strong bg-paper text-ink not-disabled:hover:border-ink-soft not-disabled:hover:bg-canvas", disabledLook),
+  ghost: "text-ink-soft not-disabled:hover:bg-canvas not-disabled:hover:text-ink disabled:text-muted",
+  danger: cn("border border-escalate bg-escalate text-white not-disabled:hover:bg-escalate/90", disabledLook),
 };
+// Small buttons keep their desktop height; below `sm` they grow to a 40px tap target.
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-sm",
+  sm: "h-8 px-3 text-sm max-sm:h-auto max-sm:min-h-10",
   md: "h-10 px-4 text-[0.9375rem]",
 };
 

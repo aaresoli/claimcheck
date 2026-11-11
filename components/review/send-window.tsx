@@ -7,6 +7,7 @@ import { REASON_LABEL, VERDICT_LABEL } from "@/lib/domain/labels";
 import { worstOf } from "@/lib/domain/severity";
 import type { SendWindowChange, SendWindowReport } from "@/lib/temporal/send-window";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
 
 /** Chart-mark colors (validated trio, see globals.css); text never wears them. */
@@ -97,11 +98,14 @@ export function SendWindowPanel({
   const canMove = !r.window && r.nearest && !stale;
 
   return (
-    <section aria-labelledby="send-window-h" className={cn("border-t border-line pt-5", stale && "opacity-60")}>
+    <section aria-labelledby="send-window-h" className="border-t border-line pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id="send-window-h" className="font-heading text-lg text-ink">
-          Send window
-        </h3>
+        <div className="flex items-center gap-2">
+          <h3 id="send-window-h" className="font-heading text-lg text-ink">
+            Send window
+          </h3>
+          {stale && <Badge tone="clarify">Stale — re-check</Badge>}
+        </div>
         <span className="text-[11px] text-muted">
           Booking {formatWindow(campaign.bookingWindow)} and stay {formatWindow(campaign.stayWindow)} held fixed
         </span>
@@ -253,7 +257,7 @@ export function SendWindowPanel({
       )}
 
       <details className="mt-3 text-xs">
-        <summary className="cursor-pointer text-accent hover:underline">Table view and method</summary>
+        <summary className="cursor-pointer text-accent hover:underline max-sm:py-2.5">Table view and method</summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[480px] text-left">
             <thead className="text-[11px] text-muted">

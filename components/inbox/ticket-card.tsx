@@ -80,7 +80,6 @@ export function TicketCard({
       )}
       {t.items && t.items.length > 0 ? (
         <div className="mt-2 space-y-2">
-
           <ul className="divide-y divide-line rounded-lg bg-canvas px-4 text-xs">
             {t.items.map((item, idx) => (
               <li key={idx} className="py-3 space-y-1">
@@ -95,10 +94,7 @@ export function TicketCard({
           </ul>
         </div>
       ) : (
-        <>
-
-          <p className="mt-2 text-xs leading-5 text-muted">{t.explanation}</p>
-        </>
+        <p className="mt-2 text-xs leading-5 text-muted">{t.explanation}</p>
       )}
       {t.requestNote && <p className="rounded-lg bg-canvas px-4 py-3 text-sm text-ink-soft">{t.requestNote}</p>}
       {sources.length > 0 && (
@@ -154,7 +150,7 @@ export function TicketCard({
             title={disabledReason}
             onChange={(e) => setNote(e.target.value)}
             placeholder={draftSource ? "e.g., December rates are confirmed." : "Resolution note"}
-            className="w-full rounded-md border border-line-strong bg-paper p-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-md border border-control bg-paper p-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
           />
           <div className="flex flex-wrap justify-end gap-2">
             {draftSource && (

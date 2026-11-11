@@ -87,7 +87,7 @@ export function ApiConsole({ examples }: { examples: Example[] }) {
           <label className="flex max-w-full min-w-0 flex-col font-label text-xs text-muted">
             Example request
             <select
-              className="mt-1 h-9 max-w-full rounded-md border border-line-strong bg-paper px-2.5 text-sm"
+              className="mt-1 h-9 max-w-full rounded-md border border-control bg-paper px-2.5 text-sm"
               value={exampleId}
               onChange={(e) => {
                 const ex = examples.find((x) => x.id === e.target.value);
@@ -109,7 +109,7 @@ export function ApiConsole({ examples }: { examples: Example[] }) {
               placeholder="X-API-Key header"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              className="mt-1 h-9 rounded-md border border-line-strong bg-paper px-2.5 font-mono text-xs text-ink"
+              className="mt-1 h-9 rounded-md border border-control bg-paper px-2.5 font-mono text-xs text-ink"
             />
           </label>
         </div>
@@ -122,7 +122,7 @@ export function ApiConsole({ examples }: { examples: Example[] }) {
           onChange={(e) => setRequest(e.target.value)}
           spellCheck={false}
           rows={20}
-          className="w-full rounded-lg border border-line-strong bg-canvas p-3 font-mono text-[12px] leading-5 text-ink"
+          className="w-full rounded-lg border border-control bg-canvas p-3 font-mono text-[12px] leading-5 text-ink"
         />
         <div className="flex flex-wrap gap-2">
           <Button

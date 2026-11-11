@@ -87,7 +87,7 @@ export function BlindTest({ items, nextSeed, machine, brands, studySessionId, bl
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-paper p-4">
         <label className="flex flex-col text-xs text-ink-soft">
           Your name or initials (optional)
-          <input value={reviewer} onChange={(e) => setReviewer(e.target.value)} className="mt-1 h-9 rounded-md border border-line-strong px-2.5 text-sm" />
+          <input value={reviewer} onChange={(e) => setReviewer(e.target.value)} className="mt-1 h-9 rounded-md border border-control px-2.5 text-sm" />
         </label>
         <span className="flex-1 text-xs text-muted">
           {Object.keys(guesses).length}/{items.length} answered

@@ -11,7 +11,7 @@ const steps = [
 
 export function ArchitectureDiagram() {
   return (
-    <div className="overflow-x-auto rounded-lg bg-canvas px-3 py-2">
+    <div className="overflow-x-auto rounded-lg bg-canvas px-3 py-2" tabIndex={0} role="region" aria-label="Architecture diagram">
       <svg
         role="img"
         aria-labelledby="e18-architecture-title e18-architecture-desc"

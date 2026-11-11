@@ -37,7 +37,7 @@ function Section({ id, title, lead, children }: { id: string; title: string; lea
       <h2 id={`${id}-h`} className="font-heading text-xl text-ink">
         {title}
       </h2>
-      {lead && <div className="mt-1 max-w-3xl text-sm leading-6 text-ink-soft">{lead}</div>}
+      {lead && <div className="mt-1 max-w-[70ch] text-sm leading-6 text-ink-soft">{lead}</div>}
       <div className="mt-6">{children}</div>
     </section>
   );
@@ -90,8 +90,7 @@ export default function ResearchPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Research notes"
-        title="How strong is the evidence — and where does it stop?"
+        title={"How strong is the evidence\u00a0— and where does it stop?"}
         description={
           <>
             ClaimCheck catches every planted mistake in every committed test set. That is true and, on its own, misleading: the same team wrote the tests and the
@@ -104,7 +103,7 @@ export default function ResearchPage() {
       <div className="grid gap-10 lg:grid-cols-[200px_minmax(0,1fr)]">
         <PageToc items={TOC} />
         <div className="min-w-0 space-y-16">
-          <div className="max-w-3xl rounded-lg bg-canvas px-4 py-3 text-sm">
+          <div className="max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm">
             <p className="font-semibold text-ink">What this means for a pilot</p>
             <p className="mt-1 leading-6 text-ink-soft">
               ClaimCheck catches 100% of planted mistakes in the current benchmark after fixes. At first run, it caught <strong>{firstPooled.k} of {firstPooled.n} ({pct(firstPooled.p)})</strong> in fresh-phrasing sets and <strong>{newTypePooled.k} of {newTypePooled.n} ({pct(newTypePooled.p)})</strong> in new error-type sets{holdoutLFirst && (
@@ -178,13 +177,13 @@ export default function ResearchPage() {
                   ▾
                 </span>
               </summary>
-              <div className="space-y-3 border-t border-line p-5 font-mono text-[13px] leading-6 text-ink">
+              <div className="space-y-3 border-t border-line p-5 text-sm leading-6 text-ink [&_sub]:text-xs">
                 <p>
                   A source <em>s</em> has a status, a scope (brands B, hotels P, regions R; empty = all), a publish window W<sub>pub</sub> and optional booking and stay
                   windows W<sub>book</sub>, W<sub>stay</sub> (absent = not date-bound). A campaign <em>c</em> names a brand b, hotel p, region r, send date d and its
                   own windows W<sub>book</sub>(c), W<sub>stay</sub>(c). All windows are inclusive.
                 </p>
-                <p className="rounded-lg bg-canvas px-3 py-2 ring-1 ring-line">
+                <p className="rounded-lg bg-canvas px-3 py-2 font-mono text-[13px]">
                   authoritative(s, c) ⇔ status(s) = approved ∧ b ∈ B(s) ∧ p ∈ P(s) ∧ r ∈ R(s) ∧ optedIn(p, campaign(s)) ∧ d ∈ W<sub>pub</sub>(s) ∧ W<sub>book</sub>(c) ⊆
                   W<sub>book</sub>(s) ∧ W<sub>stay</sub>(c) ⊆ W<sub>stay</sub>(s)
                 </p>
@@ -363,13 +362,13 @@ export default function ResearchPage() {
             ) : (
               <EmptyState title="Not recorded yet">Run npm run eval:first-runs.</EmptyState>
             )}
-            <p className="mt-4 max-w-3xl text-sm leading-6 text-ink-soft">
+            <p className="mt-4 max-w-[70ch] text-sm leading-6 text-ink-soft">
               The spread is the finding: Holdout C, written to avoid the phrasings earlier fixes had learned, fell to {fresh.find((f) => f.set === "holdout-c")?.metrics.caught}/
               {fresh.find((f) => f.set === "holdout-c")?.metrics.plantedTotal} at first contact, while Holdout v2 — written after the unreviewed-sentence safety net — was caught in full.
               The development team wrote these earlier sets, so even their first runs are optimistic. A holdout written blind by a teammate is the next independent check.
             </p>
             {holdoutJFirst && (
-              <div className="mt-4 max-w-3xl rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
+              <div className="mt-4 max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
                 <p className="font-semibold text-ink">Separate first run: AI-authored Holdout J</p>
                 <p>
                   Committed at <code>{holdoutJFirst.corpusCommit}</code> before scoring: <strong>{holdoutJFirst.report.metrics.caught}/{holdoutJFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{expectedReasonMatches(holdoutJFirst.report.emails)}/{holdoutJFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutJFirst.report.metrics.falsePositives}/{holdoutJFirst.report.metrics.correctTotal}</strong> correct claims flagged. Codex wrote eight sample emails after the checker was built. The breakfast promise was blocked under audience eligibility rather than the annotated property-fact contradiction. This is outcome-blind synthetic evidence, not an external or human-written estimate.
@@ -377,7 +376,7 @@ export default function ResearchPage() {
               </div>
             )}
             {holdoutKFirst && (
-              <div className="mt-4 max-w-3xl rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
+              <div className="mt-4 max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
                 <p className="font-semibold text-ink">Separate first run: Red-team Holdout K</p>
                 <p>
                   Committed at <code>{holdoutKFirst.corpusCommit}</code> before scoring: <strong>{holdoutKFirst.report.metrics.caught}/{holdoutKFirst.report.metrics.plantedTotal}</strong> planted mistakes caught (<strong>{holdoutKFirst.report.metrics.caughtCorrectVerdict}/{holdoutKFirst.report.metrics.plantedTotal}</strong> expected verdict, <strong>{expectedReasonMatches(holdoutKFirst.report.emails)}/{holdoutKFirst.report.metrics.plantedTotal}</strong> expected reason), and <strong>{holdoutKFirst.report.metrics.falsePositives}/{holdoutKFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Written by the auditor (Claude Opus 5.5) from the Nov 4 audit probes after reading the checker. Adversarial regression evidence, not a blind estimate.
@@ -386,7 +385,7 @@ export default function ResearchPage() {
               </div>
             )}
             {holdoutLFirst && (
-              <div className="mt-4 max-w-3xl rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
+              <div className="mt-4 max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
                 <p className="font-semibold text-ink">Separate first run: Blind Holdout L</p>
                 <p>
                   Committed at <code>{holdoutLFirst.corpusCommit}</code> before scoring: <strong>{holdoutLFirst.report.metrics.caught}/{holdoutLFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{holdoutLFirst.report.metrics.caughtCorrectVerdict}/{holdoutLFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutLFirst.report.emails)}/{holdoutLFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutLFirst.report.metrics.falsePositives}/{holdoutLFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Codex GPT-6 Sol wrote ten sample emails after the Release 6 detectors, from the registry data and verification policy only, without reading the checker&apos;s code or running it. This first run is the Release 6 generalization estimate; the set is small, synthetic and AI-authored, not external or human-written copy.
@@ -442,7 +441,7 @@ export default function ResearchPage() {
                     </li>
                   ))}
                 </ul>
-                <p className="max-w-3xl text-sm leading-6 text-ink-soft">
+                <p className="max-w-[70ch] text-sm leading-6 text-ink-soft">
                   Two results are worth stating plainly. Without the legal rule sets the catch rate barely moves, but exact verdicts fall ({full?.pooled.caughtCorrectVerdict} →{" "}
                   {run("legal")?.pooled.caughtCorrectVerdict}): superlatives still stop at CLARIFY because no claim passes by default — the design catches them, but routes them
                   to the wrong owner. And the safety net matters mostly on text nobody planted:{" "}
@@ -521,7 +520,7 @@ export default function ResearchPage() {
                     </span>
                   </summary>
                   <div className="space-y-6 border-t border-line p-5">
-                    <div className="overflow-x-auto rounded-xl border border-line bg-canvas/30">
+                    <div className="overflow-x-auto rounded-xl border border-line bg-canvas/30" tabIndex={0} role="region" aria-label="Invariance operators table">
                       <table className="w-full min-w-[560px] text-sm">
                         <caption className="sr-only">Invariance operators</caption>
                         <thead className="border-b border-line bg-canvas text-left text-xs text-muted">
@@ -631,7 +630,7 @@ export default function ResearchPage() {
                 </span>
               </summary>
               <div className="border-t border-line">
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Mutation test results table">
                   <table className="w-full min-w-[760px] text-left text-sm">
                     <thead className="border-b border-line bg-canvas text-xs text-muted">
                       <tr>
@@ -698,7 +697,7 @@ function Finding({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="py-5 first:pt-0 last:pb-0">
       <h2 className="font-heading text-lg text-ink">{title}</h2>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft">{children}</p>
+      <p className="mt-2 max-w-[70ch] text-sm leading-6 text-ink-soft">{children}</p>
     </div>
   );
 }
@@ -709,7 +708,7 @@ function MiniStat({ label, value, note }: { label: string; value: string; note: 
 
 function ResultsTable({ file }: { file: EvalFile }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+    <div className="overflow-x-auto rounded-xl border border-line bg-paper" tabIndex={0} role="region" aria-label="Evaluation results table">
       <table className="w-full min-w-[860px] text-sm">
         <thead className="border-b border-line bg-canvas text-left text-xs text-muted">
           <tr>

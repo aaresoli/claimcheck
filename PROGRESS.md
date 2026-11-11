@@ -267,5 +267,27 @@ text, role, id, label or route changed, and nothing under `/lib` or `/data` was 
   today, 59/59 at +31 days and 59/59 at +200 days, Vitest 922/922 at +200 days, verdict snapshot 0 differences against
   the tree before RD.2. No sideways page scroll at 390 px on the nine pages checked in RD.2E.
 
-Not done: the approval record still labels one fact "review time" in lower case and keeps a colon after "Send window"
-(changing either changes text the tests read). Merge to `main` and push await the owner's decision.
+## Redesign audit and fixes (Nov 11, 2026)
+
+A functional audit and a visual audit of the redesign before the merge, then two fix passes. Decisions: DECISIONS.md
+"Redesign audit". Planned and reviewed by Claude Fable 5.2; audits and code by Claude Opus 5.5 (medium).
+
+- [x] RD.3 Audits. Functional: all checks green, verdict snapshot 0 differences against `main`, four demo scenes work;
+  found one behaviour regression (the approval step showed one notice at a time) and three places where the restyle
+  had flattened meaning (how-it-works legend, heatmap shades, zero counts in alarm colors). Visual: 345 screenshots;
+  the printable audit record had never been restyled, the step 4 claims list was cut off without a scroll hint, three
+  axe failures (dimmed text, list markup, unreachable scroll regions) and inconsistent headers, empty states and
+  verdict counts between pages.
+- [x] RD.4 Review workspace fixes: scroll hint on the claims list; stale state without opacity; one family of verdict
+  counts; `border-control` for form fields; instant focus ring; 40 px tap targets on phones; "Review time" and
+  "Send window" labels.
+- [x] RD.5 Page fixes: separate approval-step notices restored, with an e2e check; printable audit record restyled;
+  how-it-works boxes, heatmaps, figure colors and figure links restored; one page-header layout, one rule under it,
+  redundant eyebrows removed; two empty-state treatments; 404, error and sign-in share one layout; rollout brought
+  onto the system; raw palette classes replaced with tokens; prose capped at 70ch; scroll regions keyboard-reachable.
+- [x] Final checks (Nov 11): typecheck, lint (0 warnings), Vitest 919/919 (88 files; three tests went with a deleted
+  dead module), build with 0 warnings, Playwright 59/59 today and 59/59 at +200 days, nothing under `/lib` or `/data`
+  changed, no sideways page scroll at 1440 or 390 px on 16 routes. Merged to `main`.
+
+Note: the RD entry above said no user-visible text changed. The audit found that eyebrows were dropped and some meta
+lines became labelled facts; texts the tests and the demo script read were unchanged.

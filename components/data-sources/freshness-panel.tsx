@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/empty-state";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { reverifySource } from "@/app/actions/registry";
@@ -104,7 +105,7 @@ export function FreshnessPanel({
               type="date"
               value={asOf}
               onChange={(e) => e.target.value && setAsOf(e.target.value)}
-              className="h-9 rounded-md border border-line-strong bg-paper px-2.5 text-sm text-ink tabular-nums"
+              className="h-9 rounded-md border border-control bg-paper px-2.5 text-sm text-ink tabular-nums"
             />
           </div>
         </div>
@@ -135,7 +136,7 @@ export function FreshnessPanel({
             )}
           </p>
         </div>
-        <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+        <div className="overflow-x-auto rounded-xl border border-line bg-paper" tabIndex={0} role="region" aria-label="Source freshness table">
           <table className="w-full min-w-[760px] text-sm">
             <thead className="border-b border-line bg-canvas text-left text-[13px] text-ink-soft">
               <tr>
@@ -192,9 +193,9 @@ export function FreshnessPanel({
           )}
         </div>
         {report.attention.length === 0 ? (
-          <p className="rounded-xl border border-line bg-paper px-5 py-6 text-sm text-ink-soft">Nothing lapsed, stale, expiring or waiting for approval on this date.</p>
+          <EmptyState title="Nothing lapsed, stale, expiring or waiting for approval on this date." />
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+          <div className="overflow-x-auto rounded-xl border border-line bg-paper" tabIndex={0} role="region" aria-label="Sources needing attention table">
             <table className="w-full min-w-[820px] table-fixed text-left text-sm">
               <colgroup>
                 <col className="w-[28%]" />

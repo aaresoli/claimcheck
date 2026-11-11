@@ -35,15 +35,15 @@ export default function WhyPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Why this matters"
+        rule={false}
         title="Companies answer for what their ads and chatbots say — even when AI wrote it"
         description="Public cases summarized for context. ClaimCheck does not provide legal advice; it routes legal questions to Legal & Compliance."
       />
       <div className="grid gap-x-10 md:grid-cols-2">
         {CASES.map((c) => (
           <article key={c.title} className="flex flex-col border-t border-line py-6">
-            <p className="font-label text-xs text-muted">{c.tag}</p>
-            <h2 className="mt-1 text-lg font-semibold text-ink">{c.title}</h2>
+            <h2 className="text-lg font-semibold text-ink">{c.title}</h2>
+            <p className="mt-0.5 font-label text-xs text-muted">{c.tag}</p>
             <p className="mt-2 flex-1 text-sm leading-6 text-ink-soft">{c.body}</p>
             <p className="mt-3 border-t border-line pt-3 text-sm font-medium text-ink">{c.lesson}</p>
           </article>
@@ -53,7 +53,7 @@ export default function WhyPage() {
       <section className="mt-14 grid gap-8 border-t border-line pt-8 lg:grid-cols-3">
         <div className="lg:col-span-1">
           <h2 className="text-lg font-semibold text-ink">The risk if claims go unchecked</h2>
-          <p className="mt-2 text-sm leading-6 text-muted">
+          <p className="mt-2 max-w-[70ch] text-sm leading-6 text-muted">
             At a multi-brand company where most hotels are franchised, promo emails are often written by property staff — increasingly with AI help — and approved centrally.
           </p>
           <p className="mt-3 rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">

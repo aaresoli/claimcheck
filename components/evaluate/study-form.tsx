@@ -38,7 +38,7 @@ export function StudyStart() {
           maxLength={40}
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          className="mt-1 block w-full rounded border border-line p-2"
+          className="mt-1 block w-full rounded border border-control p-2"
         />
       </label>
       <label className="flex gap-2 text-sm text-ink-soft">
@@ -101,7 +101,7 @@ export function HighlightedText({
       nodes.push(
         <mark
           key={`mark-${m.start}-${m.end}-${i}`}
-          className="rounded bg-amber-200/90 px-0.5 text-ink ring-1 ring-amber-400 font-medium"
+          className="rounded-sm bg-clarify-soft px-0.5 text-ink ring-1 ring-clarify font-medium"
           title={`Mark: ${text.slice(highlightStart, highlightEnd)}`}
         >
           {text.slice(highlightStart, highlightEnd)}
@@ -338,7 +338,7 @@ export function StudyDecisionForm({
             aria-label="Email section"
             value={selectedPart}
             onChange={(e) => setSelectedPart(e.target.value as EmailPart)}
-            className="rounded border border-line bg-paper px-2 py-1 text-xs text-ink"
+            className="rounded border border-control bg-paper px-2 py-1 text-xs text-ink"
           >
             <option value="body">Body</option>
             <option value="subject">Subject</option>
@@ -356,7 +356,7 @@ export function StudyDecisionForm({
                 handleAddPhrase();
               }
             }}
-            className="flex-1 min-w-[180px] rounded border border-line px-2.5 py-1 text-xs text-ink"
+            className="flex-1 min-w-[180px] rounded border border-control px-2.5 py-1 text-xs text-ink"
           />
           <Button type="button" variant="secondary" size="sm" onClick={handleAddPhrase}>
             Add mark
@@ -376,13 +376,13 @@ export function StudyDecisionForm({
               {marks.map((m, idx) => (
                 <li
                   key={`${m.part}-${m.start}-${m.end}-${idx}`}
-                  className="flex items-center justify-between gap-2 rounded border border-amber-200 bg-amber-50/60 px-2.5 py-1.5 text-xs text-ink"
+                  className="flex items-center justify-between gap-2 border-b border-line py-1.5 text-xs text-ink"
                 >
-                  <span className="font-mono text-[10px] uppercase font-bold text-amber-900">[{m.part}]</span>
+                  <span className="font-label text-xs text-clarify">[{m.part === "subject" ? "Subject" : "Body"}]</span>
                   <span className="flex-1 font-medium truncate">
                     &ldquo;{m.text ?? (draft ? draft[m.part].slice(m.start, m.end) : `${m.start}-${m.end}`)}&rdquo;
                   </span>
-                  <span className="font-mono text-[10px] text-muted">
+                  <span className="font-label text-xs text-muted">
                     chars {m.start}–{m.end}
                   </span>
                   <button
@@ -410,7 +410,7 @@ export function StudyDecisionForm({
           onChange={(e) => setNote(e.target.value)}
           rows={2}
           placeholder="Explain your decision (what you found and why)…"
-          className="mt-1 block w-full rounded border border-line p-2 text-sm"
+          className="mt-1 block w-full rounded border border-control p-2 text-sm"
         />
       </label>
 
@@ -422,7 +422,7 @@ export function StudyDecisionForm({
             required
             value={rating}
             onChange={(e) => setRating(e.target.value)}
-            className="ml-2 rounded border border-line p-2 text-sm"
+            className="ml-2 rounded border border-control p-2 text-sm"
           >
             <option value="">Choose</option>
             {[1, 2, 3, 4, 5].map((n) => (

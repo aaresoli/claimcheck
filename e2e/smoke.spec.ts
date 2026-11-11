@@ -259,7 +259,7 @@ test("approved emails: a registry edit after approval is previewed, flagged as d
   await page.getByRole("button", { name: "Approval →" }).click();
   await page.getByRole("button", { name: /Act as Brand marketing reviewer/i }).click();
   await page.getByRole("button", { name: "Approve for send" }).click();
-  await expect(page.getByText(/Send window: Nov 1 – Dec 15, 2026/)).toBeVisible();
+  await expect(page.getByText(/Send window\s*Nov 1 – Dec 15, 2026/)).toBeVisible();
 
   await page.goto("/approved");
   await expect(page.getByText("Still valid").first()).toBeVisible();

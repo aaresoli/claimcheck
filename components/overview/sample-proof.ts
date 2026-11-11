@@ -14,7 +14,6 @@ export interface ProofNote {
   /** The reason, shown when the claim did not simply verify. */
   reason?: string;
   sourceTitle?: string;
-  sourceId?: string;
   ownerRole: string;
   windows: { label: string; value: string }[];
 }
@@ -26,7 +25,6 @@ export interface SampleProof {
   subject: string;
   propertyName: string;
   sendDate: string;
-  stayWindow: string;
   paragraphs: ProofRun[][];
   notes: ProofNote[];
   counts: Record<Verdict, number>;
@@ -114,7 +112,6 @@ export function buildSampleProof(): SampleProof | null {
       typeLabel: CLAIM_TYPE_LABEL[c.claimType],
       reason: v.reasonCode === "VERIFIED" ? undefined : REASON_LABEL[v.reasonCode],
       sourceTitle: source?.title,
-      sourceId,
       ownerRole: getOwner(v.ownerId).role,
       windows: windowsOf(sourceId),
     };
@@ -128,7 +125,8 @@ export function buildSampleProof(): SampleProof | null {
     paras.push({ start: at, end: at + chunk.length });
     at += chunk.length + 2;
   }
-  const lastNoted = Math.max(...chosen.map((c) => paras.findIndex((p) => c.start >= p.start && c.end <= p.end)));
+  // With no noted claim (an empty spread would give -Infinity), the excerpt starts from the first paragraph.
+  const lastNoted = chosen.length ? Math.max(0, ...chosen.map((c) => paras.findIndex((p) => c.start >= p.start && c.end <= p.end))) : 0;
   const excerptEnd = Math.min(lastNoted + 3, paras.length);
   const paragraphs = paras.slice(0, excerptEnd).map((p) => {
     const runs: ProofRun[] = [];
@@ -146,7 +144,6 @@ export function buildSampleProof(): SampleProof | null {
     subject: scenario.draft.subject,
     propertyName: findProperty(scenario.campaign.propertyId)?.name ?? scenario.campaign.propertyId,
     sendDate: formatDate(scenario.campaign.sendDate),
-    stayWindow: formatWindow(scenario.campaign.stayWindow),
     paragraphs,
     notes,
     counts: counts(result.verdicts),

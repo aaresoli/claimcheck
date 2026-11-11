@@ -26,7 +26,6 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader
-        eyebrow="Authority registry"
         title="Every approved source a claim can rely on"
         description={
           <>

@@ -1592,11 +1592,13 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
 - **Rules the pages follow.** A panel is one object, so no panel sits inside a panel; no grids of identical cards
   (ruled rows or columns instead); figures sit in one ruled row (`components/ui/figures.tsx`) instead of stat tiles;
   one primary button per region; motion only in response to an action.
-- **Words did not change.** The redesign changed class names and wrapper markup only. Text, roles, ids, labels and
-  test ids are as they were, which is why the 59 browser tests, the axe checks and the demo script needed no edits.
+- **Words the tests and the demo script read did not change.** Corrected in the Nov 11 audit: an earlier version of
+  this entry said no text changed at all. The redesign did drop eyebrows, restructure some meta lines into labelled
+  facts (inbox tickets, approved records, the approval record), turn some paragraphs into headings and add the
+  overview's proof sheet. The 59 browser tests, the axe checks and the demo script needed no edits.
 
 ### The overview's proof sheet
-- The overview used to open with a static illustration. It now shows a real check: `buildSampleProof()` runs the
+- The overview used to open with the evaluation results card beside the headline. It now shows a real check: `buildSampleProof()` runs the
   deterministic verifier on a core scenario chosen by its properties (it has a PASS and an ESCALATE and no CLARIFY),
   never by id, and renders the email as a sheet with up to three numbered notes in the margin: verdict, the quoted
   claim, the reason, source, owner and the date windows. The caption states how many of the email's claims are shown.
@@ -1613,3 +1615,43 @@ probe emails found checker bugs, missing claim families and eight feature gaps).
   could be squeezed to a single letter, so it now has a minimum share of the row.
 - Four agents running Playwright at once produced two false failures in one part; both tests passed alone and in the
   merged run.
+
+## Redesign audit (Nov 11, 2026)
+
+One last audit of the redesign before merging to `main`: a functional audit (all checks, the redesign diff read file
+by file, rendered text of every route compared old build against new, the four demo scenes) and a visual audit (345
+screenshots of every page and state at 1440, 1280 and 390 px, axe on each, measured type, radius and color sets).
+Planned and reviewed by Claude Fable 5.2; audits and fixes by Claude Opus 5.5 (medium) in separate worktrees.
+
+### What the audit found and what changed
+- **The approval step showed one notice at a time.** RD.2A had introduced a single prioritised notice, which hid the
+  "All N claims pass" line on franchised hotels and could hide the legal, audience and returned-for-revision notices
+  behind another one. Each notice is shown on its own condition again, as before the redesign; approval gating was
+  never affected. `e2e/franchise-submission.spec.ts` now checks it.
+- **Never dim text with opacity to show state.** Stale results use a dashed amber edge, the Stale badge and tinted
+  wells; unselected rollout hotels differ by rule and background; disabled buttons become a canvas well with muted
+  text. Every text pair stays at or above 4.5:1.
+- **Form controls have their own edge token**, `border-control` (#7F89A3, at least 3:1 on paper, canvas and
+  accent-soft, WCAG 1.4.11). Panel rules stay `line` / `line-strong`.
+- **Verdict counts are one family**: quiet figures in PASS, CLARIFY, ESCALATE order, zero muted
+  (`components/review/verdict-counts.tsx`), so the stamps on the claims stay the heaviest marks.
+- **The claims list reads as a scroll region**: CSS edge fades (`scroll-shade`), keyboard-reachable while it scrolls.
+- **`PageHeader`**: the title takes the full width and actions sit to the right of the description; `rule={false}`
+  when the next block brings its own rule, so there is one rule, never two. An eyebrow is kept only when it adds
+  information the nav label and h1 do not.
+- **Empty states follow one rule**: `EmptyState` for an empty list or section, a plain muted sentence for a small
+  sub-section. 404, error and sign-in share `components/status-page.tsx`; the nav hides its links and the persona
+  switcher on `/login`.
+- **The printable audit record was restyled** (it had been missed). It copies the design tokens as literal values and
+  uses an Archivo / Helvetica stack without a web font, because it is a standalone document and the self-hosted font
+  URLs are hashed.
+- **Meaning restored where the restyle had flattened it**: the how-it-works boxes match their legend again (trusted,
+  untrusted, data), heatmaps have five distinct steps (`components/heat-shades.ts`), zero counts are not colored as
+  alarms, and whole figure cells are links again (`components/linked-figure.tsx`).
+- The approval record's "Review time" and "Send window" labels now match their siblings (owner approved the text
+  change). The dead `components/sources/tile-columns.ts` and its test were deleted (922 → 919 tests).
+
+### Left as is
+- "→" on links and buttons and "·" separators in copy: widespread, read by tests and the demo script.
+- At phone width, review step 4 still lists the claims after the email and its panels.
+- The error page could not be triggered for a screenshot (a corrupted saved review is recovered gracefully).

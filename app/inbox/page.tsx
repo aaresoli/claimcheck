@@ -43,7 +43,7 @@ export default async function InboxPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Owner inbox"
+        rule={false}
         title="Clarifications and escalations, routed to one owner per content type"
         description="Each content type has exactly one owner per operating model. Owners answer within a response SLA (sample: 24 business hours); unanswered tickets escalate automatically. When an owner resolves a ticket — for example, approving December rates — the review re-check passes. That closes the loop."
         actions={<ResetDemo />}
@@ -67,6 +67,17 @@ export default async function InboxPage() {
             .map((o) => {
             const tickets = state.tickets.filter((t) => t.ownerId === o.id).sort((a, b) => Number(a.status === "resolved") - Number(b.status === "resolved"));
             const canAnswer = persona.kind === "owner" && Boolean(persona.ownerIds?.includes(o.id));
+            const card = (t: (typeof tickets)[number]) => (
+              <TicketCard
+                key={t.id}
+                ticket={t}
+                ownerRole={o.role}
+                slaHours={o.slaHours}
+                clockOffsetMs={clockOffset}
+                sources={t.sourceIds.map((id) => registry.sources.find((s) => s.id === id)!).filter(Boolean)}
+                persona={persona}
+              />
+            );
             return (
               <section key={o.id} aria-labelledby={`owner-${o.id}`}>
                 <div className="mb-3 flex flex-wrap items-baseline gap-2 border-b border-line pb-2">
@@ -85,30 +96,10 @@ export default async function InboxPage() {
                 ) : (
                   <div className="space-y-6">
                     {tickets.some((t) => t.status === "open") && <div><h3 className="font-heading mb-3 text-base text-ink">Open tickets</h3><ul className="space-y-4">
-                    {tickets.filter((t) => t.status === "open").map((t) => (
-                      <TicketCard
-                        key={t.id}
-                        ticket={t}
-                        ownerRole={o.role}
-                        slaHours={o.slaHours}
-                        clockOffsetMs={clockOffset}
-                        sources={t.sourceIds.map((id) => registry.sources.find((s) => s.id === id)!).filter(Boolean)}
-                        persona={persona}
-                      />
-                    ))}
+                    {tickets.filter((t) => t.status === "open").map(card)}
                     </ul></div>}
                     {tickets.some((t) => t.status === "resolved") && <div><h3 className="font-heading mb-3 text-base text-ink">Resolved tickets</h3><ul className="space-y-4">
-                    {tickets.filter((t) => t.status === "resolved").map((t) => (
-                      <TicketCard
-                        key={t.id}
-                        ticket={t}
-                        ownerRole={o.role}
-                        slaHours={o.slaHours}
-                        clockOffsetMs={clockOffset}
-                        sources={t.sourceIds.map((id) => registry.sources.find((s) => s.id === id)!).filter(Boolean)}
-                        persona={persona}
-                      />
-                    ))}
+                    {tickets.filter((t) => t.status === "resolved").map(card)}
                     </ul></div>}
                   </div>
                 )}
@@ -178,7 +169,7 @@ export default async function InboxPage() {
                             </Badge>
                             <span className="font-semibold text-ink">{a.hotel}</span>
                             <span className="text-ink-soft">&ldquo;{a.subject}&rdquo;</span>
-                            <span className="text-muted font-mono text-[11px]">({a.auditId})</span>
+                            <span className="text-muted font-mono text-xs">({a.auditId})</span>
                           </div>
                           <div>
                             {a.status === "open" ? (

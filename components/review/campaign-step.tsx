@@ -15,7 +15,7 @@ import type { Persona } from "@/data/personas";
 import { cn } from "@/lib/cn";
 
 const input =
-  "h-10 w-full rounded-md border border-line-strong bg-paper px-3 text-sm text-ink shadow-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
+  "h-10 w-full rounded-md border border-control bg-paper px-3 text-sm text-ink shadow-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
 const label = "font-label mb-1.5 block text-xs text-muted";
 
 function WindowInput({ id, value, onChange }: { id: string; value: DateWindow; onChange: (w: DateWindow) => void }) {
@@ -64,13 +64,13 @@ function ScenarioCard({ scenario: s, active, onPick, scene }: { scenario: Scenar
 }
 
 /** Who answers for this hotel: the operating model decides whether Marriott teams or the owner's staff own its facts. */
-function HotelProfile({ propertyId }: { propertyId: string }) {
+function HotelProfile({ propertyId, className }: { propertyId: string; className?: string }) {
   const p = properties.find((x) => x.id === propertyId);
-  if (!p) return <div />;
+  if (!p) return <div className={className} />;
   const role = (t: Parameters<typeof routeOwner>[0]) => owners.find((o) => o.id === routeOwner(t, p.operatingModel))?.role;
   const offered = p.amenities.filter((a) => a.available).length;
   return (
-    <div className="rounded-lg bg-canvas px-4 py-3 text-xs" aria-label="Hotel profile">
+    <div className={cn("rounded-lg bg-canvas px-4 py-3 text-xs", className)} aria-label="Hotel profile">
       <p className="font-heading text-sm text-ink">
         {p.name} · {p.operatingModel === "managed" ? "managed by Marriott" : "franchised (owner-operated)"}
       </p>
@@ -250,7 +250,8 @@ export function CampaignStep({
             </label>
             <input id="send" type="date" className={input} value={campaign.sendDate} onChange={(e) => set({ sendDate: e.target.value })} />
           </div>
-          <HotelProfile propertyId={campaign.propertyId} />
+          {/* The profile sits beside all three date fields (send, booking, stay) instead of leaving a gap under one. */}
+          <HotelProfile propertyId={campaign.propertyId} className="md:row-span-3 md:self-start" />
           <div>
             <span className={label}>Booking window (start – end)</span>
             <WindowInput id="booking" value={campaign.bookingWindow} onChange={(w) => set({ bookingWindow: w })} />
@@ -316,7 +317,7 @@ export function CampaignStep({
         })}
         {scenarios.some((s) => s.group === "edge") && (
           <details className="mb-4 border-t border-line py-4">
-            <summary className="font-label cursor-pointer text-xs text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <summary className="font-label cursor-pointer text-xs text-muted max-sm:py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               Edge cases <span>· {scenarios.filter((s) => s.group === "edge").length}</span>
             </summary>
             <div className="mt-3 grid border-t border-line sm:grid-cols-2 sm:gap-x-8">

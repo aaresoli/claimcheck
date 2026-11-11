@@ -2,19 +2,19 @@
 
 import { useEffect, useState } from "react";
 import type { CheckResponse } from "@/lib/api/v1";
-import type { Campaign, EmailDraft, EmailPart, Verdict } from "@/lib/domain/schemas";
+import type { Campaign, EmailDraft, EmailPart } from "@/lib/domain/schemas";
 import { REASON_LABEL } from "@/lib/domain/labels";
 import { PREFLIGHT_DEBOUNCE_MS, preflightRequest, preflightView, type Preflight, type PreflightIssue } from "@/lib/review/preflight";
-import { VerdictChip, VERDICT_STYLE } from "@/components/verdict";
+import { VerdictChip } from "@/components/verdict";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import { keyOf } from "./state";
+import { VerdictCounts } from "./verdict-counts";
 
 type Result = { key: string; view: Preflight } | { key: string; error: string };
 
 const PART_LABEL: Record<EmailPart, string> = { subject: "Subject", preheader: "Preheader", body: "Body" };
-const COUNT_KEY = { PASS: "pass", CLARIFY: "clarify", ESCALATE: "escalate" } as const;
 const UNAVAILABLE = "Pre-flight couldn't check this draft. The full check in Step 4 still works.";
 const NO_SEGMENT = "Choose an audience segment in Step 1 to run pre-flight: member and elite-tier perks are checked against who receives the email.";
 
@@ -124,15 +124,9 @@ export function PreflightPanel({
 function Findings({ view, fresh, onShow }: { view: Preflight; fresh: boolean; onShow: (issue: PreflightIssue) => void }) {
   const { summary, issues, more, missing } = view;
   return (
-    <div className={cn("space-y-3 transition-opacity", !fresh && "opacity-60")}>
-      <div className="flex flex-wrap gap-1.5">
-        {(["ESCALATE", "CLARIFY", "PASS"] as Verdict[]).map((v) => (
-          <span key={v} className={cn("inline-flex items-baseline gap-1 rounded-md px-2 py-1 text-xs ring-1 ring-inset", VERDICT_STYLE[v].chip)}>
-            <span className="font-bold tabular-nums">{summary[COUNT_KEY[v]]}</span>
-            <span className="font-stamp">{COUNT_KEY[v]}</span>
-          </span>
-        ))}
-      </div>
+    // While a newer result is on its way the "Updating…" note says so; nothing is dimmed (opacity took text below 4.5:1).
+    <div className="space-y-3" aria-busy={!fresh || undefined}>
+      <VerdictCounts size="sm" counts={{ PASS: summary.pass, CLARIFY: summary.clarify, ESCALATE: summary.escalate }} />
       {issues.length > 0 && (
         <ul className="space-y-1.5" aria-label="Claims that need attention">
           {issues.map((issue) => (
@@ -147,7 +141,7 @@ function Findings({ view, fresh, onShow }: { view: Preflight; fresh: boolean; on
                   <span className="min-w-0">
                     <span className="line-clamp-2 font-medium text-ink">“{issue.text}”</span>
                     <span className="block text-xs text-muted">
-                      {REASON_LABEL[issue.reason]} · Owner: {issue.ownerRole} · {PART_LABEL[issue.part]}
+                      {[REASON_LABEL[issue.reason], issue.ownerRole && `Owner: ${issue.ownerRole}`, PART_LABEL[issue.part]].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                 </span>

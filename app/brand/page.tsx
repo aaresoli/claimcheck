@@ -49,7 +49,7 @@ export default function BrandPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Brand voice & fidelity"
+        rule={false}
         title="Sounding like the brand is not the same as being on brand"
         description="Three definitions the whole tool is built on, the two voice profiles, and how voice shaped the design. Voice profiles are the team's interpretation of public positioning, not Marriott brand standards."
       />
@@ -66,7 +66,7 @@ export default function BrandPage() {
             </div>
           ))}
         </div>
-        <div className="mt-6 grid items-stretch gap-2 border-y border-line py-5 text-sm md:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr]">
+        <div className="grid items-stretch gap-2 border-b border-line py-5 text-sm md:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr]">
           {[
             ["Factual fidelity", "Gate", "Every claim PASSes against an approved, current, in-scope source."],
             ["+", "", ""],
@@ -79,7 +79,7 @@ export default function BrandPage() {
             k || b ? (
               <div key={i} className="px-3 py-2">
                 <p className="font-semibold text-ink">
-                  {t} {k && <span className="ml-1 rounded bg-canvas px-1.5 py-0.5 text-[11px] font-medium text-ink-soft ring-1 ring-line">{k}</span>}
+                  {t} {k && <Badge className="ml-1">{k}</Badge>}
                 </p>
                 <p className="mt-0.5 text-xs leading-5 text-ink-soft">{b}</p>
               </div>
@@ -92,9 +92,9 @@ export default function BrandPage() {
         </div>
       </section>
 
-      <section aria-labelledby="enterprise-h" className="mt-14 border-t border-line pt-8">
+      <section aria-labelledby="enterprise-h" className="mt-14">
         <h2 id="enterprise-h" className="text-lg font-semibold text-ink">Enterprise layer and brand additions</h2>
-        <p className="mt-2 text-sm leading-6 text-ink-soft">{enterprise.groundedIn} Brand packs add rules; they cannot remove the enterprise layer. Property exceptions remain in the source registry.</p>
+        <p className="mt-2 max-w-[70ch] text-sm leading-6 text-ink-soft">{enterprise.groundedIn} Brand packs add rules; they cannot remove the enterprise layer. Property exceptions remain in the source registry.</p>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div>
             <h3 className="text-sm font-semibold text-ink">Shared enterprise guidance</h3>
@@ -126,7 +126,7 @@ export default function BrandPage() {
           </div>
         </div>
         <h3 className="mt-6 text-sm font-semibold text-ink">Creative latitude by email element</h3>
-        <div className="mt-2 overflow-x-auto">
+        <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Creative latitude by email element table">
           <table className="w-full text-left text-sm"><thead><tr className="border-y border-line bg-canvas font-label text-xs text-muted"><th className="py-2 pr-4">Element</th><th className="py-2 pr-4">Enterprise zone</th>{brands.map((brand) => <th key={brand.id} className="py-2 pr-4">{brand.name}</th>)}</tr></thead>
             <tbody>{(Object.entries(enterprise.zones) as Array<[keyof BrandZones, string]>).map(([element, zone]) => <tr key={element} className="border-b border-line"><th className="py-2 pr-4 font-medium text-ink">{ZONE_LABEL[element]}</th><td className="py-2 pr-4 capitalize text-ink-soft">{zone}</td>{brands.map((brand) => <td key={brand.id} className="py-2 pr-4 capitalize text-ink-soft">{brand.zones[element]}</td>)}</tr>)}</tbody>
           </table>
@@ -208,7 +208,7 @@ export default function BrandPage() {
                       <p className="mt-1 text-xs leading-5 whitespace-pre-line text-ink-soft">{example.body}</p>
                     </figure>
                   )}
-                  <p className="text-[11px] text-muted">{b.voiceNote}</p>
+                  <p className="text-xs text-muted">{b.voiceNote}</p>
                 </CardBody>
               </Card>
             );

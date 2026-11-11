@@ -18,8 +18,8 @@ function DecisionTrace({ decision }: { decision: NonNullable<VerdictRecord["deci
   const rows = DECISION_TABLE.filter((r) => decision.flags.includes(r.flag) || r.rule === decision.rule);
   return (
     <details className="text-xs">
-      <summary className="cursor-pointer text-muted hover:text-ink">How ClaimCheck reached this result</summary>
-      <ol className="mt-2 space-y-2 rounded-lg bg-canvas px-4 py-3">
+      <summary className="cursor-pointer text-muted hover:text-ink max-sm:py-2.5">How ClaimCheck reached this result</summary>
+      <ol className="mt-2 space-y-2 rounded-lg bg-canvas px-4 py-3 group-data-stale/card:bg-paper">
         {rows.map((r) => {
           const fired = r.rule === decision.rule;
           return (
@@ -89,10 +89,12 @@ export function ClaimCard({
   return (
     <li
       id={`card-${claim.id}`}
+      data-stale={stale || undefined}
+      // Stale = an old result: a dashed amber edge on a tinted card (its wells turn white) and the Stale badge. Text keeps
+      // its full color: dimming it with opacity took muted text and the PASS stamp below 4.5:1.
       className={cn(
-        "rounded-xl border bg-paper",
-        focused && !stale ? cn("ring-2", style.ring, "border-transparent") : "border-line",
-        stale && "border-dashed border-clarify-line bg-canvas opacity-70 grayscale-[60%]",
+        "group/card rounded-xl border",
+        stale ? "border-dashed border-clarify bg-canvas" : focused ? cn("bg-paper ring-2", style.ring, "border-transparent") : "border-line bg-paper",
       )}
     >
       <button type="button" onClick={() => { setOpen(!expanded); onFocus(); }} aria-expanded={expanded} className="flex w-full items-start gap-3 px-5 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
@@ -120,7 +122,7 @@ export function ClaimCard({
           <p className="leading-6 text-ink-soft">{verdict.explanation}</p>
 
           {verdict.nextSteps && (
-            <div className="rounded-lg bg-canvas px-4 py-3 text-xs">
+            <div className="rounded-lg bg-canvas px-4 py-3 text-xs group-data-stale/card:bg-paper">
               <p className="font-heading text-sm text-ink">What to do next</p>
               <p className="mt-2 leading-5 text-ink-soft">{verdict.nextSteps.action}</p>
               <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm text-ink-soft">
@@ -174,10 +176,10 @@ export function ClaimCard({
           )}
 
           <details className="border-t border-line pt-4 text-xs">
-            <summary className="cursor-pointer font-label text-xs text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Evidence and check details</summary>
+            <summary className="cursor-pointer font-label text-xs text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-sm:py-2.5">Evidence and check details</summary>
             <div className="mt-3 space-y-3">
               <div className="grid gap-2 sm:grid-cols-2">
-                <div className="rounded-lg bg-canvas px-4 py-3">
+                <div className="rounded-lg bg-canvas px-4 py-3 group-data-stale/card:bg-paper">
                   <p className="font-label text-xs text-muted">Source</p>
                   {matched.length ? (
                     matched.slice(0, 3).map((s) => (
@@ -194,7 +196,7 @@ export function ClaimCard({
                     <p className="mt-1 text-xs font-medium text-escalate">No source found</p>
                   )}
                 </div>
-                <div className="rounded-lg bg-canvas px-4 py-3">
+                <div className="rounded-lg bg-canvas px-4 py-3 group-data-stale/card:bg-paper">
                   <p className="font-label text-xs text-muted">Owner</p>
                   <p className="mt-1 text-xs font-medium text-ink">{owner?.role}</p>
                   <p className="text-[11px] text-muted">{owner?.team}</p>
@@ -237,7 +239,7 @@ export function ClaimCard({
               <label htmlFor={`note-${claim.id}`} className="block text-xs font-medium text-ink-soft">
                 {composing === "clarification" ? "Request clarification from" : "Escalate to"} {owner?.role}
               </label>
-              <textarea id={`note-${claim.id}`} rows={3} value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded-md border border-line-strong bg-paper p-2 text-xs" />
+              <textarea id={`note-${claim.id}`} rows={3} value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded-md border border-control bg-paper p-2 text-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30" />
               <div className="flex gap-2">
                 <Button size="sm" type="submit">
                   Send to owner inbox

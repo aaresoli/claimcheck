@@ -5,7 +5,11 @@ import Link from "next/link";
 import type { InventoryEntry, InventoryLevel } from "@/lib/domain/schemas";
 import { LEVELS_META, type InspectableRecord, type InventoryBreakdown } from "@/lib/sme/pack";
 import { cn } from "@/lib/cn";
+import { EmptyState } from "@/components/empty-state";
 import { CONNECTION_PROPOSAL_NOTE } from "@/lib/sme/control-matrix";
+
+/** Connection codes are protocol acronyms: show them in capitals without uppercasing in CSS. */
+const CONNECTION_LABEL: Record<string, string> = { mcp: "MCP", api: "API" };
 
 function statusTone(status: InspectableRecord["status"]) {
   return status === "approved" || status === "opted_in" || status === "active"
@@ -52,7 +56,7 @@ function RecordInspectorTable({ records, total, query }: { records: InspectableR
           Showing {records.length} of {total} records matching &ldquo;{query}&rdquo;
         </p>
       )}
-      <div className="max-h-[28rem] overflow-auto">
+      <div className="max-h-[28rem] overflow-auto" tabIndex={0} role="region" aria-label="Matching records table">
         <table className="w-full min-w-[760px] text-left text-[13px]">
           <thead className="font-label sticky top-0 z-10 border-y border-line bg-canvas text-xs text-muted">
             <tr>
@@ -304,7 +308,7 @@ export function InventoryExplorer({ entries, breakdowns }: { entries: InventoryE
             value={search}
             onChange={(e) => updateSearch(e.target.value)}
             placeholder="Search sources and records"
-            className="h-9 w-64 rounded-lg border border-line-strong bg-paper px-3 text-sm text-ink placeholder:text-muted"
+            className="h-9 w-64 rounded-lg border border-control bg-paper px-3 text-sm text-ink placeholder:text-muted"
           />
           <div role="tablist" aria-label="Layout" className="inline-flex overflow-hidden rounded-md border border-line-strong [&>*+*]:border-l [&>*+*]:border-line-strong">
             {(
@@ -334,12 +338,9 @@ export function InventoryExplorer({ entries, breakdowns }: { entries: InventoryE
       )}
 
       {matches.length === 0 ? (
-        <div className="rounded-xl border border-line bg-paper p-8 text-center">
-          <p className="text-base font-semibold text-ink">No data sources or records match</p>
-          <p className="mt-1 text-sm text-ink-soft">Try a hotel, an offer name or a regulation, or clear the search.</p>
-        </div>
+        <EmptyState title="No data sources or records match">Try a hotel, an offer name or a regulation, or clear the search.</EmptyState>
       ) : viewMode === "matrix" ? (
-        <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+        <div className="overflow-x-auto rounded-xl border border-line bg-paper" tabIndex={0} role="region" aria-label="Source inventory matrix table">
           <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="font-label border-y border-line bg-canvas text-xs text-muted">
               <tr>
@@ -362,7 +363,7 @@ export function InventoryExplorer({ entries, breakdowns }: { entries: InventoryE
                     <p className="mt-0.5 text-muted">{e.refreshCadence}</p>
                   </td>
                   <td className="max-w-sm px-3 py-3.5 text-[13px] leading-5 text-ink-soft">{e.whyNeeded}</td>
-                  <td className="px-3 py-3.5 text-[13px] leading-5 text-ink-soft">{e.productionAnalog}<span className="block font-medium uppercase">{e.connection}</span></td>
+                  <td className="px-3 py-3.5 text-[13px] leading-5 text-ink-soft">{e.productionAnalog}<span className="block font-label font-medium">{CONNECTION_LABEL[e.connection] ?? e.connection}</span></td>
                   <td className="px-4 py-3.5 text-right font-semibold text-ink tabular-nums">{breakdowns[e.id].totalRecords}</td>
                 </tr>
               ))}

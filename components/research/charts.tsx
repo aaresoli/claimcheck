@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { formatInterval, wilson } from "@/lib/eval/stats";
 import { cn } from "@/lib/cn";
+import { HEAT_SHADES, heatStep } from "@/components/heat-shades";
 
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 
@@ -57,7 +58,7 @@ export function IntervalBars({ rows, target, caption, beforeLabel, labelWidth = 
                       r.label
                     )}
                   </span>
-                  {r.note && <span className="block truncate text-[11px] text-muted">{r.note}</span>}
+                  {r.note && <span className="block text-[11px] leading-4 break-words text-muted">{r.note}</span>}
                 </span>
                 <span className="relative h-6 rounded-sm group-hover:bg-canvas">
                   <span className={cn("absolute top-1/2 left-0 h-2.5 -translate-y-1/2 rounded-r-[4px]", r.emphasis ? "bg-accent" : "bg-accent/70")} style={{ width: `${Math.max(i.p * 100, 0.6)}%` }} />
@@ -101,11 +102,10 @@ export function IntervalBars({ rows, target, caption, beforeLabel, labelWidth = 
   );
 }
 
-const SHADES = ["bg-paper", "bg-canvas", "bg-accent-soft", "bg-accent-soft", "bg-accent-soft"];
 
 /**
  * Error type × configuration: caught / total per cell, shaded by the share MISSED (single-hue sequential; darker = more
- * planted mistakes slipped through). Ink text in every cell (the ramp stops before contrast fails).
+ * planted mistakes slipped through). The darkest step switches to white text (see heat-shades.ts).
  */
 export function ContributionMatrix({
   columns,
@@ -115,7 +115,7 @@ export function ContributionMatrix({
   rows: Array<{ label: string; total: number; caught: Record<string, number> }>;
 }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Planted mistakes caught by error type and configuration">
       <table className="w-full min-w-[760px] text-xs">
         <caption className="sr-only">Planted mistakes caught, by error type (rows) and verifier configuration (columns)</caption>
         <thead>
@@ -137,10 +137,10 @@ export function ContributionMatrix({
               {columns.map((c) => {
                 const k = r.caught[c.id];
                 const missed = r.total ? 1 - k / r.total : 0;
-                const shade = SHADES[Math.min(SHADES.length - 1, Math.ceil(missed * (SHADES.length - 1)))];
+                const shade = HEAT_SHADES[heatStep(missed)];
                 return (
                   <td key={c.id} className="p-0.5">
-                    <div className={cn("rounded-md px-1.5 py-1.5 text-center text-ink tabular-nums", shade, missed > 0 && "font-semibold")} title={`${r.label} · ${c.label}: ${k}/${r.total} caught`}>
+                    <div className={cn("rounded-md px-1.5 py-1.5 text-center tabular-nums", shade.bg, shade.text, shade.empty && "ring-1 ring-inset ring-line", missed > 0 && "font-semibold")} title={`${r.label} · ${c.label}: ${k}/${r.total} caught`}>
                       {k}/{r.total}
                     </div>
                   </td>
@@ -152,10 +152,10 @@ export function ContributionMatrix({
       </table>
       <p className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted">
         Shading = share missed:
-        {SHADES.map((s, i) => (
-          <span key={s} className="flex items-center gap-1">
-            <span aria-hidden className={cn("size-3 rounded-sm ring-1 ring-line", s)} />
-            {i === 0 ? "none" : i === SHADES.length - 1 ? "most" : ""}
+        {HEAT_SHADES.map((s, i) => (
+          <span key={i} className="flex items-center gap-1">
+            <span aria-hidden className={cn("size-3 rounded-sm ring-1 ring-inset ring-line", s.bg)} />
+            {i === 0 ? "none" : i === HEAT_SHADES.length - 1 ? "most" : ""}
           </span>
         ))}
       </p>

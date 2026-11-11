@@ -57,7 +57,7 @@ export default async function ApprovedPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Approved emails"
+        rule={false}
         title="Approval is a point in time. ClaimCheck keeps checking until the send date."
         description={
           <>
@@ -100,8 +100,8 @@ export default async function ApprovedPage() {
 
       <FigureRow cols={4} className="mb-6">
         <Figure label="Approved emails" value={rows.length} note={`${overrides} registry override(s) in effect`} />
-        <Figure label="Still valid" value={count("current")} note="Same verdicts as at approval" tone="pass" />
-        <Figure label="Drifted" value={count("drifted")} note="A claim no longer passes — re-check" tone="escalate" />
+        <Figure label="Still valid" value={count("current")} note="Same verdicts as at approval" tone={count("current") ? "pass" : undefined} />
+        <Figure label="Drifted" value={count("drifted")} note="A claim no longer passes — re-check" tone={count("drifted") ? "escalate" : undefined} />
         <div className="min-w-0">
           <dt className="font-label text-xs text-muted">Audit trail (HMAC-keyed)</dt>
           <dd className={cn("mt-1 font-heading text-sm", chain.ok ? "text-pass" : "text-escalate")}>
@@ -244,7 +244,7 @@ function ApprovedCard({
 
       <div className="space-y-3 border-t border-line px-5 py-4 text-sm">
         {openAlerts.length > 0 && (
-          <div className="rounded-lg bg-clarify-soft/70 p-3 ring-1 ring-clarify-line space-y-2">
+          <div className="space-y-2 border-l-2 border-clarify py-0.5 pl-3">
             <p className="font-semibold text-xs text-ink flex items-center justify-between">
               <span>Open monitoring alert{openAlerts.length > 1 ? "s" : ""} ({openAlerts.length})</span>
             </p>
@@ -255,7 +255,7 @@ function ApprovedCard({
                     {a.kind}
                   </Badge>
                   <span className="text-ink-soft font-medium">{a.detail}</span>
-                  <span className="text-[11px] text-muted">
+                  <span className="text-xs text-muted">
                     · Owner: {a.owners.map((o) => o.role).join(", ")}
                   </span>
                 </li>
@@ -269,13 +269,13 @@ function ApprovedCard({
           </p>
         )}
         {worse.length > 0 && (
-          <div className="rounded-lg bg-escalate-soft/60 p-3 ring-1 ring-escalate-line">
+          <div>
             <p className="font-medium text-ink">
               {worse.length} claim(s) passed at approval and no longer do{drift.newlyFailingEmailChecks.length ? `, and ${drift.newlyFailingEmailChecks.length} required element(s) now fail` : ""}:
             </p>
-            <ul className="mt-2 space-y-1.5">
+            <ul className="mt-2 divide-y divide-line border-y border-line">
               {worseGroups.map(([c, ...rest], i) => (
-                <li key={i} className="flex flex-wrap items-center gap-1.5 text-xs">
+                <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2 text-xs">
                   <span className="font-medium text-ink">
                     “{c.text}”{rest.length > 0 && <span className="font-normal text-muted"> ×{rest.length + 1}</span>}
                   </span>
@@ -318,10 +318,11 @@ function ApprovedCard({
             {drift.textIntact ? "Found now but not at approval (a pipeline change)" : "Claims in the edited text"}: {drift.newClaims.map((c) => `“${c.text}” ${c.result}`).join(", ")}
           </p>
         )}
-        <details className="overflow-x-auto text-xs">
+        <details className="text-xs">
           <summary className="cursor-pointer text-accent hover:underline">Every claim: at approval → now</summary>
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Every claim at approval and now">
           <table className="mt-2 min-w-[580px] w-full text-left">
-            <thead className="text-[11px] text-muted">
+            <thead className="font-label text-xs text-muted">
               <tr>
                 <th className="py-1 pr-3 font-medium">Claim</th>
                 <th className="py-1 pr-3 font-medium">At approval</th>
@@ -350,6 +351,7 @@ function ApprovedCard({
               ))}
             </tbody>
           </table>
+          </div>
         </details>
       </div>
     </RecordPanel>

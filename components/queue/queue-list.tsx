@@ -148,11 +148,9 @@ export function QueueList({
           </div>
 
           {pendingOverrides.length === 0 ? (
-            <div className="border-y border-line py-4 text-sm text-muted">
-              No overrides awaiting co-sign.
-            </div>
+            <p className="text-sm text-muted">No overrides awaiting co-sign.</p>
           ) : (
-            <div className="space-y-3">
+            <ul className="space-y-3">
               {pendingOverrides.map((req) => {
                 const hotelName = properties.find((p) => p.id === req.campaign.propertyId)?.name ?? req.campaign.propertyId;
                 const isRequester = persona?.id === req.requestedBy.personaId;
@@ -203,7 +201,7 @@ export function QueueList({
                             value={cosignNote}
                             onChange={(e) => setCosignNote(e.target.value)}
                             placeholder="Optional co-sign note..."
-                            className="w-full rounded-md border border-line-strong bg-paper p-2 text-xs"
+                            className="w-full rounded-md border border-control bg-paper p-2 text-xs"
                           />
                           <div className="flex items-center justify-end gap-2 pt-1">
                             <Button
@@ -236,7 +234,7 @@ export function QueueList({
                             value={rejectNote}
                             onChange={(e) => setRejectNote(e.target.value)}
                             placeholder="Explain why this escalation override cannot be co-signed..."
-                            className="w-full rounded-md border border-line-strong bg-paper p-2 text-xs"
+                            className="w-full rounded-md border border-control bg-paper p-2 text-xs"
                           />
                           <div className="flex items-center justify-end gap-2 pt-1">
                             <Button
@@ -303,7 +301,7 @@ export function QueueList({
                   </RecordPanel>
                 );
               })}
-            </div>
+            </ul>
           )}
         </section>
       )}
@@ -338,11 +336,9 @@ export function QueueList({
           A franchised hotel&rsquo;s marketer sends an email here from Step 5 of the review workspace, after checking every claim.
         </EmptyState>
       ) : filtered.length === 0 ? (
-        <div className="rounded-xl border border-line bg-paper p-8 text-center text-sm text-muted">
-          No submissions match this filter.
-        </div>
+        <EmptyState title="No submissions match this filter." />
       ) : (
-        <div className="space-y-4">
+        <ul className="space-y-4">
           {filtered.map((item) => {
             const isPending = item.submission.status === "pending";
             const isReturned = item.submission.status === "returned";
@@ -500,7 +496,7 @@ export function QueueList({
                         value={returnComment}
                         onChange={(e) => setReturnComment(e.target.value)}
                         placeholder="Explain what needs to be changed before this email can be approved..."
-                        className="w-full rounded-md border border-line-strong bg-paper p-2 text-xs"
+                        className="w-full rounded-md border border-control bg-paper p-2 text-xs"
                       />
                       {error && <p className="text-xs text-escalate">{error}</p>}
                       <div className="flex items-center justify-end gap-2">
@@ -558,7 +554,7 @@ export function QueueList({
               </RecordPanel>
             );
           })}
-        </div>
+        </ul>
       )}
     </div>
   );
