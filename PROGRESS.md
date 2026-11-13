@@ -350,6 +350,19 @@ trail: AUDIT_REPORT.md section 8. Planned and reviewed by Claude Fable 5.2; code
   assumption. Three rows: by hand, triage, and passed claims still checked by hand. With the placeholder defaults, rules
   only: 46.9 min by hand, 12.3 min as triage, 44.3 min with passed claims re-checked; none of these is a measured time.
   No checker, data or result file changed. Vitest 1,034/1,034 (96 files), Playwright 65/65.
+- [x] CW.19 Holdout Q, a development set (`3b99699`; 18 emails, 50 planted, 295 correct, ids `HR-`), wired in
+  (`26788b6`); `scripts/eval-dev.ts` scores named sets only.
+- [x] CW.20 Source linking in LLM mode (`26788b6`, guards tightened in `86d7b7d`): the model proposes the registry
+  record behind a NO_SOURCE claim and deterministic guards decide (`lib/link/`, `lib/llm/link.ts`, `tests/link/`).
+  Two value-based price rules (`86d7b7d`, `tests/verify/fee-and-charge.test.ts`). Rules-mode verdict snapshot: no change
+  on any set older than Holdout Q. Vitest 1,098/1,098 (102 files).
+- [x] CW.21 Development scores with the local model and linking: Holdout Q 45/50, 26/295 (no linking 45/50, 45/295);
+  M 59/67, 0/19; N 24/27, 1/90; O 44/45, 3/185. Rules only, Holdout Q 39/50, 27/295 (was 33/295).
+- [x] CW.22 Holdout P second run at `86d7b7d`, totals only (`eval-results/second-run-p.json`, `second-run-p-llm.json`):
+  rules 40/50, 37/297 (first run 40/50, 38/297); with the model and linking 42/50, 49/297 (first run 43/50, 66/297).
+  Not a first run; see DECISIONS.md "Source linking".
+- [ ] After source linking: `eval-results/latest.json` and `latest-llm.json` regenerated with Holdout Q; documents and
+  pages updated with the second run.
 - [ ] Remaining on Holdout O: "The Market" outlet name (lexicon decision), a fabricated facility beside a checked
   claim, "which night is free" wording, and contradiction checks for quantity details (HP-09-m2, HP-11-m1 caught as
   CLARIFY, not ESCALATE).

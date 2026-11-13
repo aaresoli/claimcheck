@@ -1785,3 +1785,83 @@ Planned and reviewed by Claude Fable 5.2; code by Claude Opus 5.5 (medium). Resu
   page says the difference is not a saving. The range shown comes only from the Wilson interval on the flagged share,
   which treats claims as independent and is therefore approximate.
 - Code by Claude Opus 5.5 (medium); the re-check row and the by-hand note were added in review by Claude Fable 5.2.
+
+## Source linking (Nov 13, 2026)
+
+Planned and reviewed by Claude Fable 5.2; code by Claude Opus 5.5 (medium). The owner approved the design change on
+Nov 13 ("Yes, build it"), chose to review the date-coverage rule without reading Holdout P, and records the demo backup
+video themselves.
+
+### The model may now clear one flag, under deterministic guards
+- Until now the model could only add scrutiny. In LLM mode it may now clear a CLARIFY / NO_SOURCE verdict, and only that
+  verdict. For each such claim it proposes up to three records from a catalog of the whole registry (`lib/link/catalog.ts`,
+  276 entries, this hotel's records listed first) and says "same", "conflicts" or "not_covered" (`lib/llm/link.ts`).
+- Rules then decide (`lib/link/decide.ts`, `guards.ts`, `apply.ts`). PASS needs all of: the model said "same"; each
+  proposed record shares a distinctive term with the sentence (a term used by at most 8% of catalog entries); every
+  number, clock time, day and date in the sentence is in the records, and any digit the guards cannot read fails; "free"
+  is backed by a free fact and no proposed fact carries a charge; a "not offered" record only passes when the sentence
+  itself negates; every record states a fact and is approved, in scope, valid on the send, booking and stay dates, fresh,
+  open to the audience and not replaced by an exception.
+- Other outcomes: the record's own reason (EXPIRED, NOT_YET_VALID, OUT_OF_SCOPE, NOT_PARTICIPATING, PARTIAL_COVERAGE,
+  STALE_SOURCE) when the figures agree but the record is not valid; ESCALATE / CONTRADICTS_SOURCE when the model says
+  "conflicts" and a rule finds the difference; otherwise CLARIFY / NO_SOURCE naming the closest record. A sister hotel's
+  fact-sheet record is swapped for the same fact at this hotel unless the sentence names the other hotel.
+- The answers are stored with the check and replayed everywhere verdicts are recomputed (approval, fixes, queue, sweeps,
+  monitoring), so the model is asked once. A linked verdict carries `link` provenance, the label "Source proposed by AI
+  reading" in the claim card, audit record and print, and an explanation saying the match in meaning was the model's.
+  On by default in LLM mode; `CLAIMCHECK_LINK=off` disables it. Rules-only mode and the v1 API are unchanged.
+- What is still trusted to the model: whether a sentence with no figures means the same as the record. The local model
+  answers "same" for almost every statement and rarely "not_covered" or "conflicts", so the guards carry the weight.
+
+### Two value-based price rules (rules mode too)
+- A price backed only as an approved room rate plus the mandatory fee is the total, whatever words surround it, so it
+  raises no FEE_DISCLOSURE; an amount that is also an approved base rate keeps the check.
+- A nightly amount with no room type that no in-scope room rate carries (alone or with the fee) and that exactly equals
+  an in-scope optional charge is matched to that charge, and the total-price rule does not apply to it.
+- Both match by value, not by wording. Verdict snapshot: no change on any set older than Holdout Q.
+
+### Holdout Q is a development set
+- Holdout Q (`3b99699`; 18 emails, 50 planted, 295 correct; ids `HR-`) was written by Claude Opus 5.5 the same way as
+  Holdout P, from the Holdout O protocol, without reading the checker, any other set or Holdout P's protocol, so that the
+  redesign had fresh failures to learn from while Holdout P stayed unread. Its failures were read and the checker
+  changed, so every Holdout Q score is a development score. Its author's README search printed Holdout P's aggregate
+  first-run totals (disclosed in `docs/HOLDOUT_Q_PROTOCOL.md`).
+- `scripts/eval-dev.ts` scores only the sets named on its command line, so a blind set is not scored by accident.
+  `CLAIMCHECK_LLM_CACHE_DIR` caches model answers so guard changes can be replayed.
+- Development scores, measured during the work (scratch files, not committed). Rules only, Holdout Q: 39/50 caught
+  before and after; false alarms 33/295 → 27/295 (the two price rules). With the local model: no linking 45/50 and
+  45/295; first linking 44/50 and 31/295, with one catch lost on each of Q, M and O (a superlative with no figures, a
+  price written as "low 200s", and "a one-night" read as 2); tightened guards 45/50 and 26/295, M 59/67 and 0/19,
+  N 24/27 and 1/90, O 44/45 and 3/185, with no catch lost against the unlinked runs.
+
+### Holdout P second run: the before/after test
+- Scored once per mode at `86d7b7d`, totals only, no failure read (`eval-results/second-run-p.json`,
+  `second-run-p-llm.json`; the first runs stay frozen).
+
+  | Holdout P | First run (old checker) | Second run (`86d7b7d`) |
+  |---|---|---|
+  | Rules: caught | 40/50 (80.0%; 67.0–88.8%) | 40/50 (80.0%; 67.0–88.8%) |
+  | Rules: false alarms | 38/297 (12.8%; 9.5–17.1%) | 37/297 (12.5%; 9.2–16.7%) |
+  | Model: caught | 43/50 (86.0%; 73.8–93.0%) | 42/50 (84.0%; 71.5–91.7%) |
+  | Model: false alarms | 66/297 (22.2%; 17.9–27.3%) | 49/297 (16.5%; 12.7–21.1%) |
+
+- Linking on Holdout P: 59 statements asked, 17 passed, 1 record status, 1 contradiction, 11 closest record, 0 failed
+  calls.
+- Reading: linking removed 17 of the model run's 66 false alarms on unseen copy and one catch was lost (43 → 42; which
+  one is not known, because the failures were not read). The intervals overlap, so neither change is established at this
+  sample size. Rules-only mode is essentially unchanged: the price rules that removed 6 false alarms on Holdout Q
+  removed 1 here. On new copy the checker is still a triage aid, not an approval gate: about 1 in 8 true claims is
+  flagged by rules and 1 in 6 with the model.
+- Not a first run, for three reasons recorded here: the direction of the redesign came from Holdout P's aggregate counts
+  by reason code; while testing a date-coverage hypothesis the reviewer counted how many Holdout P verdicts it changed
+  (none) without reading them; and a verdict comparison run by the implementing agent printed a few Holdout P lines
+  showing the all-in price rule clearing fee flags in two of its emails. No change was made in response to any of
+  these. From here on Holdout P is no longer untouched in the strict sense; a further blind set is needed for any later
+  claim of generalization.
+
+### Date-coverage rule reviewed without Holdout P
+- 16 of Holdout P's 38 first-run rules-only false alarms were PARTIAL_COVERAGE. One hypothesis was tested: a price that
+  names its own month should be judged against that month even when the email prices no other month. It changed no
+  verdict on any set, so it was dropped. Holdout Q produced one PARTIAL_COVERAGE false alarm, a parking charge read as a
+  room rate, fixed by the optional-charge rule. The one older case (a booking window that runs a day past the rate's)
+  is the rule working as designed. The cause of Holdout P's 16 remains unknown; finding it means reading Holdout P.
