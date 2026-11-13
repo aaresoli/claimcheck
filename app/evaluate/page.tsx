@@ -497,7 +497,7 @@ function BeyondTheCorpus() {
           href: "/research#first-contact",
           label: "Results on first use",
           value: pct(first.p),
-          note: `${first.k}/${first.n} planted mistakes caught the first time each fresh set ran · 95% CI ${formatInterval(first)}. Every set is at 100% today because its misses became fixes.`,
+          note: `${first.k}/${first.n} planted mistakes caught the first time each fresh set ran · 95% CI ${formatInterval(first)}. Each of those sets is at 100% today because its misses became fixes; Holdouts M and N are still at their first-run scores.`,
         }
       : null,
     naive && full

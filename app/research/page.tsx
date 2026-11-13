@@ -108,7 +108,7 @@ export default function ResearchPage() {
           <div className="max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm">
             <p className="font-semibold text-ink">What this means for a pilot</p>
             <p className="mt-1 leading-6 text-ink-soft">
-              ClaimCheck catches 100% of planted mistakes in the current benchmark after fixes. At first run, it caught <strong>{firstPooled.k} of {firstPooled.n} ({pct(firstPooled.p)})</strong> in fresh-phrasing sets and <strong>{newTypePooled.k} of {newTypePooled.n} ({pct(newTypePooled.p)})</strong> in new error-type sets{holdoutLFirst && (
+              ClaimCheck catches 100% of planted mistakes in the twelve earlier test sets after fixes; the two newest sets (Holdouts M and N) are shown at their first-run scores, before any fix. At first run, it caught <strong>{firstPooled.k} of {firstPooled.n} ({pct(firstPooled.p)})</strong> in fresh-phrasing sets and <strong>{newTypePooled.k} of {newTypePooled.n} ({pct(newTypePooled.p)})</strong> in new error-type sets{holdoutLFirst && (
                 <>
                   , and <strong>{holdoutLFirst.report.metrics.caught} of {holdoutLFirst.report.metrics.plantedTotal}</strong> on Holdout L, written blind by another model for Release 6
                 </>
@@ -133,7 +133,7 @@ export default function ResearchPage() {
             {fresh.length > 0 && (
               <Finding title="First contact is the honest generalization number">
                 The first time each fresh set ran, rules caught <strong>{firstPooled.k} of {firstPooled.n}</strong> planted mistakes ({pct(firstPooled.p)}, 95% CI{" "}
-                {formatInterval(firstPooled)}) — from {fresh.map((f) => `${f.metrics.caught}/${f.metrics.plantedTotal}`).join(", ")}. Today every set is at 100%, because its
+                {formatInterval(firstPooled)}) — from {fresh.map((f) => `${f.metrics.caught}/${f.metrics.plantedTotal}`).join(", ")}. Today each of those sets is at 100% (Holdouts M and N, added Nov 12, are still at their first-run scores), because its
                 misses became fixes.
               </Finding>
             )}
