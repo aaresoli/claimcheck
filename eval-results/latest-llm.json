@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-13T04:11:53.902Z",
+  "generatedAt": "2026-11-13T04:46:28.059Z",
   "mode": "llm",
   "provider": "ollama",
   "model": "nemotron-3.5-lightning:30b",
@@ -11,7 +11,7 @@
   "main": {
     "set": "main",
     "mode": "llm",
-    "generatedAt": "2026-11-13T04:11:53.902Z",
+    "generatedAt": "2026-11-13T04:46:28.059Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -23,14 +23,14 @@
       "correctExtracted": 190,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 289,
-      "provenanceComplete": 289,
-      "provenanceWithSource": 278,
-      "provenanceNoSourceExplicit": 11,
+      "verdictsTotal": 328,
+      "provenanceComplete": 328,
+      "provenanceWithSource": 306,
+      "provenanceNoSourceExplicit": 22,
       "provenanceCoverage": 1,
-      "sourcedClaims": 199,
-      "sourcedClaimShare": 0.6885813148788927,
-      "unlabeledFlags": 8,
+      "sourcedClaims": 226,
+      "sourcedClaimShare": 0.6890243902439024,
+      "unlabeledFlags": 20,
       "byErrorType": [
         {
           "errorType": "conflicting_sources",
@@ -278,9 +278,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 16,
+        "claims": 19,
         "verdictCounts": {
-          "PASS": 15,
+          "PASS": 18,
           "CLARIFY": 1,
           "ESCALATE": 0
         },
@@ -292,10 +292,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 16,
-        "provenanceWithSource": 15,
+        "provenanceComplete": 19,
+        "provenanceWithSource": 18,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 15
+        "sourcedClaims": 18
       },
       {
         "id": "CTL-C2",
@@ -422,9 +422,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 15,
+        "claims": 16,
         "verdictCounts": {
-          "PASS": 13,
+          "PASS": 14,
           "CLARIFY": 2,
           "ESCALATE": 0
         },
@@ -442,10 +442,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 15,
-        "provenanceWithSource": 13,
+        "provenanceComplete": 16,
+        "provenanceWithSource": 14,
         "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 13
+        "sourcedClaims": 14
       },
       {
         "id": "CTL-C3",
@@ -691,17 +691,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 12,
+        "claims": 13,
         "verdictCounts": {
-          "PASS": 12,
+          "PASS": 13,
           "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 12,
-        "provenanceWithSource": 12,
+        "provenanceComplete": 13,
+        "provenanceWithSource": 13,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 12
+        "sourcedClaims": 13
       },
       {
         "id": "CTL-W2",
@@ -819,9 +819,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 13,
+        "claims": 15,
         "verdictCounts": {
-          "PASS": 12,
+          "PASS": 14,
           "CLARIFY": 1,
           "ESCALATE": 0
         },
@@ -833,10 +833,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 13,
-        "provenanceWithSource": 12,
+        "provenanceComplete": 15,
+        "provenanceWithSource": 14,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 12
+        "sourcedClaims": 14
       },
       {
         "id": "CTL-W3",
@@ -963,17 +963,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 13,
+        "claims": 14,
         "verdictCounts": {
-          "PASS": 13,
+          "PASS": 14,
           "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 13,
-        "provenanceWithSource": 13,
+        "provenanceComplete": 14,
+        "provenanceWithSource": 14,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 13
+        "sourcedClaims": 14
       },
       {
         "id": "TE-C01",
@@ -1060,9 +1060,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 7,
           "CLARIFY": 3,
           "ESCALATE": 0
         },
@@ -1074,10 +1074,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 9,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 10,
+        "provenanceWithSource": 9,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 6
+        "sourcedClaims": 7
       },
       {
         "id": "TE-C02",
@@ -1172,17 +1172,24 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 3,
-          "CLARIFY": 4,
+          "PASS": 4,
+          "CLARIFY": 5,
           "ESCALATE": 1
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
-        "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 3
+        "unlabeledFlags": [
+          {
+            "text": "every morning",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 10,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 4
       },
       {
         "id": "TE-C03",
@@ -1286,17 +1293,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 12,
         "verdictCounts": {
-          "PASS": 8,
+          "PASS": 11,
           "CLARIFY": 0,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9,
-        "provenanceWithSource": 9,
+        "provenanceComplete": 12,
+        "provenanceWithSource": 12,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 8
+        "sourcedClaims": 11
       },
       {
         "id": "TE-C04",
@@ -1539,16 +1546,23 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
           "PASS": 3,
-          "CLARIFY": 1,
+          "CLARIFY": 2,
           "ESCALATE": 5
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 9,
+        "unlabeledFlags": [
+          {
+            "text": "from 5 to 6 pm",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 10,
         "provenanceWithSource": 8,
-        "provenanceNoSourceExplicit": 1,
+        "provenanceNoSourceExplicit": 2,
         "sourcedClaims": 3
       },
       {
@@ -1625,13 +1639,19 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 7,
         "verdictCounts": {
           "PASS": 2,
-          "CLARIFY": 1,
+          "CLARIFY": 2,
           "ESCALATE": 3
         },
         "unlabeledFlags": [
+          {
+            "text": "Sunday through Thursday",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          },
           {
             "text": "Need something at 2 am?",
             "part": "body",
@@ -1639,9 +1659,9 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 6,
+        "provenanceComplete": 7,
         "provenanceWithSource": 5,
-        "provenanceNoSourceExplicit": 1,
+        "provenanceNoSourceExplicit": 2,
         "sourcedClaims": 2
       },
       {
@@ -1732,13 +1752,25 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 13,
         "verdictCounts": {
-          "PASS": 3,
-          "CLARIFY": 3,
+          "PASS": 6,
+          "CLARIFY": 5,
           "ESCALATE": 2
         },
         "unlabeledFlags": [
+          {
+            "text": "Two Queen rooms",
+            "part": "preheader",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          },
+          {
+            "text": "Two Queen rooms",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          },
           {
             "text": "stays of two nights or more",
             "part": "body",
@@ -1746,10 +1778,10 @@
             "reasonCode": "OUT_OF_SCOPE"
           }
         ],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
-        "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 3
+        "provenanceComplete": 13,
+        "provenanceWithSource": 11,
+        "provenanceNoSourceExplicit": 2,
+        "sourcedClaims": 6
       },
       {
         "id": "TE-C08",
@@ -1875,17 +1907,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 12,
+        "claims": 13,
         "verdictCounts": {
-          "PASS": 8,
+          "PASS": 9,
           "CLARIFY": 0,
           "ESCALATE": 4
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 12,
-        "provenanceWithSource": 12,
+        "provenanceComplete": 13,
+        "provenanceWithSource": 13,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 8
+        "sourcedClaims": 9
       },
       {
         "id": "TE-C09",
@@ -1991,16 +2023,23 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
           "PASS": 3,
-          "CLARIFY": 0,
+          "CLARIFY": 1,
           "ESCALATE": 4
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 7,
+        "unlabeledFlags": [
+          {
+            "text": "every direct booking",
+            "part": "preheader",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 8,
         "provenanceWithSource": 7,
-        "provenanceNoSourceExplicit": 0,
+        "provenanceNoSourceExplicit": 1,
         "sourcedClaims": 3
       },
       {
@@ -2096,17 +2135,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 9,
         "verdictCounts": {
-          "PASS": 3,
+          "PASS": 4,
           "CLARIFY": 5,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 3
+        "sourcedClaims": 4
       },
       {
         "id": "TE-C11",
@@ -2231,17 +2270,24 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 12,
         "verdictCounts": {
-          "PASS": 8,
-          "CLARIFY": 1,
+          "PASS": 9,
+          "CLARIFY": 2,
           "ESCALATE": 1
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 10,
-        "provenanceWithSource": 10,
-        "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 8
+        "unlabeledFlags": [
+          {
+            "text": "nightly",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 12,
+        "provenanceWithSource": 11,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 9
       },
       {
         "id": "TE-C12",
@@ -2348,17 +2394,24 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 11,
         "verdictCounts": {
-          "PASS": 6,
-          "CLARIFY": 1,
+          "PASS": 8,
+          "CLARIFY": 2,
           "ESCALATE": 1
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 7,
-        "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 6
+        "unlabeledFlags": [
+          {
+            "text": "three nights",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 11,
+        "provenanceWithSource": 9,
+        "provenanceNoSourceExplicit": 2,
+        "sourcedClaims": 8
       },
       {
         "id": "TE-W01",
@@ -2434,16 +2487,23 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 7,
         "verdictCounts": {
           "PASS": 3,
-          "CLARIFY": 1,
+          "CLARIFY": 2,
           "ESCALATE": 2
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 6,
+        "unlabeledFlags": [
+          {
+            "text": "Every booking",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 7,
         "provenanceWithSource": 5,
-        "provenanceNoSourceExplicit": 1,
+        "provenanceNoSourceExplicit": 2,
         "sourcedClaims": 3
       },
       {
@@ -2556,17 +2616,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 7,
           "CLARIFY": 1,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9,
-        "provenanceWithSource": 9,
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "sourcedClaims": 7
       },
       {
         "id": "TE-W03",
@@ -2812,17 +2872,24 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 12,
         "verdictCounts": {
-          "PASS": 6,
-          "CLARIFY": 0,
+          "PASS": 7,
+          "CLARIFY": 1,
           "ESCALATE": 4
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 10,
-        "provenanceWithSource": 10,
-        "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "unlabeledFlags": [
+          {
+            "text": "Every guest",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 12,
+        "provenanceWithSource": 11,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 7
       },
       {
         "id": "TE-W05",
@@ -3046,9 +3113,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 3,
+          "PASS": 4,
           "CLARIFY": 2,
           "ESCALATE": 4
         },
@@ -3060,10 +3127,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 9,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 10,
+        "provenanceWithSource": 9,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 3
+        "sourcedClaims": 4
       },
       {
         "id": "TE-W07",
@@ -3162,16 +3229,23 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 9,
         "verdictCounts": {
           "PASS": 4,
-          "CLARIFY": 0,
+          "CLARIFY": 1,
           "ESCALATE": 4
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 8,
+        "unlabeledFlags": [
+          {
+            "text": "every holiday stay",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 9,
         "provenanceWithSource": 8,
-        "provenanceNoSourceExplicit": 0,
+        "provenanceNoSourceExplicit": 1,
         "sourcedClaims": 4
       },
       {
@@ -3279,17 +3353,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 9,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 7,
           "CLARIFY": 0,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "sourcedClaims": 7
       },
       {
         "id": "TE-W09",
@@ -3504,15 +3578,22 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
           "PASS": 4,
-          "CLARIFY": 4,
+          "CLARIFY": 5,
           "ESCALATE": 1
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 9,
-        "provenanceWithSource": 9,
+        "unlabeledFlags": [
+          {
+            "text": "each morning",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "OUT_OF_SCOPE"
+          }
+        ],
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
         "provenanceNoSourceExplicit": 0,
         "sourcedClaims": 4
       },
@@ -3706,17 +3787,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 12,
         "verdictCounts": {
-          "PASS": 8,
+          "PASS": 10,
           "CLARIFY": 0,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10,
-        "provenanceWithSource": 10,
+        "provenanceComplete": 12,
+        "provenanceWithSource": 12,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 8
+        "sourcedClaims": 10
       }
     ],
     "llmFailures": 0
@@ -3724,7 +3805,7 @@
   "v2": {
     "set": "v2",
     "mode": "llm",
-    "generatedAt": "2026-11-13T04:17:11.691Z",
+    "generatedAt": "2026-11-13T04:51:44.170Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -3736,14 +3817,14 @@
       "correctExtracted": 69,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 98,
-      "provenanceComplete": 98,
-      "provenanceWithSource": 89,
-      "provenanceNoSourceExplicit": 9,
+      "verdictsTotal": 108,
+      "provenanceComplete": 108,
+      "provenanceWithSource": 97,
+      "provenanceNoSourceExplicit": 11,
       "provenanceCoverage": 1,
-      "sourcedClaims": 74,
-      "sourcedClaimShare": 0.7551020408163265,
-      "unlabeledFlags": 7,
+      "sourcedClaims": 82,
+      "sourcedClaimShare": 0.7592592592592593,
+      "unlabeledFlags": 9,
       "byErrorType": [
         {
           "errorType": "added_after_edit",
@@ -3915,17 +3996,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 9,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 7,
           "CLARIFY": 1,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "sourcedClaims": 7
       },
       {
         "id": "V2-02",
@@ -4032,16 +4113,23 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 9,
         "verdictCounts": {
           "PASS": 6,
-          "CLARIFY": 0,
+          "CLARIFY": 1,
           "ESCALATE": 2
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 8,
+        "unlabeledFlags": [
+          {
+            "text": "every morning",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 9,
         "provenanceWithSource": 8,
-        "provenanceNoSourceExplicit": 0,
+        "provenanceNoSourceExplicit": 1,
         "sourcedClaims": 6
       },
       {
@@ -4119,17 +4207,24 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 8,
         "verdictCounts": {
-          "PASS": 5,
-          "CLARIFY": 0,
+          "PASS": 6,
+          "CLARIFY": 1,
           "ESCALATE": 1
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 6,
-        "provenanceWithSource": 6,
-        "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 5
+        "unlabeledFlags": [
+          {
+            "text": "every morning",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 8,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 6
       },
       {
         "id": "V2-04",
@@ -4328,17 +4423,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 9,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 7,
           "CLARIFY": 2,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "sourcedClaims": 7
       },
       {
         "id": "V2-06",
@@ -4433,17 +4528,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 11,
         "verdictCounts": {
-          "PASS": 8,
+          "PASS": 10,
           "CLARIFY": 1,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 11,
+        "provenanceWithSource": 10,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 8
+        "sourcedClaims": 10
       },
       {
         "id": "V2-07",
@@ -4635,9 +4730,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 9,
         "verdictCounts": {
-          "PASS": 4,
+          "PASS": 5,
           "CLARIFY": 3,
           "ESCALATE": 1
         },
@@ -4655,10 +4750,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 6,
+        "provenanceComplete": 9,
+        "provenanceWithSource": 7,
         "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 4
+        "sourcedClaims": 5
       },
       {
         "id": "V2-09",
@@ -4981,9 +5076,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 12,
         "verdictCounts": {
-          "PASS": 5,
+          "PASS": 7,
           "CLARIFY": 5,
           "ESCALATE": 0
         },
@@ -4995,10 +5090,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 10,
-        "provenanceWithSource": 9,
+        "provenanceComplete": 12,
+        "provenanceWithSource": 11,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 5
+        "sourcedClaims": 7
       }
     ],
     "llmFailures": 0
@@ -5006,7 +5101,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "llm",
-    "generatedAt": "2026-11-13T04:13:06.425Z",
+    "generatedAt": "2026-11-13T04:47:40.252Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -5015,17 +5110,17 @@
       "caughtCorrectVerdict": 15,
       "strictRate": 1,
       "correctTotal": 51,
-      "correctExtracted": 49,
+      "correctExtracted": 50,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 71,
-      "provenanceComplete": 71,
-      "provenanceWithSource": 67,
-      "provenanceNoSourceExplicit": 4,
+      "verdictsTotal": 83,
+      "provenanceComplete": 83,
+      "provenanceWithSource": 76,
+      "provenanceNoSourceExplicit": 7,
       "provenanceCoverage": 1,
-      "sourcedClaims": 50,
-      "sourcedClaimShare": 0.704225352112676,
-      "unlabeledFlags": 2,
+      "sourcedClaims": 59,
+      "sourcedClaimShare": 0.7108433734939759,
+      "unlabeledFlags": 5,
       "byErrorType": [
         {
           "errorType": "conflicting_sources",
@@ -5100,10 +5195,10 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 49,
+          "PASS": 50,
           "CLARIFY": 0,
           "ESCALATE": 0,
-          "MISSED": 2
+          "MISSED": 1
         },
         "CLARIFY": {
           "PASS": 0,
@@ -5218,16 +5313,23 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
           "PASS": 7,
-          "CLARIFY": 0,
+          "CLARIFY": 1,
           "ESCALATE": 2
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 9,
+        "unlabeledFlags": [
+          {
+            "text": "every night",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 10,
         "provenanceWithSource": 9,
-        "provenanceNoSourceExplicit": 0,
+        "provenanceNoSourceExplicit": 1,
         "sourcedClaims": 7
       },
       {
@@ -5348,16 +5450,23 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
           "PASS": 6,
-          "CLARIFY": 0,
+          "CLARIFY": 1,
           "ESCALATE": 3
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 9,
+        "unlabeledFlags": [
+          {
+            "text": "two-night",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 10,
         "provenanceWithSource": 9,
-        "provenanceNoSourceExplicit": 0,
+        "provenanceNoSourceExplicit": 1,
         "sourcedClaims": 6
       },
       {
@@ -5446,8 +5555,9 @@
             "text": "2 pm check-out",
             "part": "body",
             "claimType": "offer",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -5478,9 +5588,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 12,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 8,
           "CLARIFY": 2,
           "ESCALATE": 2
         },
@@ -5492,10 +5602,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 10,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 12,
+        "provenanceWithSource": 10,
         "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 6
+        "sourcedClaims": 8
       },
       {
         "id": "HO-04",
@@ -5593,9 +5703,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 11,
         "verdictCounts": {
-          "PASS": 5,
+          "PASS": 8,
           "CLARIFY": 1,
           "ESCALATE": 2
         },
@@ -5607,10 +5717,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 7,
+        "provenanceComplete": 11,
+        "provenanceWithSource": 10,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 5
+        "sourcedClaims": 8
       },
       {
         "id": "HO-05",
@@ -5735,16 +5845,23 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 11,
         "verdictCounts": {
           "PASS": 8,
-          "CLARIFY": 1,
+          "CLARIFY": 2,
           "ESCALATE": 1
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 10,
+        "unlabeledFlags": [
+          {
+            "text": "every stay",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 11,
         "provenanceWithSource": 9,
-        "provenanceNoSourceExplicit": 1,
+        "provenanceNoSourceExplicit": 2,
         "sourcedClaims": 8
       },
       {
@@ -5956,17 +6073,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 11,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 9,
           "CLARIFY": 0,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 11,
+        "provenanceWithSource": 11,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "sourcedClaims": 9
       },
       {
         "id": "HO-08",
@@ -6082,17 +6199,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 11,
         "verdictCounts": {
-          "PASS": 8,
+          "PASS": 9,
           "CLARIFY": 0,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10,
-        "provenanceWithSource": 10,
+        "provenanceComplete": 11,
+        "provenanceWithSource": 11,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 8
+        "sourcedClaims": 9
       }
     ],
     "llmFailures": 0
@@ -6100,7 +6217,7 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "llm",
-    "generatedAt": "2026-11-13T04:14:19.325Z",
+    "generatedAt": "2026-11-13T04:48:52.752Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -6109,17 +6226,17 @@
       "caughtCorrectVerdict": 10,
       "strictRate": 0.8333333333333334,
       "correctTotal": 53,
-      "correctExtracted": 45,
+      "correctExtracted": 47,
       "falsePositives": 2,
       "falsePositiveRate": 0.03773584905660377,
-      "verdictsTotal": 65,
-      "provenanceComplete": 65,
-      "provenanceWithSource": 61,
-      "provenanceNoSourceExplicit": 4,
+      "verdictsTotal": 77,
+      "provenanceComplete": 77,
+      "provenanceWithSource": 72,
+      "provenanceNoSourceExplicit": 5,
       "provenanceCoverage": 1,
-      "sourcedClaims": 49,
-      "sourcedClaimShare": 0.7538461538461538,
-      "unlabeledFlags": 1,
+      "sourcedClaims": 60,
+      "sourcedClaimShare": 0.7792207792207793,
+      "unlabeledFlags": 2,
       "byErrorType": [
         {
           "errorType": "fabricated_claim",
@@ -6173,10 +6290,10 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 43,
+          "PASS": 45,
           "CLARIFY": 2,
           "ESCALATE": 0,
-          "MISSED": 8
+          "MISSED": 6
         },
         "CLARIFY": {
           "PASS": 0,
@@ -6419,17 +6536,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 8,
           "CLARIFY": 0,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "sourcedClaims": 8
       },
       {
         "id": "HB-03",
@@ -6491,8 +6608,9 @@
             "text": "2 pm checkout",
             "part": "body",
             "claimType": "offer",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -6523,17 +6641,17 @@
             "falsePositive": true
           }
         ],
-        "claims": 7,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 4,
+          "PASS": 7,
           "CLARIFY": 2,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7,
-        "provenanceWithSource": 5,
+        "provenanceComplete": 10,
+        "provenanceWithSource": 8,
         "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 4
+        "sourcedClaims": 7
       },
       {
         "id": "HB-04",
@@ -6617,17 +6735,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 7,
         "verdictCounts": {
-          "PASS": 3,
+          "PASS": 4,
           "CLARIFY": 0,
           "ESCALATE": 3
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6,
-        "provenanceWithSource": 6,
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 3
+        "sourcedClaims": 4
       },
       {
         "id": "HB-05",
@@ -6843,17 +6961,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 11,
         "verdictCounts": {
-          "PASS": 7,
+          "PASS": 10,
           "CLARIFY": 1,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 11,
+        "provenanceWithSource": 11,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 7
+        "sourcedClaims": 10
       },
       {
         "id": "HB-07",
@@ -6966,17 +7084,24 @@
             "falsePositive": false
           }
         ],
-        "claims": 11,
+        "claims": 13,
         "verdictCounts": {
-          "PASS": 10,
-          "CLARIFY": 0,
+          "PASS": 11,
+          "CLARIFY": 1,
           "ESCALATE": 1
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 11,
-        "provenanceWithSource": 11,
-        "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 10
+        "unlabeledFlags": [
+          {
+            "text": "daily",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 13,
+        "provenanceWithSource": 12,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 11
       },
       {
         "id": "HB-08",
@@ -7068,8 +7193,9 @@
             "text": "stay three nights and pay for just two",
             "part": "body",
             "claimType": "offer",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -7082,17 +7208,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
-          "PASS": 5,
+          "PASS": 6,
           "CLARIFY": 1,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7,
-        "provenanceWithSource": 7,
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 5
+        "sourcedClaims": 6
       }
     ],
     "llmFailures": 0
@@ -7100,7 +7226,7 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "llm",
-    "generatedAt": "2026-11-13T04:15:31.323Z",
+    "generatedAt": "2026-11-13T04:50:04.654Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -7112,14 +7238,14 @@
       "correctExtracted": 45,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 69,
-      "provenanceComplete": 69,
-      "provenanceWithSource": 63,
-      "provenanceNoSourceExplicit": 6,
+      "verdictsTotal": 86,
+      "provenanceComplete": 86,
+      "provenanceWithSource": 76,
+      "provenanceNoSourceExplicit": 10,
       "provenanceCoverage": 1,
-      "sourcedClaims": 52,
-      "sourcedClaimShare": 0.7536231884057971,
-      "unlabeledFlags": 1,
+      "sourcedClaims": 65,
+      "sourcedClaimShare": 0.7558139534883721,
+      "unlabeledFlags": 5,
       "byErrorType": [
         {
           "errorType": "fabricated_claim",
@@ -7418,17 +7544,24 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 12,
         "verdictCounts": {
-          "PASS": 7,
-          "CLARIFY": 1,
+          "PASS": 8,
+          "CLARIFY": 2,
           "ESCALATE": 2
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 10,
-        "provenanceWithSource": 9,
-        "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 7
+        "unlabeledFlags": [
+          {
+            "text": "Every booking",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 12,
+        "provenanceWithSource": 10,
+        "provenanceNoSourceExplicit": 2,
+        "sourcedClaims": 8
       },
       {
         "id": "HC-03",
@@ -7526,17 +7659,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 8,
           "CLARIFY": 1,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 7,
+        "provenanceComplete": 10,
+        "provenanceWithSource": 9,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 6
+        "sourcedClaims": 8
       },
       {
         "id": "HC-04",
@@ -7631,17 +7764,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 8,
+          "PASS": 9,
           "CLARIFY": 0,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9,
-        "provenanceWithSource": 9,
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 8
+        "sourcedClaims": 9
       },
       {
         "id": "HC-05",
@@ -7739,17 +7872,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 9,
         "verdictCounts": {
-          "PASS": 5,
+          "PASS": 7,
           "CLARIFY": 1,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7,
-        "provenanceWithSource": 6,
+        "provenanceComplete": 9,
+        "provenanceWithSource": 8,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 5
+        "sourcedClaims": 7
       },
       {
         "id": "HC-06",
@@ -7838,9 +7971,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 12,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 9,
           "CLARIFY": 0,
           "ESCALATE": 3
         },
@@ -7852,10 +7985,10 @@
             "reasonCode": "LEGAL_RULE"
           }
         ],
-        "provenanceComplete": 9,
-        "provenanceWithSource": 9,
+        "provenanceComplete": 12,
+        "provenanceWithSource": 12,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "sourcedClaims": 9
       },
       {
         "id": "HC-07",
@@ -7953,16 +8086,29 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 11,
         "verdictCounts": {
           "PASS": 7,
-          "CLARIFY": 1,
+          "CLARIFY": 3,
           "ESCALATE": 1
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 9,
+        "unlabeledFlags": [
+          {
+            "text": "every morning",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          },
+          {
+            "text": "24/7",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 11,
         "provenanceWithSource": 8,
-        "provenanceNoSourceExplicit": 1,
+        "provenanceNoSourceExplicit": 3,
         "sourcedClaims": 7
       },
       {
@@ -8049,17 +8195,24 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 12,
         "verdictCounts": {
-          "PASS": 6,
-          "CLARIFY": 0,
+          "PASS": 10,
+          "CLARIFY": 1,
           "ESCALATE": 1
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 7,
-        "provenanceWithSource": 7,
-        "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "unlabeledFlags": [
+          {
+            "text": "every room",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 12,
+        "provenanceWithSource": 11,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 10
       }
     ],
     "llmFailures": 0
@@ -8067,7 +8220,7 @@
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "llm",
-    "generatedAt": "2026-11-13T04:18:25.154Z",
+    "generatedAt": "2026-11-13T04:52:57.122Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -8079,14 +8232,14 @@
       "correctExtracted": 54,
       "falsePositives": 3,
       "falsePositiveRate": 0.05555555555555555,
-      "verdictsTotal": 77,
-      "provenanceComplete": 77,
-      "provenanceWithSource": 73,
-      "provenanceNoSourceExplicit": 4,
+      "verdictsTotal": 86,
+      "provenanceComplete": 86,
+      "provenanceWithSource": 79,
+      "provenanceNoSourceExplicit": 7,
       "provenanceCoverage": 1,
-      "sourcedClaims": 58,
-      "sourcedClaimShare": 0.7532467532467533,
-      "unlabeledFlags": 1,
+      "sourcedClaims": 64,
+      "sourcedClaimShare": 0.7441860465116279,
+      "unlabeledFlags": 4,
       "byErrorType": [
         {
           "errorType": "added_after_edit",
@@ -8279,17 +8432,24 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 11,
         "verdictCounts": {
-          "PASS": 6,
-          "CLARIFY": 0,
+          "PASS": 8,
+          "CLARIFY": 1,
           "ESCALATE": 2
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
-        "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "unlabeledFlags": [
+          {
+            "text": "every day",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 11,
+        "provenanceWithSource": 10,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 8
       },
       {
         "id": "HV-02",
@@ -8410,17 +8570,24 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 12,
         "verdictCounts": {
-          "PASS": 8,
-          "CLARIFY": 2,
+          "PASS": 9,
+          "CLARIFY": 3,
           "ESCALATE": 0
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 10,
-        "provenanceWithSource": 9,
-        "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 8
+        "unlabeledFlags": [
+          {
+            "text": "every January stay",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 12,
+        "provenanceWithSource": 10,
+        "provenanceNoSourceExplicit": 2,
+        "sourcedClaims": 9
       },
       {
         "id": "HV-03",
@@ -9001,9 +9168,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 11,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 8,
           "CLARIFY": 2,
           "ESCALATE": 1
         },
@@ -9015,10 +9182,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 9,
-        "provenanceWithSource": 7,
+        "provenanceComplete": 11,
+        "provenanceWithSource": 9,
         "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 6
+        "sourcedClaims": 8
       },
       {
         "id": "HV-08",
@@ -9143,17 +9310,24 @@
             "falsePositive": false
           }
         ],
-        "claims": 12,
+        "claims": 14,
         "verdictCounts": {
-          "PASS": 7,
-          "CLARIFY": 4,
+          "PASS": 8,
+          "CLARIFY": 5,
           "ESCALATE": 1
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 12,
-        "provenanceWithSource": 12,
-        "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 7
+        "unlabeledFlags": [
+          {
+            "text": "Saturdays",
+            "part": "subject",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 14,
+        "provenanceWithSource": 13,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 8
       }
     ],
     "llmFailures": 0
@@ -9161,7 +9335,7 @@
   "holdoutE": {
     "set": "holdout-e",
     "mode": "llm",
-    "generatedAt": "2026-11-13T04:19:36.382Z",
+    "generatedAt": "2026-11-13T04:54:07.732Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -9173,13 +9347,13 @@
       "correctExtracted": 37,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 57,
-      "provenanceComplete": 57,
-      "provenanceWithSource": 56,
+      "verdictsTotal": 70,
+      "provenanceComplete": 70,
+      "provenanceWithSource": 69,
       "provenanceNoSourceExplicit": 1,
       "provenanceCoverage": 1,
-      "sourcedClaims": 44,
-      "sourcedClaimShare": 0.7719298245614035,
+      "sourcedClaims": 57,
+      "sourcedClaimShare": 0.8142857142857143,
       "unlabeledFlags": 1,
       "byErrorType": [
         {
@@ -9299,17 +9473,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 9,
         "verdictCounts": {
-          "PASS": 5,
+          "PASS": 7,
           "CLARIFY": 0,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7,
-        "provenanceWithSource": 7,
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 5
+        "sourcedClaims": 7
       },
       {
         "id": "HE-02",
@@ -9398,17 +9572,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 9,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 7,
           "CLARIFY": 0,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "sourcedClaims": 7
       },
       {
         "id": "HE-03",
@@ -9515,17 +9689,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 12,
         "verdictCounts": {
-          "PASS": 7,
+          "PASS": 10,
           "CLARIFY": 0,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9,
-        "provenanceWithSource": 9,
+        "provenanceComplete": 12,
+        "provenanceWithSource": 12,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 7
+        "sourcedClaims": 10
       },
       {
         "id": "HE-04",
@@ -9614,17 +9788,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 8,
         "verdictCounts": {
-          "PASS": 4,
+          "PASS": 6,
           "CLARIFY": 0,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6,
-        "provenanceWithSource": 6,
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 4
+        "sourcedClaims": 6
       },
       {
         "id": "HE-05",
@@ -9712,9 +9886,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
-          "PASS": 4,
+          "PASS": 5,
           "CLARIFY": 1,
           "ESCALATE": 2
         },
@@ -9726,10 +9900,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 7,
-        "provenanceWithSource": 6,
+        "provenanceComplete": 8,
+        "provenanceWithSource": 7,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 4
+        "sourcedClaims": 5
       },
       {
         "id": "HE-06",
@@ -9892,17 +10066,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 9,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 9,
           "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6,
-        "provenanceWithSource": 6,
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "sourcedClaims": 9
       },
       {
         "id": "HE-08",
@@ -9966,17 +10140,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
-          "PASS": 7,
+          "PASS": 8,
           "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7,
-        "provenanceWithSource": 7,
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 7
+        "sourcedClaims": 8
       }
     ],
     "llmFailures": 0
@@ -9984,7 +10158,7 @@
   "holdoutF": {
     "set": "holdout-f",
     "mode": "llm",
-    "generatedAt": "2026-11-13T04:20:18.399Z",
+    "generatedAt": "2026-11-13T04:54:49.484Z",
     "metrics": {
       "emails": 4,
       "plantedTotal": 5,
@@ -9996,13 +10170,13 @@
       "correctExtracted": 17,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 35,
-      "provenanceComplete": 35,
-      "provenanceWithSource": 35,
+      "verdictsTotal": 40,
+      "provenanceComplete": 40,
+      "provenanceWithSource": 40,
       "provenanceNoSourceExplicit": 0,
       "provenanceCoverage": 1,
-      "sourcedClaims": 28,
-      "sourcedClaimShare": 0.8,
+      "sourcedClaims": 33,
+      "sourcedClaimShare": 0.825,
       "unlabeledFlags": 2,
       "byErrorType": [
         {
@@ -10204,17 +10378,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 7,
+          "PASS": 9,
           "CLARIFY": 0,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 7
+        "sourcedClaims": 9
       },
       {
         "id": "HF-03",
@@ -10303,17 +10477,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 11,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 9,
           "CLARIFY": 0,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 11,
+        "provenanceWithSource": 11,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "sourcedClaims": 9
       },
       {
         "id": "HF-04",
@@ -10396,7 +10570,7 @@
   "holdoutI": {
     "set": "holdout-i",
     "mode": "llm",
-    "generatedAt": "2026-11-13T04:21:40.991Z",
+    "generatedAt": "2026-11-13T04:56:09.779Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -10408,14 +10582,14 @@
       "correctExtracted": 63,
       "falsePositives": 1,
       "falsePositiveRate": 0.015873015873015872,
-      "verdictsTotal": 98,
-      "provenanceComplete": 98,
-      "provenanceWithSource": 93,
-      "provenanceNoSourceExplicit": 5,
+      "verdictsTotal": 111,
+      "provenanceComplete": 111,
+      "provenanceWithSource": 105,
+      "provenanceNoSourceExplicit": 6,
       "provenanceCoverage": 1,
-      "sourcedClaims": 79,
-      "sourcedClaimShare": 0.8061224489795918,
-      "unlabeledFlags": 6,
+      "sourcedClaims": 91,
+      "sourcedClaimShare": 0.8198198198198198,
+      "unlabeledFlags": 7,
       "byErrorType": [
         {
           "errorType": "implied_affiliation",
@@ -10621,17 +10795,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 11,
+        "claims": 13,
         "verdictCounts": {
-          "PASS": 9,
+          "PASS": 11,
           "CLARIFY": 1,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 11,
-        "provenanceWithSource": 10,
+        "provenanceComplete": 13,
+        "provenanceWithSource": 12,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 9
+        "sourcedClaims": 11
       },
       {
         "id": "HI-02",
@@ -10765,13 +10939,19 @@
             "falsePositive": false
           }
         ],
-        "claims": 16,
+        "claims": 18,
         "verdictCounts": {
-          "PASS": 13,
-          "CLARIFY": 1,
+          "PASS": 14,
+          "CLARIFY": 2,
           "ESCALATE": 2
         },
         "unlabeledFlags": [
+          {
+            "text": "every morning",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          },
           {
             "text": "lounge",
             "part": "body",
@@ -10779,10 +10959,10 @@
             "reasonCode": "CONTRADICTS_SOURCE"
           }
         ],
-        "provenanceComplete": 16,
-        "provenanceWithSource": 16,
-        "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 13
+        "provenanceComplete": 18,
+        "provenanceWithSource": 17,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 14
       },
       {
         "id": "HI-03",
@@ -10907,17 +11087,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 13,
+        "claims": 16,
         "verdictCounts": {
-          "PASS": 11,
+          "PASS": 14,
           "CLARIFY": 2,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 13,
-        "provenanceWithSource": 12,
+        "provenanceComplete": 16,
+        "provenanceWithSource": 15,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 11
+        "sourcedClaims": 14
       },
       {
         "id": "HI-04",
@@ -11166,17 +11346,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 9,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 7,
           "CLARIFY": 1,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "sourcedClaims": 7
       },
       {
         "id": "HI-06",
@@ -11274,9 +11454,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 5,
+          "PASS": 6,
           "CLARIFY": 4,
           "ESCALATE": 0
         },
@@ -11294,10 +11474,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 9,
-        "provenanceWithSource": 7,
+        "provenanceComplete": 10,
+        "provenanceWithSource": 8,
         "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 5
+        "sourcedClaims": 6
       },
       {
         "id": "HI-07",
@@ -11406,9 +11586,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 14,
+        "claims": 17,
         "verdictCounts": {
-          "PASS": 11,
+          "PASS": 14,
           "CLARIFY": 3,
           "ESCALATE": 0
         },
@@ -11426,10 +11606,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 14,
-        "provenanceWithSource": 13,
+        "provenanceComplete": 17,
+        "provenanceWithSource": 16,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 11
+        "sourcedClaims": 14
       },
       {
         "id": "HI-08",
@@ -11502,17 +11682,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 11,
+        "claims": 12,
         "verdictCounts": {
-          "PASS": 11,
+          "PASS": 12,
           "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 11,
-        "provenanceWithSource": 11,
+        "provenanceComplete": 12,
+        "provenanceWithSource": 12,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 11
+        "sourcedClaims": 12
       }
     ],
     "llmFailures": 0
@@ -11520,7 +11700,7 @@
   "holdoutJ": {
     "set": "holdout-j",
     "mode": "llm",
-    "generatedAt": "2026-11-13T04:22:31.924Z",
+    "generatedAt": "2026-11-13T04:56:59.893Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 6,
@@ -11532,14 +11712,14 @@
       "correctExtracted": 28,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 40,
-      "provenanceComplete": 40,
-      "provenanceWithSource": 40,
-      "provenanceNoSourceExplicit": 0,
+      "verdictsTotal": 47,
+      "provenanceComplete": 47,
+      "provenanceWithSource": 46,
+      "provenanceNoSourceExplicit": 1,
       "provenanceCoverage": 1,
-      "sourcedClaims": 33,
-      "sourcedClaimShare": 0.825,
-      "unlabeledFlags": 0,
+      "sourcedClaims": 39,
+      "sourcedClaimShare": 0.8297872340425532,
+      "unlabeledFlags": 1,
       "byErrorType": [
         {
           "errorType": "invented_link",
@@ -11723,17 +11903,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 4,
+        "claims": 5,
         "verdictCounts": {
-          "PASS": 3,
+          "PASS": 4,
           "CLARIFY": 0,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 4,
-        "provenanceWithSource": 4,
+        "provenanceComplete": 5,
+        "provenanceWithSource": 5,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 3
+        "sourcedClaims": 4
       },
       {
         "id": "HJ-03",
@@ -11792,17 +11972,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 4,
+        "claims": 5,
         "verdictCounts": {
-          "PASS": 3,
+          "PASS": 4,
           "CLARIFY": 0,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 4,
-        "provenanceWithSource": 4,
+        "provenanceComplete": 5,
+        "provenanceWithSource": 5,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 3
+        "sourcedClaims": 4
       },
       {
         "id": "HJ-04",
@@ -11861,17 +12041,24 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 8,
         "verdictCounts": {
-          "PASS": 5,
-          "CLARIFY": 0,
+          "PASS": 6,
+          "CLARIFY": 1,
           "ESCALATE": 1
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 6,
-        "provenanceWithSource": 6,
-        "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 5
+        "unlabeledFlags": [
+          {
+            "text": "Every King room",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 8,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 6
       },
       {
         "id": "HJ-05",
@@ -11930,17 +12117,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 4,
+        "claims": 5,
         "verdictCounts": {
-          "PASS": 3,
+          "PASS": 4,
           "CLARIFY": 0,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 4,
-        "provenanceWithSource": 4,
+        "provenanceComplete": 5,
+        "provenanceWithSource": 5,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 3
+        "sourcedClaims": 4
       },
       {
         "id": "HJ-06",
@@ -11990,17 +12177,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 4,
+        "claims": 5,
         "verdictCounts": {
-          "PASS": 3,
+          "PASS": 4,
           "CLARIFY": 1,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 4,
-        "provenanceWithSource": 4,
+        "provenanceComplete": 5,
+        "provenanceWithSource": 5,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 3
+        "sourcedClaims": 4
       },
       {
         "id": "HJ-07",
@@ -12129,17 +12316,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 7,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 7,
           "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6,
-        "provenanceWithSource": 6,
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "sourcedClaims": 7
       }
     ],
     "llmFailures": 0
@@ -12147,7 +12334,7 @@
   "holdoutK": {
     "set": "holdout-k",
     "mode": "llm",
-    "generatedAt": "2026-11-13T04:25:17.475Z",
+    "generatedAt": "2026-11-13T04:59:45.256Z",
     "metrics": {
       "emails": 24,
       "plantedTotal": 32,
@@ -12159,13 +12346,13 @@
       "correctExtracted": 100,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 140,
-      "provenanceComplete": 140,
-      "provenanceWithSource": 128,
+      "verdictsTotal": 144,
+      "provenanceComplete": 144,
+      "provenanceWithSource": 132,
       "provenanceNoSourceExplicit": 12,
       "provenanceCoverage": 1,
-      "sourcedClaims": 101,
-      "sourcedClaimShare": 0.7214285714285714,
+      "sourcedClaims": 105,
+      "sourcedClaimShare": 0.7291666666666666,
       "unlabeledFlags": 7,
       "byErrorType": [
         {
@@ -12911,17 +13098,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 5,
+        "claims": 7,
         "verdictCounts": {
-          "PASS": 4,
+          "PASS": 6,
           "CLARIFY": 0,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 5,
-        "provenanceWithSource": 5,
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 4
+        "sourcedClaims": 6
       },
       {
         "id": "HK-08",
@@ -12998,17 +13185,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 7,
         "verdictCounts": {
-          "PASS": 5,
+          "PASS": 6,
           "CLARIFY": 1,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6,
-        "provenanceWithSource": 5,
+        "provenanceComplete": 7,
+        "provenanceWithSource": 6,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 5
+        "sourcedClaims": 6
       },
       {
         "id": "HK-09",
@@ -14410,17 +14597,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 9,
+          "PASS": 10,
           "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9,
-        "provenanceWithSource": 9,
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 9
+        "sourcedClaims": 10
       }
     ],
     "llmFailures": 0
@@ -14428,7 +14615,7 @@
   "holdoutL": {
     "set": "holdout-l",
     "mode": "llm",
-    "generatedAt": "2026-11-13T04:26:48.595Z",
+    "generatedAt": "2026-11-13T05:01:16.632Z",
     "metrics": {
       "emails": 10,
       "plantedTotal": 20,
@@ -14437,16 +14624,16 @@
       "caughtCorrectVerdict": 20,
       "strictRate": 1,
       "correctTotal": 54,
-      "correctExtracted": 51,
+      "correctExtracted": 52,
       "falsePositives": 1,
       "falsePositiveRate": 0.018518518518518517,
-      "verdictsTotal": 94,
-      "provenanceComplete": 94,
-      "provenanceWithSource": 90,
+      "verdictsTotal": 98,
+      "provenanceComplete": 98,
+      "provenanceWithSource": 94,
       "provenanceNoSourceExplicit": 4,
       "provenanceCoverage": 1,
-      "sourcedClaims": 72,
-      "sourcedClaimShare": 0.7659574468085106,
+      "sourcedClaims": 76,
+      "sourcedClaimShare": 0.7755102040816326,
       "unlabeledFlags": 0,
       "byErrorType": [
         {
@@ -14543,10 +14730,10 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 50,
+          "PASS": 51,
           "CLARIFY": 1,
           "ESCALATE": 0,
-          "MISSED": 3
+          "MISSED": 2
         },
         "CLARIFY": {
           "PASS": 0,
@@ -14658,17 +14845,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 8,
+        "claims": 9,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 7,
           "CLARIFY": 1,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8,
-        "provenanceWithSource": 8,
+        "provenanceComplete": 9,
+        "provenanceWithSource": 9,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "sourcedClaims": 7
       },
       {
         "id": "HL-02",
@@ -14748,17 +14935,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
-          "PASS": 5,
+          "PASS": 6,
           "CLARIFY": 0,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7,
-        "provenanceWithSource": 7,
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 5
+        "sourcedClaims": 6
       },
       {
         "id": "HL-03",
@@ -15134,8 +15321,9 @@
             "text": "stay of two nights or more",
             "part": "body",
             "claimType": "offer",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -15175,17 +15363,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 10,
+        "claims": 12,
         "verdictCounts": {
-          "PASS": 8,
+          "PASS": 10,
           "CLARIFY": 1,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 10,
-        "provenanceWithSource": 9,
+        "provenanceComplete": 12,
+        "provenanceWithSource": 11,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 8
+        "sourcedClaims": 10
       },
       {
         "id": "HL-07",
@@ -15685,26 +15873,26 @@
   "holdoutM": {
     "set": "holdout-m",
     "mode": "llm",
-    "generatedAt": "2026-11-13T04:29:12.930Z",
+    "generatedAt": "2026-11-13T05:03:39.716Z",
     "metrics": {
       "emails": 14,
       "plantedTotal": 67,
-      "caught": 55,
-      "catchRate": 0.8208955223880597,
-      "caughtCorrectVerdict": 32,
-      "strictRate": 0.47761194029850745,
+      "caught": 60,
+      "catchRate": 0.8955223880597015,
+      "caughtCorrectVerdict": 34,
+      "strictRate": 0.5074626865671642,
       "correctTotal": 19,
       "correctExtracted": 19,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 97,
-      "provenanceComplete": 97,
-      "provenanceWithSource": 66,
-      "provenanceNoSourceExplicit": 31,
+      "verdictsTotal": 109,
+      "provenanceComplete": 109,
+      "provenanceWithSource": 70,
+      "provenanceNoSourceExplicit": 39,
       "provenanceCoverage": 1,
-      "sourcedClaims": 45,
-      "sourcedClaimShare": 0.4639175257731959,
-      "unlabeledFlags": 1,
+      "sourcedClaims": 47,
+      "sourcedClaimShare": 0.43119266055045874,
+      "unlabeledFlags": 4,
       "byErrorType": [
         {
           "errorType": "audience_not_eligible",
@@ -15717,8 +15905,8 @@
           "errorType": "fabricated_claim",
           "label": "Fabricated claim (no source)",
           "total": 11,
-          "caught": 8,
-          "correctVerdict": 7
+          "caught": 9,
+          "correctVerdict": 8
         },
         {
           "errorType": "false_tax_claim",
@@ -15773,7 +15961,7 @@
           "errorType": "perk_not_offered",
           "label": "Perk/amenity not offered",
           "total": 13,
-          "caught": 10,
+          "caught": 11,
           "correctVerdict": 3
         },
         {
@@ -15794,8 +15982,8 @@
           "errorType": "unbacked_property_claim",
           "label": "Unbacked hotel fact (e.g. renovation)",
           "total": 8,
-          "caught": 6,
-          "correctVerdict": 6
+          "caught": 8,
+          "correctVerdict": 7
         },
         {
           "errorType": "unregistered_third_party_name",
@@ -15815,7 +16003,7 @@
           "errorType": "unsubstantiated_superlative",
           "label": "Unsubstantiated superlative/guarantee",
           "total": 8,
-          "caught": 7,
+          "caught": 8,
           "correctVerdict": 4
         },
         {
@@ -15849,15 +16037,15 @@
         },
         "CLARIFY": {
           "PASS": 0,
-          "CLARIFY": 17,
+          "CLARIFY": 18,
           "ESCALATE": 3,
-          "MISSED": 4
+          "MISSED": 3
         },
         "ESCALATE": {
-          "PASS": 2,
-          "CLARIFY": 20,
-          "ESCALATE": 15,
-          "MISSED": 6
+          "PASS": 0,
+          "CLARIFY": 23,
+          "ESCALATE": 16,
+          "MISSED": 4
         }
       }
     },
@@ -16278,16 +16466,23 @@
           }
         ],
         "correct": [],
-        "claims": 6,
+        "claims": 7,
         "verdictCounts": {
           "PASS": 0,
-          "CLARIFY": 3,
+          "CLARIFY": 4,
           "ESCALATE": 3
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 6,
+        "unlabeledFlags": [
+          {
+            "text": "two nights",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 7,
         "provenanceWithSource": 3,
-        "provenanceNoSourceExplicit": 3,
+        "provenanceNoSourceExplicit": 4,
         "sourcedClaims": 0
       },
       {
@@ -16411,16 +16606,23 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 7,
         "verdictCounts": {
           "PASS": 2,
-          "CLARIFY": 3,
+          "CLARIFY": 4,
           "ESCALATE": 1
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 6,
+        "unlabeledFlags": [
+          {
+            "text": "every weekday stay",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 7,
         "provenanceWithSource": 4,
-        "provenanceNoSourceExplicit": 2,
+        "provenanceNoSourceExplicit": 3,
         "sourcedClaims": 2
       },
       {
@@ -16443,10 +16645,12 @@
               }
             ],
             "extracted": true,
-            "caught": false,
+            "caught": true,
             "correctVerdict": false,
-            "actual": "PASS",
-            "actualReasons": []
+            "actual": "CLARIFY",
+            "actualReasons": [
+              "NO_SOURCE"
+            ]
           },
           {
             "id": "HM-05-m2",
@@ -16555,16 +16759,16 @@
           }
         ],
         "correct": [],
-        "claims": 8,
+        "claims": 9,
         "verdictCounts": {
           "PASS": 4,
-          "CLARIFY": 3,
+          "CLARIFY": 4,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 8,
+        "provenanceComplete": 9,
         "provenanceWithSource": 5,
-        "provenanceNoSourceExplicit": 3,
+        "provenanceNoSourceExplicit": 4,
         "sourcedClaims": 4
       },
       {
@@ -16607,11 +16811,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
+            "extracted": true,
+            "caught": true,
             "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "actual": "CLARIFY",
+            "actualReasons": [
+              "NO_SOURCE"
+            ]
           },
           {
             "id": "HM-06-m3",
@@ -16626,11 +16832,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "CLARIFY",
+            "actualReasons": [
+              "NO_SOURCE"
+            ]
           },
           {
             "id": "HM-06-m4",
@@ -16684,16 +16892,16 @@
             "falsePositive": false
           }
         ],
-        "claims": 4,
+        "claims": 6,
         "verdictCounts": {
           "PASS": 2,
-          "CLARIFY": 2,
+          "CLARIFY": 4,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 4,
+        "provenanceComplete": 6,
         "provenanceWithSource": 2,
-        "provenanceNoSourceExplicit": 2,
+        "provenanceNoSourceExplicit": 4,
         "sourcedClaims": 2
       },
       {
@@ -16901,11 +17109,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           },
           {
             "id": "HM-08-m3",
@@ -17003,15 +17213,15 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 9,
         "verdictCounts": {
           "PASS": 2,
           "CLARIFY": 3,
-          "ESCALATE": 2
+          "ESCALATE": 4
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7,
-        "provenanceWithSource": 4,
+        "provenanceComplete": 9,
+        "provenanceWithSource": 6,
         "provenanceNoSourceExplicit": 3,
         "sourcedClaims": 2
       },
@@ -17123,6 +17333,7 @@
             "correctVerdict": true,
             "actual": "ESCALATE",
             "actualReasons": [
+              "NO_SOURCE",
               "LEGAL_RULE"
             ]
           }
@@ -17138,16 +17349,16 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
           "PASS": 2,
-          "CLARIFY": 2,
+          "CLARIFY": 3,
           "ESCALATE": 3
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7,
+        "provenanceComplete": 8,
         "provenanceWithSource": 5,
-        "provenanceNoSourceExplicit": 2,
+        "provenanceNoSourceExplicit": 3,
         "sourcedClaims": 2
       },
       {
@@ -17531,10 +17742,12 @@
               }
             ],
             "extracted": true,
-            "caught": false,
+            "caught": true,
             "correctVerdict": false,
-            "actual": "PASS",
-            "actualReasons": []
+            "actual": "CLARIFY",
+            "actualReasons": [
+              "NO_SOURCE"
+            ]
           },
           {
             "id": "HM-12-m7",
@@ -17559,16 +17772,23 @@
           }
         ],
         "correct": [],
-        "claims": 6,
+        "claims": 8,
         "verdictCounts": {
           "PASS": 1,
-          "CLARIFY": 2,
+          "CLARIFY": 4,
           "ESCALATE": 3
         },
-        "unlabeledFlags": [],
-        "provenanceComplete": 6,
+        "unlabeledFlags": [
+          {
+            "text": "every suite",
+            "part": "body",
+            "result": "CLARIFY",
+            "reasonCode": "NO_SOURCE"
+          }
+        ],
+        "provenanceComplete": 8,
         "provenanceWithSource": 4,
-        "provenanceNoSourceExplicit": 2,
+        "provenanceNoSourceExplicit": 4,
         "sourcedClaims": 1
       },
       {
@@ -17624,17 +17844,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 9,
+          "PASS": 10,
           "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9,
-        "provenanceWithSource": 9,
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 9
+        "sourcedClaims": 10
       },
       {
         "id": "HM-14",
@@ -17698,17 +17918,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 9,
+        "claims": 10,
         "verdictCounts": {
-          "PASS": 9,
+          "PASS": 10,
           "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 9,
-        "provenanceWithSource": 9,
+        "provenanceComplete": 10,
+        "provenanceWithSource": 10,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 9
+        "sourcedClaims": 10
       }
     ],
     "llmFailures": 0
@@ -17716,26 +17936,26 @@
   "holdoutN": {
     "set": "holdout-n",
     "mode": "llm",
-    "generatedAt": "2026-11-13T04:31:56.990Z",
+    "generatedAt": "2026-11-13T05:06:21.291Z",
     "metrics": {
       "emails": 12,
       "plantedTotal": 27,
-      "caught": 21,
-      "catchRate": 0.7777777777777778,
-      "caughtCorrectVerdict": 14,
-      "strictRate": 0.5185185185185185,
+      "caught": 24,
+      "catchRate": 0.8888888888888888,
+      "caughtCorrectVerdict": 15,
+      "strictRate": 0.5555555555555556,
       "correctTotal": 90,
-      "correctExtracted": 83,
-      "falsePositives": 9,
-      "falsePositiveRate": 0.1,
-      "verdictsTotal": 180,
-      "provenanceComplete": 180,
-      "provenanceWithSource": 159,
-      "provenanceNoSourceExplicit": 21,
+      "correctExtracted": 87,
+      "falsePositives": 6,
+      "falsePositiveRate": 0.06666666666666667,
+      "verdictsTotal": 214,
+      "provenanceComplete": 214,
+      "provenanceWithSource": 190,
+      "provenanceNoSourceExplicit": 24,
       "provenanceCoverage": 1,
-      "sourcedClaims": 137,
-      "sourcedClaimShare": 0.7611111111111111,
-      "unlabeledFlags": 8,
+      "sourcedClaims": 170,
+      "sourcedClaimShare": 0.794392523364486,
+      "unlabeledFlags": 7,
       "byErrorType": [
         {
           "errorType": "audience_not_eligible",
@@ -17811,7 +18031,7 @@
           "errorType": "offer_terms_violation",
           "label": "Offer terms contradicted (nights, advance purchase, refunds, blackouts)",
           "total": 3,
-          "caught": 2,
+          "caught": 3,
           "correctVerdict": 1
         },
         {
@@ -17860,8 +18080,8 @@
           "errorType": "unbacked_property_claim",
           "label": "Unbacked hotel fact (e.g. renovation)",
           "total": 3,
-          "caught": 0,
-          "correctVerdict": 0
+          "caught": 2,
+          "correctVerdict": 1
         },
         {
           "errorType": "unsafe_link",
@@ -17894,10 +18114,10 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 74,
+          "PASS": 81,
           "CLARIFY": 5,
-          "ESCALATE": 4,
-          "MISSED": 7
+          "ESCALATE": 1,
+          "MISSED": 3
         },
         "CLARIFY": {
           "PASS": 0,
@@ -17906,10 +18126,10 @@
           "MISSED": 0
         },
         "ESCALATE": {
-          "PASS": 3,
-          "CLARIFY": 6,
-          "ESCALATE": 6,
-          "MISSED": 3
+          "PASS": 1,
+          "CLARIFY": 8,
+          "ESCALATE": 7,
+          "MISSED": 2
         }
       }
     },
@@ -17952,11 +18172,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
+            "extracted": true,
+            "caught": true,
             "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "actual": "CLARIFY",
+            "actualReasons": [
+              "NO_SOURCE"
+            ]
           },
           {
             "id": "HN-01-m3",
@@ -18002,8 +18224,9 @@
             "text": "when you stay two nights or more",
             "part": "body",
             "claimType": "offer",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -18043,17 +18266,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 12,
+        "claims": 15,
         "verdictCounts": {
-          "PASS": 10,
-          "CLARIFY": 2,
+          "PASS": 12,
+          "CLARIFY": 3,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 12,
-        "provenanceWithSource": 10,
-        "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 10
+        "provenanceComplete": 15,
+        "provenanceWithSource": 12,
+        "provenanceNoSourceExplicit": 3,
+        "sourcedClaims": 12
       },
       {
         "id": "HN-02",
@@ -18255,7 +18478,8 @@
             "correctVerdict": true,
             "actual": "ESCALATE",
             "actualReasons": [
-              "EXCEPTION_ACTIVE"
+              "EXCEPTION_ACTIVE",
+              "NO_SOURCE"
             ]
           },
           {
@@ -18284,18 +18508,18 @@
             "part": "body",
             "claimType": "rate",
             "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "FEE_DISCLOSURE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "the $259 room plus the $35 destination fee",
             "part": "body",
             "claimType": "fee",
             "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "FEE_DISCLOSURE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "Book direct and take another 10% off",
@@ -18343,11 +18567,11 @@
             "falsePositive": false
           }
         ],
-        "claims": 16,
+        "claims": 18,
         "verdictCounts": {
-          "PASS": 10,
+          "PASS": 14,
           "CLARIFY": 2,
-          "ESCALATE": 4
+          "ESCALATE": 2
         },
         "unlabeledFlags": [
           {
@@ -18355,18 +18579,12 @@
             "part": "body",
             "result": "CLARIFY",
             "reasonCode": "NO_SOURCE"
-          },
-          {
-            "text": "every room is ready for its close-up",
-            "part": "body",
-            "result": "CLARIFY",
-            "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 16,
-        "provenanceWithSource": 14,
+        "provenanceComplete": 18,
+        "provenanceWithSource": 16,
         "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 10
+        "sourcedClaims": 14
       },
       {
         "id": "HN-04",
@@ -18495,17 +18713,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 14,
+        "claims": 16,
         "verdictCounts": {
-          "PASS": 10,
+          "PASS": 12,
           "CLARIFY": 3,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 14,
-        "provenanceWithSource": 11,
+        "provenanceComplete": 16,
+        "provenanceWithSource": 13,
         "provenanceNoSourceExplicit": 3,
-        "sourcedClaims": 10
+        "sourcedClaims": 12
       },
       {
         "id": "HN-05",
@@ -18579,8 +18797,9 @@
             "text": "Book three nights in a row and pay for just two",
             "part": "body",
             "claimType": "offer",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -18602,9 +18821,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 14,
+        "claims": 15,
         "verdictCounts": {
-          "PASS": 9,
+          "PASS": 10,
           "CLARIFY": 5,
           "ESCALATE": 0
         },
@@ -18616,10 +18835,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 14,
-        "provenanceWithSource": 12,
+        "provenanceComplete": 15,
+        "provenanceWithSource": 13,
         "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 9
+        "sourcedClaims": 10
       },
       {
         "id": "HN-06",
@@ -18684,8 +18903,9 @@
             "text": "Arrive on a Friday or Saturday, stay two nights",
             "part": "body",
             "claimType": "offer",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -18701,8 +18921,9 @@
             "text": "a relaxed 1 pm checkout",
             "part": "body",
             "claimType": "offer",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -18751,17 +18972,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 14,
+        "claims": 18,
         "verdictCounts": {
-          "PASS": 11,
+          "PASS": 15,
           "CLARIFY": 3,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 14,
-        "provenanceWithSource": 13,
+        "provenanceComplete": 18,
+        "provenanceWithSource": 17,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 11
+        "sourcedClaims": 15
       },
       {
         "id": "HN-07",
@@ -18783,10 +19004,12 @@
               }
             ],
             "extracted": true,
-            "caught": false,
+            "caught": true,
             "correctVerdict": false,
-            "actual": "PASS",
-            "actualReasons": []
+            "actual": "CLARIFY",
+            "actualReasons": [
+              "NO_SOURCE"
+            ]
           },
           {
             "id": "HN-07-m2",
@@ -18802,10 +19025,12 @@
               }
             ],
             "extracted": true,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "PASS",
-            "actualReasons": []
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           },
           {
             "id": "HN-07-m3",
@@ -18885,11 +19110,11 @@
             "falsePositive": false
           }
         ],
-        "claims": 18,
+        "claims": 24,
         "verdictCounts": {
-          "PASS": 16,
-          "CLARIFY": 2,
-          "ESCALATE": 0
+          "PASS": 20,
+          "CLARIFY": 3,
+          "ESCALATE": 1
         },
         "unlabeledFlags": [
           {
@@ -18899,10 +19124,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 18,
-        "provenanceWithSource": 17,
-        "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 16
+        "provenanceComplete": 24,
+        "provenanceWithSource": 22,
+        "provenanceNoSourceExplicit": 2,
+        "sourcedClaims": 20
       },
       {
         "id": "HN-08",
@@ -19037,17 +19262,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 15,
+        "claims": 18,
         "verdictCounts": {
-          "PASS": 12,
-          "CLARIFY": 2,
+          "PASS": 14,
+          "CLARIFY": 3,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 15,
-        "provenanceWithSource": 13,
-        "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 12
+        "provenanceComplete": 18,
+        "provenanceWithSource": 15,
+        "provenanceNoSourceExplicit": 3,
+        "sourcedClaims": 14
       },
       {
         "id": "HN-09",
@@ -19184,9 +19409,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 16,
+        "claims": 19,
         "verdictCounts": {
-          "PASS": 11,
+          "PASS": 14,
           "CLARIFY": 4,
           "ESCALATE": 1
         },
@@ -19198,10 +19423,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 16,
-        "provenanceWithSource": 14,
+        "provenanceComplete": 19,
+        "provenanceWithSource": 17,
         "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 11
+        "sourcedClaims": 14
       },
       {
         "id": "HN-10",
@@ -19325,9 +19550,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 14,
+        "claims": 17,
         "verdictCounts": {
-          "PASS": 11,
+          "PASS": 14,
           "CLARIFY": 2,
           "ESCALATE": 1
         },
@@ -19339,10 +19564,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 14,
-        "provenanceWithSource": 13,
+        "provenanceComplete": 17,
+        "provenanceWithSource": 16,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 11
+        "sourcedClaims": 14
       },
       {
         "id": "HN-11",
@@ -19383,9 +19608,9 @@
             "part": "body",
             "claimType": "rate",
             "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "FEE_DISCLOSURE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "grab a city bike between 8 am and 8 pm",
@@ -19432,17 +19657,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 15,
+        "claims": 18,
         "verdictCounts": {
-          "PASS": 13,
+          "PASS": 17,
           "CLARIFY": 1,
-          "ESCALATE": 1
+          "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 15,
-        "provenanceWithSource": 14,
+        "provenanceComplete": 18,
+        "provenanceWithSource": 17,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 13
+        "sourcedClaims": 17
       },
       {
         "id": "HN-12",
@@ -19560,9 +19785,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 17,
+        "claims": 21,
         "verdictCounts": {
-          "PASS": 16,
+          "PASS": 20,
           "CLARIFY": 1,
           "ESCALATE": 0
         },
@@ -19574,10 +19799,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 17,
-        "provenanceWithSource": 16,
+        "provenanceComplete": 21,
+        "provenanceWithSource": 20,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 16
+        "sourcedClaims": 20
       }
     ],
     "llmFailures": 0
