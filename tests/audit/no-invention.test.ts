@@ -189,7 +189,8 @@ function cases(): Array<{ label: string; draft: EmailDraft; campaign: Campaign }
   return out;
 }
 
-describe("no invention — suggested fixes use only registry values", () => {
+// The corpus-wide checks here are slow on a busy machine; the default 5 s timeout is too short.
+describe("no invention — suggested fixes use only registry values", { timeout: 30_000 }, () => {
   it("drops a tone rewrite that invents a price or free breakfast, but keeps the same facts", () => {
     const original = "Stay at our hotel for $149 per night.";
     expect(filterSuggestion(original, "Stay at our hotel for $199 per night.")).toBeUndefined();

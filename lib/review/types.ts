@@ -21,8 +21,8 @@ export interface CheckResponse {
   modeNote?: string;
   llmClaims: number;
   /**
-   * The AI sentence pass (LLM mode only). On success, the sentence ranges the model judged to carry no checkable fact;
-   * the coverage line then says so instead of "not examined". Absent in rules-only mode and on older checks.
+   * The AI sentence pass (LLM mode only). On success, the sentence ranges judged to carry no checkable fact (the model
+   * marked them not checkable, or they are questions with no figure); the coverage line then says so instead of "not examined". Absent in rules-only mode and on older checks.
    */
   sentencePass?: { ok: true; notCheckable: Array<{ part: EmailPart; start: number; end: number }> } | { ok: false };
   checkedAt: string;

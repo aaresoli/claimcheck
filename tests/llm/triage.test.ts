@@ -3,7 +3,7 @@ import { checkEmail } from "@/lib/pipeline";
 import { LLM_SENTENCE_VALUE } from "@/lib/extract";
 import { staticRegistry } from "@/lib/domain/registry";
 import { verifyClaims } from "@/lib/verify/verify";
-import { combineLlmClaims, llmCheckClaims, llmModeNote, llmTriageSentences, numberedSentences, TRIAGE_BATCH, TRIAGE_SYSTEM_PROMPT, type TriageSentence } from "@/lib/llm/triage";
+import { combineLlmClaims, isBareQuestion, llmCheckClaims, llmModeNote, llmTriageSentences, numberedSentences, TRIAGE_BATCH, TRIAGE_SYSTEM_PROMPT, type TriageSentence } from "@/lib/llm/triage";
 import type { Claim, EmailDraft } from "@/lib/domain/schemas";
 import { allCorpusItems, wNov } from "../helpers";
 
@@ -295,5 +295,60 @@ describe("the AI sentence pass", () => {
     vi.stubGlobal("fetch", fetch);
     expect(await llmTriageSentences(draft, wNov, staticRegistry)).toEqual({ ok: false, error: "no LLM configured" });
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("bare questions never become sentence claims", () => {
+  // Invented lines: two bare questions, a question with a digit and one with a number word (no rule covers either), a
+  // rule-priced question, a statement. Questions with "free" or "included" are covered by the rules' safety net anyway,
+  // so the word list for those is exercised in the isBareQuestion cases.
+  const BARE = "Heading downtown this winter?";
+  const BARE2 = "Bringing the whole crew along?";
+  const DIGIT = "Want dessert sent up after 9?";
+  const WORD = "Two scoops of ice cream tonight?";
+  const PRICED = "Ready for King rooms at $289 per night?";
+  const STATEMENT = "Order dinner to your door any night of the week.";
+  const q: EmailDraft = { subject: BARE, preheader: BARE2, body: `${DIGIT} ${WORD} ${PRICED} ${STATEMENT}` };
+  const sentenceTexts = (claims: Claim[]) => claims.filter(isSentenceClaim).map((c) => c.text);
+
+  it("isBareQuestion: a question with no figure, case-insensitive, whole words", () => {
+    for (const t of [BARE, BARE2, "  Hungry?  ", "Someone special in mind?", "Looking for a weekend away?"]) expect(isBareQuestion(t), t).toBe(true);
+    for (const t of [DIGIT, WORD, PRICED, "Did you know parking is free?", STATEMENT, "Two nights or three?", "Want HALF off?", "Is breakfast Included?", "Open until midnight?", "Save 20 percent?", "Lunch at noon?", "Complimentary valet?", "Double points?", "Book now."])
+      expect(isBareQuestion(t), t).toBe(false);
+  });
+
+  it("marked checkable: bare questions give no claim; a question with a digit or a number word keeps its claim", () => {
+    const marks = numberedSentences(q).map((s) => ({ ...s, checkable: true, answered: true }));
+    expect(sentenceTexts(combineLlmClaims(q, wNov, staticRegistry, [], marks))).toEqual([DIGIT, WORD, STATEMENT]);
+  });
+
+  it("unanswered: a bare question still gives no claim; a statement fails closed and gives one", () => {
+    const marks = numberedSentences(q).map((s) => ({ ...s, checkable: true, answered: false }));
+    const out = sentenceTexts(combineLlmClaims(q, wNov, staticRegistry, [], marks));
+    expect(out).not.toContain(BARE);
+    expect(out).not.toContain(BARE2);
+    expect(out).toContain(STATEMENT);
+    // Sentences the pass never saw at all: same rule.
+    expect(sentenceTexts(combineLlmClaims(q, wNov, staticRegistry, [], []))).toEqual([DIGIT, WORD, STATEMENT]);
+  });
+
+  it("a rule claim inside a question and a typed LLM claim in a bare question are untouched", () => {
+    const marks = numberedSentences(q).map((s) => ({ ...s, checkable: true, answered: true }));
+    const typed: Claim = { id: "llm-subject-0-16", part: "subject", start: 0, end: 16, text: BARE.slice(0, 16), sentenceId: "subject:0", claimType: "property_fact", value: { kind: "feature", featureId: null, name: "downtown", complimentary: false }, subjectRefs: [], confidence: 0.7, extractor: "llm" };
+    const extra = combineLlmClaims(q, wNov, staticRegistry, [typed], marks);
+    expect(extra).toContainEqual(typed);
+    const rules = verdictsByText(q, []);
+    expect(rules.some((r) => PRICED.includes(r.text))).toBe(true);
+    expect(verdictsByText(q, extra).filter((x) => x.extractor === "rules")).toEqual(rules);
+  });
+
+  it("through the model call, a bare question is reported with the sentences judged not checkable", async () => {
+    mockModel({ triage: allCheckable });
+    const r = await llmCheckClaims(q, wNov, staticRegistry);
+    expect(r.ok && r.value.sentencePass.ok).toBe(true);
+    if (!r.ok || !r.value.sentencePass.ok) return;
+    const notCheckable = r.value.sentencePass.notCheckable.map((x) => q[x.part].slice(x.start, x.end));
+    expect(notCheckable).toEqual([BARE, BARE2]);
+    expect(r.value.sentencePass.claims).toBe(3);
   });
 });

@@ -558,7 +558,8 @@ function modeTitle(check: CheckResponse): string {
 }
 
 /**
- * Of the not-examined sentences, how many the AI sentence pass read and judged to carry no checkable fact (0 in
+ * Of the not-examined sentences, how many the AI sentence pass read and judged to carry no checkable fact, counting
+ * questions with no figure, which the pass never turns into claims (0 in
  * rules-only mode, when the pass failed, and on checks saved before it existed).
  */
 function aiReadCount(coverage: CoverageData, check: CheckResponse): number {
@@ -576,7 +577,7 @@ function CoverageLine({ totals, aiRead, on, onToggle }: { totals: CoverageData["
   const n = totals.notExamined;
   const unread = n - aiRead;
   const m = totals.sentences;
-  const aiText = `${aiRead} of ${m} ${aiRead === 1 ? "sentence carries" : "sentences carry"} no checkable fact according to the AI reading and ${aiRead === 1 ? "was" : "were"} not checked against sources.`;
+  const aiText = `${aiRead} of ${m} ${aiRead === 1 ? "sentence carries" : "sentences carry"} no checkable fact (a question with no figure, or according to the AI reading) and ${aiRead === 1 ? "was" : "were"} not checked against sources.`;
   const unreadText = `${unread} of ${m} ${m === 1 ? "sentence was" : "sentences were"} not examined — no claim was found in ${unread === 1 ? "it" : "them"}. Read ${unread === 1 ? "it" : "these"} yourself.`;
   return (
     <div data-testid="coverage-line" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-ink-soft">

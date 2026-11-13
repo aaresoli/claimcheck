@@ -17,10 +17,30 @@ import { llmExtractClaims, structured, type LlmResult } from "./client";
  * mark never suppresses, downgrades or removes a rule-based claim or verdict. Its one other use: an unverifiable claim
  * from the LLM extraction pass (unreviewed, or a feature with no id) in a sentence marked not checkable is dropped, so the
  * model's two answers don't contradict each other. Rule claims and typed, source-checkable LLM claims are never dropped.
+ *
+ * One deterministic exception, applied after the model: a not-examined sentence that is a bare question
+ * (`isBareQuestion`: it ends with "?" and contains no figure) never becomes a sentence claim, whatever the model answered
+ * and even when it did not answer. This only stops a sentence claim from being created; it never removes, changes or
+ * downgrades a rule claim, a typed LLM-extraction claim or any verdict. Such a sentence is reported with the sentences
+ * the model judged not checkable (`sentencePass.notCheckable`), so the coverage line still says it was not checked.
  */
 
 export const TRIAGE_SYSTEM_PROMPT =
   "You help a compliance checker for hotel marketing emails. For each numbered sentence, decide whether it states or implies something a reader could rely on that could be true or false about this hotel or its offer: a price, fee, discount, points, a perk, an amenity or service, opening hours or a schedule, a policy (cancellation, check-in, pets, children, parking), availability or scarcity, a deadline or date, a comparison, ranking, award or guarantee, or a partnership. Mood, greetings, invitations and calls to action that carry no such content are not checkable. Answer for every sentence number.";
+
+const QUESTION_END = /\?\s*$/;
+/** A figure or a quantity word: a digit, a number word one to ten, half, double, a price word, percent, midnight, noon. */
+const FIGURE = /\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|half|double|free|complimentary|included|percent|midnight|noon)\b/i;
+
+/**
+ * A question to the reader that states no figure ("Heading out of town?", "Looking for a quiet weekend?"). Such a line asks
+ * rather than states, so it is not turned into a sentence claim. Any digit, quantity word, price word or time word keeps
+ * the sentence in (fail closed). General English only; pure and deterministic.
+ */
+export function isBareQuestion(text: string): boolean {
+  const t = text.trim();
+  return QUESTION_END.test(t) && !FIGURE.test(t);
+}
 
 /** Sentences per model call; long emails are sent in batches of this size. */
 export const TRIAGE_BATCH = 20;
@@ -105,7 +125,8 @@ function sentenceClaim(m: TriageSentence, index: number): Claim {
 /**
  * Combine the two LLM passes into the extra claims handed to `checkEmail` (and stored with the check). Order: typed
  * claims from the extraction pass, then one sentence claim per sentence still uncovered by rule or typed claims that the
- * model marked checkable (or did not answer for) and that is not footer boilerplate. Pure and deterministic.
+ * model marked checkable (or did not answer for), that is not footer boilerplate and that is not a bare question
+ * (`isBareQuestion`). Pure and deterministic.
  */
 export function combineLlmClaims(
   draft: EmailDraft,
@@ -121,7 +142,7 @@ export function combineLlmClaims(
   const out: Claim[] = [...typed];
   for (const part of PARTS) {
     coverage.parts[part].forEach((s, index) => {
-      if (s.status !== "not_examined") return;
+      if (s.status !== "not_examined" || isBareQuestion(s.text)) return;
       const m = marks.find((x) => x.part === part && x.start === s.start && x.end === s.end);
       // A sentence the pass did not see at all is treated like an unanswered one: checkable.
       if (m && !m.checkable) return;
@@ -136,7 +157,10 @@ export interface LlmCheckClaims {
   /** Extra claims for `checkEmail` (typed extraction claims, then sentence claims). */
   claims: Claim[];
   extraction: { ok: true; claims: number } | { ok: false; error: string };
-  /** The sentence pass; on success, the ranges the model judged to carry no checkable fact. */
+  /**
+   * The sentence pass; on success, the ranges judged to carry no checkable fact: those the model marked not checkable,
+   * plus bare questions (`isBareQuestion`), which never become sentence claims.
+   */
   sentencePass: { ok: true; claims: number; notCheckable: Array<{ part: EmailPart; start: number; end: number }> } | { ok: false; error: string };
 }
 
@@ -154,7 +178,7 @@ export async function llmCheckClaims(draft: EmailDraft, campaign: Campaign, regi
     claims,
     extraction: ex.ok ? { ok: true, claims: claims.length - sentenceClaims } : { ok: false, error: ex.error },
     sentencePass: tr.ok
-      ? { ok: true, claims: sentenceClaims, notCheckable: tr.value.filter((m) => !m.checkable).map(({ part, start, end }) => ({ part, start, end })) }
+      ? { ok: true, claims: sentenceClaims, notCheckable: tr.value.filter((m) => !m.checkable || isBareQuestion(m.text)).map(({ part, start, end }) => ({ part, start, end })) }
       : { ok: false, error: tr.error },
   };
   return { ok: true, value };
