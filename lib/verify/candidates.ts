@@ -594,6 +594,23 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       const allRates = ofType(ctx, "rate");
       const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
       const ratesToCheck = sameRoom.length ? sameRoom : allRates;
+      // Value first: a nightly amount with no room type that no room rate at this hotel carries (alone or with the
+      // mandatory fee), and that is exactly an optional charge on file for this hotel, is that charge. The words around
+      // it ("the garage is $18 a night") need not name a fee.
+      if (!v.roomType) {
+        const here = (s: Source) => assessSource(s, ctx.campaign, ctx.registry.participation).inScope;
+        const isRoomPrice = allRates.some((s) => here(s) && s.value.currency === v.currency && (eq(s.value.amount, v.amount) || (feeAmt > 0 && eq(s.value.amount + feeAmt, v.amount))));
+        const charges = isRoomPrice ? [] : ofType(ctx, "fee").filter((f) => f.value.kind === "optional" && here(f) && f.value.currency === v.currency && eq(f.value.amount, v.amount));
+        if (charges.length) {
+          return charges.map((f) => ({
+            source: f,
+            relation: "match" as const,
+            inputSources: [f],
+            sourceValue: `${formatMoney(f.value.amount, f.value.currency)} per ${f.value.per} (${f.value.feeName})`,
+            compareKey: `${f.value.amount}`,
+          }));
+        }
+      }
       // Month by month: only when the email prices this room type for another month too ("November Kings are $134 …
       // December Kings come in at $124") does each price speak for its own month. A single month-tied price in a campaign
       // that runs past that month still leaves the later dates unpriced, so the usual date check applies.

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { findProperty, staticRegistry, type Registry } from "@/lib/domain/registry";
 import { LinkRelation, type Campaign, type EmailPart } from "@/lib/domain/schemas";
-import { catalogText, type CatalogEntry } from "@/lib/link/catalog";
+import { groupedCatalogText, type CatalogEntry } from "@/lib/link/catalog";
 import { structured, type LlmResult } from "./client";
 
 /**
@@ -12,10 +12,13 @@ import { structured, type LlmResult } from "./client";
 
 export const LINK_SYSTEM_PROMPT =
   "You help a compliance checker for hotel marketing emails. You get a numbered catalog of facts from the hotel group's records, each with a key such as F12, and numbered statements from one email, each with the sentence it comes from. " +
+  "The catalog has two groups: first the records for the email's own hotel, its brand and the whole group, then the records that belong to other hotels, brands or regions. " +
   "For each statement, find the catalog record or records (at most 3) that state the same fact about the same hotel, and give their keys. " +
+  "Prefer a record from the first group when it states the same fact; choose a record from the second group only when the statement is clearly about that other hotel, brand or offer. " +
   'Answer relation "same" when the records state the same fact as the statement. ' +
   'Answer "conflicts" when a record covers the same subject but says something different: another amount, time, day, date or condition, free versus charged, allowed versus not allowed, or another hotel; give that record\'s key. ' +
   'Answer "not_covered" with no keys when no record covers the statement. ' +
+  'A statement that is only a heading, a greeting or a call to action, with no factual content, is "not_covered". ' +
   'Never guess: if no record clearly covers the statement, answer "not_covered". Judge only what the records say, not whether they are current. Answer for every statement number.';
 
 /** Statements per model call; long lists are sent in batches of this size (the catalog goes with every batch). */
@@ -60,7 +63,7 @@ export async function llmLinkClaims(items: LinkItem[], catalog: CatalogEntry[], 
   const known = new Set(catalog.map((e) => e.key));
   const property = findProperty(campaign.propertyId, registry);
   const brand = registry.brands.find((b) => b.id === campaign.brandId)?.name;
-  const header = `This email is for: ${property?.name ?? campaign.propertyId}${brand ? ` (${brand})` : ""}, region ${campaign.region}. Send date: ${campaign.sendDate}.\n\nCatalog:\n${catalogText(catalog)}`;
+  const header = `This email is for: ${property?.name ?? campaign.propertyId}${brand ? ` (${brand})` : ""}, region ${campaign.region}. Send date: ${campaign.sendDate}.\n\nCatalog:\n${groupedCatalogText(catalog, campaign, registry)}`;
   const answers = new Map<number, LinkAnswer>();
   // Sequential: a local server answers one request at a time, and each call has its own timeout.
   for (let i = 0; i < items.length; i += LINK_BATCH) {

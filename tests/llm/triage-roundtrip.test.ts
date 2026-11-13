@@ -38,7 +38,7 @@ import { Claim } from "@/lib/domain/schemas";
 import { asPersona } from "../helpers";
 
 const holiday = scenarios.find((s) => s.id === "w-holiday-clean")!;
-const LINE = "Order dinner to your door any night of the week.";
+const LINE = "Late dining comes to your door any night of the week.";
 const draft = { ...holiday.draft, body: `${holiday.draft.body}\n\n${LINE}` };
 
 let fetchCalls: string[] = [];

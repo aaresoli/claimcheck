@@ -30,6 +30,7 @@ describe("factCatalog", () => {
       "amenities.self_parking",
       "amenities.airport_shuttle",
       "amenities.live_dj",
+      "amenities.wifi",
       "location.0",
       "renovation",
     ]);

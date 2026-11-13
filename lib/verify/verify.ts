@@ -277,6 +277,18 @@ export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
   const support = valid.filter((c) => c.relation === "match");
   const contra = valid.filter((c) => c.relation === "mismatch");
 
+  /* A price that equals an approved room rate plus the mandatory fee is already the total: the arithmetic shows it,
+     whatever words surround it. Only when every source backing the price backs it as rate plus fee, so an amount that
+     is also an approved rate on its own keeps the disclosure check. */
+  if (flags.feeDisclosure && feeSource && support.length && support.every((c) => c.inputSources?.some((s) => s.id === feeSource.id))) {
+    flags.feeDisclosure = false;
+  }
+  /* An amount backed only as an optional charge (parking, a pet fee) is not a room price, so the total-price rule does
+     not apply to it. */
+  if (flags.feeDisclosure && support.length && support.every((c) => c.source.claimType === "fee" && c.source.value.kind === "optional")) {
+    flags.feeDisclosure = false;
+  }
+
   /* Rule 3 — approved sources disagree */
   const groups = new Map<string, Candidate[]>();
   for (const c of valid) {

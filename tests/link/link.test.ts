@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EmailDraft } from "@/lib/domain/schemas";
-import { factCatalog, findEntry } from "@/lib/link/catalog";
+import { catalogGroups, factCatalog, findEntry, OTHER_RECORDS_HEADING, OWN_RECORDS_HEADING } from "@/lib/link/catalog";
 import { linkingEnabled, linkModeNote, linkNoSourceClaims } from "@/lib/link";
 import { LINK_BATCH, LINK_SYSTEM_PROMPT, llmLinkClaims, type LinkItem } from "@/lib/llm/link";
 import { resultDigest } from "@/lib/review/hash";
@@ -50,6 +50,24 @@ describe("llmLinkClaims", () => {
     // A local server is told how large a context the catalog needs.
     expect(calls[0].numCtx).toBeGreaterThanOrEqual(4096);
     if (r.ok) expect(r.value.map((a) => a.keys)).toEqual(Array.from({ length: LINK_BATCH + 2 }, () => [BIKES]));
+  });
+
+  it("lists this hotel's records under the first heading and other hotels' records under the second", async () => {
+    let prompt = "";
+    mockLink((ns, p) => {
+      prompt = p;
+      return ns.map((n) => ({ n, keys: [], relation: "not_covered" }));
+    });
+    await llmLinkClaims(items(1), catalog, campaign, registry);
+    const own = prompt.indexOf(OWN_RECORDS_HEADING);
+    const other = prompt.indexOf(OTHER_RECORDS_HEADING);
+    expect(own).toBeGreaterThan(-1);
+    expect(other).toBeGreaterThan(own);
+    const groups = catalogGroups(catalog, campaign, registry);
+    const at = (key: string) => prompt.search(new RegExp(`^${key}\\. `, "m"));
+    for (const e of groups.own) expect(at(e.key), e.key).toBeGreaterThan(own);
+    for (const e of groups.own) expect(at(e.key), e.key).toBeLessThan(other);
+    for (const e of groups.other) expect(at(e.key), e.key).toBeGreaterThan(other);
   });
 
   it("drops unknown keys, keeps at most three, ignores answers for other numbers and treats the unanswered as not covered", async () => {

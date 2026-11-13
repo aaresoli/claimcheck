@@ -2,13 +2,15 @@ import type { LinkRelation, ReasonCode, Verdict } from "@/lib/domain/schemas";
 import type { SourceAssessment } from "@/lib/scope/assess";
 import { decide, NO_FLAGS, type DecisionFlags } from "@/lib/verify/decision-table";
 import type { CatalogEntry } from "./catalog";
-import { checkGuards, unionGuard, type GuardResult } from "./guards";
+import { checkGuards, sentenceTerms, sharedTerms, unionGuard, type GuardResult } from "./guards";
 
 /**
  * The deterministic half of source linking. The model said which catalog record(s) a CLARIFY / NO_SOURCE statement relies
  * on and whether they say the same thing; this pure function decides what that may change. It never makes anything
  * weaker than CLARIFY except through the one narrow PASS below, and the PASS needs every one of these to hold:
  * - the model said "same";
+ * - every proposed record shares at least one distinctive term with the sentence (a record that shares none is dropped
+ *   before anything else, for every outcome, as if the model had not proposed it);
  * - every number, clock time, day and date written in the sentence is in the proposed record(s), "free" in the sentence
  *   is backed by a free fact and no proposed fact carries a charge, and no proposed fact says the thing is not offered;
  * - every proposed record states a fact (not a rule) and is valid for this campaign: approved, in scope, every window
@@ -26,6 +28,8 @@ export interface ProposedEntry {
   stale?: boolean;
   /** A reason this record cannot back a PASS for this email even though it is valid (audience, exception). */
   blocked?: string;
+  /** The other hotel's entry the model proposed, when this hotel's own entry for the same fact replaced it (lib/link/apply.ts). */
+  replaces?: CatalogEntry;
 }
 
 export interface LinkInput {
@@ -50,6 +54,8 @@ export interface LinkDecision {
   focus: ProposedEntry[];
   /** For "closest_record": why the rules could not confirm the model's link. */
   why?: string;
+  /** Proposed records dropped before deciding because they share no distinctive term with the sentence. */
+  dropped: ProposedEntry[];
 }
 
 const scopeOk = (a: SourceAssessment) => a.brandInScope && a.propertyInScope && a.regionInScope;
@@ -76,8 +82,14 @@ function statusFlags(proposed: ProposedEntry[]): DecisionFlags {
 const trueFlags = (f: DecisionFlags) => (Object.keys(f) as Array<keyof DecisionFlags>).filter((k) => f[k]);
 
 export function decideLink(input: LinkInput): LinkDecision {
-  const { proposed, relation } = input;
-  if (relation === "not_covered" || proposed.length === 0) return { outcome: "unchanged", guards: "passed", focus: [] };
+  const { relation } = input;
+  if (relation === "not_covered" || input.proposed.length === 0) return { outcome: "unchanged", guards: "passed", focus: [], dropped: [] };
+  // A record that has no distinctive term in common with the sentence is not the record the sentence relies on, whatever
+  // the model said (a heading, a superlative or another amenity's sentence pointed at an unrelated record).
+  const terms = sentenceTerms(input.text);
+  const proposed = input.proposed.filter((p) => sharedTerms(terms, p.entry.terms).length > 0);
+  const dropped = input.proposed.filter((p) => !proposed.includes(p));
+  if (proposed.length === 0) return { outcome: "unchanged", guards: "passed", focus: [], dropped };
 
   const guard = checkGuards(input.text, input.reference, unionGuard(proposed.map((p) => p.entry.guard)));
   const contentOk = guard.figures && guard.free && guard.available;
@@ -91,7 +103,7 @@ export function decideLink(input: LinkInput): LinkDecision {
     const flags = statusFlags(notUsable);
     const d = decide(flags);
     // Never weaker than the CLARIFY it replaces (rows 8–13 are all CLARIFY; the guard is for safety).
-    if (d.result !== "PASS") return { outcome: "source_status", guards, guard, result: d.result, reasonCode: d.reasonCode, rule: d.rule, flags: trueFlags(flags), focus: notUsable };
+    if (d.result !== "PASS") return { outcome: "source_status", guards, guard, result: d.result, reasonCode: d.reasonCode, rule: d.rule, flags: trueFlags(flags), focus: notUsable, dropped };
   }
 
   const allValid = notUsable.length === 0;
@@ -99,14 +111,14 @@ export function decideLink(input: LinkInput): LinkDecision {
 
   if (relation === "same" && contentOk && allValid && factual) {
     const blocked = proposed.find((p) => p.blocked)?.blocked;
-    if (blocked) return { outcome: "closest_record", guards, guard, focus: proposed, why: blocked };
-    return { outcome: "passed", guards, guard, result: "PASS", reasonCode: "VERIFIED", rule: 17, flags: ["verified"], focus: proposed };
+    if (blocked) return { outcome: "closest_record", guards, guard, focus: proposed, why: blocked, dropped };
+    return { outcome: "passed", guards, guard, result: "PASS", reasonCode: "VERIFIED", rule: 17, flags: ["verified"], focus: proposed, dropped };
   }
 
   // A contradiction needs the model to say the records differ AND a rule to find the difference, against records that
   // state facts and are valid for this campaign.
   if (relation === "conflicts" && guard.mismatches.length > 0 && allValid && factual) {
-    return { outcome: "contradiction", guards, guard, result: "ESCALATE", reasonCode: "CONTRADICTS_SOURCE", rule: 7, flags: ["contradictsSource"], focus: proposed };
+    return { outcome: "contradiction", guards, guard, result: "ESCALATE", reasonCode: "CONTRADICTS_SOURCE", rule: 7, flags: ["contradictsSource"], focus: proposed, dropped };
   }
 
   const why = !factual
@@ -118,5 +130,5 @@ export function decideLink(input: LinkInput): LinkDecision {
         : relation === "conflicts"
           ? "the AI reading judged that the record says something different, but no figure in the sentence differs from it"
           : "the record is not valid for this campaign and the sentence's figures do not all appear in it";
-  return { outcome: "closest_record", guards, guard, focus: proposed, why };
+  return { outcome: "closest_record", guards, guard, focus: proposed, why, dropped };
 }

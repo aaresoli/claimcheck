@@ -1,5 +1,5 @@
 import { findProperty, getOwner, type Registry } from "@/lib/domain/registry";
-import { type Campaign, type LinkProposal, type Check, type Claim, type EmailDraft, type Source, type SourceOf, type VerdictRecord } from "@/lib/domain/schemas";
+import { type Campaign, type LinkProposal, type Check, type Claim, type EmailDraft, type Property, type Source, type SourceOf, type VerdictRecord } from "@/lib/domain/schemas";
 import { splitSentences } from "@/lib/extract/text";
 import { formatDate, formatWindow } from "@/lib/dates";
 import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
@@ -227,6 +227,41 @@ function decideLinkReasonOf(p: ProposedEntry): string | undefined {
   return undefined;
 }
 
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const mentions = (text: string, name: string) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(name).replace(/\s+/g, "\\s+")}(?![\\p{L}\\p{N}])`, "iu").test(text);
+
+/**
+ * Whether a sentence names another property: its full name, or its name without the brand's name in front
+ * ("Riverton Airport" for "Courtyard Riverton Airport") when that shorter name is not also part of this hotel's name or
+ * just the other hotel's city.
+ */
+export function namesProperty(text: string, other: Property, own: Property | undefined, registry: Registry): boolean {
+  const brand = registry.brands.find((b) => b.id === other.brandId)?.name;
+  const short = brand && other.name.toLowerCase().startsWith(`${brand.toLowerCase()} `) ? other.name.slice(brand.length).trim() : undefined;
+  const usable = short && !(own && mentions(own.name, short)) && short.toLowerCase() !== other.city.toLowerCase();
+  return mentions(text, other.name) || Boolean(usable && mentions(text, short));
+}
+
+/**
+ * The same fact at this hotel. The model often points a sentence about this hotel's facility at the same facility on a
+ * sister hotel's fact sheet; when this hotel's own fact sheet has an entry at the same path (the same amenity, the
+ * pricing fact, the renovation fact), that entry is the one the sentence relies on, unless the sentence names the other
+ * hotel. Locations are matched by place, not path, so they are never swapped; neither is anything that is not a fact
+ * sheet (offers, rates, fees, partner agreements, other brands' rules), so quoting another hotel's offer is still caught.
+ */
+function sameFactHere(entry: CatalogEntry, sentence: string, catalog: CatalogEntry[], bySource: Map<string, Source>, campaign: Campaign, registry: Registry): CatalogEntry | undefined {
+  if (entry.claimType !== "property_fact" || !entry.path || entry.path.startsWith("location.")) return undefined;
+  const source = bySource.get(entry.sourceId)!;
+  if (!source.scope.propertyIds.length || source.scope.propertyIds.includes(campaign.propertyId)) return undefined;
+  const own = findProperty(campaign.propertyId, registry);
+  for (const id of source.scope.propertyIds) {
+    const other = findProperty(id, registry);
+    if (other && namesProperty(sentence, other, own, registry)) return undefined;
+  }
+  const here = catalog.filter((e) => e.claimType === "property_fact" && e.path === entry.path && bySource.get(e.sourceId)!.scope.propertyIds.includes(campaign.propertyId));
+  return here.find((e) => assessSource(bySource.get(e.sourceId)!, campaign, registry.participation).valid) ?? here[0];
+}
+
 const sameStatement = (p: LinkProposal, t: LinkTarget) => p.part === t.claim.part && p.text === t.claim.text && p.sentence === t.sentence;
 
 /**
@@ -252,11 +287,15 @@ export function applyLinks(
   for (const t of targets) {
     const proposal = proposals.find((p) => sameStatement(p, t));
     if (!proposal) continue;
-    const proposed = proposal.refs.flatMap((r) => {
-      const entry = findEntry(catalog, r);
-      const source = entry && bySource.get(entry.sourceId);
-      return entry && source ? [proposedEntry(t.claim, entry, source, campaign, registry)] : [];
-    });
+    const proposed: ProposedEntry[] = [];
+    for (const r of proposal.refs) {
+      const found = findEntry(catalog, r);
+      if (!found || !bySource.get(found.sourceId)) continue;
+      const here = sameFactHere(found, t.sentence, catalog, bySource, campaign, registry);
+      const entry = here ?? found;
+      if (proposed.some((p) => p.entry === entry)) continue;
+      proposed.push({ ...proposedEntry(t.claim, entry, bySource.get(entry.sourceId)!, campaign, registry), ...(here ? { replaces: found } : {}) });
+    }
     const d = decideLink({ text: t.guardText, reference: campaign.sendDate, relation: proposal.relation, proposed });
     if (d.outcome === "unchanged") continue;
     out[t.index] = linkedVerdict(verdicts[t.index], t.claim, d, proposal, campaign, registry);

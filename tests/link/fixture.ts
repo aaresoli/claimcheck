@@ -24,6 +24,8 @@ export const inn: Property = {
     { featureId: "self_parking", available: true, complimentary: false, detail: "Covered garage, $23 per night." },
     { featureId: "airport_shuttle", available: false, complimentary: false, detail: "No shuttle service." },
     { featureId: "live_dj", available: true, complimentary: true, detail: "Quayside jazz trio Friday–Saturday from 8 pm." },
+    // Also on the sister hotel's fact sheet (tests/fixtures/example-brand.ts), for the same-fact-at-this-hotel tests.
+    { featureId: "wifi", available: true, complimentary: true, detail: "Fast wireless internet in every loft." },
   ],
 };
 const scope = { brandIds: ["example-stays"], propertyIds: [inn.id], regions: ["US" as const] };

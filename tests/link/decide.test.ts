@@ -67,13 +67,13 @@ describe("decideLink", () => {
   });
 
   it("gives an expired, draft or other-hotel record's own reason", () => {
-    expect(run("Save 17% on your stay.", "same", [prop(entry("SRC-OFF-LQI-AUTUMN"))])).toMatchObject({ outcome: "source_status", result: "CLARIFY", reasonCode: "EXPIRED" });
+    expect(run("Save 17% on an autumn stay.", "same", [prop(entry("SRC-OFF-LQI-AUTUMN"))])).toMatchObject({ outcome: "source_status", result: "CLARIFY", reasonCode: "EXPIRED" });
     expect(run("Breakfast for two is included each morning.", "same", [prop(entry("SRC-OFF-LQI-WINTER"))])).toMatchObject({ outcome: "source_status", reasonCode: "NOT_YET_VALID" });
     expect(run("Join a guided canal kayak at 6:30 am on Sundays.", "same", [prop(entry("SRC-OFF-EXS-CANAL"))])).toMatchObject({ outcome: "source_status", reasonCode: "OUT_OF_SCOPE" });
   });
 
   it("does not take a record's status when the sentence's figures disagree with it", () => {
-    expect(run("Save 25% on your stay.", "same", [prop(entry("SRC-OFF-LQI-AUTUMN"))]).outcome).toBe("closest_record");
+    expect(run("Save 25% on an autumn stay.", "same", [prop(entry("SRC-OFF-LQI-AUTUMN"))]).outcome).toBe("closest_record");
   });
 
   it("never passes against a fact saying the hotel does not offer the thing", () => {
@@ -83,9 +83,10 @@ describe("decideLink", () => {
   });
 
   it("never passes, or finds a contradiction, on a record that states a rule", () => {
-    const rule = catalog.find((e) => !e.backsFacts)!;
-    expect(run("Every room is calm.", "same", [prop(rule)]).outcome).toBe("closest_record");
-    expect(run("Rooms from $99.", "conflicts", [prop(rule)]).outcome).toBe("closest_record");
+    // A rule record that shares a word with the sentence (one that shares none is dropped before deciding).
+    const rule = catalog.find((e) => !e.backsFacts && e.claimType === "brand_rule" && e.terms.includes("bistro"))!;
+    expect(run("Every bistro table is calm.", "same", [prop(rule)]).outcome).toBe("closest_record");
+    expect(run("Bistro plates from $99.", "conflicts", [prop(rule)]).outcome).toBe("closest_record");
   });
 
   it("days and around-the-clock wording are checked like figures", () => {
@@ -107,13 +108,14 @@ const GARAGE = "Your car rests in our garage at no charge when you stay three ni
 const RATE = "Loft rooms are $167 per night.";
 const WRONG_RATE = "Loft rooms are $150 per night.";
 const AUTUMN = "Autumn Lantern Nights is back.";
+const LANTERN_EVENINGS = "Lantern evenings by the water return this autumn.";
 
 const draft: EmailDraft = {
   subject: "Your quay weekend",
   preheader: "Settle in by the water",
-  body: `${PHONE} ${BIKE_TRUE} ${BIKE_WRONG} ${GARAGE} ${RATE} ${WRONG_RATE} ${AUTUMN}\n\nUnsubscribe. Lantern Quay Inn, 8 Lantern Quay, Riverton`,
+  body: `${PHONE} ${BIKE_TRUE} ${BIKE_WRONG} ${GARAGE} ${RATE} ${WRONG_RATE} ${AUTUMN} ${LANTERN_EVENINGS}\n\nUnsubscribe. Lantern Quay Inn, 8 Lantern Quay, Riverton`,
 };
-const extra = [sentenceClaim(draft, "body", PHONE), sentenceClaim(draft, "body", BIKE_TRUE), sentenceClaim(draft, "body", BIKE_WRONG)];
+const extra = [sentenceClaim(draft, "body", PHONE), sentenceClaim(draft, "body", BIKE_TRUE), sentenceClaim(draft, "body", BIKE_WRONG), sentenceClaim(draft, "body", LANTERN_EVENINGS)];
 const base = checkEmail(draft, campaign, registry, extra);
 /** The claim that is exactly this body sentence. */
 const idx = (sentence: string) => {
@@ -165,9 +167,13 @@ describe("applyLinks", () => {
   });
 
   it("an expired proposed record gives EXPIRED with the source attached", () => {
-    const { verdicts } = applyLinks(draft, campaign, registry, base.claims, base.verdicts, [proposalFor(idx(PHONE), "same", [entry("SRC-OFF-LQI-AUTUMN")])]);
-    // The phone sentence states no figure, so guards pass and the expired record's status decides.
-    expect(verdicts[idx(PHONE)]).toMatchObject({ result: "CLARIFY", reasonCode: "EXPIRED", matchedSourceIds: ["SRC-OFF-LQI-AUTUMN"], link: { outcome: "source_status" } });
+    const { verdicts } = applyLinks(draft, campaign, registry, base.claims, base.verdicts, [proposalFor(idx(LANTERN_EVENINGS), "same", [entry("SRC-OFF-LQI-AUTUMN")])]);
+    // The sentence states no figure and shares the offer's words, so guards pass and the expired record's status decides.
+    expect(verdicts[idx(LANTERN_EVENINGS)]).toMatchObject({ result: "CLARIFY", reasonCode: "EXPIRED", matchedSourceIds: ["SRC-OFF-LQI-AUTUMN"], link: { outcome: "source_status" } });
+    // The phone sentence shares nothing with that offer: the record is dropped and the verdict stays as it was.
+    const phone = applyLinks(draft, campaign, registry, base.claims, base.verdicts, [proposalFor(idx(PHONE), "same", [entry("SRC-OFF-LQI-AUTUMN")])]);
+    expect(phone.verdicts[idx(PHONE)]).toBe(base.verdicts[idx(PHONE)]);
+    expect(phone.counts).toEqual({ passed: 0, sourceStatus: 0, contradiction: 0, closestRecord: 0 });
   });
 
   it("never changes a PASS, an ESCALATE or a CLARIFY with another reason, and never removes a claim", () => {
