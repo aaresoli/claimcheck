@@ -11,6 +11,8 @@ import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
 import { mutationIntervals } from "@/lib/eval/mutation";
 import { expectedReasonMatches, mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
 import { staticRegistry } from "@/lib/domain/registry";
+import { fabricationModelLabel, loadFabrication } from "@/lib/eval/fabrication";
+import { localFabricationCommand } from "@/lib/eval/commands";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Research notes" };
@@ -68,6 +70,7 @@ export default function ResearchPage() {
   const holdoutLFirst = loadHoldoutLFirstRun();
   const ablation = loadAblation();
   const mutation = loadMutation();
+  const fabrication = loadFabrication();
   const mi = mutation ? mutationIntervals(mutation) : null;
   const baseline = loadMutation("baseline");
   const baselineE8 = loadMutation("baseline-e8");
@@ -677,7 +680,17 @@ export default function ResearchPage() {
               </li>
               <li>
                 <strong className="text-ink">A stronger LLM test</strong>: the local model has been measured on the email sets that existed before Release 6. Next, rerun it on all twelve, then measure its extraction pass on the held-out mutation operators (where rules stall at{" "}
-                {pct(rate(op("inject-superlative-heldout")))} and {pct(rate(op("inject-facility-frames-heldout")))}) and the fabrication stress test.
+                {pct(rate(op("inject-superlative-heldout")))} and {pct(rate(op("inject-facility-frames-heldout")))}) and the fabrication stress test{" "}
+                {fabrication ? (
+                  <>
+                    (last run: {fabricationModelLabel(fabrication)}, {fabrication.grid.runsPerCell} run{fabrication.grid.runsPerCell === 1 ? "" : "s"} per cell
+                    {fabrication.partial ? `; partial, ${fabrication.runs.length} of ${fabrication.plannedCalls ?? "?"} calls, not the full result` : ""}; see <Link href="/evaluate">Evaluate</Link>).
+                  </>
+                ) : (
+                  <>
+                    (not run yet; it runs on the local model with <code>{localFabricationCommand}</code> or on a hosted one).
+                  </>
+                )}
               </li>
               <li>
                 <strong className="text-ink">The human study</strong>: blind brand test (≥ 80%), time per review (≤ 5 min) and usefulness (≥ 4/5) — built, not yet run with

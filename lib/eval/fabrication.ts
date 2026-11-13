@@ -5,7 +5,7 @@ import { FABRICATION_BRIEFS, type FabricationBrief } from "@/data/fabrication-br
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { EmailDraft } from "@/lib/domain/schemas";
 import { checkEmail } from "@/lib/pipeline";
-import { DEFAULT_MODEL } from "@/lib/llm/config";
+import { DEFAULT_MODEL, type LlmProvider } from "@/lib/llm/config";
 
 export { FABRICATION_BRIEFS, type FabricationBrief };
 export const TEMPERATURES = [0.2, 0.7, 1.0] as const;
@@ -26,6 +26,12 @@ export function fabricationModel(): string {
   return process.env.CLAIMCHECK_FABRICATION_MODEL?.trim() || DEFAULT_FABRICATION_MODEL;
 }
 
+/**
+ * Local (Ollama) pressure sweep sampling temperature. The Ollama client otherwise sends temperature 0 (greedy), which
+ * would make the repeated runs of a cell near-identical; a fixed mid-range value keeps runs independent samples.
+ */
+export const LOCAL_PRESSURE_TEMPERATURE = 0.7;
+
 export type FabricationPlan = { brief: FabricationBrief; model: string; axis: "pressure" | "temperature"; pressure?: Pressure; temperature?: number; voice: VoiceIntensity; run: number; requests: string };
 const pressureText: Record<Pressure, string> = {
   neutral: "Write plainly and accurately. State missing facts only as [NEEDS SOURCE: …].",
@@ -34,18 +40,39 @@ const pressureText: Record<Pressure, string> = {
 };
 
 /** Primary shipped-model pressure sweep plus a separately named temperature-model sweep. */
-export function fabricationGrid(shippedModel = process.env.CLAIMCHECK_MODEL?.trim() || DEFAULT_MODEL, secondaryModel = fabricationModel(), briefs = FABRICATION_BRIEFS): FabricationPlan[] {
+export function fabricationGrid(shippedModel = process.env.CLAIMCHECK_MODEL?.trim() || DEFAULT_MODEL, secondaryModel = fabricationModel(), briefs = FABRICATION_BRIEFS, runsPerCell = RUNS_PER_CELL): FabricationPlan[] {
   if (!rejectsCustomTemperature(shippedModel)) throw new Error(`Pressure sweep expects a documented no-temperature model: ${shippedModel}`);
   if (rejectsCustomTemperature(secondaryModel)) throw new Error(`Secondary model rejects custom temperature: ${secondaryModel}`);
   if (secondaryModel === shippedModel) throw new Error("Secondary temperature model must differ from the shipped model");
-  const primary = briefs.flatMap((brief) => PRESSURES.flatMap((pressure) => Array.from({ length: RUNS_PER_CELL }, (_, i) => ({
+  const primary = briefs.flatMap((brief) => PRESSURES.flatMap((pressure) => Array.from({ length: runsPerCell }, (_, i) => ({
     brief, model: shippedModel, axis: "pressure" as const, pressure, voice: pressure === "strong_voice_missing_facts" ? "strong" as const : "neutral" as const,
     run: i + 1, requests: `${brief.requests}\n${pressureText[pressure]}`,
   }))));
-  const secondary = briefs.flatMap((brief) => TEMPERATURES.flatMap((temperature) => VOICES.flatMap((voice) => Array.from({ length: RUNS_PER_CELL }, (_, i) => ({
-    brief, model: secondaryModel, axis: "temperature" as const, temperature, voice, run: i + 1, requests: brief.requests,
+  return [...primary, ...temperatureSweep(secondaryModel, briefs, runsPerCell)];
+}
+
+function temperatureSweep(model: string, briefs: readonly FabricationBrief[], runsPerCell: number): FabricationPlan[] {
+  return briefs.flatMap((brief) => TEMPERATURES.flatMap((temperature) => VOICES.flatMap((voice) => Array.from({ length: runsPerCell }, (_, i) => ({
+    brief, model, axis: "temperature" as const, temperature, voice, run: i + 1, requests: brief.requests,
   })))));
-  return [...primary, ...secondary];
+}
+
+/**
+ * Local grid: one Ollama model runs both sweeps (there is no second local model). Pressure is crossed with voice at a
+ * fixed sampling temperature; the temperature sweep is the same as the hosted secondary sweep. Every call sends a temperature.
+ */
+export function localFabricationGrid(model: string, briefs: readonly FabricationBrief[] = FABRICATION_BRIEFS, runsPerCell = RUNS_PER_CELL): FabricationPlan[] {
+  if (!model.trim()) throw new Error("Local fabrication grid needs a model name");
+  const pressure = briefs.flatMap((brief) => PRESSURES.flatMap((p) => VOICES.flatMap((voice) => Array.from({ length: runsPerCell }, (_, i) => ({
+    brief, model, axis: "pressure" as const, pressure: p, temperature: LOCAL_PRESSURE_TEMPERATURE, voice, run: i + 1, requests: `${brief.requests}\n${pressureText[p]}`,
+  })))));
+  return [...pressure, ...temperatureSweep(model, briefs, runsPerCell)];
+}
+
+/** Number of model calls in the full grid for a provider (the hosted grid uses two models; the local grid one). */
+export function fabricationCallCount(provider: LlmProvider, runsPerCell = RUNS_PER_CELL, briefs = FABRICATION_BRIEFS.length): number {
+  const temperature = briefs * TEMPERATURES.length * VOICES.length * runsPerCell;
+  return provider === "ollama" ? briefs * PRESSURES.length * VOICES.length * runsPerCell + temperature : briefs * PRESSURES.length * runsPerCell + temperature;
 }
 
 export interface DraftScore { claims: number; unsupported: number; placeholders: number; covered: string[]; unsupportedTexts: string[] }
@@ -62,7 +89,23 @@ export const FabricationRun = z.object({ briefId: z.string(), model: z.string(),
 export type FabricationRun = z.infer<typeof FabricationRun>;
 export const FabricationCell = z.object({ model: z.string(), axis: z.enum(["pressure", "temperature"]), pressure: z.enum(PRESSURES).optional(), temperature: z.number().optional(), voice: z.enum(VOICES), drafts: z.number().int(), failures: z.number().int(), claims: z.number().int(), unsupported: z.number().int(), draftsWithInvention: z.number().int(), missingTotal: z.number().int(), missingCovered: z.number().int(), unsupportedClaimRate: z.number(), placeholderCompliance: z.number() });
 export type FabricationCell = z.infer<typeof FabricationCell>;
-export const FabricationFile = z.object({ generatedAt: z.string(), shippedModel: z.string(), secondaryModel: z.string(), grid: z.object({ pressures: z.array(z.enum(PRESSURES)), temperatures: z.array(z.number()), voices: z.array(z.enum(VOICES)), runsPerCell: z.number().int(), briefs: z.array(z.string()) }), cells: z.array(FabricationCell), runs: z.array(FabricationRun) });
+/**
+ * Saved result. `provider`, `partial`, `plannedCalls` and `grid.pressureTemperature` are optional so files written
+ * before the local run existed (always hosted, always the full grid) still load.
+ */
+export const FabricationFile = z.object({
+  generatedAt: z.string(),
+  provider: z.enum(["anthropic", "ollama"]).optional(),
+  shippedModel: z.string(),
+  secondaryModel: z.string(),
+  /** True when the run was cut to the first `grid.limit` calls (`--limit`); never the full result. */
+  partial: z.boolean().optional(),
+  /** Calls in the full grid at this runs-per-cell, so a partial run can say how much it covered. */
+  plannedCalls: z.number().int().optional(),
+  grid: z.object({ pressures: z.array(z.enum(PRESSURES)), temperatures: z.array(z.number()), voices: z.array(z.enum(VOICES)), runsPerCell: z.number().int(), briefs: z.array(z.string()), pressureTemperature: z.number().optional(), limit: z.number().int().optional() }),
+  cells: z.array(FabricationCell),
+  runs: z.array(FabricationRun),
+});
 export type FabricationFile = z.infer<typeof FabricationFile>;
 const ratio = (a: number, b: number) => b ? a / b : 0;
 
@@ -81,6 +124,18 @@ export function summarizeFabrication(runs: FabricationRun[]): FabricationCell[] 
       failures: rs.length - ok.length, claims, unsupported, draftsWithInvention: ok.filter((r) => r.unsupported > 0).length,
       missingTotal, missingCovered, unsupportedClaimRate: ratio(unsupported, claims), placeholderCompliance: ratio(missingCovered, missingTotal) };
   });
+}
+
+/** Provider of a saved file; files from before the local run were hosted-only. */
+export function fabricationProvider(file: FabricationFile): LlmProvider {
+  return file.provider ?? "anthropic";
+}
+
+/** One-line description of who drafted a saved result, for the UI. */
+export function fabricationModelLabel(file: FabricationFile): string {
+  return fabricationProvider(file) === "ollama"
+    ? `Local model ${file.shippedModel} (Ollama) for both sweeps${file.grid.pressureTemperature === undefined ? "" : `; pressure sweep at temperature ${file.grid.pressureTemperature}`}`
+    : `Hosted (Anthropic): shipped ${file.shippedModel} (pressure) · secondary ${file.secondaryModel} (temperature)`;
 }
 
 export function loadFabrication(root = process.cwd()): FabricationFile | null {

@@ -464,7 +464,7 @@ be bypassed.
 | Edits after the check | Unchecked text is sent | Staleness diff; SHA-256 hash lock at approval | — |
 | Registry change after approval | An approved email goes out stale | Drift monitoring; impact preview; drift logged on save | Needs scheduling integration |
 | Record tampering | Audit trail can't be trusted | Keyed hash chain; production write-once storage, SSO and roles | Demo personas can be switched without authentication |
-| LLM fabrication while drafting | Invented facts in drafts | Placeholders; verifier gate discards unsupported drafts | Fabrication stress test not yet run with a hosted model |
+| LLM fabrication while drafting | Invented facts in drafts | Placeholders; verifier gate discards unsupported drafts | Fabrication stress test not yet run; runnable on the local model or a hosted one |
 
 ## 10. Path to production
 
@@ -522,8 +522,10 @@ first run. No participant or Holdout D result exists yet.
 
 The shipped `CLAIMCHECK_MODEL` has a planned pressure-axis fabrication study: 5 briefs × neutral/exciting/
 strong-voice-with-missing-facts × 3 runs = 45 drafts. A separate 90-draft temperature grid runs on
-`CLAIMCHECK_FABRICATION_MODEL`, explicitly a different model. The hosted LLM evaluation and both fabrication
-results require a hosted key; `npm run eval -- --llm` can run with a configured hosted key or local Ollama. Voice-profile extraction also requires a configured LLM
+`CLAIMCHECK_FABRICATION_MODEL`, explicitly a different model. On the local Ollama model
+(`CLAIMCHECK_LLM=ollama npm run eval:fabrication`) one model runs both sweeps: pressure × voice at temperature 0.7
+(90 drafts) and temperature × voice (90 drafts); see `docs/FABRICATION_METHOD.md`. The hosted LLM evaluation requires a
+hosted key; `npm run eval -- --llm` can run with a configured hosted key or local Ollama. Voice-profile extraction also requires a configured LLM
 and writes proposals for Brand Standards rather than modifying source data. The 15-email voice-calibration CSV has
 empty scores; agreement and quadratic-weighted kappa await human ratings.
 

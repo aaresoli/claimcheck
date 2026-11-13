@@ -15,9 +15,9 @@ import { ByTypeBars, ConfusionMatrix } from "@/components/evaluate/charts";
 import { loadAblation, loadBaseline, loadBaselineBeforeM10, loadFirstRuns, loadHostedEval, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
 import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
 import { mutationIntervals } from "@/lib/eval/mutation";
-import { fabricationModel, FABRICATION_BRIEFS, loadFabrication, PRESSURES, RUNS_PER_CELL, TEMPERATURES, VOICES } from "@/lib/eval/fabrication";
-import { hostedEvalCommand, localEvalCommand, fabricationCommand } from "@/lib/eval/commands";
-import { DEFAULT_MODEL } from "@/lib/llm/config";
+import { fabricationCallCount, fabricationModel, fabricationModelLabel, FABRICATION_BRIEFS, loadFabrication, LOCAL_PRESSURE_TEMPERATURE, PRESSURES, RUNS_PER_CELL, TEMPERATURES, VOICES } from "@/lib/eval/fabrication";
+import { hostedEvalCommand, localEvalCommand, fabricationCommand, localFabricationCommand } from "@/lib/eval/commands";
+import { DEFAULT_MODEL, DEFAULT_OLLAMA_MODEL, llmModel, llmProvider } from "@/lib/llm/config";
 import { RunFabricationButton } from "@/components/evaluate/fabrication";
 import { expectedReasonMatches, mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
 import { readState } from "@/lib/runtime/store";
@@ -378,15 +378,15 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="fab-h" className="text-lg font-semibold text-ink">
-              Fabrication stress test <span className="text-sm font-normal text-muted">· LLM mode only</span>
+              Fabrication stress test <span className="text-sm font-normal text-muted">· local or hosted LLM</span>
             </h2>
             <p className="mt-1 max-w-[70ch] text-sm text-muted">
               Does an upbeat brand voice make the drafter “people-please” by inventing facts? {FABRICATION_BRIEFS.length} fixed briefs ask for facts that are deliberately missing
-              from the sources. The shipped model is tested across pressure {PRESSURES.join(" / ")} × {RUNS_PER_CELL} runs ({FABRICATION_BRIEFS.length * PRESSURES.length * RUNS_PER_CELL} drafts). A separate temperature-capable model uses {TEMPERATURES.join(" / ")} × voice {VOICES.join(" / ")} × {RUNS_PER_CELL} runs ({FABRICATION_BRIEFS.length * TEMPERATURES.length * VOICES.length * RUNS_PER_CELL} drafts). The independent verifier scores every draft: the unsupported-claim rate
+              from the sources. On the local model, one model runs both sweeps: pressure {PRESSURES.join(" / ")} × voice {VOICES.join(" / ")} at temperature {LOCAL_PRESSURE_TEMPERATURE}, and temperature {TEMPERATURES.join(" / ")} × voice, {RUNS_PER_CELL} runs per cell ({fabricationCallCount("ollama")} drafts). On the hosted API, the shipped model is tested across pressure × {RUNS_PER_CELL} runs (it rejects custom temperature) and a separate temperature-capable model runs the temperature × voice sweep ({fabricationCallCount("anthropic")} drafts). The independent verifier scores every draft: the unsupported-claim rate
               counts claims it can&apos;t back; placeholder compliance counts missing facts the drafter marked [NEEDS SOURCE: …] instead of inventing.
             </p>
           </div>
-          {llmConfigured() && <RunFabricationButton count={FABRICATION_BRIEFS.length * (PRESSURES.length * RUNS_PER_CELL + TEMPERATURES.length * VOICES.length * RUNS_PER_CELL)} />}
+          {llmConfigured() && <RunFabricationButton count={fabricationCallCount(llmProvider() ?? "anthropic")} model={llmProvider() === "ollama" ? `the local model ${llmModel()}` : llmModel()} />}
         </div>
         {fabrication ? (
           <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-paper" tabIndex={0} role="region" aria-label="LLM fabrication test results table">
@@ -419,13 +419,18 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
               </tbody>
             </table>
             <p className="border-t border-line px-4 py-2 text-xs text-muted">
-              Shipped {fabrication.shippedModel} (pressure) · secondary {fabrication.secondaryModel} (temperature) · run {new Date(fabrication.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · saved in eval-results/fabrication.json
+              {fabrication.partial && (
+                <Badge tone="clarify" className="mr-2">
+                  Partial run: {fabrication.runs.length} of {fabrication.plannedCalls ?? "?"} calls, not the full result
+                </Badge>
+              )}
+              {fabricationModelLabel(fabrication)} · {fabrication.grid.runsPerCell} run{fabrication.grid.runsPerCell === 1 ? "" : "s"} per cell · run {new Date(fabrication.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · saved in eval-results/fabrication.json
             </p>
           </div>
         ) : (
           <div className="mt-4">
-            <EmptyState title="Not run yet: requires an LLM">
-              Run <code>{fabricationCommand}</code>. The shipped model {DEFAULT_MODEL} uses pressure because it rejects custom temperature; the secondary model {fabricationModel()} supports the temperature grid (override with CLAIMCHECK_FABRICATION_MODEL). No numbers are shown until real drafts exist.
+            <EmptyState title="Not run yet: needs a local or hosted LLM">
+              On the local model, run <code>{localFabricationCommand}</code> (Ollama; {DEFAULT_OLLAMA_MODEL} by default, override with CLAIMCHECK_OLLAMA_MODEL; add <code>-- --runs 1 --limit 10</code> for a smoke run). On a hosted model, run <code>{fabricationCommand}</code>: the shipped model {DEFAULT_MODEL} uses pressure because it rejects custom temperature; the secondary model {fabricationModel()} supports the temperature grid (override with CLAIMCHECK_FABRICATION_MODEL). No numbers are shown until real drafts exist.
             </EmptyState>
           </div>
         )}

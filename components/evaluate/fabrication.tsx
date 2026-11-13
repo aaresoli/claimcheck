@@ -5,8 +5,8 @@ import { useState, useTransition } from "react";
 import { runFabricationAction } from "@/app/actions/eval";
 import { Button } from "@/components/ui/button";
 
-/** Runs the fabrication stress test (LLM mode only; drafts computed from the plan). */
-export function RunFabricationButton({ count }: { count: number }) {
+/** Runs the fabrication stress test on the configured model (local Ollama or hosted); `model` names it on the button. */
+export function RunFabricationButton({ count, model }: { count: number; model: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [note, setNote] = useState<string | null>(null);
@@ -23,7 +23,7 @@ export function RunFabricationButton({ count }: { count: number }) {
           })
         }
       >
-        {pending ? `Drafting ${count} emails…` : "Run the fabrication stress test"}
+        {pending ? `Drafting ${count} emails with ${model}…` : `Run the fabrication stress test on ${model}`}
       </Button>
       {note && (
         <span className="text-xs text-ink-soft" role="status">

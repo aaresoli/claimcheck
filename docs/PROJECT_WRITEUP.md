@@ -141,7 +141,7 @@ Empty scope arrays mean "applies to all"; an absent booking or stay window means
 | `eval:mutation` | Mutation + metamorphic testing → `eval-results/mutation.json` (the pre-fix baselines `mutation-baseline.json` and `mutation-baseline-e8.json` are historical records, never regenerated) |
 | `eval:voice-calibration` | Compare tool and human voice scores → `eval-results/voice-calibration.json`; the template CSV has empty human scores |
 | `eval:first-runs` | First run of each fresh set, recovered from git with `git show <commit>:<file>` → `eval-results/first-runs.json` |
-| `eval:fabrication` | Shipped-model pressure test (45 drafts), then separate temperature grid on `CLAIMCHECK_FABRICATION_MODEL` (90 drafts); requires a key |
+| `eval:fabrication` | Local (`CLAIMCHECK_LLM=ollama`): pressure × voice (90 drafts) and temperature × voice (90 drafts) on the one local model. Hosted: shipped-model pressure test (45 drafts), then separate temperature grid on `CLAIMCHECK_FABRICATION_MODEL` (90 drafts). `--runs`, `--limit` for smoke runs (marked partial) |
 | `export:drafter-prompt` / `voice:extract` / `mcp` | Render the data-built prompt; propose a voice profile with an LLM; launch the read-only MCP server |
 | `test:e2e` | `next build && playwright test` |
 

@@ -6,7 +6,7 @@ import { FABRICATION_BRIEFS, FabricationFile, fabricationGrid, loadFabrication, 
 import { selectSources } from "@/lib/scope/assess";
 import { sources } from "@/data/sources";
 
-/** F6c: the fabrication stress test's design and scoring (the LLM calls themselves need a key and are not run here). */
+/** F6c: the fabrication stress test's design and scoring (model calls are never made here; see tests/llm/fabrication-*.test.ts for the stubbed runs). */
 const foot = "\n\nTerms and conditions apply. Unsubscribe";
 const brief = (id: string) => FABRICATION_BRIEFS.find((b) => b.id === id)!;
 

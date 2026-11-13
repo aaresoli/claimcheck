@@ -161,11 +161,11 @@ export async function submitBlindAction(input: unknown): Promise<{ correct: numb
   return { correct, total: answers.length, answers };
 }
 
-/** Fabrication stress test (F6c): LLM mode only; saves eval-results/fabrication.json so results display without a key later. */
+/** Fabrication stress test (F6c): local or hosted model; saves eval-results/fabrication.json so results display without a model later. */
 export async function runFabricationAction(): Promise<{ ok: true } | { ok: false; error: string }> {
   const r = await runFabricationTest();
   if (!r.ok) return r;
-  await updateState((state) => logActivity(state, "evaluation", `Fabrication stress test: ${r.file.runs.length} drafts with ${r.file.shippedModel} and ${r.file.secondaryModel}`));
+  await updateState((state) => logActivity(state, "evaluation", `Fabrication stress test: ${r.file.runs.length} drafts with ${r.file.shippedModel === r.file.secondaryModel ? r.file.shippedModel : `${r.file.shippedModel} and ${r.file.secondaryModel}`} (${r.file.provider === "ollama" ? "local" : "hosted"})`));
   revalidatePath("/evaluate");
   return { ok: true };
 }
