@@ -3,7 +3,8 @@ import { mergeClaims } from "@/lib/pipeline";
 import { verifyClaims } from "@/lib/verify/verify";
 import { describeAudience, requiredAudience } from "@/lib/verify/audience";
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
-import type { AudienceSegment, Campaign, Claim, EmailDraft, ReasonCode, Verdict } from "@/lib/domain/schemas";
+import type { AudienceSegment, Campaign, Claim, EmailDraft, LinkProposal, ReasonCode, Verdict } from "@/lib/domain/schemas";
+import { applyLinks } from "@/lib/link/apply";
 
 /**
  * Recipient segments evaluated during an audience sweep, ordered from broadest to narrowest:
@@ -58,13 +59,16 @@ export function audienceSweep(
   campaign: Campaign,
   registry: Registry = staticRegistry,
   extraClaims: Claim[] = [],
+  /** An LLM-mode check's source-linking answers (lib/link), replayed for every segment. */
+  links: LinkProposal[] = [],
 ): AudienceSweepResult {
   const baseClaims = extractClaims(draft, { registry, campaign });
   const claims = mergeClaims(baseClaims, extraClaims);
 
   const segmentRuns = SWEEP_SEGMENTS.map((segment) => {
     const segmentCampaign: Campaign = { ...campaign, audienceSegment: segment };
-    const verdicts = verifyClaims(claims, segmentCampaign, registry);
+    const checked = verifyClaims(claims, segmentCampaign, registry);
+    const verdicts = links.length ? applyLinks(draft, segmentCampaign, registry, claims, checked, links).verdicts : checked;
     return { segment, verdicts };
   });
 

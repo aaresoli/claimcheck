@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
@@ -39,13 +42,56 @@ function getClient(): Anthropic {
 export interface CallOptions {
   model?: string;
   temperature?: number;
+  /**
+   * Context window a local (Ollama) server needs for this prompt, in tokens. Only long prompts set it (source linking
+   * sends the whole fact catalog); unset, the server's default applies. Ignored by the hosted API.
+   */
+  contextTokens?: number;
 }
 
 /** Exported for the sentence pass (./triage.ts); every LLM feature goes through this one validated, timed call. */
 export async function structured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens = 4000, opts: CallOptions = {}): Promise<LlmResult<z.infer<S>>> {
   const provider = llmProvider();
   if (provider === null) return { ok: false, error: "no LLM configured" };
-  return provider === "ollama" ? ollamaStructured(schema, system, user, maxTokens, opts) : anthropicStructured(schema, system, user, maxTokens, opts);
+  const cache = responseCache(provider, schema, system, user, maxTokens, opts);
+  const hit = cache?.read();
+  if (hit) return hit;
+  const r = provider === "ollama" ? await ollamaStructured(schema, system, user, maxTokens, opts) : await anthropicStructured(schema, system, user, maxTokens, opts);
+  if (r.ok) cache?.write(r.value);
+  return r;
+}
+
+/**
+ * Opt-in read-through cache for evaluation replays: with CLAIMCHECK_LLM_CACHE_DIR set, every successful response is kept
+ * as a JSON file named by the SHA-256 of provider, model, system prompt, user prompt, output JSON schema, max tokens and
+ * temperature, and an identical later call is answered from it (still validated by the schema). Failures are never
+ * cached. Unset (the default), nothing is read or written. An unreadable or invalid cache file counts as a miss.
+ */
+function responseCache<S extends z.ZodType>(provider: string, schema: S, system: string, user: string, maxTokens: number, opts: CallOptions) {
+  const dir = process.env.CLAIMCHECK_LLM_CACHE_DIR?.trim();
+  if (!dir) return null;
+  const key = createHash("sha256")
+    .update(JSON.stringify({ provider, model: opts.model ?? llmModel(), system, user, schema: z.toJSONSchema(schema), maxTokens, temperature: opts.temperature ?? null }))
+    .digest("hex");
+  const file = path.join(dir, `${key}.json`);
+  return {
+    read(): LlmResult<z.infer<S>> | null {
+      try {
+        const checked = schema.safeParse((JSON.parse(readFileSync(file, "utf8")) as { value: unknown }).value);
+        return checked.success ? { ok: true, value: checked.data } : null;
+      } catch {
+        return null;
+      }
+    },
+    write(value: unknown) {
+      try {
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(file, JSON.stringify({ provider, model: opts.model ?? llmModel(), value }));
+      } catch {
+        /* a cache that can't be written is only a cache miss next time */
+      }
+    },
+  };
 }
 
 /** E14: extract candidate voice settings. Callers must independently locate every evidence quote before display or output. */
@@ -70,7 +116,7 @@ async function ollamaStructured<S extends z.ZodType>(schema: S, system: string, 
         stream: false,
         think: false,
         format: jsonSchema,
-        options: { temperature: opts.temperature ?? 0, num_predict: maxTokens },
+        options: { temperature: opts.temperature ?? 0, num_predict: maxTokens, ...(opts.contextTokens ? { num_ctx: opts.contextTokens } : {}) },
         system: `${system}\n\nRespond only with JSON matching this JSON Schema:\n${JSON.stringify(jsonSchema)}`,
         prompt: user,
       }),

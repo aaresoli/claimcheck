@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Claim, Owner, Source, VerdictRecord } from "@/lib/domain/schemas";
-import { CLAIM_TYPE_LABEL, REASON_LABEL } from "@/lib/domain/labels";
+import { CLAIM_TYPE_LABEL, linkLabel, REASON_LABEL } from "@/lib/domain/labels";
 import { DECISION_TABLE } from "@/lib/verify/decision-table";
 import { VerdictChip, VERDICT_STYLE } from "@/components/verdict";
 import { ProvenanceBadge, StatusBadge } from "@/components/badges";
@@ -109,6 +109,11 @@ export function ClaimCard({
             <span className="text-[11px] text-muted">· {REASON_LABEL[verdict.reasonCode]}</span>
             {stale && <Badge tone="clarify">Stale · re-check</Badge>}
             {claim.extractor === "llm" && <Badge tone="accent">LLM-found</Badge>}
+            {verdict.link && (
+              <Badge tone="neutral" data-testid="link-badge" title="The AI reading proposed this record; rules checked its status, scope, dates and figures. The match in meaning was judged by the model.">
+                {linkLabel(verdict.link)}
+              </Badge>
+            )}
             {ticket && <Badge tone="accent">{ticket.kind === "clarification" ? "Clarification sent" : "Escalated"}</Badge>}
           </span>
           <span className="font-heading mt-2 block text-base leading-snug text-ink">“{claim.text}”</span>

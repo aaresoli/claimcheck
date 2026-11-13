@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Campaign, Claim, ClaimType, DateWindow, EmailDraft, ISODate, ReasonCode, SourceStatus, Verdict } from "@/lib/domain/schemas";
+import { Campaign, Claim, ClaimType, DateWindow, EmailDraft, ISODate, LinkProposal, LinkProvenance, ReasonCode, SourceStatus, Verdict } from "@/lib/domain/schemas";
 
 /** Runtime state persisted to /.runtime/state.json (gitignored). Never written to /data. */
 
@@ -116,6 +116,8 @@ export const AuditClaim = z.object({
   checks: z.array(z.object({ label: z.string(), status: z.string(), detail: z.string() })),
   /** Plain-language next step for a non-PASS claim (absent in records written before it existed). */
   nextStep: z.string().optional(),
+  /** Present when source linking changed or annotated this verdict: the record(s) were proposed by the AI reading. */
+  link: LinkProvenance.optional(),
 });
 
 export const AuditRecord = z.object({
@@ -142,6 +144,11 @@ export const AuditRecord = z.object({
    * only an LLM found stays checked. Absent in records written before it existed.
    */
   reviewedClaims: z.array(Claim).optional(),
+  /**
+   * The source-linking answers the approved check used (LLM mode only), so monitoring replays them with `reviewedClaims`
+   * and a claim the AI reading linked to a record stays judged against that record. Absent when none.
+   */
+  links: z.array(LinkProposal).optional(),
   statement: z.string(),
   /** SHA-256 of the exact approved text (F14); optional only for records written before hash locking. */
   textHash: z.string().optional(),
@@ -197,6 +204,8 @@ export const CheckRecord = z.object({
   at: z.string(),
   mode: z.enum(["mock", "llm"]).optional(),
   llmClaims: z.array(Claim).default([]),
+  /** The source-linking answers of an LLM-mode check (lib/link), replayed with `llmClaims`; empty for every other check. */
+  links: z.array(LinkProposal).default([]),
   resultDigest: z.string().optional(),
 });
 export type CheckRecord = z.infer<typeof CheckRecord>;

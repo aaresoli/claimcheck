@@ -73,7 +73,7 @@ describe("main test corpus", () => {
 
 describe("all corpus sets", () => {
   it("loads every set and validates the new holdout ID prefixes", () => {
-    const prefixes: Record<string, string> = { "holdout-e": "HE-", "holdout-f": "HF-", "holdout-d": "HD-", "holdout-i": "HI-", "holdout-j": "HJ-", "holdout-k": "HK-", "holdout-l": "HL-", "holdout-m": "HM-", "holdout-n": "HN-", "holdout-o": "HP-", "holdout-p": "HQ-" };
+    const prefixes: Record<string, string> = { "holdout-e": "HE-", "holdout-f": "HF-", "holdout-d": "HD-", "holdout-i": "HI-", "holdout-j": "HJ-", "holdout-k": "HK-", "holdout-l": "HL-", "holdout-m": "HM-", "holdout-n": "HN-", "holdout-o": "HP-", "holdout-p": "HQ-", "holdout-q": "HR-" };
     for (const set of ALL_CORPUS_SETS) {
       const items = loadCorpus(set);
       if (prefixes[set]) for (const { email } of items) expect(email.id, set).toMatch(new RegExp(`^${prefixes[set]}\\d{2}$`));

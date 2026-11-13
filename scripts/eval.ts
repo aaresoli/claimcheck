@@ -2,7 +2,9 @@
  * npm run eval — runs the evaluation harness over the committed corpus in deterministic mock mode,
  * prints the metrics, and writes eval-results/latest.json (main + holdout reported separately).
  * `--llm` adds an LLM-assisted run with whichever provider `.env.local` / the environment configures: the LLM extraction
- * pass and the AI sentence pass (lib/llm/triage.ts), combined exactly as the review check combines them.
+ * pass and the AI sentence pass (lib/llm/triage.ts), combined exactly as the review check combines them, then source linking
+ * (lib/link) as the review check runs it; `--no-link` (or CLAIMCHECK_LINK=off) leaves linking out. With
+ * CLAIMCHECK_LLM_CACHE_DIR set, model answers are cached and replayed (lib/llm/client.ts `structured`).
  */
 import { loadEnvConfig } from "@next/env";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -10,7 +12,7 @@ import path from "node:path";
 import { loadCorpus } from "@/lib/eval/corpus";
 import { expectedReasonMatches, runEvaluation, runEvaluationWithExtra, TARGETS, type EvalReport } from "@/lib/eval/harness";
 import { llmConfigured, llmModel, llmProvider } from "@/lib/llm/config";
-import { llmCheckClaims } from "@/lib/llm/triage";
+import { addLinkSummary, linkingEnabled, llmCheckAndLink, NO_LINK_TOTALS, type LinkTotals } from "@/lib/link";
 import { staticRegistry } from "@/lib/domain/registry";
 import { hostedEvalCommand, hostedKeyMessage, localEvalCommand } from "@/lib/eval/commands";
 
@@ -46,6 +48,7 @@ function print(report: EvalReport) {
 }
 
 const wantLlm = process.argv.includes("--llm");
+const wantLink = !process.argv.includes("--no-link");
 if (wantLlm) {
   const provider = llmProvider();
   if (!provider) {
@@ -116,39 +119,52 @@ console.log(`\nWrote eval-results/latest.json`);
 
 async function runLlm() {
   const provider = llmProvider()!;
-  console.log(`\nLLM-assisted run: ${provider} / ${llmModel()} (extraction pass + sentence pass)`);
+  const linking = wantLink && linkingEnabled();
+  console.log(`\nLLM-assisted run: ${provider} / ${llmModel()} (extraction pass + sentence pass${linking ? " + source linking" : ""})`);
   let partial = { extraction: 0, sentencePass: 0 };
+  /** Source-linking counts per set (emails linked, failed link calls, statements asked, outcomes). */
+  const linkTotals: Record<string, LinkTotals> = {};
+  let set = "main";
   const extract = async (item: Parameters<Parameters<typeof runEvaluationWithExtra>[2]>[0]) => {
-    const r = await llmCheckClaims(item.email.email, item.email.campaign, staticRegistry);
+    const r = await llmCheckAndLink(item.email.email, item.email.campaign, staticRegistry, { link: linking });
     if (!r.ok) return null;
-    if (!r.value.extraction.ok) partial = { ...partial, extraction: partial.extraction + 1 };
-    if (!r.value.sentencePass.ok) partial = { ...partial, sentencePass: partial.sentencePass + 1 };
-    return r.value.claims;
+    if (!r.value.check.extraction.ok) partial = { ...partial, extraction: partial.extraction + 1 };
+    if (!r.value.check.sentencePass.ok) partial = { ...partial, sentencePass: partial.sentencePass + 1 };
+    linkTotals[set] = addLinkSummary(linkTotals[set] ?? NO_LINK_TOTALS, r.value.summary);
+    return { claims: r.value.check.claims, links: r.value.links };
   };
-  const lMain = await runEvaluationWithExtra(loadCorpus("main"), "main", extract);
-  const lHold = holdoutItems.length ? await runEvaluationWithExtra(holdoutItems, "holdout", extract) : null;
-  const lB = bItems.length ? await runEvaluationWithExtra(bItems, "holdout-b", extract) : null;
-  const lC = cItems.length ? await runEvaluationWithExtra(cItems, "holdout-c", extract) : null;
-  const lV2 = v2Items.length ? await runEvaluationWithExtra(v2Items, "v2", extract) : null;
-  const lHV2 = hv2Items.length ? await runEvaluationWithExtra(hv2Items, "holdout-v2", extract) : null;
-  const lE = eItems.length ? await runEvaluationWithExtra(eItems, "holdout-e", extract) : null;
-  const lF = fItems.length ? await runEvaluationWithExtra(fItems, "holdout-f", extract) : null;
-  const lD = dItems.length ? await runEvaluationWithExtra(dItems, "holdout-d", extract) : null;
-  const lI = iItems.length ? await runEvaluationWithExtra(iItems, "holdout-i", extract) : null;
-  const lJ = jItems.length ? await runEvaluationWithExtra(jItems, "holdout-j", extract) : null;
-  const lK = kItems.length ? await runEvaluationWithExtra(kItems, "holdout-k", extract) : null;
-  const lL = lItems.length ? await runEvaluationWithExtra(lItems, "holdout-l", extract) : null;
-  const lM = mItems.length ? await runEvaluationWithExtra(mItems, "holdout-m", extract) : null;
-  const lN = nItems.length ? await runEvaluationWithExtra(nItems, "holdout-n", extract) : null;
-  const lO = oItems.length ? await runEvaluationWithExtra(oItems, "holdout-o", extract) : null;
-  const lP = pItems.length ? await runEvaluationWithExtra(pItems, "holdout-p", extract) : null;
+  /** Run one set, keeping its link counts under its own name. */
+  const runSet = (items: typeof holdoutItems, name: Parameters<typeof runEvaluationWithExtra>[1]) => {
+    set = name;
+    return runEvaluationWithExtra(items, name, extract);
+  };
+  const lMain = await runSet(loadCorpus("main"), "main");
+  const lHold = holdoutItems.length ? await runSet(holdoutItems, "holdout") : null;
+  const lB = bItems.length ? await runSet(bItems, "holdout-b") : null;
+  const lC = cItems.length ? await runSet(cItems, "holdout-c") : null;
+  const lV2 = v2Items.length ? await runSet(v2Items, "v2") : null;
+  const lHV2 = hv2Items.length ? await runSet(hv2Items, "holdout-v2") : null;
+  const lE = eItems.length ? await runSet(eItems, "holdout-e") : null;
+  const lF = fItems.length ? await runSet(fItems, "holdout-f") : null;
+  const lD = dItems.length ? await runSet(dItems, "holdout-d") : null;
+  const lI = iItems.length ? await runSet(iItems, "holdout-i") : null;
+  const lJ = jItems.length ? await runSet(jItems, "holdout-j") : null;
+  const lK = kItems.length ? await runSet(kItems, "holdout-k") : null;
+  const lL = lItems.length ? await runSet(lItems, "holdout-l") : null;
+  const lM = mItems.length ? await runSet(mItems, "holdout-m") : null;
+  const lN = nItems.length ? await runSet(nItems, "holdout-n") : null;
+  const lO = oItems.length ? await runSet(oItems, "holdout-o") : null;
+  const lP = pItems.length ? await runSet(pItems, "holdout-p") : null;
   const runs = [lMain, lV2, lHold, lB, lC, lHV2, lE, lF, lD, lI, lJ, lK, lL, lM, lN, lO, lP];
   for (const r of runs) if (r) print(r);
   console.log(`\nLLM calls failed for ${runs.reduce((n, r) => n + (r?.llmFailures ?? 0), 0)} email(s) (scored rules-only).`);
   console.log(`Only one pass answered: extraction failed for ${partial.extraction} email(s), the sentence pass for ${partial.sentencePass}.`);
+  if (linking)
+    for (const [name, t] of Object.entries(linkTotals))
+      console.log(`Source linking, ${name}: ${t.asked} statement(s) asked in ${t.emails} email(s) (${t.failed} failed call(s)) → ${t.passed} pass, ${t.sourceStatus} source status, ${t.contradiction} contradiction, ${t.closestRecord} closest record.`);
   writeFileSync(
     path.join(out, "latest-llm.json"),
-    JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", provider, model: llmModel(), sentencePass: true, partialFailures: partial, main: lMain, v2: lV2, holdout: lHold, holdoutB: lB, holdoutC: lC, holdoutV2: lHV2, holdoutE: lE, holdoutF: lF, holdoutD: lD, holdoutI: lI, holdoutJ: lJ, holdoutK: lK, holdoutL: lL, holdoutM: lM, holdoutN: lN, holdoutO: lO, holdoutP: lP }, null, 2) + "\n",
+    JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", provider, model: llmModel(), sentencePass: true, linking: { ran: linking, bySet: linkTotals }, partialFailures: partial, main: lMain, v2: lV2, holdout: lHold, holdoutB: lB, holdoutC: lC, holdoutV2: lHV2, holdoutE: lE, holdoutF: lF, holdoutD: lD, holdoutI: lI, holdoutJ: lJ, holdoutK: lK, holdoutL: lL, holdoutM: lM, holdoutN: lN, holdoutO: lO, holdoutP: lP }, null, 2) + "\n",
   );
   console.log("Wrote eval-results/latest-llm.json");
 }

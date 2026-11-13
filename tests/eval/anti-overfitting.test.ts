@@ -40,6 +40,16 @@ const PREDATES_CORPUS: Array<{ needle: string; file: string; why: string }> = [
     file: path.join("lib", "extract", "offer-conditions.ts"),
     why: "pattern-example comment added in 61a4aa8 (Nov 4); Holdout O (HP-01-m2) was written blind in 2bd0bf4 (Nov 13)",
   },
+  {
+    needle: "saturdays and sundays",
+    file: path.join("lib", "runtime", "sla.ts"),
+    why: "business-hours comment present since ead504c (Oct 21); Holdout Q was written without reading /lib in 3b99699 (Nov 13)",
+  },
+  {
+    needle: "€279 for both nights",
+    file: path.join("lib", "extract", "families.ts"),
+    why: "comment example added in c955d28 (Nov 13, the Holdout O fixes); Holdout Q was written later without reading /lib (3b99699) and quotes the same registry price",
+  },
 ];
 
 describe("anti-overfitting", () => {

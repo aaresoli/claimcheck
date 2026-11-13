@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Campaign, Claim, EmailDraft } from "@/lib/domain/schemas";
+import type { Campaign, Claim, EmailDraft, LinkProposal } from "@/lib/domain/schemas";
 import { ReasonCode, Verdict } from "@/lib/domain/schemas";
 import { splitSentences } from "@/lib/extract/text";
 import { checkEmail } from "@/lib/pipeline";
@@ -56,13 +56,15 @@ export function applyAllSafeFixes(
   campaign: Campaign,
   registry: Registry = staticRegistry,
   extraClaims: Claim[] = [],
+  /** The check's source-linking answers (LLM mode), replayed on every round so fixes see the verdicts the check showed. */
+  links: LinkProposal[] = [],
 ): ApplyAllSafeFixesResult {
   let currentDraft = { ...draft };
   const allApplied: AppliedFix[] = [];
   const parts: (keyof EmailDraft)[] = ["subject", "preheader", "body"];
 
   for (let round = 0; round < 5; round++) {
-    const checkBefore = checkEmail(currentDraft, campaign, registry, extraClaims);
+    const checkBefore = checkEmail(currentDraft, campaign, registry, extraClaims, { links });
 
     // Identify candidate edits on non-PASS claims with replace / replace_sentence fixes
     const candidatesByPart: Record<keyof EmailDraft, CandidateEdit[]> = {
@@ -159,7 +161,7 @@ export function applyAllSafeFixes(
     if (!draftChanged) break;
 
     // Re-check after this round's edits
-    const checkAfter = checkEmail(roundDraft, campaign, registry, extraClaims);
+    const checkAfter = checkEmail(roundDraft, campaign, registry, extraClaims, { links });
 
     // Verify whether any previously passing claim failed
     let roundMadePassingFail = false;
@@ -243,7 +245,7 @@ export function applyAllSafeFixes(
   }
 
   // Final check to report remaining non-PASS claims
-  const finalCheck = checkEmail(currentDraft, campaign, registry, extraClaims);
+  const finalCheck = checkEmail(currentDraft, campaign, registry, extraClaims, { links });
   const remaining: RemainingItem[] = [];
   for (let i = 0; i < finalCheck.claims.length; i++) {
     const c = finalCheck.claims[i];

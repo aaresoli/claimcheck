@@ -837,6 +837,41 @@ export const NextSteps = z.object({
 });
 export type NextSteps = z.infer<typeof NextSteps>;
 
+/** How the AI reading related a statement to the catalog records it proposed (lib/llm/link.ts). */
+export const LinkRelation = z.enum(["same", "conflicts", "not_covered"]);
+export type LinkRelation = z.infer<typeof LinkRelation>;
+
+/** One reference to a catalog record (lib/link/catalog.ts): the key the model used, and the record it resolves to. */
+export const LinkRef = z.object({ key: z.string(), sourceId: z.string(), path: z.string().optional() });
+export type LinkRef = z.infer<typeof LinkRef>;
+
+/**
+ * The model's source-linking answer for one statement, stored with an LLM-mode check and replayed deterministically
+ * (lib/link/apply.ts). It is matched to a claim again by the claim's part, text and full sentence, so it never attaches
+ * to a different statement after an edit.
+ */
+export const LinkProposal = z.object({
+  part: EmailPart,
+  text: z.string(),
+  sentence: z.string(),
+  refs: z.array(LinkRef).max(3),
+  relation: LinkRelation,
+});
+export type LinkProposal = z.infer<typeof LinkProposal>;
+
+/** Provenance of a verdict changed or annotated by source linking (see VerdictRecord.link). */
+export const LinkProvenance = z.object({
+  by: z.literal("model"),
+  /** Catalog keys the model proposed (lib/link/catalog.ts), valid for the registry and campaign of that check. */
+  keys: z.array(z.string()),
+  sourceIds: z.array(z.string()),
+  relation: z.enum(["same", "conflicts"]),
+  /** Whether every figure, time, day, date and free/charged statement in the sentence is in the proposed record(s). */
+  guards: z.enum(["passed", "failed"]),
+  outcome: z.enum(["passed", "source_status", "contradiction", "closest_record"]),
+});
+export type LinkProvenance = z.infer<typeof LinkProvenance>;
+
 export const VerdictRecord = z.object({
   claimId: z.string(),
   result: Verdict,
@@ -858,5 +893,12 @@ export const VerdictRecord = z.object({
    * precedence is visible (e.g., a price that matches its source but lacks the all-in total: row 2 outranks row 15).
    */
   decision: z.object({ rule: z.number().int(), flags: z.array(z.string()) }).optional(),
+  /**
+   * Source linking (LLM mode only, lib/link): the AI reading proposed registry record(s) for a claim no wording rule tied
+   * to a source, and the deterministic rules judged the proposal. Present only on a verdict the proposal changed or
+   * annotated; `outcome` says which: a PASS ("passed"), the proposed record's own status ("source_status"), a contradiction
+   * found by rules ("contradiction"), or an unchanged NO_SOURCE result that names the closest record ("closest_record").
+   */
+  link: LinkProvenance.optional(),
 });
 export type VerdictRecord = z.infer<typeof VerdictRecord>;

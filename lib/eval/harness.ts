@@ -1,5 +1,5 @@
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
-import type { Claim, EmailPart, Verdict, VerdictRecord } from "@/lib/domain/schemas";
+import type { Claim, EmailPart, LinkProposal, Verdict, VerdictRecord } from "@/lib/domain/schemas";
 import { checkEmail } from "@/lib/pipeline";
 import { ERROR_TYPE_LABEL, locateSpan, type CorpusItem, type CorpusSet, type ErrorType, type SpanRef } from "./corpus";
 
@@ -113,6 +113,8 @@ export function hasProvenanceNoSourceExplicit(v: VerdictRecord, registry: Regist
 /** Pipeline switches for the ablation study; the defaults are ClaimCheck as built. */
 export interface PipelineOptions {
   safetyNet?: boolean;
+  /** Source-linking answers of an LLM-mode run (lib/link), applied as the review check applies them. */
+  links?: LinkProposal[];
 }
 
 export function scoreEmail(item: CorpusItem, registry: Registry = staticRegistry, extraClaims: Claim[] = [], opts: PipelineOptions = {}): EmailResult {
@@ -271,12 +273,13 @@ export function runEvaluation(
 
 /**
  * LLM-assisted evaluation: an extra LLM extraction pass per email, merged with rule-based claims; verification stays
- * deterministic. Emails whose LLM call fails are scored rules-only (counted in `llmFailures`).
+ * deterministic. `extract` may also return the email's source-linking answers, which are then applied exactly as the
+ * review check applies them. Emails whose LLM call fails are scored rules-only (counted in `llmFailures`).
  */
 export async function runEvaluationWithExtra(
   items: CorpusItem[],
   set: ReportSet,
-  extract: (item: CorpusItem) => Promise<Claim[] | null>,
+  extract: (item: CorpusItem) => Promise<Claim[] | { claims: Claim[]; links?: LinkProposal[] } | null>,
   registry: Registry = staticRegistry,
 ): Promise<EvalReport & { llmFailures: number }> {
   const emails: EmailResult[] = [];
@@ -284,7 +287,9 @@ export async function runEvaluationWithExtra(
   for (const item of items) {
     const extra = await extract(item);
     if (extra === null) llmFailures += 1;
-    emails.push(scoreEmail(item, registry, extra ?? []));
+    const claims = Array.isArray(extra) ? extra : (extra?.claims ?? []);
+    const links = Array.isArray(extra) ? undefined : extra?.links;
+    emails.push(scoreEmail(item, registry, claims, links?.length ? { links } : {}));
   }
   return { set, mode: "llm", generatedAt: new Date().toISOString(), metrics: summarize(emails), emails, llmFailures };
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { Campaign, Claim, ClaimType, EmailDraft, ReasonCode, Verdict, type VerdictRecord } from "@/lib/domain/schemas";
+import { Campaign, Claim, ClaimType, EmailDraft, ReasonCode, Verdict, type LinkProposal, type VerdictRecord } from "@/lib/domain/schemas";
 import { selectSources } from "@/lib/scope/assess";
 import { generateDraft, RISKS, type GeneratedDraft, type RiskKind } from "@/lib/generate/template";
 import { checkEmail } from "@/lib/pipeline";
@@ -17,6 +17,7 @@ import { properties } from "@/data/properties";
 import { llmConfigured } from "@/lib/llm/config";
 import { llmGenerateDraft, llmScoreVoice } from "@/lib/llm/client";
 import { llmCheckClaims, llmModeNote } from "@/lib/llm/triage";
+import { linkingEnabled, linkModeNote, linkNoSourceClaims } from "@/lib/link";
 import { approvalGate, hashLock, resultsLock } from "@/lib/review/gate";
 import { addBusinessHours, autoEscalate } from "@/lib/runtime/sla";
 import { demoIso, demoNow } from "@/lib/runtime/clock";
@@ -146,7 +147,19 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     } else modeNote = `LLM extraction unavailable (${ex.error}); rule-based extraction only.`;
     if (vs.ok) voice = vs.value;
   }
-  const { claims, verdicts, emailChecks } = checkEmail(draft, campaign, registry, extra);
+  const checked = checkEmail(draft, campaign, registry, extra);
+  const { claims, emailChecks } = checked;
+  let verdicts = checked.verdicts;
+  let links: LinkProposal[] = [];
+  if (mode === "llm" && linkingEnabled()) {
+    // Source linking (lib/link): the AI reading proposes a record for each CLARIFY / NO_SOURCE claim; rules decide. The
+    // answers are stored with the check, so approval and everything else recomputed later replays the same verdicts.
+    const run = await linkNoSourceClaims(draft, campaign, registry, checked);
+    verdicts = run.verdicts;
+    links = run.proposals;
+    const note = linkModeNote(run.summary);
+    if (note) modeNote = modeNote ? `${modeNote} ${note}` : note;
+  }
   const sources: CheckResponse["sources"] = {};
   const owners: CheckResponse["owners"] = {};
   for (const v of [...verdicts, ...emailChecks.map((c) => ({ matchedSourceIds: c.sourceIds, ownerId: c.ownerId }))]) {
@@ -162,7 +175,7 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
   const digest = resultDigest(claims, verdicts, emailChecks);
   const checkedAt = await updateState((state) => {
     const at = demoIso(state);
-    const record = { hash, campaignKey: campaignKey(campaign), at, mode, llmClaims: extra, resultDigest: digest };
+    const record = { hash, campaignKey: campaignKey(campaign), at, mode, llmClaims: extra, links, resultDigest: digest };
     state.checks = [record, ...state.checks].slice(0, 200);
     return at;
   });
@@ -186,8 +199,8 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     campaign,
     textHash: hash,
     // The same claims (rules + any LLM-found ones), judged on every candidate send date.
-    sendWindow: sendWindowReport(claims, campaign, registry),
-    audiences: audienceSweep(draft, campaign, registry, extra),
+    sendWindow: sendWindowReport(claims, campaign, registry, { draft, links }),
+    audiences: audienceSweep(draft, campaign, registry, extra, links),
   };
 }
 
@@ -261,7 +274,7 @@ export async function applyAllSafeFixesAction(input: unknown): Promise<ApplyAllS
   const latestCheck = state.checks.find((c) => c.hash === hash && c.campaignKey === key);
   const extra = extraClaims ?? latestCheck?.llmClaims ?? [];
   const registry = effectiveRegistry();
-  return applyAllSafeFixes(draft, campaign, registry, extra);
+  return applyAllSafeFixes(draft, campaign, registry, extra, latestCheck?.links ?? []);
 }
 
 const RequestAllFromOwnersInput = z.object({
@@ -282,7 +295,7 @@ export async function requestAllFromOwnersAction(input: unknown): Promise<Ticket
   const latestCheck = state.checks.find((c) => c.hash === hash && c.campaignKey === key);
   const extra = latestCheck?.llmClaims ?? [];
   const registry = effectiveRegistry();
-  const { claims, verdicts } = checkEmail(draft, campaign, registry, extra);
+  const { claims, verdicts } = checkEmail(draft, campaign, registry, extra, { links: latestCheck?.links });
 
   const openTickets = state.tickets.filter((t) => t.status === "open");
   const openClaimTexts = new Set<string>();
@@ -393,6 +406,8 @@ interface SealAuditParams {
   durationMs: number | null;
   startedAt?: number | null;
   mode: "mock" | "llm";
+  /** Source-linking answers the check used (LLM mode), stored with the audit record for monitoring. */
+  links: LinkProposal[];
   registry: ReturnType<typeof effectiveRegistry>;
   currentHash: string;
   checkedAt?: string;
@@ -419,6 +434,7 @@ function sealAuditRecord(params: SealAuditParams): {
     durationMs,
     startedAt,
     mode,
+    links,
     registry,
     currentHash,
     checkedAt,
@@ -444,7 +460,8 @@ function sealAuditRecord(params: SealAuditParams): {
     registry,
     textHash: currentHash,
     checkedAt,
-    sendWindow: sendWindowSummary(sendWindowReport(claims, campaign, registry)),
+    sendWindow: sendWindowSummary(sendWindowReport(claims, campaign, registry, { draft, links })),
+    links,
     submissionId: matchingSubmission?.id,
     overrideCosignedBy,
     overrideCosignNote,
@@ -528,7 +545,7 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
     // Re-verify the exact checked claim set, including any LLM-found claims, against current authority data.
     const registry = effectiveRegistry(state);
     const mode = issued.mode ?? "mock";
-    const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, issued.llmClaims);
+    const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, issued.llmClaims, { links: issued.links });
     const digest = resultDigest(claims, verdicts, emailChecks);
     const results = resultsLock({ checked: issued.resultDigest, current: digest });
     if (!results.ok) return { ok: false, error: results.error };
@@ -604,6 +621,7 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
       durationMs,
       startedAt: a.startedAt,
       mode,
+      links: issued.links,
       registry,
       currentHash,
       checkedAt: issued.at,
@@ -653,7 +671,7 @@ export async function cosignOverrideAction(input: unknown): Promise<CosignOverri
 
     const registry = effectiveRegistry(state);
     const mode = issued.mode ?? "mock";
-    const { claims, verdicts, emailChecks } = checkEmail(req.draft, req.campaign, registry, issued.llmClaims);
+    const { claims, verdicts, emailChecks } = checkEmail(req.draft, req.campaign, registry, issued.llmClaims, { links: issued.links });
     const digest = resultDigest(claims, verdicts, emailChecks);
     const results = resultsLock({ checked: req.resultDigest, current: digest });
     if (!results.ok) return { ok: false, error: results.error };
@@ -691,6 +709,7 @@ export async function cosignOverrideAction(input: unknown): Promise<CosignOverri
       durationMs: req.durationMs ?? (req.startedAt ? Math.max(0, Date.now() - req.startedAt) : null),
       startedAt: req.startedAt,
       mode,
+      links: issued.links,
       registry,
       currentHash: req.textHash,
       checkedAt: issued.at,
@@ -796,7 +815,7 @@ export async function submitDraftAction(input: unknown): Promise<SubmitDraftResu
     const lock = hashLock({ checkedHash: a.checkedHash, currentHash, issued: Boolean(issued) });
     if (!lock.ok || !issued) return { ok: false, error: lock.ok ? "There is no check on record for this exact text and campaign. Re-check before submitting." : lock.error };
     const registry = effectiveRegistry(st);
-    const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, issued.llmClaims);
+    const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, issued.llmClaims, { links: issued.links });
     const results = resultsLock({ checked: issued.resultDigest, current: resultDigest(claims, verdicts, emailChecks) });
     if (!results.ok) return { ok: false, error: results.error };
     if (st.submissions.some((s) => s.status === "pending" && s.textHash === currentHash && campaignKey(s.campaign) === key)) {
@@ -864,7 +883,7 @@ export async function resubmitDraftAction(input: unknown): Promise<ResubmitDraft
     const lock = hashLock({ checkedHash: a.checkedHash, currentHash, issued: Boolean(issued) });
     if (!lock.ok || !issued) return { ok: false, error: lock.ok ? "There is no check on record for this exact text and campaign. Re-check before resubmitting." : lock.error };
     const registry = effectiveRegistry(st);
-    const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, issued.llmClaims);
+    const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, issued.llmClaims, { links: issued.links });
     const results = resultsLock({ checked: issued.resultDigest, current: resultDigest(claims, verdicts, emailChecks) });
     if (!results.ok) return { ok: false, error: results.error };
     if (st.submissions.some((s) => s.id !== sub.id && s.status === "pending" && s.textHash === currentHash && campaignKey(s.campaign) === key)) {

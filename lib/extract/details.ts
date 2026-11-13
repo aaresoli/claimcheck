@@ -146,6 +146,20 @@ function timeMinutes(raw: string): number | undefined {
   return (h % 24) * 60 + min;
 }
 
+/**
+ * Where clock times are written ("9 pm", "4:30 a.m.", "23:00", "noon"), including the bare first end of a range that takes
+ * the second end's am/pm ("5 to 6 pm"). Source linking (lib/link/guards.ts) compares times as minutes and so removes
+ * these spans before reading the remaining figures.
+ */
+export function clockTimeSpans(text: string): Array<{ start: number; end: number }> {
+  const t = text.toLowerCase();
+  const out = [...t.matchAll(TIME_RE)].map((m) => ({ start: m.index!, end: m.index! + m[0].length }));
+  for (const m of t.matchAll(/\b(\d{1,2}(?::\d{2})?)\s*(?:[-–—]|to|until|till)\s*\d{1,2}(?::\d{2})?\s?[ap]\.?m\b/g)) {
+    out.push({ start: m.index!, end: m.index! + m[1].length });
+  }
+  return out;
+}
+
 export function parseSchedule(text: string): Schedule {
   const t = text.toLowerCase();
   const days = new Set<number>();

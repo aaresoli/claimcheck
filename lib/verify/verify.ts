@@ -383,7 +383,7 @@ const COVERAGE_TEXT: Record<Coverage, string> = {
   unbound: "not date-bound",
 };
 
-function windowCheck(
+export function windowCheck(
   id: "publish_window" | "booking_window" | "stay_window",
   label: string,
   dimension: string,
@@ -712,7 +712,7 @@ function offerTermsConditionDetail(claim: Claim, c: Candidate | undefined): stri
   }
 }
 
-function describeScope(s: Source, reg: Registry): string {
+export function describeScope(s: Source, reg: Registry): string {
   const parts: string[] = [];
   if (s.scope.propertyIds.length) parts.push(s.scope.propertyIds.map((id) => findProperty(id, reg)?.name ?? id).join(", "));
   else if (s.scope.brandIds.length) parts.push(s.scope.brandIds.map((b) => reg.brands.find((x) => x.id === b)?.name ?? b).join(", "));
@@ -721,7 +721,7 @@ function describeScope(s: Source, reg: Registry): string {
   return parts.join(" ");
 }
 
-function temporalProblem(a: SourceAssessment, s: Source, campaign: Campaign): string {
+export function temporalProblem(a: SourceAssessment, s: Source, campaign: Campaign): string {
   const bits: string[] = [];
   const dims: Array<[Coverage, { start: string; end: string } | undefined, string, string]> = [
     [a.publish, s.publishWindow, "publish window", `send date ${formatDate(campaign.sendDate)}`],

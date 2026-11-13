@@ -7,7 +7,7 @@ import { z } from "zod";
 import { ALL_CORPUS_SETS, loadCorpus } from "@/lib/eval/corpus";
 import { runEvaluation, runEvaluationWithExtra } from "@/lib/eval/harness";
 import { llmConfigured, llmModel, llmProvider } from "@/lib/llm/config";
-import { llmCheckClaims } from "@/lib/llm/triage";
+import { addLinkSummary, linkingEnabled, llmCheckAndLink, NO_LINK_TOTALS, type LinkTotals } from "@/lib/link";
 import { runFabricationTest } from "@/lib/llm/fabrication";
 import type { EvalFile } from "@/lib/eval/load";
 import { effectiveRegistry, logActivity, newId, updateState } from "@/lib/runtime/store";
@@ -41,13 +41,16 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
   let file: EvalFile;
   let note: string | undefined;
   if (llm && llmConfigured()) {
-    // Both LLM passes (extraction + sentence pass), combined exactly as the review check combines them.
+    // Both LLM passes (extraction + sentence pass), combined exactly as the review check combines them, then source
+    // linking as the review check runs it (off with CLAIMCHECK_LINK=off).
     let partial = 0;
+    let linkTotals: LinkTotals = NO_LINK_TOTALS;
     const extract = async (item: (typeof hItems)[number]) => {
-      const r = await llmCheckClaims(item.email.email, item.email.campaign, staticRegistry);
+      const r = await llmCheckAndLink(item.email.email, item.email.campaign, staticRegistry);
       if (!r.ok) return null;
-      if (!r.value.extraction.ok || !r.value.sentencePass.ok) partial += 1;
-      return r.value.claims;
+      if (!r.value.check.extraction.ok || !r.value.check.sentencePass.ok) partial += 1;
+      linkTotals = addLinkSummary(linkTotals, r.value.summary);
+      return { claims: r.value.check.claims, links: r.value.links };
     };
     const main = await runEvaluationWithExtra(loadCorpus("main"), "main", extract);
     const holdout = hItems.length ? await runEvaluationWithExtra(hItems, "holdout", extract) : null;
@@ -71,9 +74,10 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
     const notes = [
       ...(failures ? [`Both LLM passes failed for ${failures} email(s); those were scored rules-only.`] : []),
       ...(partial ? [`One of the two LLM passes failed for ${partial} email run(s); those were scored with the other pass and rules.`] : []),
+      ...(linkTotals.failed ? [`AI source linking failed for ${linkTotals.failed} email run(s); those kept their unlinked results.`] : []),
     ];
     if (notes.length) note = notes.join(" ");
-    file = { generatedAt: main.generatedAt, mode: "llm", provider: llmProvider() ?? undefined, model: llmModel(), sentencePass: true, main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL, holdoutM, holdoutN, holdoutO, holdoutP };
+    file = { generatedAt: main.generatedAt, mode: "llm", provider: llmProvider() ?? undefined, model: llmModel(), sentencePass: true, linking: { ran: linkingEnabled(), bySet: { all: linkTotals } }, main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL, holdoutM, holdoutN, holdoutO, holdoutP };
   } else {
     const main = runEvaluation(loadCorpus("main"), "main", staticRegistry);
     const holdout = hItems.length ? runEvaluation(hItems, "holdout", staticRegistry) : null;

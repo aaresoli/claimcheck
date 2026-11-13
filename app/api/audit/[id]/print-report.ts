@@ -1,7 +1,7 @@
 import type { AuditRecord } from "@/lib/runtime/types";
 import { auditValidUntil } from "@/lib/runtime/types";
 import { formatDate, formatWindow } from "@/lib/dates";
-import { CLAIM_TYPE_LABEL, REASON_LABEL } from "@/lib/domain/labels";
+import { CLAIM_TYPE_LABEL, linkLabel, REASON_LABEL } from "@/lib/domain/labels";
 import { coverageLine, sendWindowLine } from "@/lib/review/audit";
 import { sampleClockNote } from "@/lib/runtime/clock";
 
@@ -436,6 +436,9 @@ ${r.coverage ? `        <div class="meta-item">
             <p class="claim-expl">
               ${escHtml(x.explanation)}
             </p>
+            ${x.link ? `
+              <p class="claim-expl"><strong>${escHtml(linkLabel(x.link))}</strong> (keys ${escHtml(x.link.keys.join(", "))}): ${x.link.outcome === "closest_record" ? "rules could not confirm the proposed record, so the result stays with a person." : "the match in meaning was judged by the model; status, scope, dates and figures were checked by rules."}</p>
+            ` : ""}
             ${x.sources.length ? `
               <div class="claim-list">
                 <strong>Sources:</strong>

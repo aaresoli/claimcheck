@@ -1,7 +1,8 @@
 import { addDays } from "@/lib/dates";
 import type { Registry } from "@/lib/domain/registry";
-import type { Campaign, Claim, DateWindow, EmailPart, ReasonCode, Verdict, VerdictRecord } from "@/lib/domain/schemas";
+import type { Campaign, Claim, DateWindow, EmailDraft, EmailPart, LinkProposal, ReasonCode, Verdict, VerdictRecord } from "@/lib/domain/schemas";
 import { verifyClaims } from "@/lib/verify/verify";
+import { applyLinks } from "@/lib/link/apply";
 import { freshnessPolicy, staleFrom } from "./staleness";
 
 /**
@@ -110,13 +111,25 @@ function changesBetween(claims: Claim[], before: VerdictRecord[], after: Verdict
   return out;
 }
 
-export function sendWindowReport(claims: Claim[], campaign: Campaign, registry: Registry, horizon: { before: number; after: number } = SEND_HORIZON): SendWindowReport {
+export function sendWindowReport(
+  claims: Claim[],
+  campaign: Campaign,
+  registry: Registry,
+  /** `draft` and `links`: an LLM-mode check's source-linking answers, replayed on every candidate send date (lib/link). */
+  opts: { horizon?: { before: number; after: number }; draft?: EmailDraft; links?: LinkProposal[] } = {},
+): SendWindowReport {
+  const horizon = opts.horizon ?? SEND_HORIZON;
+  const { draft, links } = opts;
   const start = addDays(campaign.sendDate, -horizon.before);
   const horizonEnd = addDays(campaign.sendDate, horizon.after);
   const bookingEnd = campaign.bookingWindow.end;
   const end = bookingEnd <= horizonEnd ? bookingEnd : horizonEnd;
   const dates = sendDateBreakpoints(registry, start, end);
-  const runs = dates.map((sendDate) => verifyClaims(claims, { ...campaign, sendDate }, registry));
+  const runs = dates.map((sendDate) => {
+    const dated = { ...campaign, sendDate };
+    const verdicts = verifyClaims(claims, dated, registry);
+    return draft && links?.length ? applyLinks(draft, dated, registry, claims, verdicts, links).verdicts : verdicts;
+  });
 
   // Merge consecutive evaluations with identical verdicts; keep each run's first and last verdicts for its edges.
   const segs: Array<SendWindowSegment & { first: VerdictRecord[]; last: VerdictRecord[] }> = [];

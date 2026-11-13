@@ -7,6 +7,7 @@ import type { AuditRecord } from "@/lib/runtime/types";
 import { sendWindowReport, sendWindowSummary } from "@/lib/temporal/send-window";
 import { extractClaims } from "@/lib/extract";
 import { verifyClaims } from "@/lib/verify/verify";
+import { applyLinks } from "@/lib/link/apply";
 import { emailChecks as emailLevelChecks, type EmailCheck } from "@/lib/verify/email-checks";
 import { textHash } from "./hash";
 import { numericPromise, recallSeverity, type RecallSeverity } from "./severity";
@@ -133,7 +134,11 @@ export function recheckApproved(audit: AuditRecord, registry: Registry): Approve
   // Verify all claims together: some checks look across the email (e.g., whether a price's mandatory fee is disclosed).
   const all = [...stored, ...added];
   const order = all.map((c, i) => ({ c, i })).sort((x, y) => PART_ORDER[x.c.part] - PART_ORDER[y.c.part] || x.c.start - y.c.start || x.i - y.i);
-  const sortedVerdicts = verifyClaims(order.map((x) => x.c), audit.campaign, registry);
+  const sorted = order.map((x) => x.c);
+  const checked = verifyClaims(sorted, audit.campaign, registry);
+  // Source-linking answers the approved check used (LLM mode) are replayed, so a claim the AI reading linked to a record
+  // is judged against that record again rather than reported as having lost its source.
+  const sortedVerdicts = audit.links?.length ? applyLinks(audit.draft, audit.campaign, registry, sorted, checked, audit.links).verdicts : checked;
   const verdicts: VerdictRecord[] = new Array(all.length);
   order.forEach((x, j) => (verdicts[x.i] = sortedVerdicts[j]));
   return { claims: all, verdicts, emailChecks: emailLevelChecks(audit.draft, audit.campaign, registry), stored: true };
@@ -178,7 +183,7 @@ export function driftReport(audit: AuditRecord, registry: Registry): DriftReport
     sources: sourceDrift(audit, registry),
     newlyFailingEmailChecks,
     passingSourceIds: [...new Set(verdicts.filter((v) => v.result === "PASS").flatMap((v) => v.matchedSourceIds))],
-    sendWindow: sendWindowSummary(sendWindowReport(claims, audit.campaign, registry)),
+    sendWindow: sendWindowSummary(sendWindowReport(claims, audit.campaign, registry, { draft: audit.draft, links: audit.links })),
   };
 }
 

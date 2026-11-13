@@ -50,7 +50,7 @@ export function buildQueueItems(submissions: SubmissionRecord[], registry: Regis
     // Reuse the submitted check's LLM-found claims when present; the verifier itself remains deterministic.
     const issued = checks.find((c) => c.hash === sub.textHash && c.campaignKey === campaignKey(sub.campaign));
     const checkMissing = !issued;
-    const checkResult = checkEmail(sub.draft, sub.campaign, registry, issued?.llmClaims ?? []);
+    const checkResult = checkEmail(sub.draft, sub.campaign, registry, issued?.llmClaims ?? [], { links: issued?.links });
     const passCount = checkResult.verdicts.filter((v) => v.result === "PASS").length;
     const clarifyCount = checkResult.verdicts.filter((v) => v.result === "CLARIFY").length;
     const escalateCount = checkResult.verdicts.filter((v) => v.result === "ESCALATE").length;

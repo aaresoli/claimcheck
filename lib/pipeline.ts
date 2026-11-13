@@ -3,6 +3,7 @@ import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Campaign, Claim, EmailDraft, VerdictRecord } from "@/lib/domain/schemas";
 import { verifyClaims } from "@/lib/verify/verify";
 import { emailChecks, type EmailCheck } from "@/lib/verify/email-checks";
+import { applyLinks, type LinkProposal } from "@/lib/link/apply";
 
 export interface CheckResult {
   claims: Claim[];
@@ -21,11 +22,15 @@ export function checkEmail(
   campaign: Campaign,
   registry: Registry = staticRegistry,
   extraClaims: Claim[] = [],
-  /** Extraction switches; only the ablation study changes them. */
-  opts: { safetyNet?: boolean } = {},
+  /**
+   * Extraction switches (only the ablation study changes them), and the stored answers of an LLM-mode check's source
+   * linking (lib/link), replayed deterministically so a recomputation shows the verdicts that check showed.
+   */
+  opts: { safetyNet?: boolean; links?: LinkProposal[] } = {},
 ): CheckResult {
   const claims = mergeClaims(extractClaims(draft, { registry, campaign, safetyNet: opts.safetyNet }), extraClaims);
-  const verdicts = verifyClaims(claims, campaign, registry, draft);
+  const checked = verifyClaims(claims, campaign, registry, draft);
+  const verdicts = opts.links?.length ? applyLinks(draft, campaign, registry, claims, checked, opts.links).verdicts : checked;
   return { claims, verdicts, emailChecks: emailChecks(draft, campaign, registry) };
 }
 

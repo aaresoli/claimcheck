@@ -3,6 +3,7 @@ import path from "node:path";
 import { runtimeDir } from "@/lib/runtime/paths";
 import type { AblationFile } from "./ablation";
 import type { EvalReport } from "./harness";
+import type { LinkTotals } from "@/lib/link";
 import type { MutationFile } from "./mutation";
 
 export interface EvalFile {
@@ -13,6 +14,8 @@ export interface EvalFile {
   model?: string;
   /** True when the LLM run included the AI sentence pass (lib/llm/triage.ts); absent on earlier LLM runs. */
   sentencePass?: boolean;
+  /** LLM runs since source linking (lib/link): whether it ran, and its counts per set. Absent in older files. */
+  linking?: { ran: boolean; bySet: Record<string, LinkTotals> };
   main: EvalReport;
   holdout: EvalReport | null;
   /** Fresh holdout written after the M10a extractor iteration (absent in older result files). */

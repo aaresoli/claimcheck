@@ -1,4 +1,4 @@
-import type { ClaimType, ReasonCode, Verdict } from "./schemas";
+import type { ClaimType, LinkProvenance, ReasonCode, Verdict } from "./schemas";
 
 export const CLAIM_TYPE_LABEL: Record<ClaimType, string> = {
   rate: "Rate",
@@ -43,3 +43,8 @@ export const REASON_LABEL: Record<ReasonCode, string> = {
   NO_SOURCE: "No source found",
   VERIFIED: "Verified",
 };
+
+/** How a verdict reached through source linking (lib/link) is labelled wherever it is shown: claim card, audit record, print. */
+export function linkLabel(link: Pick<LinkProvenance, "outcome">): string {
+  return link.outcome === "closest_record" ? "Closest record proposed by AI reading" : "Source proposed by AI reading";
+}

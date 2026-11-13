@@ -1,5 +1,5 @@
 import { formatDate, formatWindow } from "@/lib/dates";
-import { CLAIM_TYPE_LABEL, REASON_LABEL } from "@/lib/domain/labels";
+import { CLAIM_TYPE_LABEL, linkLabel, REASON_LABEL } from "@/lib/domain/labels";
 import { getBrand, getOwner, getProperty, type Registry } from "@/lib/domain/registry";
 import type { Campaign, Claim, EmailDraft, VerdictRecord } from "@/lib/domain/schemas";
 import type { AuditRecord } from "@/lib/runtime/types";
@@ -29,6 +29,8 @@ export function buildAuditRecord(input: {
   textHash?: string;
   checkedAt?: string;
   sendWindow?: AuditRecord["sendWindow"];
+  /** Source-linking answers the approved check used (LLM mode); stored so monitoring replays them. */
+  links?: AuditRecord["links"];
   validUntil?: string | null;
   submissionId?: string;
   overrideCosignedBy?: { personaId: string; label: string };
@@ -69,6 +71,7 @@ export function buildAuditRecord(input: {
     ...(input.sendWindow ? { sendWindow: input.sendWindow } : {}),
     validUntil,
     reviewedClaims: input.claims,
+    ...(input.links?.length ? { links: input.links } : {}),
     claims: input.claims.map((c, i) => {
       const v = input.verdicts[i];
       const owner = getOwner(v.ownerId, registry);
@@ -95,6 +98,7 @@ export function buildAuditRecord(input: {
         owner: { id: owner.id, role: owner.role },
         checks: v.checks.map((k) => ({ label: k.label, status: k.status, detail: k.detail })),
         ...(v.nextSteps ? { nextStep: v.nextSteps.action } : {}),
+        ...(v.link ? { link: v.link } : {}),
       };
     }),
   };
@@ -176,6 +180,7 @@ export function auditToMarkdown(r: AuditRecord): string {
       "",
       x.explanation,
       "",
+      ...(x.link ? [`- **${linkLabel(x.link)}** (keys ${x.link.keys.join(", ")}; figures ${x.link.guards === "passed" ? "all in the record" : "not all in the record"})`] : []),
       ...x.sources.map((s) => `- Source: **${s.title}** (${s.id} ${s.version}, ${s.status}) — ${s.provenance}`),
       ...x.checks.map((k) => `- ${k.status === "pass" ? "✓" : k.status === "fail" ? "✗" : "–"} ${k.label}: ${k.detail}`),
       ...(x.nextStep ? [`- **Next step:** ${x.nextStep}`] : []),
