@@ -6,7 +6,7 @@ import { PageToc } from "@/components/data-sources/page-toc";
 import { ContributionMatrix, IntervalBars } from "@/components/research/charts";
 import { EmptyState } from "@/components/empty-state";
 import { Figure, FigureRow } from "@/components/ui/figures";
-import { loadAblation, loadFirstRuns, loadHoldoutJFirstRun, loadHoldoutKFirstRun, loadHoldoutLFirstRun, loadHoldoutMFirstRun, loadHoldoutNFirstRun, loadHoldoutOFirstRun, loadHoldoutOLlmFirstRun, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
+import { loadAblation, loadFirstRuns, loadHoldoutJFirstRun, loadHoldoutKFirstRun, loadHoldoutLFirstRun, loadHoldoutMFirstRun, loadHoldoutNFirstRun, loadHoldoutOFirstRun, loadHoldoutOLlmFirstRun, loadHoldoutPFirstRun, loadHoldoutPLlmFirstRun, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
 import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
 import { mutationIntervals } from "@/lib/eval/mutation";
 import { expectedReasonMatches, mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
@@ -61,6 +61,7 @@ const SETS: Array<{ key: keyof EvalFile; code: string; label: string; note: stri
   { key: "holdoutM", code: "Holdout M", label: "Red-team paraphrase set", note: "written by the reviewing model after reading parts of the extractor and scored once as a probe before commit; 67 planted issues across 14 emails" },
   { key: "holdoutN", code: "Holdout N", label: "Blind set by Claude Opus 5.5", note: "written from registry data and policy only, without running the checker; 27 planted issues across 12 emails" },
   { key: "holdoutO", code: "Holdout O", label: "Blind copywriter-wording set by Claude Opus 5.5", note: "written from registry data and policy only, without running the checker; 45 planted issues across 16 emails, scored once per mode, then used for development" },
+  { key: "holdoutP", code: "Holdout P", label: "Blind varied-voice set by Claude Opus 5.5", note: "written after the Holdout O fixes from registry data and policy only, without running the checker; 50 planted issues across 18 emails, scored once per mode, first runs frozen" },
 ];
 
 export default function ResearchPage() {
@@ -73,6 +74,8 @@ export default function ResearchPage() {
   const holdoutNFirst = loadHoldoutNFirstRun();
   const holdoutOFirst = loadHoldoutOFirstRun();
   const holdoutOLlm = loadHoldoutOLlmFirstRun();
+  const holdoutPFirst = loadHoldoutPFirstRun();
+  const holdoutPLlm = loadHoldoutPLlmFirstRun();
   const ablation = loadAblation();
   const mutation = loadMutation();
   const fabrication = loadFabrication();
@@ -105,7 +108,7 @@ export default function ResearchPage() {
           <>
             ClaimCheck catches every planted mistake in the twelve older test sets. That is true and, on its own, misleading: the same team wrote most of the tests
             and the extractor, the sets are small, and most were used to fix what they exposed. The three newest sets (Holdouts M, N and O) are not fully caught,
-            and blind Holdout O&apos;s first runs, scored once per mode, are the only clean generalization measurement; its failures were then fixed, so its current scores are development scores. These notes report each number with its uncertainty, recover what every fresh
+            and blind Holdout O&apos;s first runs, scored once per mode, measured the checker before its fixes; its failures were then fixed, so its current scores are development scores. Blind Holdout P, written after the Holdout O fixes and scored once per mode with its first runs frozen, is the clean measurement of the current checker{holdoutPFirst ? "" : " (its first run is not recorded yet)"}. These notes report each number with its uncertainty, recover what every fresh
             set showed the first time it ran, measure what each verification layer contributes, and stress the system with text nobody wrote by hand. Every figure
             below is computed from committed files in saved test results (<code>eval-results/</code>); the evaluation methods are in the technical report (<code>docs/TECHNICAL_REPORT.md</code>).
           </>
@@ -134,6 +137,18 @@ export default function ResearchPage() {
                   {holdoutOLlm ? ` and ${holdoutOLlm.report.metrics.falsePositives}` : ""} of {holdoutOFirst.report.metrics.correctTotal} correct claims
                 </>
               )}
+              {holdoutPFirst && (
+                <>
+                  . On blind Holdout P, written after the Holdout O fixes and scored once per mode with no checker change, it caught <strong>{holdoutPFirst.report.metrics.caught} of {holdoutPFirst.report.metrics.plantedTotal}</strong> rules only
+                  {holdoutPLlm && (
+                    <>
+                      {" "}and <strong>{holdoutPLlm.report.metrics.caught} of {holdoutPLlm.report.metrics.plantedTotal}</strong> with the local model
+                    </>
+                  )}
+                  , flagging {holdoutPFirst.report.metrics.falsePositives}
+                  {holdoutPLlm ? ` and ${holdoutPLlm.report.metrics.falsePositives}` : ""} of {holdoutPFirst.report.metrics.correctTotal} correct claims; this is the clean measurement of the current checker
+                </>
+              )}
               . A live hotel pilot would need production source connections, measured accuracy on independent copy, and human review of each email.
             </p>
           </div>
@@ -156,7 +171,7 @@ export default function ResearchPage() {
               <Finding title="First contact is the honest generalization number">
                 The first time each fresh set ran, rules caught <strong>{firstPooled.k} of {firstPooled.n}</strong> planted mistakes ({pct(firstPooled.p)}, 95% CI{" "}
                 {formatInterval(firstPooled)}) — from {fresh.map((f) => `${f.metrics.caught}/${f.metrics.plantedTotal}`).join(", ")}. Today each of those sets is at 100%, because its misses became fixes. Holdouts M and N (added Nov 12) moved after their first runs while the sentence
-                pass and the unverified-detail rule were built, so their current scores are development scores; Holdout O (added Nov 13) was scored once per mode and frozen, then its failures were diagnosed and fixed, so its current score is a development score too.
+                pass and the unverified-detail rule were built, so their current scores are development scores; Holdout O (added Nov 13) was scored once per mode and frozen, then its failures were diagnosed and fixed, so its current score is a development score too. Holdout P (added Nov 13, after the Holdout O fixes) is scored once per mode and frozen{holdoutPFirst ? "" : " once its first run is recorded"}: the clean measurement of the current checker.
               </Finding>
             )}
             {mutation && baseline && (
@@ -384,6 +399,8 @@ export default function ResearchPage() {
                   ...(holdoutNFirst ? [{ label: "Holdout N (blind first run)", k: holdoutNFirst.report.metrics.caught, n: holdoutNFirst.report.metrics.plantedTotal, note: `${frozenNote(holdoutNFirst, latest?.holdoutN)} (development)` }] : []),
                   ...(holdoutOFirst ? [{ label: "Holdout O (blind, rules only)", k: holdoutOFirst.report.metrics.caught, n: holdoutOFirst.report.metrics.plantedTotal, note: `${frozenNote(holdoutOFirst, latest?.holdoutO)} (development) · scored once`, emphasis: true }] : []),
                   ...(holdoutOLlm ? [{ label: "Holdout O (blind, with the local model)", k: holdoutOLlm.report.metrics.caught, n: holdoutOLlm.report.metrics.plantedTotal, note: `${holdoutOLlm.report.metrics.falsePositives}/${holdoutOLlm.report.metrics.correctTotal} FP · scored once`, emphasis: true }] : []),
+                  ...(holdoutPFirst ? [{ label: "Holdout P (blind, rules only)", k: holdoutPFirst.report.metrics.caught, n: holdoutPFirst.report.metrics.plantedTotal, note: `${holdoutPFirst.report.metrics.falsePositives}/${holdoutPFirst.report.metrics.correctTotal} FP · scored once, frozen`, emphasis: true }] : []),
+                  ...(holdoutPLlm ? [{ label: "Holdout P (blind, with the local model)", k: holdoutPLlm.report.metrics.caught, n: holdoutPLlm.report.metrics.plantedTotal, note: `${holdoutPLlm.report.metrics.falsePositives}/${holdoutPLlm.report.metrics.correctTotal} FP · scored once, frozen`, emphasis: true }] : []),
                 ]}
                 caption="First runs recovered from git history (eval-results/first-runs.json)."
               />
@@ -425,11 +442,26 @@ export default function ResearchPage() {
               <div className="mt-4 max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
                 <p className="font-semibold text-ink">Separate first run: Blind Holdout O</p>
                 <p>
-                  Committed at <code>{holdoutOFirst.corpusCommit}</code> before scoring and scored once, rules only: <strong>{holdoutOFirst.report.metrics.caught}/{holdoutOFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{holdoutOFirst.report.metrics.caughtCorrectVerdict}/{holdoutOFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutOFirst.report.emails)}/{holdoutOFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutOFirst.report.metrics.falsePositives}/{holdoutOFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Claude Opus 5.5 wrote {holdoutOFirst.report.metrics.emails} sample emails in natural copywriter wording, with deliberate hard negatives, from the registry data and the decision table only, without reading the checker&apos;s code or running it. The set is small, synthetic and AI-authored, not external or human-written copy; later fixes cannot be credited to this frozen score.{latest?.holdoutO && <> Its failures were then diagnosed and general rules added, so the current score ({latest.holdoutO.metrics.caught}/{latest.holdoutO.metrics.plantedTotal} caught, {latest.holdoutO.metrics.falsePositives}/{latest.holdoutO.metrics.correctTotal} false positives, rules only) is a development result; a clean number for the current checker needs a new blind set.</>}
+                  Committed at <code>{holdoutOFirst.corpusCommit}</code> before scoring and scored once, rules only: <strong>{holdoutOFirst.report.metrics.caught}/{holdoutOFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{holdoutOFirst.report.metrics.caughtCorrectVerdict}/{holdoutOFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutOFirst.report.emails)}/{holdoutOFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutOFirst.report.metrics.falsePositives}/{holdoutOFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Claude Opus 5.5 wrote {holdoutOFirst.report.metrics.emails} sample emails in natural copywriter wording, with deliberate hard negatives, from the registry data and the decision table only, without reading the checker&apos;s code or running it. The set is small, synthetic and AI-authored, not external or human-written copy; later fixes cannot be credited to this frozen score.{latest?.holdoutO && <> Its failures were then diagnosed and general rules added, so the current score ({latest.holdoutO.metrics.caught}/{latest.holdoutO.metrics.plantedTotal} caught, {latest.holdoutO.metrics.falsePositives}/{latest.holdoutO.metrics.correctTotal} false positives, rules only) is a development result; {holdoutPFirst ? "blind Holdout P, written after these fixes, is the clean number for the current checker" : "a clean number for the current checker needs a new blind set (Holdout P)"}.</>}
                   {holdoutOLlm && (
                     <>
                       {" "}Scored once more with the local model ({holdoutOLlm.model ?? "Ollama"}, extraction pass{holdoutOLlm.sentencePass ? " and sentence pass" : ""}) and no checker change: <strong>{holdoutOLlm.report.metrics.caught}/{holdoutOLlm.report.metrics.plantedTotal}</strong> caught, <strong>{holdoutOLlm.report.metrics.caughtCorrectVerdict}/{holdoutOLlm.report.metrics.plantedTotal}</strong> expected verdict, <strong>{holdoutOLlm.report.metrics.falsePositives}/{holdoutOLlm.report.metrics.correctTotal}</strong> false positives. The model adds catches and adds false alarms.
                     </>
+                  )}
+                </p>
+              </div>
+            )}
+            {holdoutPFirst && (
+              <div className="mt-4 max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
+                <p className="font-semibold text-ink">Separate first run: Blind Holdout P</p>
+                <p>
+                  Committed at <code>{holdoutPFirst.corpusCommit}</code> before scoring and scored once, rules only, with no checker change: <strong>{holdoutPFirst.report.metrics.caught}/{holdoutPFirst.report.metrics.plantedTotal}</strong> planted mistakes caught (95% CI {formatInterval(wilson(holdoutPFirst.report.metrics.caught, holdoutPFirst.report.metrics.plantedTotal))}), <strong>{holdoutPFirst.report.metrics.caughtCorrectVerdict}/{holdoutPFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutPFirst.report.emails)}/{holdoutPFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutPFirst.report.metrics.falsePositives}/{holdoutPFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Claude Opus 5.5 wrote {holdoutPFirst.report.metrics.emails} sample emails in varied copywriter voices, with deliberate hard negatives, after the Holdout O fixes, from the registry data and the decision table only, without reading the checker&apos;s code or running it. This frozen first run is the clean measurement of the current checker; the set is small, synthetic and AI-authored, not external or human-written copy, and later fixes cannot be credited to it.
+                  {holdoutPLlm ? (
+                    <>
+                      {" "}Scored once more with the local model ({holdoutPLlm.model ?? "Ollama"}, extraction pass{holdoutPLlm.sentencePass ? " and sentence pass" : ""}) and no checker change: <strong>{holdoutPLlm.report.metrics.caught}/{holdoutPLlm.report.metrics.plantedTotal}</strong> caught, <strong>{holdoutPLlm.report.metrics.caughtCorrectVerdict}/{holdoutPLlm.report.metrics.plantedTotal}</strong> expected verdict, <strong>{holdoutPLlm.report.metrics.falsePositives}/{holdoutPLlm.report.metrics.correctTotal}</strong> false positives.
+                    </>
+                  ) : (
+                    <> Its model-assisted first run is not recorded yet.</>
                   )}
                 </p>
               </div>
@@ -715,7 +747,7 @@ export default function ResearchPage() {
                 shaped by the extractor&apos;s authors. Report its first run as-is.
               </li>
               <li>
-                <strong className="text-ink">A stronger LLM test</strong>: the local model has been measured on every populated set and scored once on blind Holdout O; no hosted model has been evaluated. Next, measure its extraction pass on the held-out mutation operators (where rules stall at{" "}
+                <strong className="text-ink">A stronger LLM test</strong>: the local model has been measured on every populated set {holdoutPLlm ? "and scored once on blind Holdouts O and P" : "except blind Holdout P (pending), with one frozen run on blind Holdout O"}; no hosted model has been evaluated. Next, measure its extraction pass on the held-out mutation operators (where rules stall at{" "}
                 {pct(rate(op("inject-superlative-heldout")))} and {pct(rate(op("inject-facility-frames-heldout")))}) and the fabrication stress test{" "}
                 {fabrication ? (
                   <>

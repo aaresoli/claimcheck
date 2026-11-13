@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { FlowSteps } from "@/components/flow-steps";
 import { VerdictLegend } from "@/components/verdict-legend";
-import { loadFirstRuns, loadHoldoutLFirstRun, loadHoldoutOFirstRun, loadHoldoutOLlmFirstRun, loadLatestEval } from "@/lib/eval/load";
+import { loadFirstRuns, loadHoldoutLFirstRun, loadHoldoutOFirstRun, loadHoldoutOLlmFirstRun, loadHoldoutPFirstRun, loadHoldoutPLlmFirstRun, loadLatestEval } from "@/lib/eval/load";
 import { TARGETS } from "@/lib/eval/harness";
 import { formatInterval, wilson } from "@/lib/eval/stats";
 import { cn } from "@/lib/cn";
@@ -29,21 +29,29 @@ export default function OverviewPage() {
   const latest = loadLatestEval();
   const main = latest?.file.main.metrics;
   // The newest blind set's frozen first run (scored once per mode, before any feedback), not its current re-run.
-  // Holdout O's frozen first runs are the only clean generalization result (its later scores are development scores
-  // after fixes written from it); Holdout L is the older fallback.
+  // Holdout P, written after the Holdout O fixes, is the clean measurement of the current checker once its first run is
+  // recorded; Holdout O's later scores are development scores (fixes were written from it); Holdout L is the older fallback.
+  const holdoutPFirst = loadHoldoutPFirstRun();
+  const holdoutPLlm = loadHoldoutPLlmFirstRun();
   const holdoutOFirst = loadHoldoutOFirstRun();
   const holdoutOLlm = loadHoldoutOLlmFirstRun();
-  const holdoutLFirst = holdoutOFirst ? null : loadHoldoutLFirstRun();
-  const blindFirst = holdoutOFirst ?? holdoutLFirst;
+  const holdoutLFirst = holdoutPFirst || holdoutOFirst ? null : loadHoldoutLFirstRun();
+  const blindFirst = holdoutPFirst ?? holdoutOFirst ?? holdoutLFirst;
   const hold = blindFirst?.report.metrics ?? latest?.file.holdoutV2?.metrics ?? latest?.file.holdoutC?.metrics;
-  const holdLabel = holdoutOFirst
-    ? "Caught on blind Holdout O (frozen first run, rules only)"
-    : holdoutLFirst
-      ? "Caught on blind Holdout L (frozen first run)"
-      : latest?.file.holdoutV2
-        ? "Caught on Holdout v2"
-        : "Caught on Holdout C";
-  const llmM = holdoutOFirst && holdoutOLlm ? holdoutOLlm.report.metrics : null;
+  const holdLabel = holdoutPFirst
+    ? "Caught on blind Holdout P (frozen first run, rules only)"
+    : holdoutOFirst
+      ? "Caught on blind Holdout O (frozen first run, rules only)"
+      : holdoutLFirst
+        ? "Caught on blind Holdout L (frozen first run)"
+        : latest?.file.holdoutV2
+          ? "Caught on Holdout v2"
+          : "Caught on Holdout C";
+  const blindLlm = holdoutPFirst ? holdoutPLlm : holdoutOFirst ? holdoutOLlm : null;
+  const llmM = blindLlm ? blindLlm.report.metrics : null;
+  const oLlmM = holdoutOLlm?.report.metrics ?? null;
+  const pLlmM = holdoutPLlm?.report.metrics ?? null;
+  const vsTarget = (m: { catchRate: number }) => (m.catchRate >= TARGETS.catchRate ? "at or above the 85% target" : "below the 85% target");
   const holdExtra = blindFirst
     ? ` · ${blindFirst.report.metrics.falsePositives}/${blindFirst.report.metrics.correctTotal} correct claims flagged${llmM ? ` · with the local model ${llmM.caught}/${llmM.plantedTotal} caught, ${llmM.falsePositives}/${llmM.correctTotal} flagged` : ""}`
     : "";
@@ -91,8 +99,10 @@ export default function OverviewPage() {
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="eval-h" className="font-heading text-lg text-ink">Live results from the latest evaluation</h2>
           <p className="max-w-[70ch] font-label text-xs leading-5 text-muted">
-            <strong className="text-ink">Scope note:</strong> Earlier first-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. {holdoutOFirst
-              ? `Holdout O, written blind by Claude Opus 5.5 and scored once per mode with no checker change: ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} rules only${llmM ? `, ${llmM.caught}/${llmM.plantedTotal} with the local model` : ""}, below the 85% target; its failures were fixed afterwards, so its current scores are development scores.`
+            <strong className="text-ink">Scope note:</strong> Earlier first-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. {holdoutPFirst
+              ? `Holdout P, written blind by Claude Opus 5.5 after the Holdout O fixes and scored once per mode with no checker change: ${holdoutPFirst.report.metrics.caught}/${holdoutPFirst.report.metrics.plantedTotal} rules only${pLlmM ? `, ${pLlmM.caught}/${pLlmM.plantedTotal} with the local model` : ""}, ${vsTarget(holdoutPFirst.report.metrics)}.${holdoutOFirst ? ` Earlier blind Holdout O caught ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} on its first run${oLlmM ? ` (${oLlmM.caught}/${oLlmM.plantedTotal} with the local model)` : ""}; its failures were fixed afterwards, so its current scores are development scores.` : ""}`
+              : holdoutOFirst
+              ? `Holdout O, written blind by Claude Opus 5.5 and scored once per mode with no checker change: ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} rules only${oLlmM ? `, ${oLlmM.caught}/${oLlmM.plantedTotal} with the local model` : ""}, ${vsTarget(holdoutOFirst.report.metrics)}; its failures were fixed afterwards, so its current scores are development scores.`
               : holdoutLFirst && `Codex-authored Holdout L (blind): ${holdoutLFirst.report.metrics.caught}/${holdoutLFirst.report.metrics.plantedTotal} on its first run.`}{" "}
             These are small synthetic sample sets; independent validation on real copy is pending.
           </p>
