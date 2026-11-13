@@ -2,7 +2,7 @@ import type { AuditRecord } from "@/lib/runtime/types";
 import { auditValidUntil } from "@/lib/runtime/types";
 import { formatDate, formatWindow } from "@/lib/dates";
 import { CLAIM_TYPE_LABEL, REASON_LABEL } from "@/lib/domain/labels";
-import { sendWindowLine } from "@/lib/review/audit";
+import { coverageLine, sendWindowLine } from "@/lib/review/audit";
 import { sampleClockNote } from "@/lib/runtime/clock";
 
 /** Strict HTML escaping for injection prevention */
@@ -294,7 +294,11 @@ export function renderPrintableAudit(r: AuditRecord): string {
           <span class="meta-label">Stay Window</span>
           <span class="meta-val">${escHtml(formatWindow(c.stayWindow))}</span>
         </div>
-        <div class="meta-item">
+${r.coverage ? `        <div class="meta-item">
+          <span class="meta-label">Sentence Coverage</span>
+          <span class="meta-val">${escHtml(coverageLine(r.coverage))}</span>
+        </div>
+` : ""}        <div class="meta-item">
           <span class="meta-label">Audience & Intent</span>
           <span class="meta-val">${escHtml(c.audience || "—")} / ${escHtml(c.offerIntent || "—")}</span>
         </div>

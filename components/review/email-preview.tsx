@@ -6,24 +6,57 @@ import { CLAIM_TYPE_LABEL, VERDICT_LABEL } from "@/lib/domain/labels";
 import { VERDICT_STYLE } from "@/components/verdict";
 import { cn } from "@/lib/cn";
 
+export const NOT_EXAMINED_LABEL = "Not examined: no claim was found in this sentence";
+
+type Range = { start: number; end: number };
+
+/**
+ * Text between claims, with not-examined sentences drawn quietly: muted ink over a thin dotted grey rule, never a
+ * verdict colour. The title and the screen-reader prefix carry the label.
+ */
+function plain(text: string, from: number, to: number, unexamined: Range[], nodes: React.ReactNode[]) {
+  let at = from;
+  for (const r of unexamined) {
+    const [s, e] = [Math.max(r.start, from), Math.min(r.end, to)];
+    if (e <= s) continue;
+    if (s > at) nodes.push(text.slice(at, s));
+    nodes.push(
+      <span
+        key={`ne-${s}`}
+        data-coverage="not-examined"
+        title={NOT_EXAMINED_LABEL}
+        className="text-muted underline decoration-control decoration-dotted decoration-1 underline-offset-[5px] [box-decoration-break:clone]"
+      >
+        <span className="sr-only">(Not examined) </span>
+        {text.slice(s, e)}
+      </span>,
+    );
+    at = e;
+  }
+  if (to > at) nodes.push(text.slice(at, to));
+}
+
 function Highlighted({
   text,
   claims,
   verdicts,
   focusedId,
   onFocus,
+  unexamined = [],
 }: {
   text: string;
   claims: Claim[];
   verdicts: Map<string, VerdictRecord>;
   focusedId: string | null;
   onFocus: (id: string) => void;
+  /** Not-examined sentence ranges to draw quietly (none: plain text). */
+  unexamined?: Range[];
 }) {
   const nodes: React.ReactNode[] = [];
   let at = 0;
   for (const c of [...claims].sort((a, b) => a.start - b.start)) {
     if (c.start < at) continue;
-    if (c.start > at) nodes.push(text.slice(at, c.start));
+    if (c.start > at) plain(text, at, c.start, unexamined, nodes);
     const v = verdicts.get(c.id);
     const verdict = v?.result ?? "PASS";
     nodes.push(
@@ -44,7 +77,7 @@ function Highlighted({
     );
     at = c.end;
   }
-  if (at < text.length) nodes.push(text.slice(at));
+  if (at < text.length) plain(text, at, text.length, unexamined, nodes);
   return <>{nodes}</>;
 }
 
@@ -55,6 +88,7 @@ export function EmailPreview({
   focusedId,
   onFocus,
   propertyName,
+  unexamined,
 }: {
   draft: { subject: string; preheader: string; body: string };
   claims: Claim[];
@@ -62,23 +96,26 @@ export function EmailPreview({
   focusedId: string | null;
   onFocus: (id: string) => void;
   propertyName: string;
+  /** Not-examined sentence ranges per part; omitted or empty draws no coverage treatment. */
+  unexamined?: Partial<Record<EmailPart, Range[]>>;
 }) {
   const of = (p: EmailPart) => claims.filter((c) => c.part === p);
+  const ne = (p: EmailPart) => unexamined?.[p] ?? [];
   return (
     <article aria-label="Email preview with highlighted claims" className="overflow-hidden rounded-xl border border-line-strong bg-paper shadow-md">
       <div className="space-y-2 border-b border-line px-5 py-5 sm:px-8">
         <p className="font-label text-xs text-muted">{propertyName}</p>
         <p className="font-heading max-w-[65ch] text-xl leading-snug text-ink">
           <span className="sr-only">Subject: </span>
-          <Highlighted text={draft.subject} claims={of("subject")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} />
+          <Highlighted text={draft.subject} claims={of("subject")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} unexamined={ne("subject")} />
         </p>
         <p className="max-w-[68ch] text-sm leading-6 text-ink-soft">
           <span className="sr-only">Preheader: </span>
-          <Highlighted text={draft.preheader} claims={of("preheader")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} />
+          <Highlighted text={draft.preheader} claims={of("preheader")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} unexamined={ne("preheader")} />
         </p>
       </div>
       <div className="max-w-[76ch] px-5 py-6 text-[15px] leading-7 whitespace-pre-wrap text-ink sm:px-8 sm:py-8">
-        <Highlighted text={draft.body} claims={of("body")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} />
+        <Highlighted text={draft.body} claims={of("body")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} unexamined={ne("body")} />
       </div>
     </article>
   );

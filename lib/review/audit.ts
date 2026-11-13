@@ -7,6 +7,7 @@ import { auditValidUntil } from "@/lib/runtime/types";
 import { DATA_VERSION } from "@/data/config";
 import { demoNow, sampleClockNote } from "@/lib/runtime/clock";
 import type { EmailCheck } from "@/lib/verify/email-checks";
+import { coverageForCampaign } from "./coverage";
 
 export const NEVER_SENDS = "ClaimCheck never sends email. This record documents a human approval decision; sending happens outside this tool.";
 
@@ -36,6 +37,7 @@ export function buildAuditRecord(input: {
   const { campaign, registry } = input;
   const summary = { pass: 0, clarify: 0, escalate: 0 };
   for (const v of input.verdicts) summary[v.result.toLowerCase() as "pass" | "clarify" | "escalate"] += 1;
+  const { sentences, checked, notExamined } = coverageForCampaign(input.draft, input.claims, campaign, registry).totals;
   const validUntil =
     input.validUntil !== undefined
       ? input.validUntil
@@ -63,6 +65,7 @@ export function buildAuditRecord(input: {
     ...(input.textHash ? { textHash: input.textHash } : {}),
     ...(input.checkedAt ? { checkedAt: input.checkedAt } : {}),
     ...(input.emailChecks ? { emailChecks: input.emailChecks.map(({ id, label, status, detail, basis, sourceIds }) => ({ id, label, status, detail, basis, sourceIds })) } : {}),
+    coverage: { sentences, checked, notExamined },
     ...(input.sendWindow ? { sendWindow: input.sendWindow } : {}),
     validUntil,
     reviewedClaims: input.claims,
@@ -105,6 +108,11 @@ export function sendWindowLine(w: NonNullable<AuditRecord["sendWindow"]>): strin
   return `no workable send date between ${formatWindow(w.range)}${persistent}`;
 }
 
+/** "6 of 8 sentences contained a checked claim · 2 not examined (no claim found); footer lines not counted". */
+export function coverageLine(c: NonNullable<AuditRecord["coverage"]>): string {
+  return `${c.checked} of ${c.sentences} sentences contained a checked claim · ${c.notExamined} not examined (no claim found); footer lines not counted`;
+}
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const mdCell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
 
@@ -123,6 +131,7 @@ export function auditToMarkdown(r: AuditRecord): string {
     `- **Dates checked:** send ${formatDate(c.sendDate)} · booking ${formatWindow(c.bookingWindow)} · stay ${formatWindow(c.stayWindow)}`,
     `- **Audience / intent:** ${c.audience || "—"} / ${c.offerIntent || "—"}`,
     `- **Result:** ${r.summary.pass} pass · ${r.summary.clarify} clarify · ${r.summary.escalate} escalate`,
+    ...(r.coverage ? [`- **Coverage:** ${coverageLine(r.coverage)}`] : []),
     ...(r.submissionId ? [`- **Franchise submission:** ${r.submissionId}`] : []),
     `- **Reviewer override:** ${r.overrideJustification ? `YES — "${r.overrideJustification}"` : "no"}`,
     ...(r.overrideCosignedBy ? [`- **Override co-signed by:** **${r.overrideCosignedBy.label}**${r.overrideCosignNote ? ` — "${r.overrideCosignNote}"` : ""}`] : []),

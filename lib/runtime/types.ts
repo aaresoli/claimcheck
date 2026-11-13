@@ -151,6 +151,12 @@ export const AuditRecord = z.object({
   emailChecks: z
     .array(z.object({ id: z.string(), label: z.string(), status: z.enum(["pass", "fail"]), detail: z.string(), basis: z.enum(["legal", "brand"]), sourceIds: z.array(z.string()) }))
     .optional(),
+  /**
+   * Sentence coverage of the approved text: content sentences, those with at least one checked claim, and those in
+   * which no claim was found (footer lines are not counted). Optional: absent in records written before it existed, so
+   * their sealed hashes still verify.
+   */
+  coverage: z.object({ sentences: z.number().int().nonnegative(), checked: z.number().int().nonnegative(), notExamined: z.number().int().nonnegative() }).optional(),
   /** Send dates on which the approved text's time-sensitive claims pass (booking and stay held fixed). */
   sendWindow: z
     .object({ planned: ISODate, range: DateWindow, window: DateWindow.nullable(), nearest: DateWindow.nullable(), persistent: z.number().int().nonnegative() })

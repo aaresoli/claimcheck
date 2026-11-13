@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { REASON_LABEL } from "@/lib/domain/labels";
 import { MIN_JUSTIFICATION, nonOverridable } from "@/lib/review/gate";
 import { sendWindowLine } from "@/lib/review/audit";
+import { coverageForCampaign } from "@/lib/review/coverage";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { VerdictChip } from "@/components/verdict";
@@ -93,6 +94,8 @@ export function ApproveStep({
   const legalCount = legal.claims + legal.elements;
   const noSegment = Boolean(check) && !check?.campaign.audienceSegment;
   const permission = can(persona, "approve", { propertyId: check?.campaign.propertyId });
+  // Informational only: the approval gate (lib/review/gate.ts) does not change.
+  const notExamined = check ? coverageForCampaign(check.draft, check.claims, check.campaign).totals.notExamined : 0;
 
   const prop = check ? properties.find((p) => p.id === check.campaign.propertyId) : undefined;
   const isFranchised = prop?.operatingModel === "franchised";
@@ -217,6 +220,12 @@ export function ApproveStep({
               )}
             </div>
           ) : null}
+          {check && !stale && notExamined > 0 && (
+            <p data-testid="not-examined-notice" className="border-l-2 border-line-strong pl-3 text-sm leading-6 text-ink-soft">
+              {notExamined} {notExamined === 1 ? "sentence was" : "sentences were"} not examined by ClaimCheck. Approving confirms you have read{" "}
+              {notExamined === 1 ? "it" : "them"}.
+            </p>
+          )}
           {check?.sendWindow && !stale && (
             <p className="border-t border-line pt-4 text-sm leading-6 text-ink-soft">
               <span className="font-label text-xs text-muted">Send window:</span>{" "}

@@ -56,7 +56,10 @@ export function ClaimCard({
   onFocus,
   onApplyFix,
   onTicket,
+  passScope,
 }: {
+  /** PASS only: what the pass confirms and what it does not (`gap`: the sentence has wording no claim covers). */
+  passScope?: { note: string; gap: boolean };
   claim: Claim;
   verdict: VerdictRecord;
   sources: Record<string, Source>;
@@ -76,6 +79,7 @@ export function ClaimCard({
   const expanded = open || focused;
   const matched = verdict.matchedSourceIds.map((id) => sources[id]).filter(Boolean);
   const style = VERDICT_STYLE[verdict.result];
+  const showScope = verdict.result === "PASS" && passScope !== undefined;
 
   const startTicket = (kind: "clarification" | "escalation") => {
     setComposing(kind);
@@ -113,6 +117,11 @@ export function ClaimCard({
               {matched[0] ? matched[0].title : "No source found"} · {owner?.role}
             </span>
           )}
+          {showScope && !expanded && passScope.gap && (
+            <span data-testid="pass-scope" className="mt-1 block text-xs leading-5 text-ink-soft">
+              {passScope.note}
+            </span>
+          )}
         </span>
         <span aria-hidden className="text-muted">{expanded ? "▾" : "▸"}</span>
       </button>
@@ -120,6 +129,11 @@ export function ClaimCard({
       {expanded && (
         <div className="space-y-4 border-t border-line px-5 py-4 text-sm">
           <p className="leading-6 text-ink-soft">{verdict.explanation}</p>
+          {showScope && (
+            <p data-testid="pass-scope" className="border-l-2 border-line-strong pl-3 text-xs leading-5 text-ink-soft">
+              {passScope.note}
+            </p>
+          )}
 
           {verdict.nextSteps && (
             <div className="rounded-lg bg-canvas px-4 py-3 text-xs group-data-stale/card:bg-paper">

@@ -73,12 +73,12 @@ const NET_FACILITY = /\bour\s+(?:[\w-]+\s+){0,2}?(?:pool|spa|gym|sauna|tub|loung
 const NET_OUR_ACCESS =
   /\b(?:access to|use of|enjoy|relax (?:in|at|by)|unwind (?:in|at|by)|visit|explore|try)\s+our\s+(?!(?:team|staff|crew|people|guests?|members?|website|site|app|newsletter|emails?|hotels?|city|town|neighbou?rhood|hospitality|welcome)\b)[a-z][\w-]*/i;
 /** A footer line (opt-out, preferences, why you got this email): skipped whole. */
-const NET_FOOTER = /unsubscribe|manage preferences|you are receiving/i;
+export const NET_FOOTER = /unsubscribe|manage preferences|you are receiving/i;
 /**
  * Standard qualifiers. Until E8 any of these exempted its whole sentence, so "kids eat free, subject to availability"
  * was never looked at; now only the qualifier's own words are ignored.
  */
-const NET_QUALIFIER = /\b(?:taxes|fees|taxes and fees)\s+(?:are\s+)?(?:included|extra)\b|subject to availability|terms (?:and conditions )?apply/gi;
+export const NET_QUALIFIER = /\b(?:taxes|fees|taxes and fees)\s+(?:are\s+)?(?:included|extra)\b|subject to availability|terms (?:and conditions )?apply/gi;
 
 const NET_RATING = /\b(?:rated\b|\d+(?:\.\d+)?\s*stars?\b|★★★+|top[- ]rated\b|highly\s+rated\b|guest\s+favorite\b|travelers['’]?\s+choice\b)/i;
 const NET_AWARD = /\b(?:award[- ]winning\b|voted\b|winner\s+of\b|#1\s+hotel\b)/i;

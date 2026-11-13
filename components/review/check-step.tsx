@@ -18,6 +18,7 @@ import { brandFidelity } from "@/lib/voice/fidelity";
 import { DiffPreview, EmailPreview } from "./email-preview";
 import { ReviewTimer } from "./timer";
 import { VerdictCounts } from "./verdict-counts";
+import { claimSentenceScope, coverageForCampaign, notExaminedRanges, passScopeNote } from "@/lib/review/coverage";
 import { SendWindowPanel } from "./send-window";
 import type { ReviewState } from "./state";
 
@@ -174,6 +175,10 @@ export function CheckStep({
     return c;
   }, [check]);
   const attention = counts.CLARIFY + counts.ESCALATE;
+  // Coverage of the checked text: sentences in which no claim was found were never examined (computed, not stored, so
+  // checks restored from browser storage get it too).
+  const coverage = useMemo(() => (check ? coverageForCampaign(check.draft, check.claims, check.campaign) : null), [check]);
+  const [highlightUnexamined, setHighlightUnexamined] = useState(true);
   const [chosen, setFilter] = useState<Filter>("attention");
   const filter: Filter = chosen === "attention" && !attention ? "all" : chosen;
 
@@ -222,6 +227,7 @@ export function CheckStep({
           <div className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 sm:w-auto sm:shrink-0" aria-label="Verdict summary">
             {stale && <Badge tone="clarify">Previous check</Badge>}
             <VerdictCounts counts={counts} muted={stale} />
+            {coverage && <NotExaminedCount count={coverage.totals.notExamined} muted={stale} />}
           </div>
           <div className="w-full min-w-0 sm:w-auto">
             <FidelityControl
@@ -421,7 +427,22 @@ export function CheckStep({
           {stale ? (
             <DiffPreview checked={check.draft} current={draft} propertyName={propertyName} />
           ) : (
-            <EmailPreview draft={draft} claims={check.claims} verdicts={verdictById} focusedId={focused} onFocus={(id) => focus(id, "mark")} propertyName={propertyName} />
+            <>
+              {coverage && <CoverageLine totals={coverage.totals} on={highlightUnexamined} onToggle={() => setHighlightUnexamined((v) => !v)} />}
+              <EmailPreview
+                draft={draft}
+                claims={check.claims}
+                verdicts={verdictById}
+                focusedId={focused}
+                onFocus={(id) => focus(id, "mark")}
+                propertyName={propertyName}
+                unexamined={
+                  coverage && highlightUnexamined
+                    ? { subject: notExaminedRanges(coverage, "subject"), preheader: notExaminedRanges(coverage, "preheader"), body: notExaminedRanges(coverage, "body") }
+                    : undefined
+                }
+              />
+            </>
           )}
           <p className="max-w-[70ch] text-xs leading-5 text-muted">
             {stale
@@ -488,6 +509,7 @@ export function CheckStep({
                   onFocus={() => focus(claim.id, "card")}
                   onApplyFix={() => onApplyFix(claim.id)}
                   onTicket={(kind, note) => onTicket(claim.id, kind, note)}
+                  passScope={verdict.result === "PASS" && coverage ? passScopeFor(claim, verdict, check, coverage) : undefined}
                 />
               ))}
             </ul>
@@ -495,6 +517,51 @@ export function CheckStep({
           )}
         </section>
       </div>
+    </div>
+  );
+}
+
+type CoverageData = ReturnType<typeof coverageForCampaign>;
+
+function passScopeFor(claim: CheckResponse["claims"][number], verdict: CheckResponse["verdicts"][number], check: CheckResponse, coverage: CoverageData) {
+  const scope = claimSentenceScope(claim, check.claims, coverage);
+  const title = verdict.matchedSourceIds.map((id) => check.sources[id]?.title).find(Boolean);
+  return { note: passScopeNote(claim.text, title, scope), gap: scope.uncheckedWording };
+}
+
+/**
+ * The fourth count beside the verdicts: sentences (not claims) in which no claim was found. Neutral ink and a dotted
+ * rule like the email's own treatment, so it reads as information, never as a verdict or an alarm.
+ */
+function NotExaminedCount({ count, muted }: { count: number; muted: boolean }) {
+  return (
+    <span
+      data-testid="not-examined-count"
+      className="inline-flex items-baseline gap-1.5 border-l border-line pl-3"
+      title="Sentences in which no claim was found, so ClaimCheck did not examine them"
+    >
+      <span className={cn("font-display text-[1.375rem] leading-none tabular-nums", count && !muted ? "text-ink-soft" : "text-muted")}>{count}</span>{" "}
+      <span className="font-label text-xs text-muted underline decoration-control decoration-dotted underline-offset-4">not examined</span>
+    </span>
+  );
+}
+
+/** The line above the email: how many sentences were not examined, and the switch for their treatment. */
+function CoverageLine({ totals, on, onToggle }: { totals: CoverageData["totals"]; on: boolean; onToggle: () => void }) {
+  const n = totals.notExamined;
+  return (
+    <div data-testid="coverage-line" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-ink-soft">
+      <p className="max-w-[60ch] leading-6">
+        {n === 0
+          ? "Every sentence contains at least one checked claim."
+          : `${n} of ${totals.sentences} ${totals.sentences === 1 ? "sentence was" : "sentences were"} not examined — no claim was found in ${n === 1 ? "it" : "them"}. Read ${n === 1 ? "it" : "these"} yourself.`}
+      </p>
+      {n > 0 && (
+        <Button size="sm" variant="secondary" aria-pressed={on} onClick={onToggle} className="shrink-0 aria-pressed:bg-canvas">
+          <span aria-hidden className={cn("inline-block size-3 rounded-[2px] border", on ? "border-ink-soft bg-ink-soft" : "border-control")} />
+          Highlight unexamined text
+        </Button>
+      )}
     </div>
   );
 }
