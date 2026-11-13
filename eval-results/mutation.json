@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-05T03:48:30.709Z",
+  "generatedAt": "2026-11-13T11:17:07.122Z",
   "sets": [
     "main",
     "v2",
@@ -67,8 +67,8 @@
       "kind": "DIR",
       "label": "Sent before the publish window",
       "description": "The campaign's send date moved to the day before the backing source may be published (one mutant per email and source).",
-      "mutants": 233,
-      "killed": 232,
+      "mutants": 234,
+      "killed": 233,
       "survived": 0,
       "equivalent": 1,
       "preserved": 0,
@@ -80,8 +80,8 @@
       "kind": "DIR",
       "label": "Stay past the stay window",
       "description": "The campaign's stay window extended a week past the backing source's stay window (one mutant per email and source).",
-      "mutants": 183,
-      "killed": 183,
+      "mutants": 184,
+      "killed": 184,
       "survived": 0,
       "equivalent": 0,
       "preserved": 0,
@@ -788,8 +788,8 @@
     },
     {
       "emailId": "HB-01",
-      "variants": 15,
-      "flagged": 14
+      "variants": 17,
+      "flagged": 16
     },
     {
       "emailId": "HB-02",
@@ -908,10 +908,10 @@
     }
   ],
   "totals": {
-    "dirMutants": 1312,
-    "killed": 1175,
+    "dirMutants": 1314,
+    "killed": 1177,
     "equivalent": 1,
-    "score": 0.8962623951182304,
+    "score": 0.8964204112718964,
     "macroScore": 0.8964992389649924,
     "invMutants": 266,
     "preserved": 266,

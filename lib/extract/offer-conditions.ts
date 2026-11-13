@@ -142,8 +142,14 @@ export function extractOfferConditions(
       getDays: () => ["fri", "sat"],
     },
     {
-      re: /\b(?:any|every)\s+night\b/gi,
-      getDays: () => [...ALL_DAYS],
+      // "any night" is every night, unless it is bounded: "any night from Sunday through Thursday".
+      re: new RegExp(`\\b(?:any|every)\\s+night(?:\\s+(?:from|between)\\s+(${DAY_NAME_RE})\\s*(?:[–\\-]|to|through|thru|and)\\s*(${DAY_NAME_RE}))?\\b`, "gi"),
+      getDays: (m) => {
+        if (!m[1]) return [...ALL_DAYS];
+        const s = DAY_MAP[m[1].toLowerCase()];
+        const e = DAY_MAP[m[2].toLowerCase()];
+        return s && e ? buildDayRange(s, e) : [];
+      },
     },
     {
       re: /\b(?:seven|7)\s+nights\s+a\s+week\b/gi,
@@ -198,7 +204,7 @@ export function extractOfferConditions(
         }
       }
 
-      if (!hasCue && (phraseLower === "any night" || phraseLower === "every night" || phraseLower.includes("nights a week"))) {
+      if (!hasCue && (/^(?:any|every) night\b/.test(phraseLower) || phraseLower.includes("nights a week"))) {
         hasCue = true;
         spanEnd = matchEnd;
       }
@@ -345,7 +351,7 @@ export function extractOfferConditions(
   // "book (at least) N days ahead / in advance", "N-day advance purchase", "no advance purchase required"
   const NUM_WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|twenty-one|thirty";
   const ADV_AHEAD = new RegExp(
-    `(?:(?:(?:even\\s+when|when|if)\\s+(?:you\\s+)?)?(?:book|booking|booked|reserve|reserving|reserved)\\s+)?((?:at\\s+least\\s+)?(?:\\d+|${NUM_WORDS})\\s+days?\\s+(?:ahead|in\\s+advance|before\\s+(?:arrival|check-in|your\\s+stay)))`,
+    `(?:(?:(?:even\\s+when|when|if)\\s+(?:you\\s+)?)?(?:book|booking|booked|reserve|reserving|reserved)\\s+)?((?:at\\s+least\\s+)?(?:(?:\\d+|${NUM_WORDS})\\s+days?|(?:a|one|two|three|four|\\d+)\\s+weeks?)\\s+(?:ahead|in\\s+advance|before\\s+(?:arrival|check-in|your\\s+stay)))`,
     "gi",
   );
   for (const m of text.matchAll(ADV_AHEAD)) {
@@ -355,8 +361,10 @@ export function extractOfferConditions(
     const start = m.index! + offset;
     const end = start + inner.length;
 
-    const numMatch = /(\d+|[a-z-]+)\s+day/i.exec(inner);
-    const days = numMatch ? parseNum(numMatch[1]) : 0;
+    // "a week ahead" is seven days.
+    const numMatch = /(\d+|[a-z-]+)\s+(day|week)/i.exec(inner);
+    const n = numMatch ? (/^an?$/i.test(numMatch[1]) ? 1 : parseNum(numMatch[1])) : 0;
+    const days = numMatch && /week/i.test(numMatch[2]) ? n * 7 : n;
     out.push({
       start,
       end,

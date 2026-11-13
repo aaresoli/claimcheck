@@ -59,7 +59,8 @@ describe("integration API v1 (pure functions)", () => {
     expect(res.audiences.summary).toBe("Safe to send to Gold Elite members and above");
     const [allGuests, members, silver, gold] = res.audiences.segments;
     expect(allGuests.ok).toBe(false);
-    expect(allGuests.blocking.length).toBe(2);
+    // The upgrade, the late checkout and its "2 pm" detail (stated only by the Gold-and-above benefit).
+    expect(allGuests.blocking.length).toBe(3);
     expect(members.ok).toBe(false);
     expect(silver.ok).toBe(false);
     expect(gold.ok).toBe(true);

@@ -63,6 +63,8 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
     ...registry.properties.flatMap((p) => [p.name, `${p.city} International`]),
     ...sources.filter((s) => s.claimType !== "partner_mark").flatMap((s) => s.matchTerms),
     ...sources.filter((s) => s.claimType === "rate").map((s) => s.value.roomType),
+    // The hotel's own amenities, by the names the feature lexicon gives them ("with Mobile Key" names no partner).
+    ...registry.features.flatMap((f) => f.synonyms),
   ].map(key));
 
   const cuePattern = AFFILIATION_CUES.map((c) => escapeRegExp(c).replace(/ +/g, "\\s+")).join("|");

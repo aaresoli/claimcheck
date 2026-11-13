@@ -185,7 +185,7 @@ export function findDates(
   const region: Region = options?.region ?? "US";
 
   // 1. "December 18 – January 3", "Dec 18-20", "December 18, 2026 to January 3, 2027"
-  const rangeMD = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${DASH}(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}(?![\\d:])`, "g");
+  const rangeMD = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${DASH}(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}(?!\\d|:\\d)`, "g");
   for (const m of text.matchAll(rangeMD)) {
     const [, m1, d1, y1, m2, d2, y2] = m;
     const mo1 = monthNumber(m1);
@@ -201,7 +201,7 @@ export function findDates(
   }
 
   // 1b. "between December 18 and January 3"
-  const between = new RegExp(`\\bbetween\\s+(${MONTH_RE})\\s+${DAY}${YEAR}\\s+and\\s+(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}(?![\\d:])`, "g");
+  const between = new RegExp(`\\bbetween\\s+(${MONTH_RE})\\s+${DAY}${YEAR}\\s+and\\s+(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}(?!\\d|:\\d)`, "g");
   for (const m of text.matchAll(between)) {
     const [, m1, d1, y1, m2, d2, y2] = m;
     const s = mk(y1 ? Number(y1) : undefined, monthNumber(m1), Number(d1), reference);
@@ -215,7 +215,7 @@ export function findDates(
   }
 
   // 1c. Numeric ranges: "12/18–1/3", "12/18 - 12/20"
-  const numRange = new RegExp(`\\b(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?\\s*(?:–|—|-|to|through|thru|until|till)\\s*(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?![\\d:])`, "g");
+  const numRange = new RegExp(`\\b(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?\\s*(?:–|—|-|to|through|thru|until|till)\\s*(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?!\\d|:\\d)`, "g");
   for (const m of text.matchAll(numRange)) {
     const [, n1a, n2a, ya, n1b, n2b, yb] = m;
     const s = parseNumeric(n1a, n2a, ya, region, reference);
@@ -227,7 +227,7 @@ export function findDates(
   }
 
   // 1d. "between 12/18 and 1/3"
-  const betweenNum = new RegExp(`\\bbetween\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?\\s+and\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?![\\d:])`, "gi");
+  const betweenNum = new RegExp(`\\bbetween\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?\\s+and\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?!\\d|:\\d)`, "gi");
   for (const m of text.matchAll(betweenNum)) {
     const [, n1a, n2a, ya, n1b, n2b, yb] = m;
     const s = parseNumeric(n1a, n2a, ya, region, reference);
@@ -239,7 +239,7 @@ export function findDates(
   }
 
   // 1e. ISO date range: "2026-12-18 to 2027-01-03", "2026-12-18 – 2027-01-03"
-  const isoRange = new RegExp(`\\b${ISO_RE}${DASH}${ISO_RE}(?![\\d:])`, "g");
+  const isoRange = new RegExp(`\\b${ISO_RE}${DASH}${ISO_RE}(?!\\d|:\\d)`, "g");
   for (const m of text.matchAll(isoRange)) {
     const [, y1, mo1, d1, y2, mo2, d2] = m;
     const s = parseIso(y1, mo1, d1);
@@ -252,7 +252,7 @@ export function findDates(
   }
 
   // 1f. ISO between: "between 2026-12-18 and 2027-01-03"
-  const isoBetween = new RegExp(`\\bbetween\\s+${ISO_RE}\\s+and\\s+${ISO_RE}(?![\\d:])`, "gi");
+  const isoBetween = new RegExp(`\\bbetween\\s+${ISO_RE}\\s+and\\s+${ISO_RE}(?!\\d|:\\d)`, "gi");
   for (const m of text.matchAll(isoBetween)) {
     const [, y1, mo1, d1, y2, mo2, d2] = m;
     const s = parseIso(y1, mo1, d1);
@@ -281,7 +281,7 @@ export function findDates(
   }
 
   // 3. Bound phrases with month names: "by December 15", "valid until January 3", "ends Dec 1"
-  const endOnly = new RegExp(`\\b${BOUND_CUE}\\s+(${MONTH_RE})\\s+${DAY}${YEAR}(?![\\d:])`, "gi");
+  const endOnly = new RegExp(`\\b${BOUND_CUE}\\s+(${MONTH_RE})\\s+${DAY}${YEAR}(?!\\d|:\\d)`, "gi");
   for (const m of text.matchAll(endOnly)) {
     const [, mo, d, y] = m;
     const end = mk(y ? Number(y) : undefined, monthNumber(mo), Number(d), reference);
@@ -309,7 +309,7 @@ export function findDates(
   }
 
   // 3c. Bound phrases with numeric dates: "valid until 12/31", "ends 12/31", "by 12/1"
-  const endOnlyNum = new RegExp(`\\b${BOUND_CUE}\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?![\\d:])`, "gi");
+  const endOnlyNum = new RegExp(`\\b${BOUND_CUE}\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?!\\d|:\\d)`, "gi");
   for (const m of text.matchAll(endOnlyNum)) {
     const [, n1, n2, y] = m;
     const endDate = parseNumeric(n1, n2, y, region, reference);
@@ -317,7 +317,7 @@ export function findDates(
   }
 
   // 3d. ISO bound: "by 2026-11-25", "through 2026-11-25", "valid until 2026-12-28"
-  const isoEndOnly = new RegExp(`\\b${BOUND_CUE}\\s+${ISO_RE}(?![\\d:])`, "gi");
+  const isoEndOnly = new RegExp(`\\b${BOUND_CUE}\\s+${ISO_RE}(?!\\d|:\\d)`, "gi");
   for (const m of text.matchAll(isoEndOnly)) {
     const [, y, mo, d] = m;
     const end = parseIso(y, mo, d);

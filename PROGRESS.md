@@ -322,8 +322,14 @@ trail: AUDIT_REPORT.md section 8. Planned and reviewed by Claude Fable 5.2; code
   Quoted only in the technical report and DECISIONS.md, marked not reproducible from the repository.
 - [x] CW.10 Documents and pages brought up to date (README, technical report, write-up, handoff, audit report,
   feedback trace, demo script, home, research and evaluate pages). The home page features Holdout O's frozen first run.
+- [x] CW.11 Holdout O false alarms and misses analysed by mechanism; 25 general rules, 28 unit tests with invented
+  sentences (`tests/verify/fresh-wording.test.ts`). Development score (rules only) on Holdout O 43/45 and 1/185 false
+  positives (frozen first run 35/45, 22/185); Holdout N false positives 3 → 1/90; Holdout M 33 → 34/67; the twelve
+  older sets stay 204/204 with no false positive added. Mutation score 0.8963 → 0.8964, 0 new survivors.
+- [ ] Remaining on Holdout O: "The Market" outlet name (lexicon decision), a fabricated facility beside a checked
+  claim, "which night is free" wording, and contradiction checks for quantity details (HP-09-m2, HP-11-m1 caught as
+  CLARIFY, not ESCALATE).
 - [ ] Human reviewer study: on hold by the team's decision (time saved, reviewer agreement, trust unmeasured).
-- [ ] Analyse Holdout O's false alarms (22/185 rules, 30/185 with the local model).
 - [ ] Analyse the 7 Holdout O misses that remain with the local model (fixes would not change its frozen score).
 - [ ] Recorded demo backup (screen recording of the four-scene path with the coverage line).
 - [ ] Impact model (review time and cost, to pair with the evaluation numbers).

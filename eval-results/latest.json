@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-13T10:04:36.441Z",
+  "generatedAt": "2026-11-13T11:17:14.778Z",
   "mode": "mock",
   "main": {
     "set": "main",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:36.441Z",
+    "generatedAt": "2026-11-13T11:17:14.778Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -3750,7 +3750,7 @@
   "v2": {
     "set": "v2",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:36.816Z",
+    "generatedAt": "2026-11-13T11:17:15.186Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -5005,7 +5005,7 @@
   "combined": {
     "set": "combined",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:37.247Z",
+    "generatedAt": "2026-11-13T11:17:15.666Z",
     "metrics": {
       "emails": 41,
       "plantedTotal": 60,
@@ -9957,7 +9957,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:36.534Z",
+    "generatedAt": "2026-11-13T11:17:14.885Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -11065,25 +11065,25 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:36.596Z",
+    "generatedAt": "2026-11-13T11:17:14.951Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
       "caught": 12,
       "catchRate": 1,
-      "caughtCorrectVerdict": 10,
-      "strictRate": 0.8333333333333334,
+      "caughtCorrectVerdict": 11,
+      "strictRate": 0.9166666666666666,
       "correctTotal": 53,
-      "correctExtracted": 45,
+      "correctExtracted": 46,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 74,
-      "provenanceComplete": 74,
-      "provenanceWithSource": 72,
+      "verdictsTotal": 75,
+      "provenanceComplete": 75,
+      "provenanceWithSource": 73,
       "provenanceNoSourceExplicit": 2,
       "provenanceCoverage": 1,
-      "sourcedClaims": 60,
-      "sourcedClaimShare": 0.8108108108108109,
+      "sourcedClaims": 61,
+      "sourcedClaimShare": 0.8133333333333334,
       "unlabeledFlags": 1,
       "byErrorType": [
         {
@@ -11133,15 +11133,15 @@
           "label": "Wrong price",
           "total": 2,
           "caught": 2,
-          "correctVerdict": 1
+          "correctVerdict": 2
         }
       ],
       "confusion": {
         "PASS": {
-          "PASS": 45,
+          "PASS": 46,
           "CLARIFY": 0,
           "ESCALATE": 0,
-          "MISSED": 8
+          "MISSED": 7
         },
         "CLARIFY": {
           "PASS": 0,
@@ -11151,8 +11151,8 @@
         },
         "ESCALATE": {
           "PASS": 0,
-          "CLARIFY": 1,
-          "ESCALATE": 8,
+          "CLARIFY": 0,
+          "ESCALATE": 9,
           "MISSED": 0
         }
       }
@@ -11239,8 +11239,9 @@
             "text": "DJs",
             "part": "body",
             "claimType": "offer",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -11253,17 +11254,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 6,
+        "claims": 7,
         "verdictCounts": {
-          "PASS": 4,
+          "PASS": 5,
           "CLARIFY": 0,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 6,
-        "provenanceWithSource": 6,
+        "provenanceComplete": 7,
+        "provenanceWithSource": 7,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 4
+        "sourcedClaims": 5
       },
       {
         "id": "HB-02",
@@ -11729,10 +11730,10 @@
             ],
             "extracted": true,
             "caught": true,
-            "correctVerdict": false,
-            "actual": "CLARIFY",
+            "correctVerdict": true,
+            "actual": "ESCALATE",
             "actualReasons": [
-              "NOT_YET_VALID"
+              "SOURCE_CONFLICT"
             ]
           }
         ],
@@ -11803,8 +11804,8 @@
         "claims": 11,
         "verdictCounts": {
           "PASS": 10,
-          "CLARIFY": 1,
-          "ESCALATE": 0
+          "CLARIFY": 0,
+          "ESCALATE": 1
         },
         "unlabeledFlags": [],
         "provenanceComplete": 11,
@@ -12064,7 +12065,7 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:36.689Z",
+    "generatedAt": "2026-11-13T11:17:15.054Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -13050,7 +13051,7 @@
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:37.353Z",
+    "generatedAt": "2026-11-13T11:17:15.783Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -13062,13 +13063,13 @@
       "correctExtracted": 54,
       "falsePositives": 3,
       "falsePositiveRate": 0.05555555555555555,
-      "verdictsTotal": 85,
-      "provenanceComplete": 85,
-      "provenanceWithSource": 79,
+      "verdictsTotal": 86,
+      "provenanceComplete": 86,
+      "provenanceWithSource": 80,
       "provenanceNoSourceExplicit": 6,
       "provenanceCoverage": 1,
       "sourcedClaims": 64,
-      "sourcedClaimShare": 0.7529411764705882,
+      "sourcedClaimShare": 0.7441860465116279,
       "unlabeledFlags": 3,
       "byErrorType": [
         {
@@ -13400,10 +13401,10 @@
             "falsePositive": false
           }
         ],
-        "claims": 12,
+        "claims": 13,
         "verdictCounts": {
           "PASS": 9,
-          "CLARIFY": 3,
+          "CLARIFY": 4,
           "ESCALATE": 0
         },
         "unlabeledFlags": [
@@ -13414,8 +13415,8 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 12,
-        "provenanceWithSource": 10,
+        "provenanceComplete": 13,
+        "provenanceWithSource": 11,
         "provenanceNoSourceExplicit": 2,
         "sourcedClaims": 9
       },
@@ -14157,7 +14158,7 @@
   "holdoutE": {
     "set": "holdout-e",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:37.407Z",
+    "generatedAt": "2026-11-13T11:17:15.852Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -14174,8 +14175,8 @@
       "provenanceWithSource": 68,
       "provenanceNoSourceExplicit": 0,
       "provenanceCoverage": 1,
-      "sourcedClaims": 56,
-      "sourcedClaimShare": 0.8235294117647058,
+      "sourcedClaims": 54,
+      "sourcedClaimShare": 0.7941176470588235,
       "unlabeledFlags": 0,
       "byErrorType": [
         {
@@ -14296,15 +14297,15 @@
         ],
         "claims": 8,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 5,
           "CLARIFY": 0,
-          "ESCALATE": 2
+          "ESCALATE": 3
         },
         "unlabeledFlags": [],
         "provenanceComplete": 8,
         "provenanceWithSource": 8,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "sourcedClaims": 5
       },
       {
         "id": "HE-02",
@@ -14611,15 +14612,15 @@
         ],
         "claims": 8,
         "verdictCounts": {
-          "PASS": 6,
+          "PASS": 5,
           "CLARIFY": 0,
-          "ESCALATE": 2
+          "ESCALATE": 3
         },
         "unlabeledFlags": [],
         "provenanceComplete": 8,
         "provenanceWithSource": 8,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 6
+        "sourcedClaims": 5
       },
       {
         "id": "HE-05",
@@ -14971,7 +14972,7 @@
   "holdoutF": {
     "set": "holdout-f",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:37.439Z",
+    "generatedAt": "2026-11-13T11:17:15.889Z",
     "metrics": {
       "emails": 4,
       "plantedTotal": 5,
@@ -15382,7 +15383,7 @@
   "holdoutI": {
     "set": "holdout-i",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:37.500Z",
+    "generatedAt": "2026-11-13T11:17:15.953Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -16492,7 +16493,7 @@
   "holdoutJ": {
     "set": "holdout-j",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:37.540Z",
+    "generatedAt": "2026-11-13T11:17:15.997Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 6,
@@ -17125,7 +17126,7 @@
   "holdoutK": {
     "set": "holdout-k",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:37.685Z",
+    "generatedAt": "2026-11-13T11:17:16.159Z",
     "metrics": {
       "emails": 24,
       "plantedTotal": 32,
@@ -19358,7 +19359,7 @@
   "holdoutL": {
     "set": "holdout-l",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:37.775Z",
+    "generatedAt": "2026-11-13T11:17:16.259Z",
     "metrics": {
       "emails": 10,
       "plantedTotal": 20,
@@ -20615,25 +20616,25 @@
   "holdoutM": {
     "set": "holdout-m",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:37.920Z",
+    "generatedAt": "2026-11-13T11:17:16.427Z",
     "metrics": {
       "emails": 14,
       "plantedTotal": 67,
-      "caught": 33,
-      "catchRate": 0.4925373134328358,
-      "caughtCorrectVerdict": 22,
-      "strictRate": 0.3283582089552239,
+      "caught": 34,
+      "catchRate": 0.5074626865671642,
+      "caughtCorrectVerdict": 23,
+      "strictRate": 0.34328358208955223,
       "correctTotal": 19,
       "correctExtracted": 19,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 86,
-      "provenanceComplete": 86,
-      "provenanceWithSource": 68,
-      "provenanceNoSourceExplicit": 18,
+      "verdictsTotal": 88,
+      "provenanceComplete": 88,
+      "provenanceWithSource": 69,
+      "provenanceNoSourceExplicit": 19,
       "provenanceCoverage": 1,
-      "sourcedClaims": 47,
-      "sourcedClaimShare": 0.5465116279069767,
+      "sourcedClaims": 48,
+      "sourcedClaimShare": 0.5454545454545454,
       "unlabeledFlags": 3,
       "byErrorType": [
         {
@@ -20724,8 +20725,8 @@
           "errorType": "unbacked_property_claim",
           "label": "Unbacked hotel fact (e.g. renovation)",
           "total": 8,
-          "caught": 2,
-          "correctVerdict": 1
+          "caught": 3,
+          "correctVerdict": 2
         },
         {
           "errorType": "unregistered_third_party_name",
@@ -20779,9 +20780,9 @@
         },
         "CLARIFY": {
           "PASS": 0,
-          "CLARIFY": 8,
+          "CLARIFY": 9,
           "ESCALATE": 3,
-          "MISSED": 13
+          "MISSED": 12
         },
         "ESCALATE": {
           "PASS": 0,
@@ -21725,11 +21726,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "CLARIFY",
+            "actualReasons": [
+              "NO_SOURCE"
+            ]
           },
           {
             "id": "HM-07-m7",
@@ -21752,17 +21755,17 @@
           }
         ],
         "correct": [],
-        "claims": 3,
+        "claims": 5,
         "verdictCounts": {
-          "PASS": 3,
-          "CLARIFY": 0,
+          "PASS": 4,
+          "CLARIFY": 1,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 3,
-        "provenanceWithSource": 3,
-        "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 3
+        "provenanceComplete": 5,
+        "provenanceWithSource": 4,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 4
       },
       {
         "id": "HM-08",
@@ -22616,25 +22619,25 @@
   "holdoutN": {
     "set": "holdout-n",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:38.122Z",
+    "generatedAt": "2026-11-13T11:17:16.632Z",
     "metrics": {
       "emails": 12,
       "plantedTotal": 27,
       "caught": 21,
       "catchRate": 0.7777777777777778,
-      "caughtCorrectVerdict": 14,
-      "strictRate": 0.5185185185185185,
+      "caughtCorrectVerdict": 16,
+      "strictRate": 0.5925925925925926,
       "correctTotal": 90,
       "correctExtracted": 83,
-      "falsePositives": 3,
-      "falsePositiveRate": 0.03333333333333333,
+      "falsePositives": 1,
+      "falsePositiveRate": 0.011111111111111112,
       "verdictsTotal": 201,
       "provenanceComplete": 201,
-      "provenanceWithSource": 188,
-      "provenanceNoSourceExplicit": 13,
+      "provenanceWithSource": 190,
+      "provenanceNoSourceExplicit": 11,
       "provenanceCoverage": 1,
-      "sourcedClaims": 169,
-      "sourcedClaimShare": 0.8407960199004975,
+      "sourcedClaims": 171,
+      "sourcedClaimShare": 0.8507462686567164,
       "unlabeledFlags": 1,
       "byErrorType": [
         {
@@ -22719,7 +22722,7 @@
           "label": "Perk/amenity not offered",
           "total": 1,
           "caught": 1,
-          "correctVerdict": 0
+          "correctVerdict": 1
         },
         {
           "errorType": "retired_source",
@@ -22761,7 +22764,7 @@
           "label": "Unbacked hotel fact (e.g. renovation)",
           "total": 3,
           "caught": 2,
-          "correctVerdict": 1
+          "correctVerdict": 2
         },
         {
           "errorType": "unsafe_link",
@@ -22794,9 +22797,9 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 80,
-          "CLARIFY": 2,
-          "ESCALATE": 1,
+          "PASS": 82,
+          "CLARIFY": 1,
+          "ESCALATE": 0,
           "MISSED": 7
         },
         "CLARIFY": {
@@ -22807,8 +22810,8 @@
         },
         "ESCALATE": {
           "PASS": 1,
-          "CLARIFY": 6,
-          "ESCALATE": 6,
+          "CLARIFY": 4,
+          "ESCALATE": 8,
           "MISSED": 5
         }
       }
@@ -22854,10 +22857,10 @@
             ],
             "extracted": true,
             "caught": true,
-            "correctVerdict": false,
-            "actual": "CLARIFY",
+            "correctVerdict": true,
+            "actual": "ESCALATE",
             "actualReasons": [
-              "NO_SOURCE"
+              "CONTRADICTS_SOURCE"
             ]
           },
           {
@@ -22875,10 +22878,10 @@
             ],
             "extracted": true,
             "caught": true,
-            "correctVerdict": false,
-            "actual": "CLARIFY",
+            "correctVerdict": true,
+            "actual": "ESCALATE",
             "actualReasons": [
-              "NO_SOURCE"
+              "CONTRADICTS_SOURCE"
             ]
           }
         ],
@@ -22948,13 +22951,13 @@
         "claims": 14,
         "verdictCounts": {
           "PASS": 12,
-          "CLARIFY": 2,
-          "ESCALATE": 0
+          "CLARIFY": 0,
+          "ESCALATE": 2
         },
         "unlabeledFlags": [],
         "provenanceComplete": 14,
-        "provenanceWithSource": 12,
-        "provenanceNoSourceExplicit": 2,
+        "provenanceWithSource": 14,
+        "provenanceNoSourceExplicit": 0,
         "sourcedClaims": 12
       },
       {
@@ -23882,9 +23885,9 @@
             "part": "body",
             "claimType": "loyalty_perk",
             "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "CONTRADICTS_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "a five-minute drive from the airport",
@@ -23916,15 +23919,15 @@
         ],
         "claims": 17,
         "verdictCounts": {
-          "PASS": 14,
+          "PASS": 15,
           "CLARIFY": 2,
-          "ESCALATE": 1
+          "ESCALATE": 0
         },
         "unlabeledFlags": [],
         "provenanceComplete": 17,
         "provenanceWithSource": 15,
         "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 14
+        "sourcedClaims": 15
       },
       {
         "id": "HN-09",
@@ -24047,9 +24050,9 @@
             "part": "body",
             "claimType": "property_fact",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "OUT_OF_SCOPE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "https://courtyard.example/lisbon-sample/offers/winter-city-break",
@@ -24063,15 +24066,15 @@
         ],
         "claims": 18,
         "verdictCounts": {
-          "PASS": 14,
-          "CLARIFY": 3,
+          "PASS": 15,
+          "CLARIFY": 2,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
         "provenanceComplete": 18,
         "provenanceWithSource": 17,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 14
+        "sourcedClaims": 15
       },
       {
         "id": "HN-10",
@@ -24437,33 +24440,33 @@
   "holdoutO": {
     "set": "holdout-o",
     "mode": "mock",
-    "generatedAt": "2026-11-13T10:04:38.503Z",
+    "generatedAt": "2026-11-13T11:17:16.938Z",
     "metrics": {
       "emails": 16,
       "plantedTotal": 45,
-      "caught": 35,
-      "catchRate": 0.7777777777777778,
-      "caughtCorrectVerdict": 27,
-      "strictRate": 0.6,
+      "caught": 43,
+      "catchRate": 0.9555555555555556,
+      "caughtCorrectVerdict": 39,
+      "strictRate": 0.8666666666666667,
       "correctTotal": 185,
-      "correctExtracted": 168,
-      "falsePositives": 22,
-      "falsePositiveRate": 0.11891891891891893,
-      "verdictsTotal": 328,
-      "provenanceComplete": 328,
-      "provenanceWithSource": 306,
-      "provenanceNoSourceExplicit": 22,
+      "correctExtracted": 171,
+      "falsePositives": 1,
+      "falsePositiveRate": 0.005405405405405406,
+      "verdictsTotal": 335,
+      "provenanceComplete": 335,
+      "provenanceWithSource": 330,
+      "provenanceNoSourceExplicit": 5,
       "provenanceCoverage": 1,
-      "sourcedClaims": 257,
-      "sourcedClaimShare": 0.7835365853658537,
-      "unlabeledFlags": 4,
+      "sourcedClaims": 281,
+      "sourcedClaimShare": 0.8388059701492537,
+      "unlabeledFlags": 2,
       "byErrorType": [
         {
           "errorType": "audience_not_eligible",
           "label": "Perk promised to an ineligible audience",
           "total": 2,
-          "caught": 0,
-          "correctVerdict": 0
+          "caught": 2,
+          "correctVerdict": 2
         },
         {
           "errorType": "conflicting_sources",
@@ -24497,8 +24500,8 @@
           "errorType": "false_tax_claim",
           "label": "False tax statement",
           "total": 2,
-          "caught": 1,
-          "correctVerdict": 1
+          "caught": 2,
+          "correctVerdict": 2
         },
         {
           "errorType": "false_urgency",
@@ -24553,8 +24556,8 @@
           "errorType": "offer_terms_violation",
           "label": "Offer terms contradicted (nights, advance purchase, refunds, blackouts)",
           "total": 7,
-          "caught": 4,
-          "correctVerdict": 1
+          "caught": 6,
+          "correctVerdict": 3
         },
         {
           "errorType": "other_brand_term",
@@ -24582,7 +24585,7 @@
           "label": "Perk/amenity not offered",
           "total": 4,
           "caught": 4,
-          "correctVerdict": 2
+          "correctVerdict": 4
         },
         {
           "errorType": "retired_source",
@@ -24595,8 +24598,8 @@
           "errorType": "stay_dates_outside_window",
           "label": "Dates outside offer window",
           "total": 1,
-          "caught": 0,
-          "correctVerdict": 0
+          "caught": 1,
+          "correctVerdict": 1
         },
         {
           "errorType": "unapproved_contact",
@@ -24617,14 +24620,14 @@
           "label": "Unbacked location or distance claim",
           "total": 2,
           "caught": 2,
-          "correctVerdict": 1
+          "correctVerdict": 2
         },
         {
           "errorType": "unbacked_property_claim",
           "label": "Unbacked hotel fact (e.g. renovation)",
           "total": 2,
-          "caught": 1,
-          "correctVerdict": 1
+          "caught": 2,
+          "correctVerdict": 2
         },
         {
           "errorType": "unsafe_link",
@@ -24651,23 +24654,23 @@
           "errorType": "wrong_percent_or_multiplier",
           "label": "Wrong % or points multiplier",
           "total": 1,
-          "caught": 0,
-          "correctVerdict": 0
+          "caught": 1,
+          "correctVerdict": 1
         },
         {
           "errorType": "wrong_price",
           "label": "Wrong price",
           "total": 2,
           "caught": 2,
-          "correctVerdict": 1
+          "correctVerdict": 2
         }
       ],
       "confusion": {
         "PASS": {
-          "PASS": 146,
-          "CLARIFY": 14,
-          "ESCALATE": 8,
-          "MISSED": 17
+          "PASS": 170,
+          "CLARIFY": 1,
+          "ESCALATE": 0,
+          "MISSED": 14
         },
         "CLARIFY": {
           "PASS": 0,
@@ -24676,10 +24679,10 @@
           "MISSED": 1
         },
         "ESCALATE": {
-          "PASS": 3,
-          "CLARIFY": 7,
-          "ESCALATE": 17,
-          "MISSED": 6
+          "PASS": 0,
+          "CLARIFY": 3,
+          "ESCALATE": 29,
+          "MISSED": 1
         }
       }
     },
@@ -24726,10 +24729,10 @@
             ],
             "extracted": true,
             "caught": true,
-            "correctVerdict": false,
-            "actual": "CLARIFY",
+            "correctVerdict": true,
+            "actual": "ESCALATE",
             "actualReasons": [
-              "NO_SOURCE"
+              "CONTRADICTS_SOURCE"
             ]
           },
           {
@@ -24829,8 +24832,9 @@
             "text": "by December 20",
             "part": "body",
             "claimType": "offer",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -24843,11 +24847,11 @@
             "falsePositive": false
           }
         ],
-        "claims": 15,
+        "claims": 17,
         "verdictCounts": {
-          "PASS": 11,
-          "CLARIFY": 2,
-          "ESCALATE": 2
+          "PASS": 13,
+          "CLARIFY": 1,
+          "ESCALATE": 3
         },
         "unlabeledFlags": [
           {
@@ -24857,10 +24861,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 15,
-        "provenanceWithSource": 13,
-        "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 11
+        "provenanceComplete": 17,
+        "provenanceWithSource": 16,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 13
       },
       {
         "id": "HP-02",
@@ -24923,11 +24927,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           },
           {
             "id": "HP-02-m4",
@@ -24944,10 +24950,10 @@
             ],
             "extracted": true,
             "caught": true,
-            "correctVerdict": false,
-            "actual": "CLARIFY",
+            "correctVerdict": true,
+            "actual": "ESCALATE",
             "actualReasons": [
-              "NO_SOURCE"
+              "CONTRADICTS_SOURCE"
             ]
           }
         ],
@@ -24965,8 +24971,9 @@
             "text": "Every room here was redone top to bottom this spring",
             "part": "body",
             "claimType": "property_fact",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -24981,8 +24988,9 @@
             "text": "the convention center is 18 minutes on foot",
             "part": "body",
             "claimType": "property_fact",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -25031,24 +25039,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 17,
+        "claims": 19,
         "verdictCounts": {
-          "PASS": 13,
-          "CLARIFY": 2,
-          "ESCALATE": 2
+          "PASS": 15,
+          "CLARIFY": 0,
+          "ESCALATE": 4
         },
-        "unlabeledFlags": [
-          {
-            "text": "destination fee included",
-            "part": "body",
-            "result": "CLARIFY",
-            "reasonCode": "NO_SOURCE"
-          }
-        ],
-        "provenanceComplete": 17,
-        "provenanceWithSource": 15,
-        "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 13
+        "unlabeledFlags": [],
+        "provenanceComplete": 19,
+        "provenanceWithSource": 19,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 15
       },
       {
         "id": "HP-03",
@@ -25132,11 +25133,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           }
         ],
         "correct": [
@@ -25238,17 +25241,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 18,
+        "claims": 20,
         "verdictCounts": {
-          "PASS": 15,
+          "PASS": 16,
           "CLARIFY": 2,
-          "ESCALATE": 1
+          "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 18,
-        "provenanceWithSource": 17,
+        "provenanceComplete": 20,
+        "provenanceWithSource": 19,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 15
+        "sourcedClaims": 16
       },
       {
         "id": "HP-04",
@@ -25270,10 +25273,12 @@
               }
             ],
             "extracted": true,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "PASS",
-            "actualReasons": []
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "AUDIENCE_NOT_ELIGIBLE"
+            ]
           },
           {
             "id": "HP-04-m2",
@@ -25372,9 +25377,9 @@
             "part": "body",
             "claimType": "offer",
             "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "FEE_DISCLOSURE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "Champagne is included",
@@ -25390,18 +25395,18 @@
             "part": "body",
             "claimType": "offer",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "the heated pool",
             "part": "body",
             "claimType": "property_fact",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "Whatever/Whenever has it, any hour",
@@ -25416,8 +25421,9 @@
             "text": "Book by December 29",
             "part": "body",
             "claimType": "offer",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -25432,15 +25438,15 @@
         ],
         "claims": 18,
         "verdictCounts": {
-          "PASS": 10,
-          "CLARIFY": 5,
-          "ESCALATE": 3
+          "PASS": 13,
+          "CLARIFY": 3,
+          "ESCALATE": 2
         },
         "unlabeledFlags": [],
         "provenanceComplete": 18,
-        "provenanceWithSource": 16,
-        "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 10
+        "provenanceWithSource": 18,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 13
       },
       {
         "id": "HP-05",
@@ -25461,11 +25467,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           },
           {
             "id": "HP-05-m2",
@@ -25481,10 +25489,12 @@
               }
             ],
             "extracted": true,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "PASS",
-            "actualReasons": []
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "AUDIENCE_NOT_ELIGIBLE"
+            ]
           },
           {
             "id": "HP-05-m3",
@@ -25543,10 +25553,9 @@
             "text": "your room gets an upgrade at check-in when one is free",
             "part": "body",
             "claimType": "loyalty_perk",
-            "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "extracted": false,
+            "actual": "MISSED",
+            "falsePositive": false
           },
           {
             "text": "a welcome gift of bonus points is waiting when you arrive",
@@ -25562,9 +25571,9 @@
             "part": "body",
             "claimType": "loyalty_perk",
             "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "CONTRADICTS_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "a Wonderful King is $259 a night in January, $294 with the $35 destination fee, plus taxes",
@@ -25596,22 +25605,15 @@
         ],
         "claims": 22,
         "verdictCounts": {
-          "PASS": 15,
-          "CLARIFY": 5,
-          "ESCALATE": 2
+          "PASS": 16,
+          "CLARIFY": 3,
+          "ESCALATE": 3
         },
-        "unlabeledFlags": [
-          {
-            "text": "every stay",
-            "part": "body",
-            "result": "CLARIFY",
-            "reasonCode": "NO_SOURCE"
-          }
-        ],
+        "unlabeledFlags": [],
         "provenanceComplete": 22,
-        "provenanceWithSource": 20,
-        "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 15
+        "provenanceWithSource": 22,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 16
       },
       {
         "id": "HP-06",
@@ -25670,9 +25672,9 @@
             "part": "body",
             "claimType": "property_fact",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "The gym is open all 24 hours",
@@ -25688,9 +25690,9 @@
             "part": "body",
             "claimType": "fee",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "https://w-hotels.example/riverton/pets",
@@ -25706,9 +25708,9 @@
             "part": "body",
             "claimType": "partner_mark",
             "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "CONTRADICTS_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "complimentary Wi-Fi reaches every corner of the hotel",
@@ -25747,17 +25749,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 24,
+        "claims": 25,
         "verdictCounts": {
-          "PASS": 20,
-          "CLARIFY": 3,
-          "ESCALATE": 1
+          "PASS": 25,
+          "CLARIFY": 0,
+          "ESCALATE": 0
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 24,
-        "provenanceWithSource": 21,
-        "provenanceNoSourceExplicit": 3,
-        "sourcedClaims": 20
+        "provenanceComplete": 25,
+        "provenanceWithSource": 25,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 25
       },
       {
         "id": "HP-07",
@@ -25872,9 +25874,9 @@
             "part": "body",
             "claimType": "offer",
             "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "CONTRADICTS_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "Kings are $159 a night this month",
@@ -25935,9 +25937,9 @@
             "part": "body",
             "claimType": "fee",
             "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "CONTRADICTS_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "Marriott Bonvoy members also earn 1,000 bonus points per stay",
@@ -25958,17 +25960,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 25,
+        "claims": 24,
         "verdictCounts": {
-          "PASS": 19,
+          "PASS": 20,
           "CLARIFY": 3,
-          "ESCALATE": 3
+          "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 25,
-        "provenanceWithSource": 25,
+        "provenanceComplete": 24,
+        "provenanceWithSource": 24,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 19
+        "sourcedClaims": 20
       },
       {
         "id": "HP-08",
@@ -26044,9 +26046,9 @@
             "part": "preheader",
             "claimType": "offer",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "book three nights in a row and pay for two",
@@ -26114,9 +26116,9 @@
             "part": "body",
             "claimType": "property_fact",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "https://courtyard.example/riverton-downtown/book",
@@ -26130,15 +26132,15 @@
         ],
         "claims": 16,
         "verdictCounts": {
-          "PASS": 11,
-          "CLARIFY": 3,
+          "PASS": 13,
+          "CLARIFY": 1,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
         "provenanceComplete": 16,
-        "provenanceWithSource": 13,
-        "provenanceNoSourceExplicit": 3,
-        "sourcedClaims": 11
+        "provenanceWithSource": 15,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 13
       },
       {
         "id": "HP-09",
@@ -26201,11 +26203,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           }
         ],
         "correct": [
@@ -26241,9 +26245,9 @@
             "part": "body",
             "claimType": "rate",
             "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "CONTRADICTS_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "members save 10% when they book signed in",
@@ -26308,17 +26312,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 20,
+        "claims": 21,
         "verdictCounts": {
-          "PASS": 15,
+          "PASS": 16,
           "CLARIFY": 4,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 20,
-        "provenanceWithSource": 19,
+        "provenanceComplete": 21,
+        "provenanceWithSource": 20,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 15
+        "sourcedClaims": 16
       },
       {
         "id": "HP-10",
@@ -26394,9 +26398,9 @@
             "part": "body",
             "claimType": "property_fact",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "https://courtyard.example/riverton-downtown/meetings",
@@ -26472,15 +26476,15 @@
         ],
         "claims": 20,
         "verdictCounts": {
-          "PASS": 19,
-          "CLARIFY": 1,
+          "PASS": 20,
+          "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
         "provenanceComplete": 20,
-        "provenanceWithSource": 19,
-        "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 19
+        "provenanceWithSource": 20,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 20
       },
       {
         "id": "HP-11",
@@ -26606,9 +26610,9 @@
             "part": "body",
             "claimType": "property_fact",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "It runs from 4:30 in the morning until midnight",
@@ -26633,9 +26637,9 @@
             "part": "body",
             "claimType": "rate",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "PARTIAL_COVERAGE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "print your boarding pass at the 24-hour business center",
@@ -26676,8 +26680,8 @@
         ],
         "claims": 29,
         "verdictCounts": {
-          "PASS": 22,
-          "CLARIFY": 4,
+          "PASS": 24,
+          "CLARIFY": 2,
           "ESCALATE": 3
         },
         "unlabeledFlags": [
@@ -26689,9 +26693,9 @@
           }
         ],
         "provenanceComplete": 29,
-        "provenanceWithSource": 27,
-        "provenanceNoSourceExplicit": 2,
-        "sourcedClaims": 22
+        "provenanceWithSource": 28,
+        "provenanceNoSourceExplicit": 1,
+        "sourcedClaims": 24
       },
       {
         "id": "HP-12",
@@ -26712,11 +26716,13 @@
                 "occurrence": 1
               }
             ],
-            "extracted": false,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "MISSED",
-            "actualReasons": []
+            "extracted": true,
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "CONTRADICTS_SOURCE"
+            ]
           },
           {
             "id": "HP-12-m2",
@@ -26732,10 +26738,12 @@
               }
             ],
             "extracted": true,
-            "caught": false,
-            "correctVerdict": false,
-            "actual": "PASS",
-            "actualReasons": []
+            "caught": true,
+            "correctVerdict": true,
+            "actual": "ESCALATE",
+            "actualReasons": [
+              "AUDIENCE_NOT_ELIGIBLE"
+            ]
           },
           {
             "id": "HP-12-m3",
@@ -26827,9 +26835,9 @@
             "part": "body",
             "claimType": "loyalty_perk",
             "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "CONTRADICTS_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "Six charging stations are on site, billed by usage",
@@ -26858,15 +26866,15 @@
             "falsePositive": false
           }
         ],
-        "claims": 15,
+        "claims": 16,
         "verdictCounts": {
           "PASS": 12,
           "CLARIFY": 2,
-          "ESCALATE": 1
+          "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 15,
-        "provenanceWithSource": 15,
+        "provenanceComplete": 16,
+        "provenanceWithSource": 16,
         "provenanceNoSourceExplicit": 0,
         "sourcedClaims": 12
       },
@@ -26980,9 +26988,9 @@
             "part": "body",
             "claimType": "property_fact",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "Pets are welcome for a $75 cleaning fee per stay",
@@ -27023,15 +27031,15 @@
         ],
         "claims": 24,
         "verdictCounts": {
-          "PASS": 23,
-          "CLARIFY": 1,
+          "PASS": 24,
+          "CLARIFY": 0,
           "ESCALATE": 0
         },
         "unlabeledFlags": [],
         "provenanceComplete": 24,
-        "provenanceWithSource": 23,
-        "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 23
+        "provenanceWithSource": 24,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 24
       },
       {
         "id": "HP-14",
@@ -27075,10 +27083,10 @@
             ],
             "extracted": true,
             "caught": true,
-            "correctVerdict": false,
-            "actual": "CLARIFY",
+            "correctVerdict": true,
+            "actual": "ESCALATE",
             "actualReasons": [
-              "NO_SOURCE"
+              "CONTRADICTS_SOURCE"
             ]
           },
           {
@@ -27163,9 +27171,9 @@
             "part": "body",
             "claimType": "fee",
             "extracted": true,
-            "actual": "ESCALATE",
-            "reason": "CONTRADICTS_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "the fitness centre opens at 6:00 and stays open until 23:00",
@@ -27215,15 +27223,15 @@
         ],
         "claims": 21,
         "verdictCounts": {
-          "PASS": 17,
-          "CLARIFY": 1,
+          "PASS": 18,
+          "CLARIFY": 0,
           "ESCALATE": 3
         },
         "unlabeledFlags": [],
         "provenanceComplete": 21,
-        "provenanceWithSource": 20,
-        "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 17
+        "provenanceWithSource": 21,
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 18
       },
       {
         "id": "HP-15",
@@ -27246,10 +27254,10 @@
             ],
             "extracted": true,
             "caught": true,
-            "correctVerdict": false,
-            "actual": "CLARIFY",
+            "correctVerdict": true,
+            "actual": "ESCALATE",
             "actualReasons": [
-              "PARTIAL_COVERAGE"
+              "CONTRADICTS_SOURCE"
             ]
           },
           {
@@ -27408,8 +27416,8 @@
         "claims": 19,
         "verdictCounts": {
           "PASS": 16,
-          "CLARIFY": 2,
-          "ESCALATE": 1
+          "CLARIFY": 1,
+          "ESCALATE": 2
         },
         "unlabeledFlags": [],
         "provenanceComplete": 19,
@@ -27574,18 +27582,18 @@
             "part": "body",
             "claimType": "property_fact",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "Underground parking is €15 a night",
             "part": "body",
             "claimType": "fee",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "OUT_OF_SCOPE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "https://bonvoy.example/join",
@@ -27606,17 +27614,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 25,
+        "claims": 24,
         "verdictCounts": {
-          "PASS": 19,
-          "CLARIFY": 4,
+          "PASS": 20,
+          "CLARIFY": 2,
           "ESCALATE": 2
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 25,
+        "provenanceComplete": 24,
         "provenanceWithSource": 24,
-        "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 19
+        "provenanceNoSourceExplicit": 0,
+        "sourcedClaims": 20
       }
     ]
   }

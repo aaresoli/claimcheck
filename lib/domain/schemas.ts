@@ -652,6 +652,12 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     roomTypes: z.array(z.string()).optional(),
     /** Price range endpoints in written order ("$159–$169"). */
     range: z.object({ min: z.number(), max: z.number() }).optional(),
+    /**
+     * The one month the price's own clause names ("December Kings come in at $124"), 1–12. When the email prices the same
+     * room type for another month too, the price is promised for stays in its month only, so a nightly rate is judged for
+     * the part of the campaign's stay window in that month.
+     */
+    stayMonth: z.number().int().min(1).max(12).optional(),
   }),
   z.object({ kind: z.literal("no_fee"), feeName: z.string() }),
   z.object({
@@ -735,7 +741,8 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     mode: z.enum(["walk", "drive", "any"]),
     vague: z.boolean().optional(),
   }),
-  z.object({ kind: z.literal("renovation") }),
+  /** `relativeYear`: the copy dates the work ("renovated last year", "redone this spring"), relative to the send date. */
+  z.object({ kind: z.literal("renovation"), relativeYear: z.enum(["this", "last"]).optional() }),
   z.object({
     kind: z.literal("urgency"),
     end: ISODate.nullable(),

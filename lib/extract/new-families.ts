@@ -1,4 +1,4 @@
-import type { DayOfWeek, ISODate } from "@/lib/domain/schemas";
+import type { DayOfWeek, Feature, ISODate } from "@/lib/domain/schemas";
 import { parseNumberWords, type Sentence } from "./text";
 import type { RawClaim } from "./families";
 import { PRIORITY } from "./priorities";
@@ -59,7 +59,7 @@ function nextWeekdayOnOrAfter(iso: string, targetDay: DayOfWeek): string {
 const TAX_VAT_RE = /\b(?:VAT\s+is\s+included|prices?\s+include\s+VAT|VAT\s+included)\b/gi;
 const TAX_LOCAL_EXCLUDED_RE = /\b(?:(?:the\s+)?(?:city|tourist|local)\s+tax(?:\s+is)?\s+(?:paid\s+at\s+the\s+hotel|extra|not\s+included)|(?:paid\s+at\s+the\s+hotel|extra|not\s+included)\s+(?:for\s+)?(?:the\s+)?(?:city|tourist|local)\s+tax)\b/gi;
 const TAX_LOCAL_INCLUDED_RE = /\bincluding\s+(?:the\s+)?(?:city|tourist|local)\s+tax(?:es)?\b/gi;
-const TAX_INCLUDED_RE = /\b(?:all\s+taxes\s+(?:are\s+)?included|taxes?\s+(?:and\s+fees\s+)?(?:are|is)\s+included|tax\s+is\s+included|taxes\s+included|tax(?:es)?\s+inclusive|including\s+(?:all\s+)?taxes|no\s+taxes|tax-free)\b/gi;
+const TAX_INCLUDED_RE = /\b(?:tax(?:es)?\s+(?:are\s+|is\s+)?(?:already\s+)?(?:baked|built|rolled|factored)\s+in(?:to)?|all\s+taxes\s+(?:are\s+)?included|taxes?\s+(?:and\s+fees\s+)?(?:are|is)\s+included|tax\s+is\s+included|taxes\s+included|tax(?:es)?\s+inclusive|including\s+(?:all\s+)?taxes|no\s+taxes|tax-free)\b/gi;
 const TAX_NOT_INCLUDED_RE = /\b(?:plus\s+tax(?:es)?|\+\s*tax(?:es)?|taxes?\s+extra|excluding\s+taxes?|before\s+taxes?|taxes?\s+not\s+included)\b/gi;
 const TAX_EXCLUDE_RE = /\b(?:exclude|excludes|excluding)\s+(?:the\s+)?(?:[\w-]+\s+){0,4}?tax(?:es)?\b/gi;
 
@@ -143,7 +143,10 @@ export function extractTaxStatements(text: string, _sentences: Sentence[]): RawC
 const LOC_STEPS_RE = /\b(steps\s+from|next\s+door\s+to|across\s+(?:the\s+street\s+)?from)\s+([A-Za-z][\w\s'-]+?)(?=[.,;:!?\n]|\s+(?:and|with|where|questions?|call)\b|$)/gi;
 
 // P is (just) (a) N-minute walk/drive (away)
-const LOC_P_IS_RE = /\b([A-Za-z][\w\s'-]+?)\s+is\s+(?:just\s+)?(?:a\s+)?(\d+|[a-z]+)[- ]minute\s+(walk|drive)(?:\s+away)?\b/gi;
+const LOC_P_IS_RE = /\b([A-Za-z][\w\s'-]+?)\s+is\s+(?:(?:just|only|about|around|roughly|approximately)\s+)?(?:a\s+)?(\d+|[a-z]+)[- ]minute\s+(walk|drive)(?:\s+away)?\b/gi;
+
+// P is (about) N minutes (away) on foot / by car
+const LOC_P_IS_MIN_RE = /\b([A-Za-z][\w\s'-]+?)\s+is\s+(?:(?:just|only|about|around|roughly|approximately)\s+)?(\d+|[a-z]+)\s+minutes?\s+(?:away\s+)?(on\s+foot|by\s+(?:car|taxi|cab)|walking|driving)\b/gi;
 
 // N-minute walk/drive from/to P
 const LOC_N_MIN_RE = /(?:\ba\s+)?\b((\d+|[a-z]+)[- ]minute\s+(walk|drive)\s+(?:from|to)\s+([A-Za-z][\w\s'-]+?))(?=[.,;:!?\n]|\s+(?:and|with|where|questions?|email)\b|$)/gi;
@@ -175,12 +178,23 @@ function findAppositiveLandmark(textBefore: string): string | undefined {
   return cleaned || undefined;
 }
 
-export function extractLocations(text: string, _sentences: Sentence[]): RawClaim[] {
+/**
+ * A place that is one of the hotel's own amenities ("steps from the heated pool") is inside the hotel: being near it says
+ * nothing about where the hotel is, and the amenity itself is a feature claim.
+ */
+function isOwnAmenity(place: string, features: Feature[]): boolean {
+  const name = place.toLowerCase().replace(/^(?:the|our|your)\s+/, "");
+  // The name as written, or without one leading descriptive word ("heated pool" is a pool).
+  const forms = [name, name.replace(/^[a-z-]+\s+/, "")];
+  return features.some((f) => f.kind === "amenity" && f.synonyms.some((syn) => forms.includes(syn.toLowerCase())));
+}
+
+export function extractLocations(text: string, _sentences: Sentence[], features: Feature[] = []): RawClaim[] {
   const out: RawClaim[] = [];
 
   for (const m of text.matchAll(LOC_STEPS_RE)) {
     const rawPlace = m[2].trim();
-    if (isTimeOfDay(rawPlace) || isOriginPlace(rawPlace)) continue;
+    if (isTimeOfDay(rawPlace) || isOriginPlace(rawPlace) || isOwnAmenity(rawPlace, features)) continue;
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -201,6 +215,19 @@ export function extractLocations(text: string, _sentences: Sentence[]): RawClaim
       end: m.index! + m[0].length,
       claimType: "property_fact",
       value: { kind: "location", place: rawPlace, minutes: min, mode },
+      confidence: 0.9,
+      priority: PRIORITY.location,
+    });
+  }
+
+  for (const m of text.matchAll(LOC_P_IS_MIN_RE)) {
+    const rawPlace = m[1].trim();
+    if (isTimeOfDay(rawPlace) || isOriginPlace(rawPlace)) continue;
+    out.push({
+      start: m.index!,
+      end: m.index! + m[0].length,
+      claimType: "property_fact",
+      value: { kind: "location", place: rawPlace, minutes: parseNum(m[2]), mode: /foot|walk/i.test(m[3]) ? "walk" : "drive" },
       confidence: 0.9,
       priority: PRIORITY.location,
     });
@@ -290,7 +317,7 @@ export function extractLocations(text: string, _sentences: Sentence[]): RawClaim
 /* 3. Renovation claims                                               */
 /* ------------------------------------------------------------------ */
 
-const RENOVATION_RE = /\b(?:newly|recently|freshly|just)\s+(?:renovated|refreshed|redesigned|remodeled|updated)\b/gi;
+const RENOVATION_RE = /\b(?:newly|recently|freshly|just)\s+(?:renovated|refreshed|redesigned|remodeled|updated)\b|\b(?:renovated|refreshed|redesigned|remodeled|remodelled|refurbished|redone)\s+(?:top\s+to\s+bottom\s+)?(?:just\s+|only\s+)?(?:last|this)\s+(?:year|spring|summer|fall|autumn|winter)\b/gi;
 const BRAND_NEW_RE = /\bbrand-new\s+(?:rooms?|hotel|lobby|look)\b/gi;
 const ALL_NEW_RE = /\ball-new\b/gi;
 
@@ -305,11 +332,13 @@ export function extractRenovations(text: string, sentences: Sentence[]): RawClai
 
   for (const m of text.matchAll(RENOVATION_RE)) {
     if (inUnderConstructionClause(m.index!)) continue;
+    // "Last year" is the previous calendar year; "last spring" is only the most recent spring (no year is implied).
+    const dated = /\b(last)\s+year\b|\b(this)\s+(?:year|spring|summer|fall|autumn|winter)\b/i.exec(m[0]);
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
       claimType: "property_fact",
-      value: { kind: "renovation" },
+      value: { kind: "renovation", ...(dated ? { relativeYear: (dated[1] ? "last" : "this") as "this" | "last" } : {}) },
       confidence: 0.9,
       priority: PRIORITY.renovation,
     });

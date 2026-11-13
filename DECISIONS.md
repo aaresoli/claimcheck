@@ -1725,3 +1725,20 @@ Planned and reviewed by Claude Fable 5.2; code by Claude Opus 5.5 (medium). Resu
   95/118 and 12/272 non-fact sentences per email, 100/118 and 22/272 in an earlier mixed-batch run, 108/118 for either
   pass in that run) are quoted only in the technical report and here, and are marked as not reproducible from the
   repository. They measure detection only: the real hotels have no registry, so no verdicts.
+
+### Holdout O false alarms fixed by mechanism (Nov 13); Holdout O is now a development set
+- Every rules-only false positive and miss in the frozen first run was diagnosed by mechanism, and only rules that can
+  be stated in one general sentence were added. Holdout O figures after this point are development scores; the frozen
+  first run (35/45 caught, 22/185 false positives) stays the result. A clean number for the checker after these fixes
+  needs another blind set.
+- A detail inherits the eligibility check of the source that states it: "4 pm" stated only by the Platinum late
+  checkout is AUDIENCE_NOT_ELIGIBLE for an audience not entitled to it, even when the late checkout itself is backed
+  for everyone. The audience sweep therefore lists such a detail beside its claim.
+- An optional charge with no fee record is checked against the hotel's fact-sheet entry that prices it.
+- A price is judged for its own month only when the email prices that room type month by month. A single month-tied
+  price in a campaign running past that month keeps the date check, because the later dates are unpriced (the mutation
+  suite showed the broader rule let those through).
+- Not fixed, and why: "The Market" outlet name (would need a lexicon synonym; no general rule exists), a fabricated
+  facility beside a checked claim (would reverse the E8 decision that facility wording beside a claim says where it
+  applies), and "which night is free" wording (only a narrow phrase rule is possible).
+

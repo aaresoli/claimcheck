@@ -140,9 +140,12 @@ function currencyOf(symbol: string): Currency {
 }
 
 const FEE_AFTER =
-  /^\s*(?:(?:per|a|each)[\s-]+night\s+|nightly\s+|daily\s+|per\s+stay\s+)?(?:(destination|resort|amenity|facility|urban|service|parking|valet|pet|cleaning|booking)\s+)?(?:parking\s+)?(?:fee|charge|surcharge)s?\b/i;
+  /^\s*(?:in\s+)?(?:(?:per|a|each)[\s-]+night\s+|nightly\s+|daily\s+|per\s+stay\s+)?(?:(destination|resort|amenity|facility|urban|service|parking|valet|pet|cleaning|booking)\s+)?(?:parking\s+)?(?:fee|charge|surcharge)s?\b/i;
+/** What an unnamed fee is for, named earlier in its sentence. */
+const FEE_SUBJECT_IN_SENTENCE = /\b(pets?|dogs?|cats?|parking|valet|cleaning)\b(?![\s\S]*\b(?:pets?|dogs?|cats?|parking|valet|cleaning)\b)/i;
 const FEE_BEFORE = /\b(destination|resort|amenity|facility|urban|service|parking|valet|pet|cleaning)?\s*(?:fee|charge|surcharge)s?\s*(?:of|is|are|:)?\s*$/i;
-const PARKING_BEFORE = /\b(valet(?:\s+parking)?|parking)\s*(?:is|are|:|\bat\b)?\s*(?:(?:optional|available)\s+(?:at|for)?\s*)?$/i;
+// "parking is $18", "valet: $55", "self-parking in our garage is $18", "underground parking costs €15".
+const PARKING_BEFORE = /\b(valet(?:\s+parking)?|parking)(?:\s+(?:in|at|on)\s+(?:our|the)\s+[\w-]+)?\s*(?:is|are|costs?|runs?|:|\bat\b)?\s*(?:(?:just|only)\s+)?(?:(?:optional|available)\s+(?:at|for)?\s*)?$/i;
 const CREDIT_AFTER =
   /^\s*(?:(?:daily|nightly|per night|per stay)\s+)?(?:(dining|food and beverage|f&b|bistro|restaurant|spa|resort|property|hotel|bar)\s+)?credit\b/i;
 const TOTAL_BEFORE =
@@ -183,6 +186,9 @@ interface MoneyMatchToken {
   currency: Currency;
   raw: string;
 }
+
+/** Nights a price is for: a count, or "both" ("€279 for both nights" is two nights). */
+const nightCount = (w: string) => (/^both$/i.test(w) ? 2 : parseCount(w));
 
 export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
   const out: RawClaim[] = [];
@@ -279,9 +285,11 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
       const hasTotalSuffix = /\b(?:total|all[- ]in|all in)\b/i.test(suffixText);
       const hasTotalBefore = TOTAL_BEFORE.test(before);
       // "$324 a night including the $35 destination fee": the cue runs on past the next amount to the fee it names.
+      // "$869 for both nights with the $70 in destination fees already counted": the same cue, with the stay's length between.
       const includesNextFee =
-        /^\s*(?:(?:per|a|each)\s+(?:room\s+)?night\b|nightly\b)?\s*,?\s*includ(?:ing|es)\s+(?:the\s+)?$/i.test(after) &&
-        /^[$€]?\s?\d+(?:[.,]\d{1,2})?\s*(?:(?:per|a|each)[\s-]+night\s+|nightly\s+)?(?:destination|resort|amenity|facility|urban|service)\s+(?:fee|charge|surcharge)\b/i.test(s.text.slice(nextMoneyStart));
+        (/^\s*(?:(?:per|a|each)\s+(?:room\s+)?night\b|nightly\b)?\s*,?\s*includ(?:ing|es)\s+(?:the\s+)?$/i.test(after) ||
+          /^\s*(?:for\s+(?:the\s+|both\s+|all\s+)?(?:\w+\s+)?nights?\s+)?,?\s*(?:includ(?:ing|es)|with)\s+(?:the\s+|all\s+)?$/i.test(after)) &&
+        /^[$€]?\s?\d+(?:[.,]\d{1,2})?\s*(?:in\s+)?(?:(?:per|a|each)[\s-]+night\s+|nightly\s+)?(?:destination|resort|amenity|facility|urban|service)\s+(?:fee|charge|surcharge)s?\b/i.test(s.text.slice(nextMoneyStart));
       const hasTotalAfter = Boolean(totalAfterMatch) || includesNextFee;
       const hasTotalWording = hasTotalSuffix || hasTotalBefore || hasTotalAfter;
 
@@ -290,9 +298,9 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
       const scanText = totalAfterMatch ? totalAfterMatch[0].toLowerCase() : suffixText;
       if (/night\b|\/nt|nightly/.test(scanText) && !/nights/.test(scanText) && !/-night/.test(scanText)) per = "night";
       const nightsMatch = /(\w+)[- ]nights?/.exec(scanText) ?? /for\s+(\w+)\s+nights/.exec(scanText);
-      if (nightsMatch && parseCount(nightsMatch[1])) {
+      if (nightsMatch && nightCount(nightsMatch[1])) {
         per = "stay";
-        nights = parseCount(nightsMatch[1]);
+        nights = nightCount(nightsMatch[1]);
       } else if (/per stay|weekend/.test(scanText)) per = "stay";
 
       if (!nights) {
@@ -370,7 +378,9 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
         if (per === "stay" || PACKAGE_WORDS.test(before) || PACKAGE_WORDS.test(after.slice(0, 30))) role = "package";
       } else if (fee) {
         role = "fee";
-        feeName = `${fee[1] ? `${fee[1].toLowerCase()} ` : ""}fee`;
+        // A bare "fee" takes what it is for from its sentence ("Pets are welcome for a one-time $150 fee").
+        const subject = fee[1] ?? FEE_SUBJECT_IN_SENTENCE.exec(s.text.slice(0, token.start))?.[1];
+        feeName = `${subject ? `${/^(?:pets?|dogs?|cats?)$/i.test(subject) ? "pet" : subject.toLowerCase()} ` : ""}fee`;
         localEnd += fee[0].length;
       } else if (credit) {
         role = "credit";
@@ -456,7 +466,8 @@ export function wordsToNumber(w: string): number | undefined {
 const PERCENT_RE =
   /\b(\d{1,2}(?:\.\d+)?|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[\s-](?:one|two|three|four|five|six|seven|eight|nine))?|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|five)\s?(?:%|percent\b|per cent\b)(\s+off\b)?/gi;
 
-const BONUS_POINTS_AFTER = /^\s*(?:more|extra|bonus|additional)\s+(?:bonus\s+)?(?:marriott\s+bonvoy\s+|bonvoy\s+)?points\b/i;
+// "N% bonus points", "N% more points", "a N% bonus on base points", "N% extra on your base points".
+const BONUS_POINTS_AFTER = /^\s*(?:more|extra|bonus|additional)\s+(?:bonus\s+)?(?:(?:on|in)\s+(?:your\s+|the\s+)?)?(?:base\s+)?(?:marriott\s+bonvoy\s+|bonvoy\s+)?points\b/i;
 const UP_TO_BEFORE = /\bup\s+to\s*$/i;
 
 export function extractPercent(text: string, sentences: Sentence[]): RawClaim[] {
@@ -497,10 +508,11 @@ const MULT_WORDS: Record<string, number> = { double: 2, twice: 2, triple: 3, qua
 
 export function extractMultipliers(text: string): RawClaim[] {
   const out: RawClaim[] = [];
+  // "2x points", "double points", "twice the points", and the verb form: "doubles / triples your (base) points".
   const re =
-    /\b(?:(\d)\s?[x×]|(double|triple|quadruple|twice)(?:\s+the)?)\s+(?:the\s+)?(?:marriott\s+bonvoy\s+|bonvoy\s+)?points\b/gi;
+    /\b(?:(\d)\s?[x×]|(double|triple|quadruple|twice)(?:\s+the)?|(doubles|triples|quadruples)\s+(?:your|the|all)?)\s+(?:the\s+)?(?:base\s+)?(?:marriott\s+bonvoy\s+|bonvoy\s+)?points\b/gi;
   for (const m of text.matchAll(re)) {
-    const value = m[1] ? Number(m[1]) : MULT_WORDS[m[2].toLowerCase()];
+    const value = m[1] ? Number(m[1]) : MULT_WORDS[(m[2] ?? m[3].replace(/s$/, "")).toLowerCase()];
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -569,7 +581,7 @@ export function numbersWrittenIn(text: string): number[] {
 export function extractMechanics(text: string): RawClaim[] {
   const out: RawClaim[] = [];
   const families: Array<[RegExp, "third_night_free" | "two_for_one"]> = [
-    [/\b(?:(?:third|3rd)\s+night\s+(?:is\s+)?(?:free|on\s+us|on\s+the\s+house|complimentary|costs\s+nothing|at\s+no\s+(?:extra\s+)?(?:cost|charge))|(?:your\s+)?(?:third|3rd)\s+night\s+(?:for\s+)?free|stay\s+(?:three|3)(?:\s+nights)?,?\s+(?:and\s+)?pay\s+(?:for\s+)?(?:two|2))\b/gi, "third_night_free"],
+    [/\b(?:(?:third|3rd)\s+night\s+(?:is\s+)?(?:free|on\s+us|on\s+the\s+house|complimentary|costs\s+nothing|at\s+no\s+(?:extra\s+)?(?:cost|charge))|(?:your\s+)?(?:third|3rd)\s+night\s+(?:for\s+)?free|(?:free|complimentary)\s+(?:third|3rd)\s+night|(?:stay|book)\s+(?:three|3)(?:\s+nights)?(?:\s+in\s+a\s+row)?,?\s+(?:and\s+)?pay\s+(?:for\s+)?(?:two|2))\b/gi, "third_night_free"],
     [/\b(?:two[- ]for[- ]one|2[- ]for[- ]1|buy\s+one,?\s+get\s+one(?:\s+free)?|bogo|two\s+(?:[a-z]+\s+)?for\s+the\s+price\s+of\s+one)\b/gi, "two_for_one"],
   ];
   for (const [re, value] of families) {
@@ -703,10 +715,12 @@ export function extractBrandTerms(text: string, brands: Brand[]): RawClaim[] {
 
 const COMP_ADJACENT = /\b(?:free|complimentary)\s+(?:[\w-]+\s+)?$/i;
 const COMP_INCLUDES = /\binclud(?:es|ing|ed)\b/i;
-const COMP_AFTER = /^\s*(?:(?:is|are)\s+)?(?:included|free|complimentary|on\s+us|on\s+the\s+house|at\s+no\s+(?:extra\s+)?(?:charge|cost)|for\s+free|free\s+of\s+charge)\b/i;
+/** "Your status covers breakfast", "the package covers your parking": something else pays for it. */
+const COMP_COVERS = /\bcovers\s+(?:your\s+|the\s+)?(?:[\w-]+\s+)?$/i;
+const COMP_AFTER = /^\s*(?:(?:is|are)\s+|['’]s\s+)?(?:included|free|complimentary|on\s+us|on\s+the\s+house|at\s+no\s+(?:extra\s+)?(?:charge|cost)|for\s+free|free\s+of\s+charge)\b/i;
 
 /** "X [up to ~30 chars of modifiers] is/are included|free|…" later in the same clause ("a town car to the station is included"). */
-const COMP_LATER = /^[^.;:!?,]{0,32}?\b(?:is|are)\s+(?:always\s+|also\s+)?(?:included|free|complimentary|on\s+us|on\s+the\s+house)\b/i;
+const COMP_LATER = /^[^.;:!?,]{0,32}?\b(?:is|are)\s+(?:always\s+|also\s+)?(?:available\s+)?(?:included|free|complimentary|on\s+us|on\s+the\s+house|at\s+no\s+(?:extra\s+|additional\s+)?(?:charge|cost))\b/i;
 /** "…for every guest", "for all W guests", "for everyone". */
 export const UNIVERSAL_RE = /\bfor\s+(?:every|all|each)\s+(?:[A-Za-z]+\s+)?(?:guests?|stays?|bookings?|visitors?|members?)\b|\bfor\s+everyone\b|\b(?:every|each|all)\s+(?:[A-Za-z]+\s+)?guests?\s+(?:gets?|enjoys?|receives?)\b/i;
 
@@ -765,7 +779,9 @@ export function extractFeatures(text: string, sentences: Sentence[], features: F
   const out: RawClaim[] = [];
   const taken: Array<[number, number]> = [];
   for (const { f, syn } of synonyms) {
-    for (const hit of findPhrase(text, syn)) {
+    // A plain plural names the same thing ("DJs" for "DJ"); synonyms that already end in "s" are left as written.
+    const hits = [...findPhrase(text, syn), ...(/[a-rt-z]$/i.test(syn) ? findPhrase(text, `${syn}s`) : [])].sort((a, b) => a.start - b.start);
+    for (const hit of hits) {
       if (taken.some(([a, b]) => hit.start < b && a < hit.end)) continue;
       if (f.id === "airport_shuttle" && (syn === "shuttle" || syn === "shuttle service" || syn === "our shuttle" || syn === "the hotel shuttle")) {
         if (isNonAirportDestination(text.slice(hit.end))) {
@@ -803,7 +819,7 @@ export function extractFeatures(text: string, sentences: Sentence[], features: F
       const pre = text.slice(Math.max(sStart, hit.start - 28), hit.start);
       const post = text.slice(hit.end, Math.min(sEnd, hit.end + 22));
       const adjacent = COMP_ADJACENT.exec(pre);
-      const complimentary = Boolean(adjacent) || COMP_INCLUDES.test(pre) || COMP_AFTER.test(post) || COMP_LATER.test(text.slice(hit.end, sEnd));
+      const complimentary = Boolean(adjacent) || COMP_INCLUDES.test(pre) || COMP_COVERS.test(pre) || COMP_AFTER.test(post) || COMP_LATER.test(text.slice(hit.end, sEnd));
       // "…for every guest" / "for all guests" claims the perk applies to everyone, not just an offer's bookers.
       const tail = text.slice(hit.end, Math.min(sEnd, hit.end + 60));
       const universal = UNIVERSAL_RE.test(tail);
@@ -869,7 +885,9 @@ export function extractGenericFree(text: string, features: Feature[]): RawClaim[
   }
   // "X is/are free / complimentary / included / on us" for things not in the lexicon.
   const IS_FREE = /\b((?:[A-Za-z][A-Za-z&'-]*\s+){0,3}[A-Za-z][A-Za-z&'-]*)\s+(?:is|are)\s+(?:always\s+|also\s+|totally\s+|completely\s+)?(free|complimentary|included|on\s+us|on\s+the\s+house)\b/gi;
-  const LEAD_STOP = new Set([...STOP, "a", "an", "the", "our", "your", "their", "its", "my", "it", "everything", "this", "that", "which", "what", "there", "here", "price", "rate", "rates", "prices", "fee", "fees", "tax", "taxes", "nothing"]);
+  const LEAD_STOP = new Set([...STOP, "a", "an", "the", "our", "your", "their", "its", "my", "it", "everything", "this", "that", "which", "what", "there", "here", "price", "rate", "rates", "prices", "fee", "fees", "tax", "taxes", "nothing",
+    // Pronouns name nothing to check ("an upgrade when one is free": free means available here).
+    "one", "ones", "some", "any", "both", "they", "them", "none"]);
   for (const m of text.matchAll(IS_FREE)) {
     const words = m[1].split(/\s+/);
     // keep the trailing noun phrase: drop everything up to the last stop word
