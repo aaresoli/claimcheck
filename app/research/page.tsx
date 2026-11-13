@@ -56,6 +56,8 @@ const SETS: Array<{ key: keyof EvalFile; code: string; label: string; note: stri
   { key: "holdoutJ", code: "Holdout J", label: "AI-authored fresh wording", note: "written after the checker, committed before scoring; first run caught 6/6 on a small synthetic set" },
   { key: "holdoutK", code: "Holdout K", label: "Red-team regression set", note: "written by the auditor from Nov 4 probes after reading the checker; 32 planted issues across 24 emails" },
   { key: "holdoutL", code: "Holdout L", label: "Blind generalization set", note: "written by Codex GPT-6 Sol from registry data and policy only, without running the checker; 20 planted issues across 10 emails" },
+  { key: "holdoutM", code: "Holdout M", label: "Red-team paraphrase set", note: "written by the reviewing model after reading parts of the extractor and scored once as a probe before commit; 67 planted issues across 14 emails" },
+  { key: "holdoutN", code: "Holdout N", label: "Blind set by Claude Opus 5.5", note: "written from registry data and policy only, without running the checker; 27 planted issues across 12 emails" },
 ];
 
 export default function ResearchPage() {
