@@ -293,7 +293,7 @@ A project review on Nov 12 asked what the checker does *not* see. Its probe emai
 answer was that sentences with no extracted claim were invisible on the check screen, so an all-PASS email could hide
 unchecked promises. Sections 0–7 above are left as they were; this section records what followed. Decisions:
 `DECISIONS.md` "Coverage work"; protocols: `docs/HOLDOUT_M_PROTOCOL.md`, `docs/HOLDOUT_N_PROTOCOL.md`,
-`docs/HOLDOUT_O_PROTOCOL.md`.
+`docs/HOLDOUT_O_PROTOCOL.md`, `docs/HOLDOUT_P_PROTOCOL.md`.
 
 | Change | Commit | Effect on verdicts |
 |---|---|---|
@@ -308,6 +308,9 @@ unchecked promises. Sections 0–7 above are left as they were; this section rec
 | Holdout O pre-registered (16 emails, 45 planted, 185 correct; blind, Claude Opus 5.5), wired in, scored once per mode | `2bd0bf4`, `e16a161`, `d10f9bf` | none on earlier sets |
 | Fresh-wording fixes from the Holdout O diagnosis: a detail inherits its source's eligibility check; an optional charge with no fee record is checked against the fact sheet that prices it; month-by-month pricing; other general rules, each tested on invented sentences (`tests/verify/fresh-wording.test.ts`) | `c955d28` | rules only: O 35 → 43/45, false positives 22 → 1/185 (development); N false positives 3 → 1/90; M 33 → 34/67; 14 verdicts changed on earlier sets, none worse; mutation 1,175/1,311 → 1,177/1,313, 0 new survivors |
 | Local-model rerun after those fixes | `64f3743` | with the model: O 38 → 44/45, 30 → 6/185 (development); N 24/27, 6 → 4/90; **M 60 → 59/67** (one catch lost, below); older sets 204/204, 7/762; 0 failed calls |
+| Holdout P pre-registered (18 emails, 50 planted, 297 correct; blind, Claude Opus 5.5, written after the O fixes) | `9024a3d` | none |
+| Holdout P wired in; frozen rules-only first run | `da5c881` | none on earlier sets; P 40/50, 38/297 |
+| Holdout P frozen model-assisted first run; local-model evaluation of all sixteen sets | `473b9a9` | P 43/50, 66/297; other sets unchanged from `64f3743` |
 
 ### Before and after metrics
 
@@ -320,7 +323,7 @@ unchecked promises. Sections 0–7 above are left as they were; this section rec
 - **Holdout N (blind; development set after its first run):** first run (`6aa52a3`) 18/27 caught, 13/27 expected
   verdict, 6/90 false positives; before the O fixes 21/27 rules (3/90), 24/27 with the local model (6/90); now 21/27
   rules with 1/90 false positives (0.2–6.0%), 24/27 with the local model with 4/90 (1.7–10.9%).
-- **Holdout O (blind; frozen first runs, the only clean measurement):** rules only (`first-run-o.json`, checker `2bd0bf4`) 35/45 caught
+- **Holdout O (blind; frozen first runs, the clean measurement before the O fixes):** rules only (`first-run-o.json`, checker `2bd0bf4`) 35/45 caught
   (77.8%; 95% CI 63.7–87.5%), 27/45 expected verdict, 22/185 false positives (11.9%; 8.0–17.3%). Rules + local model
   (`first-run-o-llm.json`, `e16a161`, no checker change) 38/45 (84.4%; 71.2–92.3%), 29/45 expected verdict, 30/185
   false positives (16.2%; 11.6–22.2%). These do not change.
@@ -328,7 +331,25 @@ unchecked promises. Sections 0–7 above are left as they were; this section rec
   was diagnosed by mechanism and only general rules were added (`c955d28`). Now rules only 43/45 (95.6%; 85.2–98.8%),
   39/45 expected verdict, 1/185 false positives (0.5%; 0.1–3.0%); with the local model 44/45 (97.8%; 88.4–99.6%),
   40/45 expected verdict, 6/185 (3.2%; 1.5–6.9%). The fixes were written from this set, so these numbers say the fixes
-  work on what they target. A clean number for the current checker needs a fourth blind set, not yet written.
+  work on what they target. Holdout P (below) is the clean number for the current checker.
+- **Holdout P (blind, written after the O fixes; frozen first runs, the clean measurement of the current checker):**
+  rules only (`first-run-p.json`, corpus `9024a3d`, checker `9024a3d` plus wiring) 40/50 caught (80.0%; 95% CI
+  67.0–88.8%), 34/50 expected verdict, 32/50 expected reason, 38/297 false positives (12.8%; 9.5–17.1%), 6 unlabeled
+  flags. Rules + local model (`first-run-p-llm.json`, checker `da5c881`, no checker change, 0 failed calls) 43/50 (86.0%;
+  73.8–93.0%), 35/50 expected verdict, 33/50 expected reason, 66/297 false positives (22.2%; 17.9–27.3%), 17 unlabeled
+  flags. The model's catch rate is just above the 85% target, but the interval spans it. No fix has been made from this
+  set; if one is, these stay its clean result and later scores are development scores.
+- **Holdout P false positives by verdict and reason (from the result files):** rules only 38 = CLARIFY
+  `PARTIAL_COVERAGE` 16 (11 room prices, 3 offers, 2 loyalty perks) + CLARIFY `NO_SOURCE` 12 (10 hotel facts, 2 offers) +
+  ESCALATE `FEE_DISCLOSURE` 5 (3 room prices, 1 offer, 1 fee) + ESCALATE `CONTRADICTS_SOURCE` 5 (2 loyalty perks, 2
+  offers, 1 partner name). With the model 66 = the same 38 + 28 CLARIFY `NO_SOURCE` (14 hotel facts, 8 offers, 5
+  loyalty perks, 1 fee). The result files do not record which extractor produced a claim; 27 of the 28 extra are true
+  claims the rules-only run did not extract at all, and one was extracted in both runs and passed with rules only.
+- **Finding: fixes written from one set's wording did not generalize.** The 25 rules from Holdout O's failures took O
+  from 35/45 and 22/185 to 43/45 and 1/185, yet the next blind set scored about the same as O's first run (rules only,
+  77.8% → 80.0% caught, 11.9% → 12.8% false alarms). False alarms on true claims (about 13% rules, about 22% with the
+  model, against under 1% on the twelve older sets) are the main unsolved problem. On new copy the checker is a triage
+  aid, not a gate that can approve copy on its own.
 - **Twelve older sets:** 204/204 caught throughout; now 203/204 expected verdict and 202/204 expected reason (both one
   higher than before the O fixes, from Holdout B's `HB-06-m1`), 5/762 false positives (rules; 0.3–1.5%); 1,248/1,248
   verdicts with source and owner (the detail rule adds claims). With the local model: 204/204, 7/762 (0.4–1.9%).
@@ -350,8 +371,12 @@ unchecked promises. Sections 0–7 above are left as they were; this section rec
 
 ### Remaining open items (Nov 13)
 
-- **Holdout O follow-up:** done (`c955d28`, `64f3743`); its frozen first-run scores are unchanged. **Open:** a fourth
-  blind set, written after these fixes, for a clean number on the current checker.
+- **Holdout O follow-up:** done (`c955d28`, `64f3743`); its frozen first-run scores are unchanged. The fourth blind
+  set, Holdout P, was written after these fixes and scored once per mode (`9024a3d`, `da5c881`, `473b9a9`).
+- **False alarms on fresh copy:** open, and the main unsolved problem (Holdout P: 38/297 rules, 66/297 with the model).
+  Recommended, not done: source matching that does not depend on wording patterns (the model proposing which registry
+  record a sentence relies on, the deterministic verifier still deciding); a review of the date-coverage rule behind
+  `PARTIAL_COVERAGE`; measurement on real reviewer-labelled copy. Holdout P stays untouched.
 - **Sentence pass on partly covered sentences:** open (`HM-07-m7`, above).
 - **Hosted-model evaluation:** not run (no API key); the local model is the shipped LLM.
 - **Human reviewer study:** on hold by the team's decision; time saved, reviewer agreement and trust are unmeasured.

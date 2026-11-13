@@ -1742,3 +1742,29 @@ Planned and reviewed by Claude Fable 5.2; code by Claude Opus 5.5 (medium). Resu
   facility beside a checked claim (would reverse the E8 decision that facility wording beside a claim says where it
   applies), and "which night is free" wording (only a narrow phrase rule is possible).
 
+
+### Holdout P scored once per mode; the clean measurement of the current checker
+- Holdout P (18 emails in varied copywriter voices, 50 planted, 297 correct, many hard negatives) was written blind by
+  Claude Opus 5.5 after the Holdout O fixes, committed before scoring (`9024a3d`), wired in with no checker change and
+  scored once rules-only (`da5c881`, `eval-results/first-run-p.json`) and once with the local model (`473b9a9`,
+  `eval-results/first-run-p-llm.json`, 0 failed calls). It replaces Holdout O's first runs as the clean measurement of
+  the current checker; Holdout O's first runs stay the clean measurement of the checker before its fixes.
+- Results: rules 40/50 caught (80.0%; 95% CI 67.0–88.8%), 34/50 expected verdict, 38/297 false positives (12.8%;
+  9.5–17.1%); with the model 43/50 (86.0%; 73.8–93.0%), 35/50, 66/297 (22.2%; 17.9–27.3%). The model's 86% is just above
+  the 85% target, but its interval spans the target, so the target is not shown to be met.
+- False alarms are the main unsolved problem: about 13% (rules) and 22% (model) of true claims flagged, against under 1%
+  on the twelve older sets (5/762, 7/762). Rules only: 16 CLARIFY PARTIAL_COVERAGE (11 on true room prices), 12 CLARIFY
+  NO_SOURCE, 5 ESCALATE FEE_DISCLOSURE, 5 ESCALATE CONTRADICTS_SOURCE. The model adds 28, all CLARIFY NO_SOURCE; the
+  result files do not record which extractor produced a claim, but 27 of the 28 are true claims the rules-only run did
+  not extract at all.
+- The lesson, recorded as such: the 25 rules written from Holdout O's failures took O from 35/45 and 22/185 to 43/45 and
+  1/185, yet the next blind set scored about the same as O's first run (rules only, 77.8% → 80.0% caught, 11.9% → 12.8%
+  false alarms). Fixing the wording of one set does not generalize; per-set development scores overstate what a reviewer
+  would see on new copy. Recommended as open work, not done: source matching that does not depend on wording patterns
+  (the model proposing which registry record a sentence relies on, with the deterministic verifier still deciding), a
+  review of the date-coverage rule behind PARTIAL_COVERAGE, and measurement on real reviewer-labelled copy.
+- What this means for use: on new copy ClaimCheck is a triage aid that routes most mistakes and a noticeable share of
+  true claims to a person; it is not a gate that can approve copy on its own. The human study stays on hold, so time
+  saved, reviewer agreement and trust are unmeasured.
+- Holdout P stays untouched: no fix was made from it, and its failures were only counted by reason code, not
+  diagnosed. If a fix is ever made from it, its later scores are development scores and a further blind set is needed.

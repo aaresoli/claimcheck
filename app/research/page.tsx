@@ -107,7 +107,7 @@ export default function ResearchPage() {
         description={
           <>
             ClaimCheck catches every planted mistake in the twelve older test sets. That is true and, on its own, misleading: the same team wrote most of the tests
-            and the extractor, the sets are small, and most were used to fix what they exposed. The three newest sets (Holdouts M, N and O) are not fully caught,
+            and the extractor, the sets are small, and most were used to fix what they exposed. The four newest sets (Holdouts M, N, O and P) are not fully caught,
             and blind Holdout O&apos;s first runs, scored once per mode, measured the checker before its fixes; its failures were then fixed, so its current scores are development scores. Blind Holdout P, written after the Holdout O fixes and scored once per mode with its first runs frozen, is the clean measurement of the current checker{holdoutPFirst ? "" : " (its first run is not recorded yet)"}. These notes report each number with its uncertainty, recover what every fresh
             set showed the first time it ran, measure what each verification layer contributes, and stress the system with text nobody wrote by hand. Every figure
             below is computed from committed files in saved test results (<code>eval-results/</code>); the evaluation methods are in the technical report (<code>docs/TECHNICAL_REPORT.md</code>).
@@ -146,7 +146,7 @@ export default function ResearchPage() {
                     </>
                   )}
                   , flagging {holdoutPFirst.report.metrics.falsePositives}
-                  {holdoutPLlm ? ` and ${holdoutPLlm.report.metrics.falsePositives}` : ""} of {holdoutPFirst.report.metrics.correctTotal} correct claims; this is the clean measurement of the current checker
+                  {holdoutPLlm ? ` and ${holdoutPLlm.report.metrics.falsePositives}` : ""} of {holdoutPFirst.report.metrics.correctTotal} correct claims; this is the clean measurement of the current checker. Fixing the wording of Holdout O did not carry over: Holdout P scored about the same as Holdout O&apos;s first run, and false alarms on true claims are the main unsolved problem, so on new copy ClaimCheck is a triage aid that routes most mistakes and some true claims to a person, not a gate that can approve copy on its own
                 </>
               )}
               . A live hotel pilot would need production source connections, measured accuracy on independent copy, and human review of each email.

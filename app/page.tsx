@@ -29,8 +29,8 @@ export default function OverviewPage() {
   const latest = loadLatestEval();
   const main = latest?.file.main.metrics;
   // The newest blind set's frozen first run (scored once per mode, before any feedback), not its current re-run.
-  // Holdout P, written after the Holdout O fixes, is the clean measurement of the current checker once its first run is
-  // recorded; Holdout O's later scores are development scores (fixes were written from it); Holdout L is the older fallback.
+  // Holdout P, written after the Holdout O fixes and scored once per mode, is the clean measurement of the current
+  // checker; Holdout O's later scores are development scores (fixes were written from it); Holdout L is the older fallback.
   const holdoutPFirst = loadHoldoutPFirstRun();
   const holdoutPLlm = loadHoldoutPLlmFirstRun();
   const holdoutOFirst = loadHoldoutOFirstRun();
@@ -100,7 +100,7 @@ export default function OverviewPage() {
           <h2 id="eval-h" className="font-heading text-lg text-ink">Live results from the latest evaluation</h2>
           <p className="max-w-[70ch] font-label text-xs leading-5 text-muted">
             <strong className="text-ink">Scope note:</strong> Earlier first-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. {holdoutPFirst
-              ? `Holdout P, written blind by Claude Opus 5.5 after the Holdout O fixes and scored once per mode with no checker change: ${holdoutPFirst.report.metrics.caught}/${holdoutPFirst.report.metrics.plantedTotal} rules only${pLlmM ? `, ${pLlmM.caught}/${pLlmM.plantedTotal} with the local model` : ""}, ${vsTarget(holdoutPFirst.report.metrics)}.${holdoutOFirst ? ` Earlier blind Holdout O caught ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} on its first run${oLlmM ? ` (${oLlmM.caught}/${oLlmM.plantedTotal} with the local model)` : ""}; its failures were fixed afterwards, so its current scores are development scores.` : ""}`
+              ? `Holdout P, written blind by Claude Opus 5.5 after the Holdout O fixes and scored once per mode with no checker change: ${holdoutPFirst.report.metrics.caught}/${holdoutPFirst.report.metrics.plantedTotal} rules only${pLlmM ? `, ${pLlmM.caught}/${pLlmM.plantedTotal} with the local model` : ""}, ${vsTarget(holdoutPFirst.report.metrics)}. It flagged ${holdoutPFirst.report.metrics.falsePositives}/${holdoutPFirst.report.metrics.correctTotal} correct claims rules only${pLlmM ? ` and ${pLlmM.falsePositives}/${pLlmM.correctTotal} with the local model` : ""}, so on new copy it is a triage aid that sends work to a person, not a gate that approves copy.${holdoutOFirst ? ` Earlier blind Holdout O caught ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} on its first run${oLlmM ? ` (${oLlmM.caught}/${oLlmM.plantedTotal} with the local model)` : ""}; its failures were fixed afterwards, so its current scores are development scores.` : ""}`
               : holdoutOFirst
               ? `Holdout O, written blind by Claude Opus 5.5 and scored once per mode with no checker change: ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} rules only${oLlmM ? `, ${oLlmM.caught}/${oLlmM.plantedTotal} with the local model` : ""}, ${vsTarget(holdoutOFirst.report.metrics)}; its failures were fixed afterwards, so its current scores are development scores.`
               : holdoutLFirst && `Codex-authored Holdout L (blind): ${holdoutLFirst.report.metrics.caught}/${holdoutLFirst.report.metrics.plantedTotal} on its first run.`}{" "}

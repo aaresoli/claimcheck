@@ -333,6 +333,17 @@ trail: AUDIT_REPORT.md section 8. Planned and reviewed by Claude Fable 5.2; code
 - [x] CW.13 Documents refreshed with the CW.11–CW.12 numbers (README, technical report, write-up, handoff, audit report
   §8, feedback trace, demo script; research and evaluate page text). Holdout O's frozen first runs stay the only clean
   generalization result; its current scores are labelled development scores everywhere.
+- [x] CW.14 Holdout P pre-registered (`9024a3d`; 18 emails in varied voices, 50 planted, 297 correct; blind, Claude
+  Opus 5.5, written after CW.11–CW.12). Committed before any scoring.
+- [x] CW.15 Holdout P wired into the evaluator with no checker change; frozen rules-only first run 40/50, 34/50 expected
+  verdict, 38/297 false positives (`da5c881`, `eval-results/first-run-p.json`).
+- [x] CW.16 Holdout P frozen model-assisted first run 43/50, 35/50 expected verdict, 66/297 false positives, 0 failed
+  calls (`473b9a9`, `eval-results/first-run-p-llm.json`); local-model evaluation of all sixteen sets
+  (`eval-results/latest-llm.json`).
+- [x] CW.17 Documents and pages updated (README, technical report §6.8, write-up, handoff, audit report §8, feedback
+  trace, demo script; home, research and evaluate page text): Holdout P's frozen first runs are the clean measurement of
+  the current checker; the Holdout O fixes did not generalize; false alarms (38/297 rules, 66/297 with the model) are
+  the main unsolved problem; on new copy the checker is a triage aid, not an approval gate. Holdout P stays untouched.
 - [ ] Remaining on Holdout O: "The Market" outlet name (lexicon decision), a fabricated facility beside a checked
   claim, "which night is free" wording, and contradiction checks for quantity details (HP-09-m2, HP-11-m1 caught as
   CLARIFY, not ESCALATE).
@@ -341,5 +352,8 @@ trail: AUDIT_REPORT.md section 8. Planned and reviewed by Claude Fable 5.2; code
   HP-08-m2, "which night is free" wording, listed above; fixes would not change its frozen score).
 - [ ] Recorded demo backup (screen recording of the four-scene path with the coverage line).
 - [ ] Impact model (review time and cost, to pair with the evaluation numbers).
-- [ ] Fourth blind set for a clean number after the Holdout O fixes
+- [ ] False alarms on fresh copy (Holdout P: 38/297 rules, 66/297 with the model): source matching that does not depend
+  on wording patterns (the model proposing which registry record a sentence relies on, the deterministic verifier still
+  deciding); a review of the date-coverage rule behind PARTIAL_COVERAGE; measurement on real reviewer-labelled copy.
+  Any fix made from Holdout P turns its later scores into development scores and needs a further blind set.
 - [ ] Sentence pass does not read partly covered sentences (HM-07-m7)
