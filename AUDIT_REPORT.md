@@ -306,27 +306,53 @@ unchecked promises. Sections 0–7 above are left as they were; this section rec
 | Sentence pass: a question with no figure is never flagged | `fe35840` | flags on unlabeled text 74 → 63 (cached replay), no catch lost |
 | Fabrication stress test on the local model; first full run | `938d6ef`, `ce9a0b3` | n/a |
 | Holdout O pre-registered (16 emails, 45 planted, 185 correct; blind, Claude Opus 5.5), wired in, scored once per mode | `2bd0bf4`, `e16a161`, `d10f9bf` | none on earlier sets |
+| Fresh-wording fixes from the Holdout O diagnosis: a detail inherits its source's eligibility check; an optional charge with no fee record is checked against the fact sheet that prices it; month-by-month pricing; other general rules, each tested on invented sentences (`tests/verify/fresh-wording.test.ts`) | `c955d28` | rules only: O 35 → 43/45, false positives 22 → 1/185 (development); N false positives 3 → 1/90; M 33 → 34/67; 14 verdicts changed on earlier sets, none worse; mutation 1,175/1,311 → 1,177/1,313, 0 new survivors |
+| Local-model rerun after those fixes | `64f3743` | with the model: O 38 → 44/45, 30 → 6/185 (development); N 24/27, 6 → 4/90; **M 60 → 59/67** (one catch lost, below); older sets 204/204, 7/762; 0 failed calls |
 
 ### Before and after metrics
 
+"Before the O fixes" means the checker at `d10f9bf`; "now" means `64f3743` (`eval-results/latest.json`,
+`eval-results/latest-llm.json`).
+
 - **Holdout M (red-team; development set):** first run (corpus `e5559d6`, checker `6aa52a3`) 27/67 caught, 0/19 false
-  positives; now 33/67 rules, 60/67 with the local model, 0/19 false positives in both modes.
+  positives; before the O fixes 33/67 rules, 60/67 with the local model; now 34/67 rules (95% CI 39.1–62.3%) and 59/67
+  with the local model (88.1%; 78.2–93.8%), 0/19 false positives in both modes.
 - **Holdout N (blind; development set after its first run):** first run (`6aa52a3`) 18/27 caught, 13/27 expected
-  verdict, 6/90 false positives; now 21/27 rules (3/90), 24/27 with the local model (6/90).
-- **Holdout O (blind, frozen; the clean measurement):** rules only (`first-run-o.json`, checker `2bd0bf4`) 35/45 caught
+  verdict, 6/90 false positives; before the O fixes 21/27 rules (3/90), 24/27 with the local model (6/90); now 21/27
+  rules with 1/90 false positives (0.2–6.0%), 24/27 with the local model with 4/90 (1.7–10.9%).
+- **Holdout O (blind; frozen first runs, the only clean measurement):** rules only (`first-run-o.json`, checker `2bd0bf4`) 35/45 caught
   (77.8%; 95% CI 63.7–87.5%), 27/45 expected verdict, 22/185 false positives (11.9%; 8.0–17.3%). Rules + local model
   (`first-run-o-llm.json`, `e16a161`, no checker change) 38/45 (84.4%; 71.2–92.3%), 29/45 expected verdict, 30/185
-  false positives (16.2%; 11.6–22.2%).
-- **Twelve older sets:** unchanged at 204/204 caught, 202/204 expected verdict, 201/204 expected reason, 5/762 false
-  positives (rules); 1,246/1,246 verdicts with source and owner (the detail rule adds claims). With the local model:
-  204/204, 7/762.
+  false positives (16.2%; 11.6–22.2%). These do not change.
+- **Holdout O after the fixes (development scores, not generalization):** every rules-only failure of the first run
+  was diagnosed by mechanism and only general rules were added (`c955d28`). Now rules only 43/45 (95.6%; 85.2–98.8%),
+  39/45 expected verdict, 1/185 false positives (0.5%; 0.1–3.0%); with the local model 44/45 (97.8%; 88.4–99.6%),
+  40/45 expected verdict, 6/185 (3.2%; 1.5–6.9%). The fixes were written from this set, so these numbers say the fixes
+  work on what they target. A clean number for the current checker needs a fourth blind set, not yet written.
+- **Twelve older sets:** 204/204 caught throughout; now 203/204 expected verdict and 202/204 expected reason (both one
+  higher than before the O fixes, from Holdout B's `HB-06-m1`), 5/762 false positives (rules; 0.3–1.5%); 1,248/1,248
+  verdicts with source and owner (the detail rule adds claims). With the local model: 204/204, 7/762 (0.4–1.9%).
+- **Regression with the local model (Holdout M, 60/67 → 59/67):** the sentence pass reads only sentences in which the
+  rules found nothing. A new rule now extracts a claim from the sentence holding `HM-07-m7` ("every one looks out over
+  the river", no source), so that sentence is no longer sent to the model, and the unsupported statement is missed. The
+  check screen does mark the PASS card in that sentence ("Other claims in this sentence have their own cards; the
+  remaining wording was not checked."), but the sentence is not counted as not examined. This is a known limit of the
+  sentence pass and is left open.
+- **Not fixed on purpose (`DECISIONS.md`):** "The Market" outlet name (would need a lexicon synonym; no general rule
+  exists), a fabricated facility beside a checked claim (would reverse the E8 decision that facility wording beside a
+  claim says where it applies), and "which night is free" wording (only a narrow phrase rule is possible).
+- **Demo-visible change:** in the elite-perks scene the audience sweep now lists three blockers for the broad segments
+  (“room upgrade”, “2 pm” and “late checkout”, each "requires Gold Elite members and above"), because the "2 pm" detail
+  inherits the eligibility check of the late-checkout benefit that states it; it also escalates on the check screen and
+  passes once the segment is Gold Elite and above. `DEMO_SCRIPT.md` is updated.
 - **Fabrication (local model, 180 drafts):** 618/3,407 extracted claims (18.1%) not passed by the verifier; 155/180
   drafts with at least one; `[NEEDS SOURCE]` placeholder for 9/360 missing facts.
 
 ### Remaining open items (Nov 13)
 
-- **Holdout O follow-up:** its false alarms (22/185 rules, 30/185 with the model) and the seven misses that remain with
-  the model are not yet analysed. Any fix made from them will not change its frozen score.
+- **Holdout O follow-up:** done (`c955d28`, `64f3743`); its frozen first-run scores are unchanged. **Open:** a fourth
+  blind set, written after these fixes, for a clean number on the current checker.
+- **Sentence pass on partly covered sentences:** open (`HM-07-m7`, above).
 - **Hosted-model evaluation:** not run (no API key); the local model is the shipped LLM.
 - **Human reviewer study:** on hold by the team's decision; time saved, reviewer agreement and trust are unmeasured.
 - **Voice calibration** (no human scores) and **Holdout D** (empty) are unchanged from section 7.

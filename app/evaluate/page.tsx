@@ -502,7 +502,7 @@ function BeyondTheCorpus() {
           href: "/research#first-contact",
           label: "Results on first use",
           value: pct(first.p),
-          note: `${first.k}/${first.n} planted mistakes caught the first time each fresh set ran · 95% CI ${formatInterval(first)}. Each of those sets is at 100% today because its misses became fixes. Holdouts M and N moved after their first runs (development scores); Holdout O is shown at its frozen first run.`,
+          note: `${first.k}/${first.n} planted mistakes caught the first time each fresh set ran · 95% CI ${formatInterval(first)}. Each of those sets is at 100% today because its misses became fixes. Holdouts M, N and O moved after their first runs (development scores); Holdout O's frozen first runs stay its clean result.`,
         }
       : null,
     naive && full
@@ -614,8 +614,7 @@ function evalTabs(file: EvalFile): EvalTab[] {
           key: "holdout-o",
           label: "Fresh blind emails in copywriter wording (Holdout O)",
           report: file.holdoutO,
-          fresh: true,
-          note: "Written by Claude Opus 5.5 from the registry and the decision table only, without running the checker or reading its code, and committed before its first run, which is frozen in eval-results/first-run-o.json. Natural copywriter wording with deliberate hard negatives; small, synthetic and AI-authored. See docs/HOLDOUT_O_PROTOCOL.md.",
+          note: "Written by Claude Opus 5.5 from the registry and the decision table only, without running the checker or reading its code, and committed before its first run, which is frozen in eval-results/first-run-o.json (and first-run-o-llm.json with the local model). Its failures were then diagnosed and general rules added, so these current numbers are a development score, not generalization; a clean number for the current checker needs a new blind set. Natural copywriter wording with deliberate hard negatives; small, synthetic and AI-authored. See docs/HOLDOUT_O_PROTOCOL.md.",
         }
       : null,
     file.holdoutC ? { key: "holdout-c", label: "Earlier unseen test emails (Holdout C)", report: file.holdoutC, note: "Written before the holdout-B fixes (first run 3/15), but its phrasings were visible while those fixes were written. Its last miss ('dedicated concierge') closed when the Oct 22 registry expansion added concierge to the fact-sheet vocabulary, so it is not unseen data for that item." } : null,

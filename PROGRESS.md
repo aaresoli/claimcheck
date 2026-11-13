@@ -326,10 +326,20 @@ trail: AUDIT_REPORT.md section 8. Planned and reviewed by Claude Fable 5.2; code
   sentences (`tests/verify/fresh-wording.test.ts`). Development score (rules only) on Holdout O 43/45 and 1/185 false
   positives (frozen first run 35/45, 22/185); Holdout N false positives 3 → 1/90; Holdout M 33 → 34/67; the twelve
   older sets stay 204/204 with no false positive added. Mutation score 0.8963 → 0.8964, 0 new survivors.
+- [x] CW.12 Local-model rerun after the fresh-wording fixes (`64f3743`, `eval-results/latest-llm.json`, 0 failed
+  calls). Development scores: Holdout O 44/45, 6/185 false positives (frozen first run 38/45, 30/185); Holdout N 24/27,
+  4/90 (was 6/90); Holdout M 59/67 (was 60/67: `HM-07-m7` sits in a sentence the rules now partly cover, so the sentence
+  pass no longer reads it); twelve older sets 204/204, 7/762.
+- [x] CW.13 Documents refreshed with the CW.11–CW.12 numbers (README, technical report, write-up, handoff, audit report
+  §8, feedback trace, demo script; research and evaluate page text). Holdout O's frozen first runs stay the only clean
+  generalization result; its current scores are labelled development scores everywhere.
 - [ ] Remaining on Holdout O: "The Market" outlet name (lexicon decision), a fabricated facility beside a checked
   claim, "which night is free" wording, and contradiction checks for quantity details (HP-09-m2, HP-11-m1 caught as
   CLARIFY, not ESCALATE).
 - [ ] Human reviewer study: on hold by the team's decision (time saved, reviewer agreement, trust unmeasured).
-- [ ] Analyse the 7 Holdout O misses that remain with the local model (fixes would not change its frozen score).
+- [ ] Analyse the Holdout O misses that remain with the local model (7 at the frozen run; 1 after CW.11–CW.12,
+  HP-08-m2, "which night is free" wording, listed above; fixes would not change its frozen score).
 - [ ] Recorded demo backup (screen recording of the four-scene path with the coverage line).
 - [ ] Impact model (review time and cost, to pair with the evaluation numbers).
+- [ ] Fourth blind set for a clean number after the Holdout O fixes
+- [ ] Sentence pass does not read partly covered sentences (HM-07-m7)

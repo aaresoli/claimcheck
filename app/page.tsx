@@ -29,7 +29,8 @@ export default function OverviewPage() {
   const latest = loadLatestEval();
   const main = latest?.file.main.metrics;
   // The newest blind set's frozen first run (scored once per mode, before any feedback), not its current re-run.
-  // Holdout O is the only blind set scored after the current checker was finished; Holdout L is the older fallback.
+  // Holdout O's frozen first runs are the only clean generalization result (its later scores are development scores
+  // after fixes written from it); Holdout L is the older fallback.
   const holdoutOFirst = loadHoldoutOFirstRun();
   const holdoutOLlm = loadHoldoutOLlmFirstRun();
   const holdoutLFirst = holdoutOFirst ? null : loadHoldoutLFirstRun();
@@ -91,7 +92,7 @@ export default function OverviewPage() {
           <h2 id="eval-h" className="font-heading text-lg text-ink">Live results from the latest evaluation</h2>
           <p className="max-w-[70ch] font-label text-xs leading-5 text-muted">
             <strong className="text-ink">Scope note:</strong> Earlier first-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. {holdoutOFirst
-              ? `Holdout O, written blind by Claude Opus 5.5 and scored once per mode with no checker change: ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} rules only${llmM ? `, ${llmM.caught}/${llmM.plantedTotal} with the local model` : ""}, below the 85% target.`
+              ? `Holdout O, written blind by Claude Opus 5.5 and scored once per mode with no checker change: ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} rules only${llmM ? `, ${llmM.caught}/${llmM.plantedTotal} with the local model` : ""}, below the 85% target; its failures were fixed afterwards, so its current scores are development scores.`
               : holdoutLFirst && `Codex-authored Holdout L (blind): ${holdoutLFirst.report.metrics.caught}/${holdoutLFirst.report.metrics.plantedTotal} on its first run.`}{" "}
             These are small synthetic sample sets; independent validation on real copy is pending.
           </p>
