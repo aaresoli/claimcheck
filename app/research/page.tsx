@@ -6,7 +6,7 @@ import { PageToc } from "@/components/data-sources/page-toc";
 import { ContributionMatrix, IntervalBars } from "@/components/research/charts";
 import { EmptyState } from "@/components/empty-state";
 import { Figure, FigureRow } from "@/components/ui/figures";
-import { loadAblation, loadFirstRuns, loadHoldoutJFirstRun, loadHoldoutKFirstRun, loadHoldoutLFirstRun, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
+import { loadAblation, loadFirstRuns, loadHoldoutJFirstRun, loadHoldoutKFirstRun, loadHoldoutLFirstRun, loadHoldoutOFirstRun, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
 import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
 import { mutationIntervals } from "@/lib/eval/mutation";
 import { expectedReasonMatches, mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
@@ -60,6 +60,7 @@ const SETS: Array<{ key: keyof EvalFile; code: string; label: string; note: stri
   { key: "holdoutL", code: "Holdout L", label: "Blind generalization set", note: "written by Codex GPT-6 Sol from registry data and policy only, without running the checker; 20 planted issues across 10 emails" },
   { key: "holdoutM", code: "Holdout M", label: "Red-team paraphrase set", note: "written by the reviewing model after reading parts of the extractor and scored once as a probe before commit; 67 planted issues across 14 emails" },
   { key: "holdoutN", code: "Holdout N", label: "Blind set by Claude Opus 5.5", note: "written from registry data and policy only, without running the checker; 27 planted issues across 12 emails" },
+  { key: "holdoutO", code: "Holdout O", label: "Blind copywriter-wording set by Claude Opus 5.5", note: "written from registry data and policy only, without running the checker; 45 planted issues across 16 emails, scored once" },
 ];
 
 export default function ResearchPage() {
@@ -68,6 +69,7 @@ export default function ResearchPage() {
   const holdoutJFirst = loadHoldoutJFirstRun();
   const holdoutKFirst = loadHoldoutKFirstRun();
   const holdoutLFirst = loadHoldoutLFirstRun();
+  const holdoutOFirst = loadHoldoutOFirstRun();
   const ablation = loadAblation();
   const mutation = loadMutation();
   const fabrication = loadFabrication();
@@ -111,7 +113,7 @@ export default function ResearchPage() {
           <div className="max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm">
             <p className="font-semibold text-ink">What this means for a pilot</p>
             <p className="mt-1 leading-6 text-ink-soft">
-              ClaimCheck catches 100% of planted mistakes in the twelve earlier test sets after fixes; the two newest sets (Holdouts M and N) are shown at their first-run scores, before any fix. At first run, it caught <strong>{firstPooled.k} of {firstPooled.n} ({pct(firstPooled.p)})</strong> in fresh-phrasing sets and <strong>{newTypePooled.k} of {newTypePooled.n} ({pct(newTypePooled.p)})</strong> in new error-type sets{holdoutLFirst && (
+              ClaimCheck catches 100% of planted mistakes in the twelve earlier test sets after fixes; the three newest sets (Holdouts M, N and O) are shown at their first-run scores, before any fix. At first run, it caught <strong>{firstPooled.k} of {firstPooled.n} ({pct(firstPooled.p)})</strong> in fresh-phrasing sets and <strong>{newTypePooled.k} of {newTypePooled.n} ({pct(newTypePooled.p)})</strong> in new error-type sets{holdoutLFirst && (
                 <>
                   , and <strong>{holdoutLFirst.report.metrics.caught} of {holdoutLFirst.report.metrics.plantedTotal}</strong> on Holdout L, written blind by another model for Release 6
                 </>
@@ -136,7 +138,7 @@ export default function ResearchPage() {
             {fresh.length > 0 && (
               <Finding title="First contact is the honest generalization number">
                 The first time each fresh set ran, rules caught <strong>{firstPooled.k} of {firstPooled.n}</strong> planted mistakes ({pct(firstPooled.p)}, 95% CI{" "}
-                {formatInterval(firstPooled)}) — from {fresh.map((f) => `${f.metrics.caught}/${f.metrics.plantedTotal}`).join(", ")}. Today each of those sets is at 100% (Holdouts M and N, added Nov 12, are still at their first-run scores), because its
+                {formatInterval(firstPooled)}) — from {fresh.map((f) => `${f.metrics.caught}/${f.metrics.plantedTotal}`).join(", ")}. Today each of those sets is at 100% (Holdouts M and N, added Nov 12, and Holdout O, added Nov 13, are still at their first-run scores), because its
                 misses became fixes.
               </Finding>
             )}
@@ -395,6 +397,14 @@ export default function ResearchPage() {
                 <p>
                   Committed at <code>{holdoutLFirst.corpusCommit}</code> before scoring: <strong>{holdoutLFirst.report.metrics.caught}/{holdoutLFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{holdoutLFirst.report.metrics.caughtCorrectVerdict}/{holdoutLFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutLFirst.report.emails)}/{holdoutLFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutLFirst.report.metrics.falsePositives}/{holdoutLFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Codex GPT-6 Sol wrote ten sample emails after the Release 6 detectors, from the registry data and verification policy only, without reading the checker&apos;s code or running it. This first run is the Release 6 generalization estimate; the set is small, synthetic and AI-authored, not external or human-written copy.
                   {latest?.holdoutL && <> Its misses then drove generic fixes, so the post-fix score ({latest.holdoutL.metrics.caught}/{latest.holdoutL.metrics.plantedTotal} caught, {latest.holdoutL.metrics.falsePositives}/{latest.holdoutL.metrics.correctTotal} false positives) is a development result.</>}
+                </p>
+              </div>
+            )}
+            {holdoutOFirst && (
+              <div className="mt-4 max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
+                <p className="font-semibold text-ink">Separate first run: Blind Holdout O</p>
+                <p>
+                  Committed at <code>{holdoutOFirst.corpusCommit}</code> before scoring and scored once, rules only: <strong>{holdoutOFirst.report.metrics.caught}/{holdoutOFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{holdoutOFirst.report.metrics.caughtCorrectVerdict}/{holdoutOFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutOFirst.report.emails)}/{holdoutOFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutOFirst.report.metrics.falsePositives}/{holdoutOFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Claude Opus 5.5 wrote {holdoutOFirst.report.metrics.emails} sample emails in natural copywriter wording, with deliberate hard negatives, from the registry data and the decision table only, without reading the checker&apos;s code or running it. The set is small, synthetic and AI-authored, not external or human-written copy; later fixes cannot be credited to this frozen score.
                 </p>
               </div>
             )}

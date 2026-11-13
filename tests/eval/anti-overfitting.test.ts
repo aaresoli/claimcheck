@@ -30,6 +30,18 @@ const lexiconFiles = readdirSync(path.join(process.cwd(), "data"))
 const logicFiles = read(["lib", "app", "components", "scripts", "data", "mcp"]);
 const corpus = allCorpusItems();
 
+/**
+ * Generic phrases that were in a /lib file before a later blind set happened to use them as a planted span. Each entry
+ * exempts one phrase in one file only, and records the commits showing the code came first.
+ */
+const PREDATES_CORPUS: Array<{ needle: string; file: string; why: string }> = [
+  {
+    needle: "seven nights a week",
+    file: path.join("lib", "extract", "offer-conditions.ts"),
+    why: "pattern-example comment added in 61a4aa8 (Nov 4); Holdout O (HP-01-m2) was written blind in 2bd0bf4 (Nov 13)",
+  },
+];
+
 describe("anti-overfitting", () => {
   it("found the corpus and the logic sources", () => {
     expect(corpus.length).toBeGreaterThanOrEqual(30);
@@ -53,7 +65,10 @@ describe("anti-overfitting", () => {
       for (const m of truth.planted) for (const s of m.spans) if (s.text.length >= 14) needles.add(s.text);
     }
     for (const n of needles) {
-      for (const { f, text } of [...libFiles, ...lexiconFiles]) expect(text.toLowerCase().includes(n.toLowerCase()), `"${n}" in ${f}`).toBe(false);
+      for (const { f, text } of [...libFiles, ...lexiconFiles]) {
+        if (PREDATES_CORPUS.some((p) => p.needle === n.toLowerCase() && f.endsWith(p.file))) continue;
+        expect(text.toLowerCase().includes(n.toLowerCase()), `"${n}" in ${f}`).toBe(false);
+      }
     }
   });
 });

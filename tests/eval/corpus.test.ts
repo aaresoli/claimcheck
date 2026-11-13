@@ -73,7 +73,7 @@ describe("main test corpus", () => {
 
 describe("all corpus sets", () => {
   it("loads every set and validates the new holdout ID prefixes", () => {
-    const prefixes: Record<string, string> = { "holdout-e": "HE-", "holdout-f": "HF-", "holdout-d": "HD-", "holdout-i": "HI-", "holdout-j": "HJ-", "holdout-k": "HK-", "holdout-l": "HL-", "holdout-m": "HM-", "holdout-n": "HN-" };
+    const prefixes: Record<string, string> = { "holdout-e": "HE-", "holdout-f": "HF-", "holdout-d": "HD-", "holdout-i": "HI-", "holdout-j": "HJ-", "holdout-k": "HK-", "holdout-l": "HL-", "holdout-m": "HM-", "holdout-n": "HN-", "holdout-o": "HP-" };
     for (const set of ALL_CORPUS_SETS) {
       const items = loadCorpus(set);
       if (prefixes[set]) for (const { email } of items) expect(email.id, set).toMatch(new RegExp(`^${prefixes[set]}\\d{2}$`));
@@ -167,6 +167,27 @@ describe("Holdout N preregistration", () => {
       expect(item!.truth.planted, `${id} should have no planted mistakes`).toHaveLength(0);
     }
     expect(items.filter(({ truth }) => truth.planted.length === 0)).toHaveLength(2);
+    for (const { email, truth } of items) {
+      for (const m of truth.planted) for (const s of m.spans) expect(locateSpan(email.email, s), `${m.id}: ${s.text}`).not.toBeNull();
+      for (const c of truth.correct) expect(locateSpan(email.email, c), `${email.id}: ${c.text}`).not.toBeNull();
+      expect(sources.some((s) => assessSource(s, email.campaign).valid), email.id).toBe(true);
+    }
+  });
+});
+
+describe("Holdout O preregistration", () => {
+  it("has 16 emails, 45 planted mistakes, 185 correct claims, three controls (HP-06, HP-10, HP-13) and resolvable ground-truth spans", () => {
+    const items = loadCorpus("holdout-o");
+    expect(items).toHaveLength(16);
+    expect(items.flatMap(({ truth }) => truth.planted)).toHaveLength(45);
+    expect(items.flatMap(({ truth }) => truth.correct)).toHaveLength(185);
+    const controls = ["HP-06", "HP-10", "HP-13"];
+    for (const id of controls) {
+      const item = items.find(({ email }) => email.id === id);
+      expect(item, `missing control email ${id}`).toBeDefined();
+      expect(item!.truth.planted, `${id} should have no planted mistakes`).toHaveLength(0);
+    }
+    expect(items.filter(({ truth }) => truth.planted.length === 0)).toHaveLength(3);
     for (const { email, truth } of items) {
       for (const m of truth.planted) for (const s of m.spans) expect(locateSpan(email.email, s), `${m.id}: ${s.text}`).not.toBeNull();
       for (const c of truth.correct) expect(locateSpan(email.email, c), `${email.id}: ${c.text}`).not.toBeNull();

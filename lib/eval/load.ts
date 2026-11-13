@@ -34,6 +34,7 @@ export interface EvalFile {
   holdoutL?: EvalReport | null;
   holdoutM?: EvalReport | null;
   holdoutN?: EvalReport | null;
+  holdoutO?: EvalReport | null;
 }
 
 /** Latest evaluation: a run triggered from the UI (/.runtime) if present, else the committed eval-results/latest.json. */
@@ -110,6 +111,9 @@ export const loadHoldoutKFirstRun = () => readResult<FrozenFirstRun>("first-run-
 
 /** The frozen blind Holdout L result: written by another model from data and policy only, scored before its fixes. */
 export const loadHoldoutLFirstRun = () => readResult<FrozenFirstRun>("first-run-l.json");
+
+/** The frozen blind Holdout O result (Claude Opus 5.5, from data and policy only), or null until it is recorded. */
+export const loadHoldoutOFirstRun = () => readResult<FrozenFirstRun>("first-run-o.json");
 
 /** Committed first-run results (eval-results/first-runs.json), or null if the file is missing. */
 export function loadFirstRuns(): FirstRun[] | null {

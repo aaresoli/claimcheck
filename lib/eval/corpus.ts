@@ -105,7 +105,7 @@ export const SpanRef = z.object({
 export type SpanRef = z.infer<typeof SpanRef>;
 
 export const CorpusEmail = z.object({
-  id: z.string().regex(/^(TE-[WC]\d{2}|CTL-[WC]\d|HO-\d{2}|HB-\d{2}|HC-\d{2}|V2-\d{2}|HV-\d{2}|HE-\d{2}|HF-\d{2}|HD-\d{2}|HI-\d{2}|HJ-\d{2}|HK-\d{2}|HL-\d{2}|HM-\d{2}|HN-\d{2})$/),
+  id: z.string().regex(/^(TE-[WC]\d{2}|CTL-[WC]\d|HO-\d{2}|HB-\d{2}|HC-\d{2}|V2-\d{2}|HV-\d{2}|HE-\d{2}|HF-\d{2}|HD-\d{2}|HI-\d{2}|HJ-\d{2}|HK-\d{2}|HL-\d{2}|HM-\d{2}|HN-\d{2}|HP-\d{2})$/),
   kind: z.enum(["planted", "control", "holdout"]),
   brandId: BrandId,
   campaign: Campaign,
@@ -141,9 +141,9 @@ export interface CorpusItem {
   truth: GroundTruth;
 }
 
-export type CorpusSet = "main" | "holdout" | "holdout-b" | "holdout-c" | "v2" | "holdout-v2" | "holdout-e" | "holdout-f" | "holdout-d" | "holdout-i" | "holdout-j" | "holdout-k" | "holdout-l" | "holdout-m" | "holdout-n";
+export type CorpusSet = "main" | "holdout" | "holdout-b" | "holdout-c" | "v2" | "holdout-v2" | "holdout-e" | "holdout-f" | "holdout-d" | "holdout-i" | "holdout-j" | "holdout-k" | "holdout-l" | "holdout-m" | "holdout-n" | "holdout-o";
 export const ORIGINAL_SIX_SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2"];
-export const ALL_CORPUS_SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2", "holdout-e", "holdout-f", "holdout-d", "holdout-i", "holdout-j", "holdout-k", "holdout-l", "holdout-m", "holdout-n"];
+export const ALL_CORPUS_SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2", "holdout-e", "holdout-f", "holdout-d", "holdout-i", "holdout-j", "holdout-k", "holdout-l", "holdout-m", "holdout-n", "holdout-o"];
 
 export function corpusDir(set: CorpusSet, root = process.cwd()): string {
   return path.join(root, "data", "corpus", set);
