@@ -1,6 +1,6 @@
 # ClaimCheck POC Architecture and Feature Handoff
 
-**Snapshot:** 6 November 2026  
+**Snapshot:** 6 November 2026, evidence section updated 13 November 2026 (the PDF copy is the 6 November version)  
 **Audience:** Capstone teammates preparing architecture and product slide decks  
 **Project:** ClaimCheck, an Indiana University Kelley MSIS capstone sponsored by Accenture and framed around Marriott International marketing workflows  
 **Status:** Working university proof of concept using fictional hotels and sample or cited public records. It is not connected to Marriott systems and never sends an email.
@@ -130,7 +130,7 @@ The checker reads subject, preheader and body. Rule extraction detects prices an
 
 HTML paste goes through a canonicalization step that extracts visible text and link destinations, records image alt-text gaps and hidden-text observations, and identifies merge fields. The text produced by this step is what the POC checks and hashes. Image pixels and dynamically rendered content are outside its coverage. The merge-field logic distinguishes permitted personalization tokens from tokens that carry factual promises.
 
-The optional LLM pass is an **extra extractor** for wording outside the rule patterns. It cannot independently make a claim pass. If it misses a claim and the rules also miss it, that claim cannot be verified; this is a known recall limit.
+The optional LLM pass is an **extra extractor** for wording outside the rule patterns. It cannot independently make a claim pass. In LLM mode an **AI sentence pass** also asks the model which sentences state something checkable; a sentence that no claim covers and that the model marks checkable goes to a person as CLARIFY. The model can add scrutiny, never remove it, and a question with no figure is never flagged. Wording beside a passing claim that its source does not state (a schedule such as "open 24 hours a day", "every", "exclusive", an inclusion or a quantity) is checked as an **unverified detail** against the sources behind that sentence's other claims. If a claim is still missed by every pass, it cannot be verified; this is a known recall limit, and the check screen counts and highlights the sentences in which no claim was found so the reviewer reads them.
 
 ### 5.2 Deterministic verdict logic
 
@@ -182,7 +182,7 @@ The dry-run pre-send status answers whether the **exact text** is approved and c
 | Route | What a teammate should understand or show |
 |---|---|
 | `/` | Business framing, review flow and headline evidence. |
-| `/review` | Primary five-step journey; demo scenes; sources; draft generation/paste/HTML; claim library; pre-flight; claim cards; fixes; audience and send-window views; approval. |
+| `/review` | Primary five-step journey; demo scenes; sources; draft generation/paste/HTML; claim library; pre-flight; claim cards with PASS scope notes; "not examined" sentence count and highlight; fixes; audience and send-window views; approval (with the not-examined notice). |
 | `/queue` | Franchise submissions, risk sorting, return/resubmit revisions, brand approval and second-reviewer override co-sign. |
 | `/inbox` | Owner clarification/escalation tickets, grouped items, SLAs and monitoring alerts. |
 | `/approved` | Approved emails, valid-until, drift, monitoring, recall, audit integrity and exports. |
@@ -190,7 +190,7 @@ The dry-run pre-send status answers whether the **exact text** is approved and c
 | `/data-sources` | Inventory, freshness, authority map, owner index, governance simulator and SME briefing pack export. |
 | `/rollout` | Check the same email across selected hotels; compare claim and whole-email outcomes by property. |
 | `/brand` | Enterprise-to-brand inheritance, creative zones, tone profiles and proposal-only voice extraction. |
-| `/evaluate`, `/evaluate/blind`, `/evaluate/rubric`, `/evaluate/study` | Corpus results, intervals, fabrication plan, blind voice test, rubric and human-study workflow. |
+| `/evaluate`, `/evaluate/blind`, `/evaluate/rubric`, `/evaluate/study` | Results for fifteen sets in rules and local-model mode, intervals, fabrication results, blind voice test, rubric and human-study workflow (study on hold). |
 | `/research` | Research definition, first runs, ablation, mutation results, threats to validity and AI risk mapping. |
 | `/api-docs` | OpenAPI-backed integration explanation and live dry-run console. |
 | `/how-it-works` | Architecture, decision table, proposed control matrix and review roadmap. |
@@ -226,11 +226,13 @@ The `.runtime` JSON store is single-process and serializes in-process mutations.
 
 ## 9. Evidence and evaluation status
 
-The current committed rules-only evaluation (`eval-results/latest.json`, generated 5 November 2026) covers **12 distinct populated test sets and 135 synthetic emails**. It caught **204 of 204 planted mistakes**, assigned the expected verdict to **202 of 204**, produced **5 false positives among 762 labeled correct claims**, and attached a source/owner or explicit no-source route to **1,101 of 1,101 verdicts**. These are mostly post-fix development scores on sample data. The derived combined corpus row is excluded from those totals, and teammate-written Holdout D is empty.
+The current committed rules-only evaluation (`eval-results/latest.json`, generated 13 November 2026) covers **15 populated test sets and 177 synthetic emails**. On the **twelve older sets (135 emails)** it caught **204 of 204 planted mistakes**, assigned the expected verdict to **202 of 204**, produced **5 false positives among 762 labeled correct claims**, and attached a source/owner or explicit no-source route to **1,246 of 1,246 verdicts**. These are mostly post-fix development scores on sample data. Three sets added on 12–13 November are not fully caught: red-team Holdout M (33/67) and blind Holdout N (21/27) are development scores, because both were known while the AI sentence pass and the unverified-detail rule were built. The derived combined corpus row is excluded from those totals, and teammate-written Holdout D is empty.
 
-The frozen first run of the blind, AI-authored Holdout L caught **15 of 20** planted mistakes and had **5 false positives among 54** correct claims before fixes; its later 20/20 score is a development result. The red-team Holdout K first run caught **8 of 32** before fixes. Those first-contact results matter because they expose how much the checker needed new patterns or rules when faced with new wording and error types. The saved local Ollama comparison predates Release 6 and covers 101 emails; it found a few more annotated correct claims but did not improve planted-mistake detection on that known corpus. A hosted-model run, representative real campaigns, the human manual-versus-tool study, teammate Holdout D, and calibrated human voice ratings are still outstanding.
+**Blind Holdout O is the headline generalization result.** Claude Opus 5.5 wrote 16 emails from the registry and decision table only, after the latest checker work; they were committed before scoring and scored once per mode with no checker change. Rules only caught **35 of 45** planted mistakes (77.8%; 95% CI 63.7–87.5%) and flagged **22 of 185** correct claims; with the local model, **38 of 45** (84.4%; 71.2–92.3%) and **30 of 185**. Both catch rates are below the 85% target, and the false-alarm rate is much higher than on earlier sets. Earlier first runs tell the same story: blind Holdout L caught **15 of 20** with **5 of 54** false positives before fixes, red-team Holdout K **8 of 32**.
 
-Supporting tests include unit and integration tests for source scope, decision rules, extraction, ownership, approval locks, monitoring, API contracts and audit invariants; Playwright browser and accessibility tests; ablation studies; and systematic mutation/metamorphic tests. The evaluation interface and `docs/TECHNICAL_REPORT.md` show intervals, failure modes and protocols. Any slide using the 204/204 figure should label it **post-fix synthetic evaluation**, and pair it with the 15/20 blind first-run result so the evidence is not overstated.
+The local model (`nemotron-3.5-lightning:30b` via Ollama) is the shipped LLM and has been run on every set (`eval-results/latest-llm.json`, 0 failed calls): on the twelve older sets it keeps 204/204 with 7/762 false positives. The fabrication stress test ran on it for 180 drafts: **618 of 3,407** extracted claims (18.1%) did not pass the verifier, and it used a `[NEEDS SOURCE]` placeholder for only **9 of 360** missing facts, so the deterministic verifier gate, not the drafter, stops invented facts. No hosted model has been evaluated. The human manual-versus-tool study is on hold by the team's decision, so time saved, reviewer agreement and trust are unmeasured; representative real campaigns with verdicts, teammate Holdout D and calibrated human voice ratings are also outstanding.
+
+Supporting tests include unit and integration tests for source scope, decision rules, extraction, ownership, approval locks, monitoring, API contracts and audit invariants; Playwright browser and accessibility tests; ablation studies; and systematic mutation/metamorphic tests. The evaluation interface and `docs/TECHNICAL_REPORT.md` show intervals, failure modes and protocols. Any slide using the 204/204 figure should label it **post-fix synthetic evaluation**, and pair it with blind Holdout O's frozen first run (35/45 rules, 38/45 with the local model; 22/185 and 30/185 false positives) so the evidence is not overstated.
 
 ## 10. Known POC boundaries and production path
 
@@ -263,12 +265,12 @@ The live demo script in `DEMO_SCRIPT.md` gives the precise click path. These sto
 | 8 | The user can resolve findings through fixes and owner tickets. | Review workspace, inbox and queue screens. |
 | 9 | Approval binds the exact text and results to a human decision. | Hash lock, reviewer gate, co-sign and audit chain. |
 | 10 | Validity continues after approval. | Send window, drift, monitoring and pre-send blockers. |
-| 11 | Evidence is promising on synthetic data, with clear generalization limits. | 204/204 post-fix versus 15/20 blind first-run. |
+| 11 | Evidence is promising on synthetic data, with clear generalization limits. | 204/204 post-fix versus blind Holdout O scored once: 35/45 rules, 38/45 with the local model, 22/185 and 30/185 false positives. |
 | 12 | A pilot needs live sources, trusted identities and an email-platform hook. | Production path and owner decisions. |
 
 ### Copy-ready context for a slide-generation assistant
 
-> Build a slide deck about ClaimCheck, a working university proof of concept for source-backed hotel marketing email review. It uses sample and public-cited data for two brand packs and four fictional hotels; it is not connected to Marriott and never sends email. The central concept is temporal authority: each factual claim must have an approved source matching brand, property, region, audience and send/booking/stay dates. The user journey is campaign setup, source inspection, draft creation, deterministic claim checking, owner resolution, human approval of exact text, and post-approval monitoring plus dry-run pre-send status. Optional AI assists drafting, extraction and tone, but cannot decide a factual verdict or approve. Show PASS/CLARIFY/ESCALATE, the 179-source registry, franchise queue and owner inbox, hash-locked audit chain, and send-window/drift controls. Use 204/204 caught only as a post-fix synthetic result, alongside the blind first-run Holdout L result of 15/20. Label source connectors and enterprise deployment controls as proposed, not implemented.
+> Build a slide deck about ClaimCheck, a working university proof of concept for source-backed hotel marketing email review. It uses sample and public-cited data for two brand packs and four fictional hotels; it is not connected to Marriott and never sends email. The central concept is temporal authority: each factual claim must have an approved source matching brand, property, region, audience and send/booking/stay dates. The user journey is campaign setup, source inspection, draft creation, deterministic claim checking, owner resolution, human approval of exact text, and post-approval monitoring plus dry-run pre-send status. Optional AI assists drafting, extraction and tone, but cannot decide a factual verdict or approve. Show PASS/CLARIFY/ESCALATE, the 179-source registry, franchise queue and owner inbox, hash-locked audit chain, and send-window/drift controls. Use 204/204 caught only as a post-fix synthetic result, alongside the blind first-run Holdout O result: 35 of 45 caught by rules, 38 of 45 with the local model, with 22 and 30 of 185 correct claims flagged. The check screen also counts the sentences in which no claim was found. Label source connectors and enterprise deployment controls as proposed, not implemented.
 
 ## 13. Repository evidence map
 
@@ -280,7 +282,7 @@ The live demo script in `DEMO_SCRIPT.md` gives the precise click path. These sto
 | Review and governance | `app/actions/review.ts`, `app/actions/registry.ts`, `lib/review/gate.ts`, `lib/review/chain.ts`, `lib/review/drift.ts`, `lib/review/monitor.ts` |
 | Time and freshness | `lib/temporal/send-window.ts`, `lib/temporal/staleness.ts`, `data/inventory.ts` |
 | API and MCP | `lib/api/v1.ts`, `lib/api/openapi.ts`, `app/api/v1/*`, `mcp/claimcheck-server.ts`, `docs/MCP.md` |
-| Evaluation and limits | `eval-results/latest.json`, `eval-results/first-run-l.json`, `docs/TECHNICAL_REPORT.md`, `docs/HOLDOUT_L_PROTOCOL.md`, `docs/HUMAN_STUDY.md` |
+| Evaluation and limits | `eval-results/latest.json`, `eval-results/latest-llm.json`, `eval-results/first-run-o.json`, `eval-results/first-run-o-llm.json`, `eval-results/fabrication.json`, `docs/TECHNICAL_REPORT.md`, `docs/HOLDOUT_O_PROTOCOL.md`, `docs/HUMAN_STUDY.md` |
 | Runtime and deployment | `lib/runtime/store.ts`, `lib/auth/permissions.ts`, `proxy.ts`, `next.config.ts`, `Dockerfile`, `.env.example` |
 
 **Presentation rule:** Treat screenshots, sample rates, fictional property names, source counts and evaluation metrics as POC evidence. Do not portray the proposed source connectors, policy matrix or email-platform handoff as live Marriott infrastructure.

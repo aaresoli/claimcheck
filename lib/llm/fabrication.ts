@@ -109,7 +109,7 @@ export async function runFabricationTest(options: FabricationOptions = {}): Prom
     runs,
   };
   const root = options.root ?? process.cwd();
-  mkdirSync(path.join(root, "eval-results"), { recursive: true });
-  writeFileSync(path.join(root, FABRICATION_FILE), JSON.stringify(file, null, 2) + "\n");
+  mkdirSync(path.join(/* turbopackIgnore: true */ root, "eval-results"), { recursive: true });
+  writeFileSync(path.join(/* turbopackIgnore: true */ root, FABRICATION_FILE), JSON.stringify(file, null, 2) + "\n");
   return { ok: true, file };
 }

@@ -81,7 +81,11 @@ export interface FrozenFirstRun {
   corpusCommit: string;
   checkerCommit: string;
   evaluatedAt: string;
-  mode: "mock";
+  mode: "mock" | "llm";
+  /** Model-assisted first runs record the provider, the model and whether the AI sentence pass ran. */
+  provider?: "anthropic" | "ollama";
+  model?: string;
+  sentencePass?: boolean;
   report: EvalReport;
 }
 
@@ -112,8 +116,17 @@ export const loadHoldoutKFirstRun = () => readResult<FrozenFirstRun>("first-run-
 /** The frozen blind Holdout L result: written by another model from data and policy only, scored before its fixes. */
 export const loadHoldoutLFirstRun = () => readResult<FrozenFirstRun>("first-run-l.json");
 
+/** The frozen red-team paraphrase Holdout M result (written by the reviewing model after reading parts of the extractor). */
+export const loadHoldoutMFirstRun = () => readResult<FrozenFirstRun>("first-run-m.json");
+
+/** The frozen blind Holdout N result (Claude Opus 5.5, from data and policy only). */
+export const loadHoldoutNFirstRun = () => readResult<FrozenFirstRun>("first-run-n.json");
+
 /** The frozen blind Holdout O result (Claude Opus 5.5, from data and policy only), or null until it is recorded. */
 export const loadHoldoutOFirstRun = () => readResult<FrozenFirstRun>("first-run-o.json");
+
+/** The same blind Holdout O scored once with the local model (extraction pass + sentence pass), or null if not recorded. */
+export const loadHoldoutOLlmFirstRun = () => readResult<FrozenFirstRun>("first-run-o-llm.json");
 
 /** Committed first-run results (eval-results/first-runs.json), or null if the file is missing. */
 export function loadFirstRuns(): FirstRun[] | null {

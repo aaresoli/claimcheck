@@ -291,3 +291,39 @@ A functional audit and a visual audit of the redesign before the merge, then two
 
 Note: the RD entry above said no user-visible text changed. The audit found that eyebrows were dropped and some meta
 lines became labelled facts; texts the tests and the demo script read were unchanged.
+
+## Coverage work (Nov 12–13, 2026)
+
+What the checker does not see, and an honest measure of the result. Decisions: DECISIONS.md "Coverage work"; audit
+trail: AUDIT_REPORT.md section 8. Planned and reviewed by Claude Fable 5.2; code by Claude Opus 5.5 (medium).
+
+- [x] CW.1 Coverage display (`10c8437`): Step 4 counts and highlights sentences not examined, PASS cards state their
+  scope, Step 5 shows the not-examined notice, the audit record stores the count (`lib/review/coverage.ts`,
+  `e2e/coverage.spec.ts`). Verdict snapshot 0 differences.
+- [x] CW.2 Holdout M pre-registered (`e5559d6`; 14 emails, 67 planted, 19 correct; red-team, not blind), wired in
+  (`fceacf4`), frozen first run 27/67, 0/19 false positives (`8dc27ce`, `eval-results/first-run-m.json`).
+- [x] CW.3 Holdout N pre-registered (`6aa52a3`; 12 emails, 27 planted, 90 correct; blind, Claude Opus 5.5), frozen
+  first run 18/27, 6/90 false positives (`8dc27ce`, `eval-results/first-run-n.json`). Pages stop saying every set is at
+  100% (`f514e15`).
+- [x] CW.4 AI sentence pass in LLM mode (`f572a34`; live run `6eee69f`) and the bare-question filter (`fe35840`): the
+  model may add scrutiny, never remove it.
+- [x] CW.5 Unverified detail beside a passing claim; a fee stated in the sentence counts as disclosed (`6e2f15f`).
+  Rules-only: M 27 → 33/67, N 18 → 21/27, N false positives 6 → 3/90 (development scores).
+- [x] CW.6 Holdout O pre-registered (`2bd0bf4`; 16 emails, 45 planted, 185 correct; blind, Claude Opus 5.5, after
+  CW.4–CW.5), scored once per mode with no checker change: rules 35/45, 22/185 false positives (`e16a161`,
+  `eval-results/first-run-o.json`); with the local model 38/45, 30/185 (`d10f9bf`, `eval-results/first-run-o-llm.json`).
+- [x] CW.7 Development scores for all fifteen sets: rules (`eval-results/latest.json`) and the local model
+  `nemotron-3.5-lightning:30b` with extraction and sentence passes, 0 failed calls (`5310dd1`, `d10f9bf`,
+  `eval-results/latest-llm.json`). The twelve older sets stay at 204/204 in both modes.
+- [x] CW.8 Fabrication stress test on the local model (`938d6ef`), first full run (`ce9a0b3`): 180 drafts,
+  618/3,407 claims not passed by the verifier, 155/180 drafts with at least one, placeholder for 9/360 missing facts.
+- [x] CW.9 Real-email detection side study (not committed: third-party copyright; `/research/` gitignored in
+  `e5559d6`): 24 emails, 422 sentences labelled by the reviewing model (not by a person); rules 62/118 fact sentences, sentence pass 95/118 per email.
+  Quoted only in the technical report and DECISIONS.md, marked not reproducible from the repository.
+- [x] CW.10 Documents and pages brought up to date (README, technical report, write-up, handoff, audit report,
+  feedback trace, demo script, home, research and evaluate pages). The home page features Holdout O's frozen first run.
+- [ ] Human reviewer study: on hold by the team's decision (time saved, reviewer agreement, trust unmeasured).
+- [ ] Analyse Holdout O's false alarms (22/185 rules, 30/185 with the local model).
+- [ ] Analyse the 7 Holdout O misses that remain with the local model (fixes would not change its frozen score).
+- [ ] Recorded demo backup (screen recording of the four-scene path with the coverage line).
+- [ ] Impact model (review time and cost, to pair with the evaluation numbers).

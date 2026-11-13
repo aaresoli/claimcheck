@@ -1655,3 +1655,73 @@ Planned and reviewed by Claude Fable 5.2; audits and fixes by Claude Opus 5.5 (m
 - "→" on links and buttons and "·" separators in copy: widespread, read by tests and the demo script.
 - At phone width, review step 4 still lists the claims after the email and its panels.
 - The error page could not be triggered for a screenshot (a corrupted saved review is recovered gracefully).
+
+## Coverage work (Nov 12–13, 2026)
+
+Planned and reviewed by Claude Fable 5.2; code by Claude Opus 5.5 (medium). Results: `docs/TECHNICAL_REPORT.md`
+§4.3–4.5 and §6.5–6.7; audit trail: `AUDIT_REPORT.md` section 8.
+
+### The check screen says what it did not examine
+- A PASS covers one claim, but the old screen let an all-PASS email look verified as a whole. Step 4 now counts the
+  sentences in which no claim was found ("2 of 8 sentences were not examined — no claim was found in them. Read these
+  yourself."), highlights them, and each PASS card says what its pass confirms and whether the rest of its sentence
+  was checked. Step 5 repeats the count, and the audit record stores it.
+- The count is neutral ink, not a verdict colour, so it reads as information rather than an alarm: an unexamined
+  greeting is not a problem. It is never a gate on approval; the approval notice asks the approver to confirm they have
+  read those sentences.
+- Footer recognition errs towards "not examined": a sentence counts as footer boilerplate only if almost nothing is left
+  once the footer wording is removed. Coverage reads only the text and the claims and never changes a verdict
+  (snapshot 0 differences, `10c8437`).
+
+### The model may only add scrutiny
+- The AI sentence pass (`f572a34`) can turn an uncovered sentence into one unreviewed claim that the deterministic
+  verifier can only send to a person (CLARIFY). A "not checkable" answer is never allowed to remove a rule claim, take a
+  sentence out of the not-examined count or change a verdict (the coverage line only says the AI reading judged it to
+  carry no checkable fact); an unanswered sentence is treated as checkable. A wrong model
+  answer can therefore cost review time but never let a claim through.
+
+### Bare-question filter kept; two tighter prompts rejected
+- Questions with no figure ("Wrapping up the year with meetings in Riverton?") were the largest source of sentence-pass
+  noise. Replaying cached local-model answers, two tighter prompts moved flags on unlabeled text from 74 to 89 and to 69
+  (measured during the work; the replays are not committed). A deterministic filter that never turns a question with no
+  figure into a flag, with the prompt unchanged, gave 63 with no catch lost on any set (`fe35840`). The filter was kept
+  because it is predictable and testable; the prompts were not.
+
+### Detail flags beside an already-flagged claim are kept
+- The unverified-detail rule (`6e2f15f`) added 30 flags outside annotated spans, 25 of them in a sentence that already
+  had a flag. Merging those away would cut noise, but in the replay it would also have lost 2 catches on Holdout M
+  (not recorded in a committed file). They were kept: a second flag in a flagged sentence costs the reviewer little,
+  and a lost catch is a promise that passes.
+
+### Fabrication grid on one local model
+- With no API key, the fabrication stress test runs on the local model only (`938d6ef`): one model runs both the pressure
+  sweep and the temperature sweep, 180 drafts. The pressure sweep runs at temperature 0.7, because the Ollama client
+  otherwise sends 0 (greedy) and the three runs per cell would be near-identical. The hosted grid is unchanged and
+  unrun.
+- The headline is reported as an upper bound: an extracted claim the verifier does not pass may be an invention or a
+  true fact phrased in a way no source matches. The finding that matters is the placeholder rate (9 of 360 missing
+  facts): the drafter cannot be relied on to hold back, so the verifier gate is the control.
+
+### Holdout O scored once per mode; one anti-overfitting exemption
+- Holdout O was written after the sentence pass and detail rule specifically to measure them, committed before scoring
+  (`2bd0bf4`), and scored once rules-only (`e16a161`) and once with the local model (`d10f9bf`), each frozen in its own
+  file. No checker change was made between the two runs or because of either. Later fixes cannot be credited to it.
+- Wiring it in tripped the anti-overfitting test: the phrase "seven nights a week" sits in a pattern-example comment in
+  `lib/extract/offer-conditions.ts` added in `61a4aa8` (Nov 4), and Holdout O, written blind on Nov 13, uses it as a
+  planted span. The test now exempts that one phrase in that one file, with the commits recorded beside the exemption
+  (`e16a161`). The comment was not deleted, because deleting it would hide the coincidence rather than record it.
+
+### Who writes the blind sets
+- Blind Holdouts N and O were written by Claude Opus 5.5 (medium) from the registry, the brand packs and the README
+  decision table, with an explicit list of files it read and did not read (protocols). Holdout L, written by Codex
+  GPT-6 Sol, stays frozen as it was. The same model family also implemented much of the checker, which is recorded as
+  a threat to validity rather than hidden. Holdout M, written by the reviewing model after reading parts of the
+  extractor, is labelled red-team, never blind.
+
+### Real marketing emails stay out of the repository
+- For a detection check on real copy, the team collected 24 real Marriott marketing emails and the reviewing model (Claude Fable 5.2, not a person) labelled 422
+  sentences. They are third-party copyrighted text, so they are kept under the gitignored `/research/` folder and never
+  committed (`e5559d6` added the ignore rule). The figures from them (rules 62/118 fact sentences; the sentence pass
+  95/118 and 12/272 non-fact sentences per email, 100/118 and 22/272 in an earlier mixed-batch run, 108/118 for either
+  pass in that run) are quoted only in the technical report and here, and are marked as not reproducible from the
+  repository. They measure detection only: the real hotels have no registry, so no verdicts.

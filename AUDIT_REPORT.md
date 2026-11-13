@@ -286,3 +286,49 @@ The audit also proposed features, built in the same release:
 - **Human reviewer study:** the timed manual-versus-tool study has no participants yet.
 - **Voice calibration:** the tone dimensions have no human scores yet.
 - **Holdout D:** the teammate-written blind set is still empty.
+
+## 8. Nov 12–13 coverage work (added Nov 13, 2026)
+
+A project review on Nov 12 asked what the checker does *not* see. Its probe emails became red-team Holdout M, and its
+answer was that sentences with no extracted claim were invisible on the check screen, so an all-PASS email could hide
+unchecked promises. Sections 0–7 above are left as they were; this section records what followed. Decisions:
+`DECISIONS.md` "Coverage work"; protocols: `docs/HOLDOUT_M_PROTOCOL.md`, `docs/HOLDOUT_N_PROTOCOL.md`,
+`docs/HOLDOUT_O_PROTOCOL.md`.
+
+| Change | Commit | Effect on verdicts |
+|---|---|---|
+| Holdout M pre-registered (14 emails, 67 planted, 19 correct; red-team, written after reading parts of the extractor) | `e5559d6` | none |
+| Holdout N pre-registered (12 emails, 27 planted, 90 correct; blind, Claude Opus 5.5) | `6aa52a3` | none |
+| Coverage display: "not examined" count, line and highlight; PASS scope notes; approval notice; audit-record field | `10c8437` | none (snapshot 0 differences) |
+| Holdouts M and N wired in; frozen first runs recorded | `fceacf4`, `8dc27ce` | none on earlier sets |
+| AI sentence pass (LLM mode only) | `f572a34` | rules-only unchanged |
+| Unverified detail beside a passing claim; fee stated in the sentence counts as disclosed | `6e2f15f` | M 27 → 33/67, N 18 → 21/27, N false positives 6 → 3/90; 30 new flags outside annotated spans (25 in already-flagged sentences) |
+| Sentence pass: a question with no figure is never flagged | `fe35840` | flags on unlabeled text 74 → 63 (cached replay), no catch lost |
+| Fabrication stress test on the local model; first full run | `938d6ef`, `ce9a0b3` | n/a |
+| Holdout O pre-registered (16 emails, 45 planted, 185 correct; blind, Claude Opus 5.5), wired in, scored once per mode | `2bd0bf4`, `e16a161`, `d10f9bf` | none on earlier sets |
+
+### Before and after metrics
+
+- **Holdout M (red-team; development set):** first run (corpus `e5559d6`, checker `6aa52a3`) 27/67 caught, 0/19 false
+  positives; now 33/67 rules, 60/67 with the local model, 0/19 false positives in both modes.
+- **Holdout N (blind; development set after its first run):** first run (`6aa52a3`) 18/27 caught, 13/27 expected
+  verdict, 6/90 false positives; now 21/27 rules (3/90), 24/27 with the local model (6/90).
+- **Holdout O (blind, frozen; the clean measurement):** rules only (`first-run-o.json`, checker `2bd0bf4`) 35/45 caught
+  (77.8%; 95% CI 63.7–87.5%), 27/45 expected verdict, 22/185 false positives (11.9%; 8.0–17.3%). Rules + local model
+  (`first-run-o-llm.json`, `e16a161`, no checker change) 38/45 (84.4%; 71.2–92.3%), 29/45 expected verdict, 30/185
+  false positives (16.2%; 11.6–22.2%).
+- **Twelve older sets:** unchanged at 204/204 caught, 202/204 expected verdict, 201/204 expected reason, 5/762 false
+  positives (rules); 1,246/1,246 verdicts with source and owner (the detail rule adds claims). With the local model:
+  204/204, 7/762.
+- **Fabrication (local model, 180 drafts):** 618/3,407 extracted claims (18.1%) not passed by the verifier; 155/180
+  drafts with at least one; `[NEEDS SOURCE]` placeholder for 9/360 missing facts.
+
+### Remaining open items (Nov 13)
+
+- **Holdout O follow-up:** its false alarms (22/185 rules, 30/185 with the model) and the seven misses that remain with
+  the model are not yet analysed. Any fix made from them will not change its frozen score.
+- **Hosted-model evaluation:** not run (no API key); the local model is the shipped LLM.
+- **Human reviewer study:** on hold by the team's decision; time saved, reviewer agreement and trust are unmeasured.
+- **Voice calibration** (no human scores) and **Holdout D** (empty) are unchanged from section 7.
+- The "Local LLM evaluation" and "Fabrication test" items in section 7 are closed by the runs above (both on the local
+  model only).
