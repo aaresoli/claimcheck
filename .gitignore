@@ -51,3 +51,6 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# Third-party email copy collected for the real-email detection check (never commit)
+/research/
