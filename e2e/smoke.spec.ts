@@ -55,6 +55,7 @@ test("every page renders", async ({ page }) => {
     ["/evaluate/rubric", "Brand voice rubric"],
     ["/how-it-works", "An independent, deterministic verifier"],
     ["/why", "Companies answer for what their ads"],
+    ["/impact", "What the measured numbers would mean for review time"],
     ["/brand", "Sounding like the brand is not the same as being on brand"],
     ["/data-sources", "What ClaimCheck needs to know"],
     ["/research", "How strong is the evidence"],

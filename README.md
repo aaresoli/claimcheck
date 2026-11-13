@@ -131,6 +131,7 @@ A second instance from the same checkout (for example LLM mode beside rules-only
 | `/brand` | Enterprise inheritance, creative zones, W and Courtyard tone targets, scorecards, proposal-only voice extraction |
 | `/how-it-works` | Architecture diagram, proposed control matrix, review roadmap, decision table and routing |
 | `/why` | The public cases behind the risk, kept modest |
+| `/impact` | **Impact model**: review time and cost per email and per month under editable assumptions, fed by Holdout P's measured routing (rules only or with the local model); assumptions are labelled as such |
 
 **Local LLM (no API key):** set `CLAIMCHECK_LLM=ollama` in `.env.local` to use an [Ollama](https://ollama.com) server
 instead (`OLLAMA_URL`, default `http://127.0.0.1:11434`; `CLAIMCHECK_OLLAMA_MODEL`, default `nemotron-3.5-lightning:30b`, a

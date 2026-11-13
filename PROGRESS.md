@@ -344,6 +344,12 @@ trail: AUDIT_REPORT.md section 8. Planned and reviewed by Claude Fable 5.2; code
   trace, demo script; home, research and evaluate page text): Holdout P's frozen first runs are the clean measurement of
   the current checker; the Holdout O fixes did not generalize; false alarms (38/297 rules, 66/297 with the model) are
   the main unsolved problem; on new copy the checker is a triage aid, not an approval gate. Holdout P stays untouched.
+- [x] CW.18 Impact model page `/impact` (`lib/impact/model.ts`, `components/impact/impact-client.tsx`,
+  `tests/impact/model.test.ts`, `e2e/impact.spec.ts`): review time and cost per email and per month from Holdout P's
+  frozen routing counts (rules only or with the local model) and five editable assumptions, each labelled as an
+  assumption. Three rows: by hand, triage, and passed claims still checked by hand. With the placeholder defaults, rules
+  only: 46.9 min by hand, 12.3 min as triage, 44.3 min with passed claims re-checked; none of these is a measured time.
+  No checker, data or result file changed. Vitest 1,034/1,034 (96 files), Playwright 65/65.
 - [ ] Remaining on Holdout O: "The Market" outlet name (lexicon decision), a fabricated facility beside a checked
   claim, "which night is free" wording, and contradiction checks for quantity details (HP-09-m2, HP-11-m1 caught as
   CLARIFY, not ESCALATE).
@@ -351,7 +357,6 @@ trail: AUDIT_REPORT.md section 8. Planned and reviewed by Claude Fable 5.2; code
 - [ ] Analyse the Holdout O misses that remain with the local model (7 at the frozen run; 1 after CW.11–CW.12,
   HP-08-m2, "which night is free" wording, listed above; fixes would not change its frozen score).
 - [ ] Recorded demo backup (screen recording of the four-scene path with the coverage line).
-- [ ] Impact model (review time and cost, to pair with the evaluation numbers).
 - [ ] False alarms on fresh copy (Holdout P: 38/297 rules, 66/297 with the model): source matching that does not depend
   on wording patterns (the model proposing which registry record a sentence relies on, the deterministic verifier still
   deciding); a review of the date-coverage rule behind PARTIAL_COVERAGE; measurement on real reviewer-labelled copy.

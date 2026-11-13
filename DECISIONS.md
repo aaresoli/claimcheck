@@ -1768,3 +1768,20 @@ Planned and reviewed by Claude Fable 5.2; code by Claude Opus 5.5 (medium). Resu
   saved, reviewer agreement and trust are unmeasured.
 - Holdout P stays untouched: no fix was made from it, and its failures were only counted by reason code, not
   diagnosed. If a fix is ever made from it, its later scores are development scores and a further blind set is needed.
+
+### Impact model: measured routing, assumed times (Nov 13)
+- `/impact` turns Holdout P's frozen first-run counts into review time and cost. Only the routing is measured (claims
+  per email, share sent to a person, mistakes caught, false alarms); the five time and cost inputs are assumptions the
+  viewer edits, each tagged "Assumption". The defaults (200 emails a month, 2 min per claim by hand, 1.5 min per flagged
+  claim, 0.25 min per passed claim, $55 an hour) are placeholders chosen for a worked example, not estimates from any
+  reviewer. The human study is still on hold, so no time on the page is a result.
+- Two ways of using the tool are shown side by side because the answer depends on whether a pass is trusted. Triage
+  (glance at passed claims) gives 12.3 min per email against 46.9 by hand with the defaults, rules only. Re-checking
+  every passed claim by hand gives 44.3 min, a saving of 2.6 min. Since the checker misses about 20 of 100 mistakes on
+  new copy (rules; 14 with the model), the large saving comes with that risk, and the page says so.
+- Both ways are above the 5-minute review target under the defaults; the page states this as a comparison of assumed
+  times, not a target missed or met.
+- The by-hand row uses the claims each run extracted (422 rules, 468 with the model), so it differs between runs; the
+  page says the difference is not a saving. The range shown comes only from the Wilson interval on the flagged share,
+  which treats claims as independent and is therefore approximate.
+- Code by Claude Opus 5.5 (medium); the re-check row and the by-hand note were added in review by Claude Fable 5.2.

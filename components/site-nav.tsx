@@ -25,6 +25,7 @@ const more = [
   { href: "/how-it-works", label: "How it works", note: "Architecture, decision table, authority map" },
   { href: "/brand", label: "Brand voice & fidelity", note: "Definitions and the two voice profiles" },
   { href: "/why", label: "Why it matters", note: "The public cases behind the risk" },
+  { href: "/impact", label: "Impact model", note: "Review time and cost under stated assumptions" },
   { href: "/research", label: "Research notes", note: "Intervals, first runs, ablation, robustness, limits" },
   { href: "/api-docs", label: "Integration API", note: "Pre-send gate for email platforms (dry-run JSON API)" },
 ];
