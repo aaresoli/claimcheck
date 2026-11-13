@@ -19,7 +19,7 @@ import { VoiceProfileResponse, buildVoiceProfilePrompt, type VoiceSample } from 
 import type { Brand } from "@/lib/domain/schemas";
 
 /**
- * Optional LLM features (drafting, an extra extraction pass, rubric voice scoring), served by Anthropic or a local
+ * Optional LLM features (drafting, an extra extraction pass, the sentence pass in ./triage.ts, rubric voice scoring), served by Anthropic or a local
  * Ollama server. Every call validates structured output with Zod and has a timeout; any failure returns
  * { ok: false } and callers fall back to the deterministic implementation. The verifier itself never uses the LLM.
  */
@@ -41,7 +41,8 @@ export interface CallOptions {
   temperature?: number;
 }
 
-async function structured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens = 4000, opts: CallOptions = {}): Promise<LlmResult<z.infer<S>>> {
+/** Exported for the sentence pass (./triage.ts); every LLM feature goes through this one validated, timed call. */
+export async function structured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens = 4000, opts: CallOptions = {}): Promise<LlmResult<z.infer<S>>> {
   const provider = llmProvider();
   if (provider === null) return { ok: false, error: "no LLM configured" };
   return provider === "ollama" ? ollamaStructured(schema, system, user, maxTokens, opts) : anthropicStructured(schema, system, user, maxTokens, opts);

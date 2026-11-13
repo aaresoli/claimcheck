@@ -187,8 +187,8 @@ export type ActivityEvent = z.infer<typeof ActivityEvent>;
 
 /**
  * A check the server ran: approval later requires a check of the exact same text and campaign (F14), and approves the
- * results that check showed. `llmClaims` are the claims the LLM pass found (empty for a rules-only check) so approval
- * re-verifies them without calling the model again; `resultDigest` fingerprints the claims, verdicts and email checks
+ * results that check showed. `llmClaims` are the claims the LLM passes found (typed extraction claims and AI sentence-pass
+ * claims; empty for a rules-only check) so approval re-verifies them without calling the model again; `resultDigest` fingerprints the claims, verdicts and email checks
  * shown (lib/review/hash.ts). Records without a digest predate it and can't be approved from.
  */
 export const CheckRecord = z.object({

@@ -11,6 +11,8 @@ export interface EvalFile {
   /** Saved with newer LLM evaluations; older local snapshots predate explicit provider provenance. */
   provider?: "anthropic" | "ollama";
   model?: string;
+  /** True when the LLM run included the AI sentence pass (lib/llm/triage.ts); absent on earlier LLM runs. */
+  sentencePass?: boolean;
   main: EvalReport;
   holdout: EvalReport | null;
   /** Fresh holdout written after the M10a extractor iteration (absent in older result files). */

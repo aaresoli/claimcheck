@@ -1,4 +1,4 @@
-import type { Campaign, Claim, EmailDraft, Owner, Source, VerdictRecord } from "@/lib/domain/schemas";
+import type { Campaign, Claim, EmailDraft, EmailPart, Owner, Source, VerdictRecord } from "@/lib/domain/schemas";
 import type { SourceAssessment, ExclusionReason } from "@/lib/scope/assess";
 import type { VoiceScore } from "@/lib/voice/heuristic";
 import type { EmailCheck } from "@/lib/verify/email-checks";
@@ -20,6 +20,11 @@ export interface CheckResponse {
   /** Shown when an LLM pass was requested but fell back to mock. */
   modeNote?: string;
   llmClaims: number;
+  /**
+   * The AI sentence pass (LLM mode only). On success, the sentence ranges the model judged to carry no checkable fact;
+   * the coverage line then says so instead of "not examined". Absent in rules-only mode and on older checks.
+   */
+  sentencePass?: { ok: true; notCheckable: Array<{ part: EmailPart; start: number; end: number }> } | { ok: false };
   checkedAt: string;
   /** Exactly what was checked; the UI compares it with the text on screen to detect edits after the check (F14). */
   draft: EmailDraft;

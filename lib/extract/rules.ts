@@ -124,6 +124,11 @@ function accounts(registry: Registry): Record<(typeof RISK_WORDING)[number]["kin
 }
 
 export const UNREVIEWED_LLM_VALUE = "value not written in the text";
+/**
+ * Name of the unreviewed claim the optional AI sentence pass (lib/llm/triage.ts) emits for a whole sentence it judged
+ * fact-bearing when no other claim covers it. Defined here so the verifier can word its card without importing lib/llm.
+ */
+export const LLM_SENTENCE_VALUE = "sentence states a fact no claim covers";
 
 const unreviewed = (start: number, end: number, free: boolean, facility: boolean, name: string): RawClaim => ({
   start,

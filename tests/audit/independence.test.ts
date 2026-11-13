@@ -26,6 +26,22 @@ describe("checker independence from the drafter", () => {
     }
   });
 
+  it("no checker file reaches the LLM code (including the sentence pass, lib/llm/triage.ts) by a relative import either", () => {
+    const files = [...filesUnder(path.join(process.cwd(), "lib", "extract")), ...filesUnder(path.join(process.cwd(), "lib", "verify")), ...filesUnder(path.join(process.cwd(), "mcp")), path.join(process.cwd(), "lib", "pipeline.ts")];
+    for (const f of files) {
+      const text = readFileSync(f, "utf8");
+      expect(text, f).not.toMatch(/from\s+["'](?:\.\.?\/)+(?:lib\/)?(?:llm|generate)(?:\/|["'])/);
+      expect(text, f).not.toMatch(/\btriage\b["']/);
+    }
+  });
+
+  it("the sentence pass depends on the checker, never the other way round, and never on the generator", () => {
+    const triage = readFileSync(path.join(process.cwd(), "lib", "llm", "triage.ts"), "utf8");
+    expect(triage).not.toMatch(/from\s+["']@\/lib\/generate\//);
+    // Its claims carry a name the verifier knows from lib/extract, so lib/verify can word their card without lib/llm.
+    expect(triage).toMatch(/LLM_SENTENCE_VALUE[^\n]*from\s+["']@\/lib\/extract["']/);
+  });
+
   it("checkEmail takes only the final text: generator tags cannot change a verdict", () => {
     const s = scenarios.find((x) => x.id === "w-holiday-clean")!;
     const g = generateDraft(s.campaign);

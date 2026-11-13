@@ -236,9 +236,9 @@ export function CheckStep({
               stale={stale}
             />
           </div>
-          <span className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto sm:shrink-0" title={check.mode === "llm" ? `LLM + rules (${check.llmClaims} LLM-found claims); the verifier is deterministic` : "Sample-data mode: rule-based extraction; the verifier is deterministic in every mode"}>
+          <span className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto sm:shrink-0" title={modeTitle(check)}>
             <ReviewTimer startedAt={timer.startedAt} stoppedAt={timer.stoppedAt} />
-            <span className="font-label text-xs text-muted">{check.mode === "llm" ? "LLM + rules" : "Rules"}</span>
+            <span className="font-label text-xs text-muted">{modeLabel(check)}</span>
           </span>
         </div>
         <div className="flex flex-col gap-3 border-t border-line py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -428,7 +428,7 @@ export function CheckStep({
             <DiffPreview checked={check.draft} current={draft} propertyName={propertyName} />
           ) : (
             <>
-              {coverage && <CoverageLine totals={coverage.totals} on={highlightUnexamined} onToggle={() => setHighlightUnexamined((v) => !v)} />}
+              {coverage && <CoverageLine totals={coverage.totals} aiRead={aiReadCount(coverage, check)} on={highlightUnexamined} onToggle={() => setHighlightUnexamined((v) => !v)} />}
               <EmailPreview
                 draft={draft}
                 claims={check.claims}
@@ -546,15 +546,42 @@ function NotExaminedCount({ count, muted }: { count: number; muted: boolean }) {
   );
 }
 
+function modeLabel(check: CheckResponse): string {
+  if (check.mode !== "llm") return "Rules";
+  return check.sentencePass?.ok ? "LLM + sentence pass + rules" : "LLM + rules";
+}
+
+function modeTitle(check: CheckResponse): string {
+  if (check.mode !== "llm") return "Sample-data mode: rule-based extraction; the verifier is deterministic in every mode";
+  const passes = check.sentencePass?.ok ? "LLM extraction, an AI reading of every sentence, and rules" : "LLM extraction and rules";
+  return `${passes} (${check.llmClaims} LLM-found claims); the verifier is deterministic`;
+}
+
+/**
+ * Of the not-examined sentences, how many the AI sentence pass read and judged to carry no checkable fact (0 in
+ * rules-only mode, when the pass failed, and on checks saved before it existed).
+ */
+function aiReadCount(coverage: CoverageData, check: CheckResponse): number {
+  const pass = check.sentencePass;
+  if (!pass?.ok) return 0;
+  return (["subject", "preheader", "body"] as const).reduce(
+    (n, part) =>
+      n + coverage.parts[part].filter((s) => s.status === "not_examined" && pass.notCheckable.some((r) => r.part === part && r.start === s.start && r.end === s.end)).length,
+    0,
+  );
+}
+
 /** The line above the email: how many sentences were not examined, and the switch for their treatment. */
-function CoverageLine({ totals, on, onToggle }: { totals: CoverageData["totals"]; on: boolean; onToggle: () => void }) {
+function CoverageLine({ totals, aiRead, on, onToggle }: { totals: CoverageData["totals"]; aiRead: number; on: boolean; onToggle: () => void }) {
   const n = totals.notExamined;
+  const unread = n - aiRead;
+  const m = totals.sentences;
+  const aiText = `${aiRead} of ${m} ${aiRead === 1 ? "sentence carries" : "sentences carry"} no checkable fact according to the AI reading and ${aiRead === 1 ? "was" : "were"} not checked against sources.`;
+  const unreadText = `${unread} of ${m} ${m === 1 ? "sentence was" : "sentences were"} not examined — no claim was found in ${unread === 1 ? "it" : "them"}. Read ${unread === 1 ? "it" : "these"} yourself.`;
   return (
     <div data-testid="coverage-line" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-ink-soft">
       <p className="max-w-[60ch] leading-6">
-        {n === 0
-          ? "Every sentence contains at least one checked claim."
-          : `${n} of ${totals.sentences} ${totals.sentences === 1 ? "sentence was" : "sentences were"} not examined — no claim was found in ${n === 1 ? "it" : "them"}. Read ${n === 1 ? "it" : "these"} yourself.`}
+        {n === 0 ? "Every sentence contains at least one checked claim." : aiRead === 0 ? unreadText : unread === 0 ? aiText : `${aiText} ${unreadText}`}
       </p>
       {n > 0 && (
         <Button size="sm" variant="secondary" aria-pressed={on} onClick={onToggle} className="shrink-0 aria-pressed:bg-canvas">

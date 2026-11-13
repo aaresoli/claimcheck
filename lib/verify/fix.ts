@@ -7,6 +7,7 @@ import { assessWebLinkPolicy, formatPhoneNumber, linkSources, suggestLink } from
 import { normalizeUrl } from "@/lib/extract/families";
 import type { Analysis } from "./verify";
 import { splitSentences } from "@/lib/extract/text";
+import { LLM_SENTENCE_VALUE } from "@/lib/extract/rules";
 import { applyFix } from "./apply-fix";
 import { assessSource } from "@/lib/scope/assess";
 
@@ -641,6 +642,9 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
       }
       if (v.kind === "merge_field") {
         return { kind: "none", description: "Content inserted at send time can't be checked; replace it with approved copy or ask Brand Standards to add it to the safe list." };
+      }
+      if (v.kind === "feature" && v.unreviewed && v.name === LLM_SENTENCE_VALUE) {
+        return { kind: "remove_sentence", description: `No approved source was matched to this sentence. Confirm it against a source, reword it, or ask ${ownerRole}; otherwise remove it.` };
       }
       return removal(claim, `No current approved source for these dates — or request clarification from ${ownerRole}.`);
   }

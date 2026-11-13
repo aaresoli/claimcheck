@@ -15,7 +15,8 @@ import { REASON_LABEL } from "@/lib/domain/labels";
 import { getOwner } from "@/lib/domain/registry";
 import { properties } from "@/data/properties";
 import { llmConfigured } from "@/lib/llm/config";
-import { llmExtractClaims, llmGenerateDraft, llmScoreVoice } from "@/lib/llm/client";
+import { llmGenerateDraft, llmScoreVoice } from "@/lib/llm/client";
+import { llmCheckClaims, llmModeNote } from "@/lib/llm/triage";
 import { approvalGate, hashLock, resultsLock } from "@/lib/review/gate";
 import { addBusinessHours, autoEscalate } from "@/lib/runtime/sla";
 import { demoIso, demoNow } from "@/lib/runtime/clock";
@@ -132,12 +133,16 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
   let extra: Claim[] = [];
   let mode: "mock" | "llm" = "mock";
   let modeNote: string | undefined;
+  let sentencePass: CheckResponse["sentencePass"];
   let voice = scoreVoice(draft, campaign.brandId, registry);
   if (useLlm && llmConfigured()) {
-    const [ex, vs] = await Promise.all([llmExtractClaims(draft, campaign, registry), llmScoreVoice(draft, campaign.brandId, registry)]);
+    // The extraction pass and the sentence pass run in parallel (lib/llm/triage.ts); either one alone still counts.
+    const [ex, vs] = await Promise.all([llmCheckClaims(draft, campaign, registry), llmScoreVoice(draft, campaign.brandId, registry)]);
     if (ex.ok) {
-      extra = ex.value;
+      extra = ex.value.claims;
       mode = "llm";
+      modeNote = llmModeNote(ex.value);
+      sentencePass = ex.value.sentencePass.ok ? { ok: true, notCheckable: ex.value.sentencePass.notCheckable } : { ok: false };
     } else modeNote = `LLM extraction unavailable (${ex.error}); rule-based extraction only.`;
     if (vs.ok) voice = vs.value;
   }
@@ -175,6 +180,7 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     mode,
     modeNote,
     llmClaims: claims.filter((c) => c.extractor === "llm").length,
+    ...(sentencePass ? { sentencePass } : {}),
     checkedAt,
     draft,
     campaign,

@@ -1,7 +1,8 @@
 /**
  * npm run eval — runs the evaluation harness over the committed corpus in deterministic mock mode,
  * prints the metrics, and writes eval-results/latest.json (main + holdout reported separately).
- * `--llm` adds an LLM-assisted run with whichever provider `.env.local` / the environment configures.
+ * `--llm` adds an LLM-assisted run with whichever provider `.env.local` / the environment configures: the LLM extraction
+ * pass and the AI sentence pass (lib/llm/triage.ts), combined exactly as the review check combines them.
  */
 import { loadEnvConfig } from "@next/env";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -9,7 +10,7 @@ import path from "node:path";
 import { loadCorpus } from "@/lib/eval/corpus";
 import { expectedReasonMatches, runEvaluation, runEvaluationWithExtra, TARGETS, type EvalReport } from "@/lib/eval/harness";
 import { llmConfigured, llmModel, llmProvider } from "@/lib/llm/config";
-import { llmExtractClaims } from "@/lib/llm/client";
+import { llmCheckClaims } from "@/lib/llm/triage";
 import { staticRegistry } from "@/lib/domain/registry";
 import { hostedEvalCommand, hostedKeyMessage, localEvalCommand } from "@/lib/eval/commands";
 
@@ -109,10 +110,14 @@ console.log(`\nWrote eval-results/latest.json`);
 
 async function runLlm() {
   const provider = llmProvider()!;
-  console.log(`\nLLM-assisted run: ${provider} / ${llmModel()}`);
+  console.log(`\nLLM-assisted run: ${provider} / ${llmModel()} (extraction pass + sentence pass)`);
+  let partial = { extraction: 0, sentencePass: 0 };
   const extract = async (item: Parameters<Parameters<typeof runEvaluationWithExtra>[2]>[0]) => {
-    const r = await llmExtractClaims(item.email.email, item.email.campaign, staticRegistry);
-    return r.ok ? r.value : null;
+    const r = await llmCheckClaims(item.email.email, item.email.campaign, staticRegistry);
+    if (!r.ok) return null;
+    if (!r.value.extraction.ok) partial = { ...partial, extraction: partial.extraction + 1 };
+    if (!r.value.sentencePass.ok) partial = { ...partial, sentencePass: partial.sentencePass + 1 };
+    return r.value.claims;
   };
   const lMain = await runEvaluationWithExtra(loadCorpus("main"), "main", extract);
   const lHold = holdoutItems.length ? await runEvaluationWithExtra(holdoutItems, "holdout", extract) : null;
@@ -132,9 +137,10 @@ async function runLlm() {
   const runs = [lMain, lV2, lHold, lB, lC, lHV2, lE, lF, lD, lI, lJ, lK, lL, lM, lN];
   for (const r of runs) if (r) print(r);
   console.log(`\nLLM calls failed for ${runs.reduce((n, r) => n + (r?.llmFailures ?? 0), 0)} email(s) (scored rules-only).`);
+  console.log(`Only one pass answered: extraction failed for ${partial.extraction} email(s), the sentence pass for ${partial.sentencePass}.`);
   writeFileSync(
     path.join(out, "latest-llm.json"),
-    JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", provider, model: llmModel(), main: lMain, v2: lV2, holdout: lHold, holdoutB: lB, holdoutC: lC, holdoutV2: lHV2, holdoutE: lE, holdoutF: lF, holdoutD: lD, holdoutI: lI, holdoutJ: lJ, holdoutK: lK, holdoutL: lL, holdoutM: lM, holdoutN: lN }, null, 2) + "\n",
+    JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", provider, model: llmModel(), sentencePass: true, partialFailures: partial, main: lMain, v2: lV2, holdout: lHold, holdoutB: lB, holdoutC: lC, holdoutV2: lHV2, holdoutE: lE, holdoutF: lF, holdoutD: lD, holdoutI: lI, holdoutJ: lJ, holdoutK: lK, holdoutL: lL, holdoutM: lM, holdoutN: lN }, null, 2) + "\n",
   );
   console.log("Wrote eval-results/latest-llm.json");
 }

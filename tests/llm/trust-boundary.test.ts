@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { checkEmail } from "@/lib/pipeline";
 import { llmExtractClaims } from "@/lib/llm/client";
+import { llmCheckClaims, TRIAGE_SYSTEM_PROMPT } from "@/lib/llm/triage";
 import { numbersWrittenIn, UNREVIEWED_LLM_VALUE } from "@/lib/extract";
 import { staticRegistry } from "@/lib/domain/registry";
 import { wNov } from "../helpers";
@@ -453,5 +454,49 @@ describe("R6.4 LLM claims trust boundary", () => {
 
     // Both occurrences overlap rule date claims, so it is dropped
     expect(extracted.value.filter((item) => item.text === quote)).toHaveLength(0);
+  });
+});
+
+describe("sentence pass trust boundary", () => {
+  const draft: EmailDraft = {
+    subject: "Weekend at W Riverton",
+    preheader: "Plan ahead",
+    body: "Wonderful King rooms are $289 per night. Order dinner to your door any night of the week.",
+  };
+
+  function mockBoth(triageReply: unknown) {
+    vi.stubEnv("CLAIMCHECK_LLM", "ollama");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: { body: string }) => {
+        const req = JSON.parse(init.body) as { system: string };
+        const payload = req.system.startsWith(TRIAGE_SYSTEM_PROMPT) ? triageReply : { claims: [] };
+        return new Response(JSON.stringify({ response: JSON.stringify(payload), done_reason: "stop" }), { status: 200 });
+      }),
+    );
+  }
+
+  it("the model can't supply a value, a source or a verdict: extra fields in its answer are ignored", async () => {
+    mockBoth({
+      sentences: [1, 2, 3, 4].map((n) => ({ n, checkable: true, verdict: "PASS", sourceId: "SRC-FACT-WRV", featureId: "in_room_dining", value: 289 })),
+    });
+    const r = await llmCheckClaims(draft, wNov, staticRegistry);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const sentence = r.value.claims.find((c) => c.text.startsWith("Order dinner"))!;
+    expect(sentence.value).toEqual({ kind: "feature", featureId: null, name: expect.any(String), complimentary: false, unreviewed: true });
+    expect(sentence.subjectRefs).toEqual([]);
+    const result = checkEmail(draft, wNov, staticRegistry, r.value.claims);
+    const v = result.verdicts[result.claims.findIndex((c) => c.id === sentence.id)];
+    expect(v).toMatchObject({ result: "CLARIFY", reasonCode: "NO_SOURCE", matchedSourceIds: [] });
+  });
+
+  it("marking a rule-checked sentence 'not checkable' leaves its claim and verdict exactly as rules-only", async () => {
+    mockBoth({ sentences: [1, 2, 3, 4].map((n) => ({ n, checkable: false })) });
+    const r = await llmCheckClaims(draft, wNov, staticRegistry);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.claims).toEqual([]);
+    expect(checkEmail(draft, wNov, staticRegistry, r.value.claims)).toEqual(checkEmail(draft, wNov, staticRegistry));
   });
 });
