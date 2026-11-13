@@ -29,6 +29,7 @@ import {
   extractTaxStatements,
   extractUrgency,
 } from "./new-families";
+import { unverifiedDetails } from "./detail-net";
 import { escapeRegExp, findPhrase, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
 
 export interface ExtractOptions {
@@ -318,6 +319,10 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
   });
 
   if (opts.safetyNet !== false) validKept.push(...unreviewedSentences(sentences, validKept, registry));
+  if (opts.safetyNet !== false) {
+    const roomTypeNames = [...new Set(registry.sources.flatMap((s) => (s.claimType === "rate" ? [roomTypeKey(s.value.roomType)] : [])))];
+    validKept.push(...unverifiedDetails(normalized, sentences, validKept, NET_QUALIFIER, NET_FOOTER, roomTypeNames));
+  }
   validKept.sort((a, b) => a.start - b.start);
 
   const roomTypes = [...new Set(registry.sources.flatMap((s) => (s.claimType === "rate" ? [roomTypeKey(s.value.roomType)] : [])))];
@@ -387,6 +392,7 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
         claimType = "offer";
       }
     }
+    if (value.kind === "feature" && value.context) value = { ...value, context: toOriginalSpan(value.context.start, value.context.end) };
     const origSpan = toOriginalSpan(c.start, c.end);
     const textSlice = text.slice(origSpan.start, origSpan.end);
     // Who the sentence addresses (E10): a named elite tier, and whether it limits the promise to members at all.

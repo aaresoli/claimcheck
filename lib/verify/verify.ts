@@ -15,6 +15,7 @@ import { freshnessPolicy, isStaleOn } from "@/lib/temporal/staleness";
 import { assessWebLinkPolicy, classifyDomain, formatPhoneNumber, linkSources, registeredLinks, suggestLink, type DomainVerdict } from "./links";
 import { normalizeUrl } from "@/lib/extract/families";
 import { nextStepsFor } from "./next-steps";
+import { analyzeDetail, explainDetail } from "./detail";
 import { describeAudience, eligibleVia, promisesBenefit, requiredAudience, type EligibleVia } from "./audience";
 
 export type { VerifyContext } from "./candidates";
@@ -198,6 +199,7 @@ function analyzeLink(claim: Claim, v: Extract<NormalizedValue, { kind: "link" }>
 export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
   const flags: DecisionFlags = { ...NO_FLAGS };
   const category = categoryOf(claim, ctx.registry.sources);
+  if (claim.value.kind === "feature" && claim.value.detail) return analyzeDetail(claim, ctx, analyzeClaim, { flags, category });
   const assess = (s: Source) => assessSource(s, ctx.campaign, ctx.registry.participation);
 
   /* Step 1 — the region's legal rule set, always first; a legal result overrides everything (rows 1–2, F11). */
@@ -739,6 +741,8 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
   const c = analysis.focus;
   const s = c?.source;
   const label = CLAIM_TYPE_LABEL[claim.claimType].toLowerCase();
+  const detail = explainDetail(claim, analysis, reasonCode, ctx, getOwner(s?.ownerId ?? defaultOwnerFor(claim.claimType, property?.operatingModel), reg).role);
+  if (detail) return detail;
   switch (reasonCode) {
     case "VERIFIED":
       if (claim.value.kind === "date_range")

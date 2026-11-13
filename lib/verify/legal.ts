@@ -75,12 +75,26 @@ export function nightsFor(claim: Claim, ctx: VerifyContext): number {
   return 1;
 }
 
+/**
+ * "$294 a night, which is the $259 room plus the $35 destination fee": the sentence names the mandatory fee and states
+ * both the price before it and the price with it, so each of the two prices is shown with its total.
+ */
+function addsFeeInSentence(claim: Claim, money: Extract<Claim["value"], { kind: "money" }>, ctx: VerifyContext, feePerNight: number): boolean {
+  const near = ctx.claims.filter((c) => c.id !== claim.id && c.extractor !== "llm" && c.sentenceId === claim.sentenceId && c.value.kind === "money" && c.value.currency === money.currency);
+  if (!near.some((c) => c.value.kind === "money" && c.value.role === "fee" && Math.abs(c.value.amount - feePerNight) < 0.005)) return false;
+  const fee = feePerNight * nightsFor(claim, ctx);
+  return near.some(
+    (c) => c.value.kind === "money" && PRICE_ROLES.has(c.value.role) && (Math.abs(c.value.amount - (money.amount + fee)) < 0.005 || Math.abs(money.amount - (c.value.amount + fee)) < 0.005),
+  );
+}
+
 /** Does the email state a total price (including the mandatory fee) for this price claim? */
 function statesTotal(claim: Claim, ctx: VerifyContext, feePerNight: number): boolean {
   if (claim.value.kind !== "money") return true;
   if (claim.value.qualifier === "total") return true;
   const claimMoney = claim.value;
   const expected = claimMoney.amount + feePerNight * nightsFor(claim, ctx);
+  if (addsFeeInSentence(claim, claimMoney, ctx, feePerNight)) return true;
   return ctx.claims.some(
     (c) =>
       c.id !== claim.id &&

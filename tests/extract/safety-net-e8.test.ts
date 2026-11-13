@@ -5,7 +5,8 @@ import { verifyClaims } from "@/lib/verify/verify";
 import { wHoliday } from "../helpers";
 
 const ex = (text: string, safetyNet = true) => extractPart(text, "body", { campaign: wHoliday, safetyNet });
-const unreviewed = (claims: Claim[]) => claims.filter((c) => c.value.kind === "feature" && c.value.unreviewed);
+// Unverified-detail claims are proposals the verifier decides against matched sources (tests/verify/unverified-detail.test.ts).
+const unreviewed = (claims: Claim[]) => claims.filter((c) => c.value.kind === "feature" && c.value.unreviewed && !c.value.detail);
 const flagged = (text: string) => unreviewed(ex(text)).map((c) => c.text);
 
 describe("safety net inside sentences that have claims (E8)", () => {

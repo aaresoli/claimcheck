@@ -681,6 +681,13 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     tier: z.string().optional(),
     /** Negated amenity/feature ("no pool", "A pool is not available"). */
     negated: z.boolean().optional(),
+    /**
+     * Safety net (unverified detail): a schedule, a universal or exclusive word, an inclusion or a bare quantity next to
+     * other claims. The verifier judges it against the sources those claims match (lib/verify/detail.ts).
+     */
+    detail: z.enum(["schedule", "universal", "inclusion", "quantity"]).optional(),
+    /** Unverified detail: the span (offsets in the same email part) whose claims the detail is read against. */
+    context: z.object({ start: z.number().int().nonnegative(), end: z.number().int().nonnegative() }).optional(),
   }),
   z.object({
     kind: z.literal("date_range"),

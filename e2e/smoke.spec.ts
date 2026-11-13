@@ -125,7 +125,8 @@ test("elite perks: audience eligibility changes the verdict and an approved qual
   await page.getByRole("button", { name: "Check every claim →" }).click();
   const claims = page.getByRole("list", { name: "Claims", exact: true });
   const upgrade = claims.locator(":scope > li").filter({ hasText: "room upgrade" });
-  const lateCheckout = claims.locator(":scope > li").filter({ hasText: "late checkout" });
+  // The claim's own row, by its quoted heading (the "2 pm" detail row beside it names the claim in its explanation).
+  const lateCheckout = claims.locator(":scope > li").filter({ hasText: "“late checkout”" });
   await expect(upgrade).toContainText("Perk promised to an audience that isn't eligible");
   await expect(lateCheckout.locator(":scope > button")).toContainText("Escalate");
 

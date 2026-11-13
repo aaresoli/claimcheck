@@ -48,13 +48,13 @@ const PHRASE: Record<string, string> = {
   indoor_pool: "the indoor heated pool",
   bar_lounge: "the lounge",
   spa: "the spa",
-  fitness_center: "a 24-hour fitness center",
+  fitness_center: "a fitness center",
   meeting_space: "meeting space",
   ev_charging: "EV charging",
   self_parking: "self-parking at no extra charge",
   airport_shuttle: "the airport shuttle",
   hot_tub: "the whirlpool",
-  business_center: "a 24-hour business center",
+  business_center: "a business center",
   concierge: "the concierge desk",
   mobile_key: "Mobile Key check-in",
 };
@@ -212,7 +212,9 @@ export function generateDraft(campaign: Campaign, opts: { risk?: RiskKind | null
   const amenityNames = amenities.slice(0, 3).map((a) => {
     if (a.featureId === "wifi" && a.complimentary) return "free Wi-Fi";
     if (a.featureId === "restaurant" && copy.restaurantPhrase) return fill(copy.restaurantPhrase, { signature: signatureTerm });
-    return PHRASE[a.featureId] ?? featureById.get(a.featureId)?.label.toLowerCase() ?? a.featureId;
+    const phrase = PHRASE[a.featureId] ?? featureById.get(a.featureId)?.label.toLowerCase() ?? a.featureId;
+    // Opening hours only as the hotel's own fact sheet states them ("24-hour" is not true of every hotel's gym).
+    return /\b24-hour\b/i.test(a.detail) ? phrase.replace(/^a /, "a 24-hour ") : phrase;
   });
 
   const vars = { city: property.city, property: property.name, bookBy, signature: signatureTerm };

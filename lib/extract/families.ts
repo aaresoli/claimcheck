@@ -278,7 +278,11 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
       const suffixText = suffix.toLowerCase();
       const hasTotalSuffix = /\b(?:total|all[- ]in|all in)\b/i.test(suffixText);
       const hasTotalBefore = TOTAL_BEFORE.test(before);
-      const hasTotalAfter = Boolean(totalAfterMatch);
+      // "$324 a night including the $35 destination fee": the cue runs on past the next amount to the fee it names.
+      const includesNextFee =
+        /^\s*(?:(?:per|a|each)\s+(?:room\s+)?night\b|nightly\b)?\s*,?\s*includ(?:ing|es)\s+(?:the\s+)?$/i.test(after) &&
+        /^[$€]?\s?\d+(?:[.,]\d{1,2})?\s*(?:(?:per|a|each)[\s-]+night\s+|nightly\s+)?(?:destination|resort|amenity|facility|urban|service)\s+(?:fee|charge|surcharge)\b/i.test(s.text.slice(nextMoneyStart));
+      const hasTotalAfter = Boolean(totalAfterMatch) || includesNextFee;
       const hasTotalWording = hasTotalSuffix || hasTotalBefore || hasTotalAfter;
 
       let per: "night" | "stay" | "unspecified" = "unspecified";

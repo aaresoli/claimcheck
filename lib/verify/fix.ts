@@ -791,7 +791,9 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
     claim.value.kind === "partner_mark" ||
     claim.claimType === "brand_rule" ||
     claim.value.kind === "merge_field" ||
-    claim.claimType === "legal_rule"
+    claim.claimType === "legal_rule" ||
+    // Unverified detail: only a removal the re-check accepts, never fallback copy over a sentence whose claims pass.
+    (claim.value.kind === "feature" && Boolean(claim.value.detail))
   ) {
     return verified;
   }

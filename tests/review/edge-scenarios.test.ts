@@ -43,6 +43,8 @@ describe("edge scenarios: observed pipeline behavior", () => {
     ],
     "edge-ambassador-only": [
       ["room upgrade", "PASS", "VERIFIED"],
+      // Unverified-detail check: the hour is stated in the Ambassador benefit's own terms.
+      ["4 pm", "PASS", "VERIFIED"],
       ["late checkout", "PASS", "VERIFIED"],
     ],
   };
