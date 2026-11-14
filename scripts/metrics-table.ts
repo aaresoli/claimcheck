@@ -28,6 +28,7 @@ const rows: Array<[string, EvalReport | null | undefined]> = [
   ["Holdout N (blind, Claude Opus 5.5)", file.holdoutN],
   ["Holdout O (blind, Claude Opus 5.5)", file.holdoutO],
   ["Holdout P (blind, Claude Opus 5.5)", file.holdoutP],
+  ["Holdout Q (development, Claude Opus 5.5)", file.holdoutQ],
 ];
 console.log("| Set | Emails | Planted caught (≥ 85%) | Expected verdict | Expected reason | False positives | Provenance (source / no-source) | Sourced claims | Correct claims extracted |");
 console.log("|---|---|---|---|---|---|---|---|---|");
