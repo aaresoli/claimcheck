@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/cn";
 import { ClaimCard } from "./claim-card";
-import { brandFidelity } from "@/lib/voice/fidelity";
+import { brandFidelity, VOICE_FLOOR } from "@/lib/voice/fidelity";
 import { DiffPreview, EmailPreview } from "./email-preview";
 import { ReviewTimer } from "./timer";
 import { VerdictCounts } from "./verdict-counts";
@@ -632,7 +632,7 @@ function ClaimsScroller({ children }: { children: ReactNode }) {
  * Brand fidelity = factual gate + compliance gate + voice score (F2); the gates decide, voice can't override them.
  * One control: the pill shows the gates and the voice score; opening it shows the (secondary) voice rubric.
  */
-function FidelityControl({ fidelity: f, voice, stale }: { fidelity: ReturnType<typeof brandFidelity>; voice: CheckResponse["voice"]; stale: boolean }) {
+export function FidelityControl({ fidelity: f, voice, stale }: { fidelity: ReturnType<typeof brandFidelity>; voice: CheckResponse["voice"]; stale: boolean }) {
   const gate = (ok: boolean, label: string) => (
     <span className={ok ? "text-pass" : "text-escalate"}>
       <span aria-hidden>{ok ? "✓" : "✗"}</span> {label}
@@ -659,15 +659,23 @@ function FidelityControl({ fidelity: f, voice, stale }: { fidelity: ReturnType<t
       <div className="absolute left-0 z-30 mt-2 w-[min(24rem,calc(100vw-3rem))] rounded-lg border border-line bg-paper p-4 shadow-lg">
         <p className="text-xs leading-5 text-ink">{f.summary}</p>
         <p className="mt-2 text-[11px] text-muted">Facts and compliance are gates; the voice score is secondary and never blocks approval.</p>
+        <p data-testid="voice-floor-note" className="mt-1 text-[11px] text-muted">The on-brand label needs {VOICE_FLOOR.toFixed(1)}/5 or more. Advisory only.</p>
         <div data-testid="voice-scorecard" className="mt-2 max-h-96 space-y-3 overflow-y-auto border-t border-line pt-2">
           {(["mechanics", "tone"] as const).map((layer) => (
             <section key={layer} aria-label={layer === "mechanics" ? "Mechanics" : "Tone"} data-testid={`voice-${layer}`}>
               <h3 className="font-semibold text-ink">{layer === "mechanics" ? "Mechanics" : "Tone"} · {voice[layer] === null ? "not assessed" : `${voice[layer].toFixed(1)}/5`}</h3>
+              {layer === "tone" && voice.dimensions.some((d) => d.layer === "tone" && d.assessed === false) && (
+                <p className="mt-0.5 text-muted">A scale with no tone cue words in the draft is not assessed and is left out of the score.</p>
+              )}
               <ul className="mt-1 space-y-2">
-                {voice.dimensions.filter((d) => d.layer === layer).map((d) => (
+                {voice.dimensions.filter((d) => d.layer === layer).map((d) => d.assessed === false ? (
+                  <li key={d.id} data-testid={`voice-dimension-${d.id}`} className="text-muted">
+                    <span className="font-medium text-ink-soft">{d.label}</span>: not assessed{d.target !== undefined && <> · brand target <span className="tabular-nums">{d.target}/5</span></>}
+                  </li>
+                ) : (
                   <li key={d.id} data-testid={`voice-dimension-${d.id}`}>
-                    <p><span className="font-medium text-ink">{d.label}</span>: {d.assessed === false ? d.explanation : <><span className="tabular-nums">{d.score}/5</span> — {d.explanation}</>}</p>
-                    {layer === "tone" && d.assessed !== false && <p className="text-muted">Position {d.position}/5, target {d.target}/5{d.estimate === "heuristic" ? " · heuristic estimate" : " · LLM assessment"}</p>}
+                    <p><span className="font-medium text-ink">{d.label}</span>: <span className="tabular-nums">{d.score}/5</span> — {d.explanation}</p>
+                    {layer === "tone" && <p className="text-muted">Position {d.position}/5, target {d.target}/5{d.estimate === "heuristic" ? " · heuristic estimate" : " · LLM assessment"}</p>}
                     {d.evidence.length > 0 && <p className="text-muted">Evidence: {d.evidence.map((e) => `“${e.text}”`).join("; ")}</p>}
                     {d.suggestion && <p className="text-ink-soft">Suggestion: {d.suggestion}</p>}
                   </li>

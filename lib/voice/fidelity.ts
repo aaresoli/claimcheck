@@ -42,6 +42,6 @@ export function brandFidelity(
     ? `On brand: every claim verified, no compliance issues, voice ${voice.score}/5.`
     : !factual.ok || !compliance.ok
       ? `Not on brand yet: ${[!factual.ok && `${unverified} unverified claim(s)`, !compliance.ok && `${issues} compliance issue(s)`].filter(Boolean).join(" and ")} — however good it sounds.`
-      : `Facts and compliance pass, but the voice score (${voice.score}/5) is below ${VOICE_FLOOR}.`;
+      : `Facts and compliance pass, but the voice score (${voice.score}/5) is below the ${VOICE_FLOOR.toFixed(1)}/5 floor.`;
   return { factual, compliance, voice, onBrand, summary };
 }

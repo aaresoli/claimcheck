@@ -171,6 +171,7 @@ Empty scope arrays mean "applies to all"; an absent booking or stay window means
 | `eval:ablation` | Ablation study → `eval-results/ablation.json` |
 | `eval:mutation` | Mutation + metamorphic testing → `eval-results/mutation.json` (the pre-fix baselines `mutation-baseline.json` and `mutation-baseline-e8.json` are historical records, never regenerated) |
 | `eval:voice-calibration` | Compare tool and human voice scores → `eval-results/voice-calibration.json`; the template CSV has empty human scores |
+| `eval:voice-separation` | Each draft's voice score on its own brand's profile versus the highest on another brand's, with a floor sweep (counts and means only) → `eval-results/voice-separation.json` |
 | `eval:first-runs` | First run of each fresh set, recovered from git with `git show <commit>:<file>` → `eval-results/first-runs.json` |
 | `eval:fabrication` | Local (`CLAIMCHECK_LLM=ollama`): pressure × voice (90 drafts) and temperature × voice (90 drafts) on the one local model. Hosted: shipped-model pressure test (45 drafts), then separate temperature grid on `CLAIMCHECK_FABRICATION_MODEL` (90 drafts). `--runs`, `--limit` for smoke runs (marked partial) |
 | `export:drafter-prompt` / `voice:extract` / `mcp` | Render the data-built prompt; propose a voice profile with an LLM; launch the read-only MCP server |
@@ -658,14 +659,22 @@ result?". `tests/verify/decision-table.test.ts` (27 tests) covers every row and 
   Required email elements stay in the compliance gate and do not affect the voice score. Four tone dimensions use
   [NN/g's framework](https://www.nngroup.com/articles/tone-of-voice-dimensions/): funny–serious,
   formal–casual, respectful–irreverent, enthusiastic–matter-of-fact. Each has a brand target from 1 to 5 and scores
-  `5 − |estimated position − target|`. Mock mode labels lexical positions as heuristic estimates; configured LLM
-  mode supplies tone positions with verbatim located evidence. Every dimension shows evidence and a suggestion.
+  `5 − |estimated position − target|`. Mock mode places a scale from lexical cue words and labels the position a
+  heuristic estimate; a scale with no cue words (cue words in required boilerplate, links and `[NEEDS SOURCE: …]`
+  placeholders are ignored) is reported as not assessed, has no position and does not count, so `overall` is the mean
+  of the assessed dimensions and `tone` is null when no scale was assessed. Configured LLM mode supplies all four tone
+  positions with verbatim located evidence. Every dimension shows evidence and a suggestion.
   Suggested rewrites are dropped if claim extraction finds a new claim by type and normalized value. The blind-test
   machine guess still uses mechanics only (0 of 38 guesses changed at E13). The 15-email calibration CSV has empty
   human scores; agreement and quadratic-weighted kappa are pending human scoring.
 - **Brand fidelity (`brandFidelity`):** factual gate (no unverified claims) + compliance gate (no LEGAL_RULE,
-  FEE_DISCLOSURE, UNAPPROVED_LINK or brand-category issue, and no missing email element) + voice score ≥ 3/5
-  (`VOICE_FLOOR`). Voice never overrides a failed gate. Shown as a pill in Step 4 and defined on `/brand`.
+  FEE_DISCLOSURE, UNAPPROVED_LINK or brand-category issue, and no missing email element) + voice score ≥ 4.0/5
+  (`VOICE_FLOOR`, advisory: it decides only the label and never blocks approval). The floor comes from
+  `eval-results/voice-separation.json` (`npm run eval:voice-separation`): of 257 development drafts (demo drafts and
+  every corpus set except Holdout R), 236 reach 4.0 on their own brand's profile and 116 on the other brand's; at
+  3.0, used by earlier builds, 257 and 256 do. Blind Holdout R, scored once: 16 of 18 and 6 of 18 at 4.0. These are
+  rule-based scores on emails written to test claims, with no human voice ratings yet, so 4.0 is a working value to
+  confirm with the sponsor. Voice never overrides a failed gate. Shown as a pill in Step 4 and defined on `/brand`.
 - **Blind test (`lib/eval/blind.ts`):** brand names are masked with each pack's `nameMasks`; a seeded mulberry32
   shuffle picks the items; the "machine guess" uses deterministic mechanics only. The `/evaluate/blind`
   page draws **8 emails from the main corpus and Holdout A**, and the default seed advances by 7,919 after each

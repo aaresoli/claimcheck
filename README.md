@@ -27,7 +27,9 @@ number must be written in its quote, and legal rules use rule-extracted claims o
 be sent, insert copy from the **approved claim library**, **apply all safe fixes** at once, see **which audience segments** the
 email is safe for, and send every open item as one request per owner. Approvals carry a **valid-until date**, and **scheduled
 monitoring** alerts owners to drift, expiry and stale sources. Overriding an escalation needs a **second reviewer**. Voice feedback separates six deterministic
-mechanics from four tone dimensions; brand packs inherit SAMPLE enterprise guardrails and creative zones. The check screen
+mechanics from up to four tone dimensions (in rules mode a tone scale with no cue words is shown as not assessed and left
+out of the score); the advisory "on brand" label needs a voice score of 4.0/5 (`VOICE_FLOOR`, set from
+`eval-results/voice-separation.json`, see `/brand#voice-floor`) and never blocks approval; brand packs inherit SAMPLE enterprise guardrails and creative zones. The check screen
 also says **how many sentences were not examined** (no claim was found in them) and highlights them, and each PASS card
 says what its pass covers. In LLM mode an **AI sentence pass** marks sentences that state something checkable; one that
 no claim covers goes to a person as CLARIFY. The model adds scrutiny, with one stated exception, **source linking**:
@@ -82,6 +84,7 @@ and date.
 | `npm run eval:ablation` | Ablation: what each verification layer contributes → `eval-results/ablation.json` |
 | `npm run eval:mutation` | Mutation + metamorphic robustness testing (incl. held-out wording) → `eval-results/mutation.json` |
 | `npm run eval:voice-calibration` | Compare human and tool voice scores; the committed template has no human scores yet |
+| `npm run eval:voice-separation` | Voice score on each draft's own brand profile versus the other brand's, and a floor sweep → `eval-results/voice-separation.json` |
 | `npm run eval:first-runs` | Each fresh test set's first run, recovered from git history → `eval-results/first-runs.json` |
 | `npm run eval -- --llm` | Same as `eval`, plus an LLM-assisted run (extraction pass, sentence pass and source linking; `--no-link` leaves linking out; local Ollama or a key) → `eval-results/latest-llm.json` |
 | `npx tsx scripts/eval-dev.ts <set> … [--llm]` | Development scoring of the named sets only, so a blind set is never scored by accident; writes nothing unless `--out` is given |

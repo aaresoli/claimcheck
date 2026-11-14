@@ -35,7 +35,11 @@ verdicts. `tests/brand-packs/hierarchy.test.ts` checks the inheritance and no-re
 
 For the four tone targets, **1 is the first pole** (funny, formal, respectful, enthusiastic) and 5 is the second.
 The current SAMPLE targets are W 2/5/4/1 and Courtyard 4/3/2/3 in that order. The mock score is a labeled
-heuristic estimate; a configured LLM supplies tone only, while the six mechanics dimensions stay deterministic.
+heuristic estimate from cue words, and a scale with no cue words is not assessed and does not count; a configured LLM
+supplies all four tone positions, while the six mechanics dimensions stay deterministic. Keep `registerWords` to words
+that signal the brand's register, not words that occur in plain facts (such as "per night"), or every factual line
+counts as brand voice. After adding a brand, run `npm run eval:voice-separation` and commit
+`eval-results/voice-separation.json`; its test fails until the file is regenerated.
 Required email elements are checked by the compliance gate and do not enter the voice score. Brand Standards should
 review any extracted voice-profile proposal before editing a pack: `npm run voice:extract -- <brandId> <samples…>`
 creates proposal files only and never writes `/data`.

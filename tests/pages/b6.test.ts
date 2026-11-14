@@ -6,7 +6,7 @@ import { AUTHORITY_MAP } from "@/lib/authority/map";
 import { addBusinessHours, autoEscalate, slaStatus } from "@/lib/runtime/sla";
 import type { Ticket } from "@/lib/runtime/types";
 import { inventoryBreakdowns, inventoryRecordCounts, portfolioMatrix, simulateGovernanceTrace, smePackCsv, smePackMarkdown } from "@/lib/sme/pack";
-import { brandFidelity } from "@/lib/voice/fidelity";
+import { brandFidelity, VOICE_FLOOR } from "@/lib/voice/fidelity";
 import { cyNov } from "../helpers";
 
 describe("SME briefing pack (F3)", () => {
@@ -129,6 +129,11 @@ describe("brand fidelity (F2) — two gates and a score", () => {
   it("is on brand only when both gates pass and voice clears the floor", () => {
     expect(brandFidelity([pass, pass], 4.2).onBrand).toBe(true);
     expect(brandFidelity([pass], 2.4)).toMatchObject({ onBrand: false, factual: { ok: true }, compliance: { ok: true }, voice: { ok: false } });
+  });
+
+  it("names the floor with one decimal when only the voice score falls short", () => {
+    expect(brandFidelity([pass], VOICE_FLOOR - 0.5).summary).toBe(`Facts and compliance pass, but the voice score (${VOICE_FLOOR - 0.5}/5) is below the ${VOICE_FLOOR.toFixed(1)}/5 floor.`);
+    expect(brandFidelity([pass], VOICE_FLOOR).onBrand).toBe(true);
   });
 
   it("an unverified claim or a compliance issue fails the gate however good the voice score", () => {

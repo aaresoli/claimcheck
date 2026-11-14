@@ -220,8 +220,13 @@ every approval until those records are re-verified.
 Voice v2 separates six deterministic **mechanics** dimensions from the four [NN/g tone dimensions](https://www.nngroup.com/articles/tone-of-voice-dimensions/)
 (Kate Moran, July 17, 2016). Each brand pack gives 1–5 targets for funny–serious, formal–casual,
 respectful–irreverent and enthusiastic–matter-of-fact; W uses 2/5/4/1, Courtyard 4/3/2/3. These are team
-interpretations of public positioning. Mock tone is a labeled lexical estimate; configured LLM tone uses
-structured positions and located verbatim evidence. Mechanics formulas are unchanged; required email elements
+interpretations of public positioning. Mock tone is a labeled lexical estimate from cue words; a scale with
+no cue words is reported as not assessed and left out of the score (cue words in required boilerplate, links and
+`[NEEDS SOURCE: …]` placeholders do not count). Configured LLM tone assesses all four scales with structured positions
+and located verbatim evidence. The advisory "on brand" label needs a voice score of 4.0/5 (`VOICE_FLOOR`); it never
+blocks approval. In `eval-results/voice-separation.json`, 236 of 257 development drafts reach 4.0 on their own
+brand's profile and 116 on the other brand's (at the earlier 3.0, 257 and 256); blind Holdout R gives 16 of 18 and
+6 of 18. The scores are rule-based, the corpus was written to test claims, and no human voice ratings exist yet. Mechanics formulas are unchanged; required email elements
 remain in the compliance gate, outside the voice score. The suggestion filter drops a rewrite if extraction finds
 a claim with a new type and normalized value.
 
@@ -982,6 +987,7 @@ empty scores; agreement and quadratic-weighted kappa await human ratings.
 | Send window of a demo scenario | `npx tsx scripts/send-window.ts <scenario-id>` | — |
 | End-to-end and accessibility tests | `npm run test:e2e` | — |
 | Voice calibration | `npm run eval:voice-calibration` | `eval-results/voice-calibration.json` (currently zero human scores) |
+| Voice floor separation | `npm run eval:voice-separation` | `eval-results/voice-separation.json` |
 | Prompt export and read-only MCP | `npm run export:drafter-prompt`; `npm run mcp` | `docs/DRAFTER_PROMPT.md`; stdio server |
 
 Tests fail if the committed ablation or mutation results no longer match a fresh run, so the numbers shown in the app

@@ -3,6 +3,7 @@ import { brands } from "@/data/brands";
 import { PrintButton } from "@/components/print-button";
 import { PageHeader } from "@/components/page-header";
 import { TONE_CITATION, TONE_DIMENSIONS } from "@/lib/voice/tone";
+import { VOICE_FLOOR } from "@/lib/voice/fidelity";
 
 export const metadata: Metadata = { title: "Voice rubric" };
 
@@ -27,6 +28,7 @@ export default function RubricPage() {
             <p>
               The team&apos;s interpretation of public brand positioning (sample, not a Marriott brand standard). Score six mechanics and four tone dimensions 1–5. Required email elements remain a separate compliance gate.
             </p>
+            <p className="mt-2 text-xs text-muted">In the tool, a draft gets the &ldquo;on brand&rdquo; label at a voice score of {VOICE_FLOOR.toFixed(1)}/5 or more, once facts and compliance pass. The floor is advisory and never blocks approval.</p>
             <p className="mt-2 text-xs text-muted">Tone scales: <a href={TONE_CITATION.url} className="text-accent underline">{TONE_CITATION.title}</a>, {TONE_CITATION.author}, Nielsen Norman Group ({TONE_CITATION.date}).</p>
           </>
         }

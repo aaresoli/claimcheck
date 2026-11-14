@@ -9,11 +9,23 @@ import { brandPackAdditions } from "@/data/brand-packs";
 import { enterprise } from "@/data/brand-packs/enterprise";
 import { pastEmails } from "@/data/past-emails";
 import { VOICE_FLOOR } from "@/lib/voice/fidelity";
+import separation from "@/eval-results/voice-separation.json";
 import { TONE_CITATION, TONE_DIMENSIONS } from "@/lib/voice/tone";
 import { VoiceProfileForm } from "@/components/brand/voice-profile-form";
 import type { BrandZones } from "@/lib/domain/schemas";
 
 export const metadata: Metadata = { title: "Brand voice & fidelity" };
+
+/** Development drafts for the floor sweep: the demo group and the development corpus sets, pooled. */
+const DEV_GROUPS = [separation.groups.demo, separation.groups.development];
+const DEV_N = DEV_GROUPS.reduce((n, g) => n + g.total.n, 0);
+const DEV_SWEEP = separation.groups.development.sweep.map(({ floor }) => ({
+  floor,
+  ownPass: DEV_GROUPS.reduce((n, g) => n + (g.sweep.find((r) => r.floor === floor)?.ownPass ?? 0), 0),
+  otherPass: DEV_GROUPS.reduce((n, g) => n + (g.sweep.find((r) => r.floor === floor)?.otherPass ?? 0), 0),
+}));
+const BLIND_AT_FLOOR = separation.groups.blind.sweep.find((r) => r.floor === VOICE_FLOOR);
+const ofN = (k: number, n: number) => `${k} of ${n} (${n ? Math.round((k / n) * 100) : 0}%)`;
 
 const DEFINITIONS = [
   {
@@ -70,11 +82,11 @@ export default function BrandPage() {
           {[
             ["Factual fidelity", "Gate", "Every claim PASSes against an approved, current, in-scope source."],
             ["+", "", ""],
-            ["Voice fidelity", "Score 1–5", "Six deterministic mechanics checks and four tone positions versus the brand's profile. Required elements are checked by the compliance gate."],
+            ["Voice fidelity", "Score 1–5", "Six rule-based mechanics checks plus up to four tone scales, against the brand's profile. In sample-data mode a tone scale is scored only when the rules find cue words for it; with a model configured, all four are assessed. Required elements are checked by the compliance gate."],
             ["+", "", ""],
             ["Compliance", "Gate", "No legal-rule, fee-disclosure, other-brand naming or unapproved-link issue."],
             ["=", "", ""],
-            ["On brand", "", `Both gates pass and the voice score is at least ${VOICE_FLOOR}/5 (team policy).`],
+            ["On brand", "", `Both gates pass and the voice score is at least ${VOICE_FLOOR.toFixed(1)}/5 (team policy, advisory).`],
           ].map(([t, k, b], i) =>
             k || b ? (
               <div key={i} className="px-3 py-2">
@@ -136,8 +148,29 @@ export default function BrandPage() {
 
       <section aria-labelledby="rubric-layers-h" className="mt-14 border-t border-line pt-8">
         <h2 id="rubric-layers-h" className="text-lg font-semibold text-ink">Two layers of the voice rubric</h2>
-        <p className="mt-2 text-sm leading-6 text-ink-soft">Mechanics checks brand vocabulary, banned phrases, sentence rhythm, exclamation density, second-person address and register with deterministic rules. Tone locates the copy on four five-point scales. In sample-data mode, tone positions are lexical heuristic estimates; with a configured LLM, they are model assessments. Every row shows evidence and coaching. The voice score never changes a claim verdict.</p>
+        <p className="mt-2 text-sm leading-6 text-ink-soft">Mechanics checks brand vocabulary, banned phrases, sentence rhythm, exclamation density, second-person address and register with deterministic rules. Tone locates the copy on four five-point scales. In sample-data mode, a tone position is a lexical estimate from cue words; a scale with no cue words is shown as not assessed and left out of the score, so the score is the mean of the six mechanics checks and the tone scales that were assessed. With a configured LLM, all four scales are model assessments. Every row shows evidence and coaching. The voice score never changes a claim verdict.</p>
         <p className="mt-2 text-sm text-ink-soft">Tone framework: <a className="text-accent underline" href={TONE_CITATION.url}>{TONE_CITATION.title}</a>, {TONE_CITATION.author}, Nielsen Norman Group ({TONE_CITATION.date}). The targets below are this team&apos;s interpretation of public positioning, not Marriott brand standards.</p>
+      </section>
+
+      <section id="voice-floor" aria-labelledby="voice-floor-h" className="mt-10 border-t border-line pt-8">
+        <h2 id="voice-floor-h" className="text-lg font-semibold text-ink">How the voice floor was set</h2>
+        <p className="mt-2 max-w-[70ch] text-sm leading-6 text-ink-soft">The floor is {VOICE_FLOOR.toFixed(1)}/5. It decides only whether a draft gets the &ldquo;on brand&rdquo; label. It is advisory and never blocks approval; the factual and compliance gates do. To choose it, every development draft was scored twice: on its own brand&apos;s profile, and on the other brand&apos;s profile (the highest score on any other registered brand). A useful floor is one most drafts reach on their own profile and few reach on the other.</p>
+        <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Voice floor sweep table">
+          <table className="w-full text-left text-sm">
+            <thead><tr className="border-y border-line bg-canvas font-label text-xs text-muted"><th className="py-2 pr-4">Floor</th><th className="py-2 pr-4">Drafts that reach it on their own brand&apos;s profile</th><th className="py-2 pr-4">Drafts that reach it on the other brand&apos;s profile</th></tr></thead>
+            <tbody>{DEV_SWEEP.map((row) => (
+              <tr key={row.floor} className="border-b border-line">
+                <th className="py-2 pr-4 font-medium text-ink tabular-nums">{row.floor.toFixed(1)}{row.floor === VOICE_FLOOR && <span className="ml-2 font-label text-xs font-normal text-muted">current floor</span>}</th>
+                <td className="py-2 pr-4 tabular-nums text-ink-soft">{ofN(row.ownPass, DEV_N)}</td>
+                <td className="py-2 pr-4 tabular-nums text-ink-soft">{ofN(row.otherPass, DEV_N)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-xs text-muted">{DEV_N} development drafts: the demo scenarios, their template drafts, the approved past emails, the own-voice voice examples and every test corpus set except the blind one. Source: eval-results/voice-separation.json (npm run eval:voice-separation).</p>
+        {BLIND_AT_FLOOR && <p className="mt-3 max-w-[70ch] text-sm leading-6 text-ink-soft">Blind set (Holdout R), scored once and reported as it came out: at {VOICE_FLOOR.toFixed(1)}, {ofN(BLIND_AT_FLOOR.ownPass, separation.groups.blind.total.n)} drafts reach the floor on their own brand&apos;s profile and {ofN(BLIND_AT_FLOOR.otherPass, separation.groups.blind.total.n)} on the other brand&apos;s profile.</p>}
+        <p className="mt-3 max-w-[70ch] text-sm leading-6 text-ink-soft">Limits: these scores come from the rule-based scorer. The corpus emails were written to test claim checking, not voice. No human voice ratings have been collected yet (eval-results/voice-calibration.json records no human scores), so the scorer has not been checked against people. The floor is a working value for this proof of concept, to be confirmed with the sponsor.</p>
+        <p className="mt-2 max-w-[70ch] text-sm leading-6 text-ink-soft">Earlier builds used 3.0. Every draft reached it, including drafts scored against the wrong brand.</p>
       </section>
 
       <section aria-labelledby="profiles-h" className="mt-10">
