@@ -368,6 +368,19 @@ trail: AUDIT_REPORT.md section 8. Planned and reviewed by Claude Fable 5.2; code
   how-it-works pages; `loadHoldoutPSecondRun` loaders; an e2e check that the research page labels the second run as not
   a first run). The frozen first runs stay Holdout P's blind result everywhere. The handoff PDF is still the Nov 6
   version.
+- [x] CW.25 Pushed through `840f8a5`. Holdout P read at the owner's request to find the date-coverage cause; it is a
+  development set from here on (first and second runs stay frozen).
+- [x] CW.26 Stated-period date check (`bfad94f`, `tests/verify/stated-period.test.ts`): a period stated in the claim's
+  own sentence replaces the wider campaign window for that claim. Rules only, development: Holdout P false alarms
+  37/297 → 26/297, Holdout I 1/63 → 0/63, no caught count fell. Mutation killed 1,177 → 1,165 (12 `stay-late` mutants
+  whose copy states a covered period). Vitest 1,113/1,113 (103 files).
+- [x] CW.27 Holdout R pre-registered (`147bd58`; 18 emails, 51 planted, 305 correct; blind, Claude Opus 5.5), wired in
+  with no checker change (`981e715`), frozen first runs (`476e1a2`): rules 43/51, 34/51 expected verdict, 30/305 false
+  positives; with the local model and linking 46/51, 36/51, 35/305, 0 failed calls.
+- [x] CW.28 Result files regenerated at the final checker for all eighteen sets (`eval-results/latest.json`,
+  `latest-llm.json`): older sets 204/204 with 4/762 (rules) and 6/762 (model).
+- [ ] After Holdout R: documents and pages updated (Holdout R as the blind measurement of the final checker, Holdout P
+  as a development set).
 - [ ] Remaining on Holdout O: "The Market" outlet name (lexicon decision), a fabricated facility beside a checked
   claim, "which night is free" wording, and contradiction checks for quantity details (HP-09-m2, HP-11-m1 caught as
   CLARIFY, not ESCALATE).
@@ -375,8 +388,8 @@ trail: AUDIT_REPORT.md section 8. Planned and reviewed by Claude Fable 5.2; code
 - [ ] Analyse the Holdout O misses that remain with the local model (7 at the frozen run; 1 after CW.11–CW.12,
   HP-08-m2, "which night is free" wording, listed above; fixes would not change its frozen score).
 - [ ] Recorded demo backup (screen recording of the four-scene path with the coverage line): the owner records it.
-- [ ] False alarms on fresh copy: Holdout P first run 38/297 rules and 66/297 with the model; second run after source
-  linking 37/297 and 49/297 (not a first run). Open: the cause of Holdout P's PARTIAL_COVERAGE flags (needs reading
-  Holdout P), sentences with no figures where the pass rests on the model's reading, measurement on real
-  reviewer-labelled copy, and a new blind set before any further generalization claim.
+- [ ] False alarms on fresh copy: blind Holdout R, final checker, 30/305 rules and 35/305 with the model (13 of the 30
+  are PARTIAL_COVERAGE, 15 NO_SOURCE; counted, not read). Open: prices worded "through <Month>", package prices read as
+  room rates, sentences with no figures where a linked pass rests on the model's reading, an email-level note for
+  campaign dates no price covers, measurement on real reviewer-labelled copy.
 - [ ] Sentence pass does not read partly covered sentences (HM-07-m7)

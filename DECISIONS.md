@@ -1865,3 +1865,60 @@ video themselves.
   verdict on any set, so it was dropped. Holdout Q produced one PARTIAL_COVERAGE false alarm, a parking charge read as a
   room rate, fixed by the optional-charge rule. The one older case (a booking window that runs a day past the rate's)
   is the rule working as designed. The cause of Holdout P's 16 remains unknown; finding it means reading Holdout P.
+
+## Stated-period date check and Holdout R (Nov 14, 2026)
+
+The owner asked for Holdout P to be read to find the date-coverage cause, and for the work to be pushed (`840f8a5`).
+Planned and reviewed by Claude Fable 5.2; code and the new set by Claude Opus 5.5 (medium).
+
+### Holdout P was read; it is a development set from here on
+- Its first runs (`first-run-p*.json`) and second runs (`second-run-p*.json`) stay frozen. Every later Holdout P score
+  is a development score.
+- Cause of its 16 PARTIAL_COVERAGE false alarms: the sentence states its own period and the record is valid for that
+  period, but the record's windows were compared with the whole campaign's stay and booking windows, which are wider.
+  Three forms: a price that names its month in a campaign that runs past the month (the old narrowing applied only when
+  another month was priced too, and never narrowed the booking window); a month the extractor did not attach ("this
+  month", a lead-in before a list of prices, two prices with two months in one clause); a benefit whose sentence states
+  its own booking deadline or stay end. Two package prices read as room rates carried the same flag for another reason.
+
+### A period stated in the claim's own sentence replaces the campaign window for that claim (`bfad94f`)
+- A price with a stated month is judged against the campaign narrowed to that month: the stay window is cut to the
+  month and booking must end before that stay window does. This applies whether or not other months are priced. A
+  non-date claim whose sentence states a booking deadline or stay dates is judged against the campaign windows clipped
+  to those dates. Windows are only narrowed. The stated period is still checked against the record, so a wrong month,
+  or a deadline or stay end later than the record's, still fails. "Through <Month>", a date range, and two different
+  dates of the same role in one sentence yield no narrowing.
+- This reverses the Nov 13 choice that a single month-tied price in a longer campaign keeps PARTIAL_COVERAGE to warn
+  that later dates are unpriced. The verdict is about the claim, and the claim is true for the period it states. The
+  warning is not replaced by an email-level note; that is open.
+- Known coarseness: a stay end or deadline stated for one benefit narrows the dates for every benefit in that sentence.
+- Development scores, rules only: Holdout P false alarms 37/297 → 26/297, caught 40/50 unchanged, expected verdict
+  34 → 35; Holdout I false alarms 1/63 → 0/63; no caught count fell on any set. Mutation: 12 `stay-late` mutants whose
+  copy states a period the record covers now pass (killed 1,177 → 1,165 of 1,314; score 0.8964 → 0.8873). They stretch
+  only the campaign window and leave the copy true, so they are treated as a consequence of the rule, not a regression;
+  the operator was not changed.
+
+### Holdout R: the blind measurement of the final checker
+- 18 emails, 51 planted, 305 correct, ids `HS-` (`docs/HOLDOUT_R_PROTOCOL.md`). Written by Claude Opus 5.5 from the
+  registry and a standalone copy of the decision table, without the README, the checker, any other set or any result.
+  Committed before scoring (`147bd58`), wired in with no checker change (`981e715`), scored once per mode (`476e1a2`,
+  `eval-results/first-run-r.json`, `first-run-r-llm.json`).
+- Results: rules 43/51 caught (84.3%; 95% CI 72.0–91.8%), 34/51 expected verdict, 30/305 false positives (9.8%;
+  7.0–13.7%); with the local model and linking 46/51 (90.2%; 79.0–95.7%), 36/51, 35/305 (11.5%; 8.4–15.5%), 0 failed
+  calls. Linking: 38 asked, 6 passed, 2 record status, 1 contradiction, 11 closest record.
+- False positives by reason, from the result files: rules 15 NO_SOURCE, 13 PARTIAL_COVERAGE, 1 CONTRADICTS_SOURCE,
+  1 FEE_DISCLOSURE; the model run adds 5 NO_SOURCE. The failures were counted, not read; Holdout R stays untouched.
+- Reading: against Holdout P's first run on the old checker (80.0% and 12.8% rules; 86.0% and 22.2% with the model)
+  the final checker scores higher on a new blind set, but they are different sets and every interval except the
+  model's false-positive rate overlaps. The 85% target is still not shown to be met (the model's interval spans it).
+  False alarms on new copy are about 1 in 10. The date fix generalized only in part: 13 date-coverage false alarms
+  remain on Holdout R. The checker remains a triage aid, not an approval gate.
+- Two influences on the set, recorded so it is not over-read: the reviewer asked the author for a mix of one-month and
+  multi-month campaigns, knowing Holdout P had failed on them; and the author's session showed it a memory index line
+  with Holdout P's aggregate scores (disclosed in the protocol).
+
+### Result files regenerated at the final checker
+- `eval-results/latest.json` (rules): twelve older sets 204/204 and 4/762; M 34/67, 0/19; N 21/27, 1/90; O 43/45,
+  1/185; P 40/50, 26/297; Q 39/50, 27/295; R as its first run. `latest-llm.json` (local model with linking, 0 failed
+  model calls, 1 failed link call): older sets 204/204 and 6/762; M 59/67, 0/19; N 24/27, 1/90; O 44/45, 3/185;
+  P 42/50, 38/297; Q 45/50, 26/295; R as its first run. All but R are development scores.
