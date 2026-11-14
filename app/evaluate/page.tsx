@@ -12,7 +12,7 @@ import { VerdictChip } from "@/components/verdict";
 import { BrandChip } from "@/components/badges";
 import { RunEvalButton } from "@/components/evaluate/run-eval-button";
 import { ByTypeBars, ConfusionMatrix } from "@/components/evaluate/charts";
-import { loadAblation, loadBaseline, loadBaselineBeforeM10, loadFirstRuns, loadHostedEval, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
+import { loadAblation, loadBaseline, loadBaselineBeforeM10, loadFirstRuns, loadHoldoutPFirstRun, loadHoldoutPLlmFirstRun, loadHoldoutPSecondRun, loadHostedEval, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
 import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
 import { mutationIntervals } from "@/lib/eval/mutation";
 import { fabricationCallCount, fabricationModel, fabricationModelLabel, FABRICATION_BRIEFS, loadFabrication, LOCAL_PRESSURE_TEMPERATURE, PRESSURES, RUNS_PER_CELL, TEMPERATURES, VOICES } from "@/lib/eval/fabrication";
@@ -165,7 +165,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
           </Link>
         ))}
       </div>
-      {usingHosted && committedMock && <section aria-labelledby="mode-comparison" className="mb-6 rounded-xl border border-line bg-paper p-4"><h2 id="mode-comparison" className="font-semibold">Mock versus LLM mode · {tab.label}</h2><p className="mt-1 text-xs text-muted">Same corpus set; the LLM run adds an LLM extraction pass. Differences are descriptive, not a paired human-study result.</p><table className="mt-3 w-full text-left text-sm"><thead><tr><th>Measure</th><th>Mock</th><th>LLM</th></tr></thead><tbody>{([ ["Planted caught", "caught", "plantedTotal"], ["Exact verdict", "caughtCorrectVerdict", "plantedTotal"], ["False flags", "falsePositives", "correctTotal"], ["Correct claims extracted", "correctExtracted", "correctTotal"] ] as const).map(([label, numerator, denominator]) => { const mock = evalTabs(committedMock).find((t) => t.key === view)?.report.metrics; return <tr key={label} className="border-t border-line"><th className="py-1 font-normal">{label}</th><td>{mock ? `${mock[numerator]}/${mock[denominator]}` : "—"}</td><td>{m[numerator]}/{m[denominator]}</td></tr>; })}</tbody></table></section>}
+      {usingHosted && committedMock && <section aria-labelledby="mode-comparison" className="mb-6 rounded-xl border border-line bg-paper p-4"><h2 id="mode-comparison" className="font-semibold">Mock versus LLM mode · {tab.label}</h2><p className="mt-1 text-xs text-muted">Same corpus set; the LLM run adds an LLM extraction pass{file.sentencePass ? ", the AI sentence pass" : ""}{file.linking?.ran ? " and source linking (the model proposes the record behind a no-source claim; rules decide)" : ""}. Differences are descriptive, not a paired human-study result.</p><table className="mt-3 w-full text-left text-sm"><thead><tr><th>Measure</th><th>Mock</th><th>LLM</th></tr></thead><tbody>{([ ["Planted caught", "caught", "plantedTotal"], ["Exact verdict", "caughtCorrectVerdict", "plantedTotal"], ["False flags", "falsePositives", "correctTotal"], ["Correct claims extracted", "correctExtracted", "correctTotal"] ] as const).map(([label, numerator, denominator]) => { const mock = evalTabs(committedMock).find((t) => t.key === view)?.report.metrics; return <tr key={label} className="border-t border-line"><th className="py-1 font-normal">{label}</th><td>{mock ? `${mock[numerator]}/${mock[denominator]}` : "—"}</td><td>{m[numerator]}/{m[denominator]}</td></tr>; })}</tbody></table></section>}
       {tab.note && (
         <p className={cn("-mt-3 mb-6 max-w-3xl rounded-lg px-4 py-2 text-sm ring-1", tab.fresh ? "bg-accent-soft text-accent ring-accent/30" : "bg-clarify-soft text-clarify ring-clarify-line")}>
           {tab.note}
@@ -502,7 +502,7 @@ function BeyondTheCorpus() {
           href: "/research#first-contact",
           label: "Results on first use",
           value: pct(first.p),
-          note: `${first.k}/${first.n} planted mistakes caught the first time each fresh set ran · 95% CI ${formatInterval(first)}. Each of those sets is at 100% today because its misses became fixes. Holdouts M, N and O moved after their first runs (development scores); Holdout O's frozen first runs stay its first-run result, and blind Holdout P, written after the Holdout O fixes and scored once per mode, is the clean measurement of the current checker.`,
+          note: `${first.k}/${first.n} planted mistakes caught the first time each fresh set ran · 95% CI ${formatInterval(first)}. Each of those sets is at 100% today because its misses became fixes. Holdouts M, N and O moved after their first runs (development scores); Holdout O's frozen first runs stay its first-run result, and blind Holdout P, written after the Holdout O fixes and scored once per mode, is the clean blind measurement of the checker. Its second run after source linking is not a first run, and Holdout Q is a development set.`,
         }
       : null,
     naive && full
@@ -557,6 +557,15 @@ interface EvalTab {
 
 /** Tabs for every result set present in the file, with an honest note on where each set came from. */
 function evalTabs(file: EvalFile): EvalTab[] {
+  const pFirst = loadHoldoutPFirstRun()?.report.metrics;
+  const pFirstLlm = loadHoldoutPLlmFirstRun()?.report.metrics;
+  const pFirstNote = pFirst
+    ? ` At those first runs it flagged ${pFirst.falsePositives}/${pFirst.correctTotal} true claims rules only${pFirstLlm ? ` and ${pFirstLlm.falsePositives}/${pFirstLlm.correctTotal} with the local model` : ""}, against under 1% on the twelve older sets, so it routes copy to a person rather than approving it.`
+    : "";
+  const pSecond = loadHoldoutPSecondRun();
+  const pSecondNote = pSecond
+    ? ` The committed numbers on this tab are Holdout P's second run, after source linking; not a first run (scored once per mode at ${pSecond.checkerCommit}; see DECISIONS.md "Source linking").`
+    : "";
   const tabs: Array<EvalTab | null> = [
     { key: "main", label: "Initial test emails (Original corpus)", report: file.main, note: "Written before the extractor, by the same team that wrote the extractor — numbers are optimistic." },
     file.v2
@@ -614,7 +623,7 @@ function evalTabs(file: EvalFile): EvalTab[] {
           key: "holdout-o",
           label: "Fresh blind emails in copywriter wording (Holdout O)",
           report: file.holdoutO,
-          note: "Written by Claude Opus 5.5 from the registry and the decision table only, without running the checker or reading its code, and committed before its first run, which is frozen in eval-results/first-run-o.json (and first-run-o-llm.json with the local model). Its failures were then diagnosed and general rules added, so these current numbers are a development score, not generalization; blind Holdout P, written after these fixes, is the clean measurement of the current checker. Natural copywriter wording with deliberate hard negatives; small, synthetic and AI-authored. See docs/HOLDOUT_O_PROTOCOL.md.",
+          note: "Written by Claude Opus 5.5 from the registry and the decision table only, without running the checker or reading its code, and committed before its first run, which is frozen in eval-results/first-run-o.json (and first-run-o-llm.json with the local model). Its failures were then diagnosed and general rules added, so these current numbers are a development score, not generalization; blind Holdout P, written after these fixes, is the clean blind measurement of the checker. Natural copywriter wording with deliberate hard negatives; small, synthetic and AI-authored. See docs/HOLDOUT_O_PROTOCOL.md.",
         }
       : null,
     file.holdoutP
@@ -623,7 +632,15 @@ function evalTabs(file: EvalFile): EvalTab[] {
           label: "Fresh blind emails in varied voices (Holdout P)",
           report: file.holdoutP,
           fresh: true,
-          note: "Written by Claude Opus 5.5 after the Holdout O fixes, from the registry and the decision table only, without running the checker or reading its code, and committed before its first run. Scored once per mode with no checker change; the first runs are frozen in eval-results/first-run-p.json (rules only) and first-run-p-llm.json (with the local model). This is the clean measurement of the current checker. On this fresh copy the checker flags a noticeable share of true claims (about 13% rules only, about 22% with the local model, against under 1% on the twelve older sets), so it routes copy to a person rather than approving it. Varied copywriter voices with deliberate hard negatives; small, synthetic and AI-authored. See docs/HOLDOUT_P_PROTOCOL.md.",
+          note: `Written by Claude Opus 5.5 after the Holdout O fixes, from the registry and the decision table only, without running the checker or reading its code, and committed before its first run. Scored once per mode with no checker change; the first runs are frozen in eval-results/first-run-p.json (rules only) and first-run-p-llm.json (with the local model). Those frozen first runs are the clean measurement of the checker.${pFirstNote}${pSecondNote} Varied copywriter voices with deliberate hard negatives; small, synthetic and AI-authored. See docs/HOLDOUT_P_PROTOCOL.md.`,
+        }
+      : null,
+    file.holdoutQ
+      ? {
+          key: "holdout-q",
+          label: "Development emails for source linking (Holdout Q)",
+          report: file.holdoutQ,
+          note: "A development set from the start, never a blind result. Written by Claude Opus 5.5 the same way as Holdout P, without reading the checker or any other set, so that source linking had fresh failures to learn from while Holdout P stayed unread. Its failures were read and the checker changed, so every score here is a development score. See docs/HOLDOUT_Q_PROTOCOL.md.",
         }
       : null,
     file.holdoutC ? { key: "holdout-c", label: "Earlier unseen test emails (Holdout C)", report: file.holdoutC, note: "Written before the holdout-B fixes (first run 3/15), but its phrasings were visible while those fixes were written. Its last miss ('dedicated concierge') closed when the Oct 22 registry expansion added concierge to the fact-sheet vocabulary, so it is not unseen data for that item." } : null,

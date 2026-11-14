@@ -341,6 +341,7 @@ export default function HowItWorksPage() {
           <div className="space-y-2 text-sm leading-6 text-ink-soft">
             <p>The generator (template or LLM) may say which sources it used. The verifier ignores that entirely: it re-extracts claims from the final rendered text and verifies each one from scratch. Edits, pasted copy, HTML drafts and LLM mistakes are all caught the same way.</p>
             <p>Drafting and checking are separate: the drafter never decides a result. LLM drafts that contain any claim the verifier can&apos;t back (other than a [NEEDS SOURCE: …] placeholder the drafter wrote instead of guessing) are discarded. For AI-extracted claims, numbers must appear in the quoted text; legal rules use rule-extracted claims only so an AI misread never clears fee disclosure. Suggested fixes only ever substitute values from approved, in-scope, date-valid sources and must preserve the claim&apos;s meaning.</p>
+            <p>In LLM mode the model mostly adds scrutiny. One stated exception: for a claim with no source (CLARIFY), it may propose which registry record the sentence relies on, and deterministic guards decide. A pass needs every figure, time, day and date in the sentence to be in that record, and the record to be approved, in scope and valid on the send, booking and stay dates. Such a verdict is labelled &ldquo;Source proposed by AI reading&rdquo;. Rules-only mode and the v1 API do not use it; <code>CLAIMCHECK_LINK=off</code> turns it off.</p>
             <p>An HTML email is reduced deterministically to the text that is checked, approved and hashed: links keep their targets, image alt text and hidden text are shown inline, scripts and tracking pixels are ignored, and merge fields outside the safe list are checked as claims. Overriding an escalation needs a second reviewer, who co-signs in the review queue.</p>
             <p>While the marketer writes, a pre-flight runs the same rules through the dry-run API whenever typing pauses. It records nothing and can&apos;t approve anything: approval locks to the recorded check of the exact text.</p>
           </div>
@@ -368,7 +369,7 @@ export default function HowItWorksPage() {
                 </Link>{" "}
                 page; the optional LLM extraction pass is the remedy, verified by the same checker.
               </li>
-              <li>The same team wrote most corpora and the extractor; numbers are optimistic. First runs of fresh sets and blind holdouts (Holdouts L and O, and a future Holdout D) are the better estimate.</li>
+              <li>The same team wrote most corpora and the extractor; numbers are optimistic. First runs of fresh sets and blind holdouts (Holdouts L, O and P, and a future Holdout D) are the better estimate.</li>
               <li>Link and contact checks match registered records offline; they do not fetch pages or call numbers. Web links must use https on the default port, with only allow-listed UTM parameters. SLAs, helplines and FAQ pages are sample values.</li>
               <li>Text inside images cannot be checked; an image without alt text is flagged for a person to look at.</li>
               <li>The demo access code is a shared secret, not enterprise SSO.</li>

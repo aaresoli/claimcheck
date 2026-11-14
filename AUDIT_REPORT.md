@@ -331,8 +331,8 @@ unchecked promises. Sections 0–7 above are left as they were; this section rec
   was diagnosed by mechanism and only general rules were added (`c955d28`). Now rules only 43/45 (95.6%; 85.2–98.8%),
   39/45 expected verdict, 1/185 false positives (0.5%; 0.1–3.0%); with the local model 44/45 (97.8%; 88.4–99.6%),
   40/45 expected verdict, 6/185 (3.2%; 1.5–6.9%). The fixes were written from this set, so these numbers say the fixes
-  work on what they target. Holdout P (below) is the clean number for the current checker.
-- **Holdout P (blind, written after the O fixes; frozen first runs, the clean measurement of the current checker):**
+  work on what they target. Holdout P (below) is the clean blind number for the checker.
+- **Holdout P (blind, written after the O fixes; frozen first runs, the clean blind measurement of the checker):**
   rules only (`first-run-p.json`, corpus `9024a3d`, checker `9024a3d` plus wiring) 40/50 caught (80.0%; 95% CI
   67.0–88.8%), 34/50 expected verdict, 32/50 expected reason, 38/297 false positives (12.8%; 9.5–17.1%), 6 unlabeled
   flags. Rules + local model (`first-run-p-llm.json`, checker `da5c881`, no checker change, 0 failed calls) 43/50 (86.0%;
@@ -383,3 +383,32 @@ unchecked promises. Sections 0–7 above are left as they were; this section rec
 - **Voice calibration** (no human scores) and **Holdout D** (empty) are unchanged from section 7.
 - The "Local LLM evaluation" and "Fabrication test" items in section 7 are closed by the runs above (both on the local
   model only).
+
+### Source linking and the Holdout P second run (added Nov 14, 2026)
+
+The items above are as they stood on Nov 13. What changed after them (DECISIONS.md "Source linking"):
+
+| Change | Commit | Result files |
+|---|---|---|
+| Impact model page `/impact` (assumed times, measured routing) | `520b4e6` | none |
+| Holdout Q, a development set (18 emails, 50 planted, 295 correct) | `3b99699` | none |
+| Source linking in LLM mode; Holdout Q wired in | `26788b6` | none |
+| Tighter linking guards; two value-based price rules | `86d7b7d` | none |
+| Holdout P second run, totals only | `330e8ee` | `eval-results/second-run-p.json`, `second-run-p-llm.json` |
+| Holdout Q in the evaluator; all sets rescored | `31396ea` | `eval-results/latest.json`, `latest-llm.json` |
+
+- **Source matching recommended above: done for one case.** In LLM mode the model proposes which registry record a
+  CLARIFY / NO_SOURCE claim relies on, and deterministic guards decide. This is the one exception to "the model may only
+  add scrutiny". Rules-only mode is unchanged apart from the two price rules (verdict snapshot: no change on any set
+  older than Holdout Q).
+- **Holdout P second run** (scored once per mode at `86d7b7d`, no failure read; not a first run): rules 40/50 and 37/297
+  (first run 40/50, 38/297); with the model and linking 42/50 and 49/297 (first run 43/50, 66/297). The intervals
+  overlap, so neither the fall in false alarms nor the lost catch is established. Holdout P is no longer strictly
+  untouched: three small exposures are listed in DECISIONS.md, and no change was made in response to them.
+- **Holdout Q** scores are development scores from the start: rules 39/50 and 27/295; with the model and linking 45/50
+  and 26/295.
+- **Older sets with the model and linking:** 204/204 caught and 7/762 false positives, as before linking; 0 failed model
+  calls, 1 failed link call in one email.
+- **Still open:** false alarms on fresh copy (about 1 in 8 true claims with rules, 1 in 6 with the model); the cause of
+  Holdout P's PARTIAL_COVERAGE flags, which cannot be found without reading Holdout P; a new blind set for any further
+  generalization claim; the human study; the recorded demo backup (the owner records it).

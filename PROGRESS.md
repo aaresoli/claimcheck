@@ -361,17 +361,22 @@ trail: AUDIT_REPORT.md section 8. Planned and reviewed by Claude Fable 5.2; code
 - [x] CW.22 Holdout P second run at `86d7b7d`, totals only (`eval-results/second-run-p.json`, `second-run-p-llm.json`):
   rules 40/50, 37/297 (first run 40/50, 38/297); with the model and linking 42/50, 49/297 (first run 43/50, 66/297).
   Not a first run; see DECISIONS.md "Source linking".
-- [ ] After source linking: `eval-results/latest.json` and `latest-llm.json` regenerated with Holdout Q; documents and
-  pages updated with the second run.
+- [x] CW.23 Result files regenerated with Holdout Q after source linking (`31396ea`): rules, twelve older sets 204/204
+  and 5/762; local model with linking, older sets 204/204 and 7/762, 0 failed model calls, 1 failed link call.
+- [x] CW.24 Documents and pages updated with source linking, Holdout Q and the Holdout P second run (README, technical
+  report, write-up, handoff markdown, audit report section 8, feedback trace, demo script; home, research, evaluate and
+  how-it-works pages; `loadHoldoutPSecondRun` loaders; an e2e check that the research page labels the second run as not
+  a first run). The frozen first runs stay Holdout P's blind result everywhere. The handoff PDF is still the Nov 6
+  version.
 - [ ] Remaining on Holdout O: "The Market" outlet name (lexicon decision), a fabricated facility beside a checked
   claim, "which night is free" wording, and contradiction checks for quantity details (HP-09-m2, HP-11-m1 caught as
   CLARIFY, not ESCALATE).
 - [ ] Human reviewer study: on hold by the team's decision (time saved, reviewer agreement, trust unmeasured).
 - [ ] Analyse the Holdout O misses that remain with the local model (7 at the frozen run; 1 after CW.11–CW.12,
   HP-08-m2, "which night is free" wording, listed above; fixes would not change its frozen score).
-- [ ] Recorded demo backup (screen recording of the four-scene path with the coverage line).
-- [ ] False alarms on fresh copy (Holdout P: 38/297 rules, 66/297 with the model): source matching that does not depend
-  on wording patterns (the model proposing which registry record a sentence relies on, the deterministic verifier still
-  deciding); a review of the date-coverage rule behind PARTIAL_COVERAGE; measurement on real reviewer-labelled copy.
-  Any fix made from Holdout P turns its later scores into development scores and needs a further blind set.
+- [ ] Recorded demo backup (screen recording of the four-scene path with the coverage line): the owner records it.
+- [ ] False alarms on fresh copy: Holdout P first run 38/297 rules and 66/297 with the model; second run after source
+  linking 37/297 and 49/297 (not a first run). Open: the cause of Holdout P's PARTIAL_COVERAGE flags (needs reading
+  Holdout P), sentences with no figures where the pass rests on the model's reading, measurement on real
+  reviewer-labelled copy, and a new blind set before any further generalization claim.
 - [ ] Sentence pass does not read partly covered sentences (HM-07-m7)

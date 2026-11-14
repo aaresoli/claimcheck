@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { FlowSteps } from "@/components/flow-steps";
 import { VerdictLegend } from "@/components/verdict-legend";
-import { loadFirstRuns, loadHoldoutLFirstRun, loadHoldoutOFirstRun, loadHoldoutOLlmFirstRun, loadHoldoutPFirstRun, loadHoldoutPLlmFirstRun, loadLatestEval } from "@/lib/eval/load";
+import { loadFirstRuns, loadHoldoutLFirstRun, loadHoldoutOFirstRun, loadHoldoutOLlmFirstRun, loadHoldoutPFirstRun, loadHoldoutPLlmFirstRun, loadHoldoutPSecondRun, loadHoldoutPSecondRunLlm, loadLatestEval } from "@/lib/eval/load";
 import { TARGETS } from "@/lib/eval/harness";
 import { formatInterval, wilson } from "@/lib/eval/stats";
 import { cn } from "@/lib/cn";
@@ -33,6 +33,9 @@ export default function OverviewPage() {
   // checker; Holdout O's later scores are development scores (fixes were written from it); Holdout L is the older fallback.
   const holdoutPFirst = loadHoldoutPFirstRun();
   const holdoutPLlm = loadHoldoutPLlmFirstRun();
+  // Holdout P scored again after source linking: shown beside the first run, never in its place (not a first run).
+  const pSecond = loadHoldoutPSecondRun()?.report.metrics ?? null;
+  const pSecondLlm = loadHoldoutPSecondRunLlm()?.report.metrics ?? null;
   const holdoutOFirst = loadHoldoutOFirstRun();
   const holdoutOLlm = loadHoldoutOLlmFirstRun();
   const holdoutLFirst = holdoutPFirst || holdoutOFirst ? null : loadHoldoutLFirstRun();
@@ -100,7 +103,7 @@ export default function OverviewPage() {
           <h2 id="eval-h" className="font-heading text-lg text-ink">Live results from the latest evaluation</h2>
           <p className="max-w-[70ch] font-label text-xs leading-5 text-muted">
             <strong className="text-ink">Scope note:</strong> Earlier first-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. {holdoutPFirst
-              ? `Holdout P, written blind by Claude Opus 5.5 after the Holdout O fixes and scored once per mode with no checker change: ${holdoutPFirst.report.metrics.caught}/${holdoutPFirst.report.metrics.plantedTotal} rules only${pLlmM ? `, ${pLlmM.caught}/${pLlmM.plantedTotal} with the local model` : ""}, ${vsTarget(holdoutPFirst.report.metrics)}. It flagged ${holdoutPFirst.report.metrics.falsePositives}/${holdoutPFirst.report.metrics.correctTotal} correct claims rules only${pLlmM ? ` and ${pLlmM.falsePositives}/${pLlmM.correctTotal} with the local model` : ""}, so on new copy it is a triage aid that sends work to a person, not a gate that approves copy.${holdoutOFirst ? ` Earlier blind Holdout O caught ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} on its first run${oLlmM ? ` (${oLlmM.caught}/${oLlmM.plantedTotal} with the local model)` : ""}; its failures were fixed afterwards, so its current scores are development scores.` : ""}`
+              ? `Holdout P, written blind by Claude Opus 5.5 after the Holdout O fixes and scored once per mode with no checker change: ${holdoutPFirst.report.metrics.caught}/${holdoutPFirst.report.metrics.plantedTotal} rules only${pLlmM ? `, ${pLlmM.caught}/${pLlmM.plantedTotal} with the local model` : ""}, ${vsTarget(holdoutPFirst.report.metrics)}. It flagged ${holdoutPFirst.report.metrics.falsePositives}/${holdoutPFirst.report.metrics.correctTotal} correct claims rules only${pLlmM ? ` and ${pLlmM.falsePositives}/${pLlmM.correctTotal} with the local model` : ""}, so on new copy it is a triage aid that sends work to a person, not a gate that approves copy.${pSecond ? ` Second run, after source linking; not a first run: ${pSecond.caught}/${pSecond.plantedTotal} caught and ${pSecond.falsePositives}/${pSecond.correctTotal} flagged rules only${pSecondLlm ? `, ${pSecondLlm.caught}/${pSecondLlm.plantedTotal} and ${pSecondLlm.falsePositives}/${pSecondLlm.correctTotal} with the local model and linking` : ""}; the intervals overlap, so neither change is established.` : ""}${holdoutOFirst ? ` Earlier blind Holdout O caught ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} on its first run${oLlmM ? ` (${oLlmM.caught}/${oLlmM.plantedTotal} with the local model)` : ""}; its failures were fixed afterwards, so its current scores are development scores.` : ""}`
               : holdoutOFirst
               ? `Holdout O, written blind by Claude Opus 5.5 and scored once per mode with no checker change: ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} rules only${oLlmM ? `, ${oLlmM.caught}/${oLlmM.plantedTotal} with the local model` : ""}, ${vsTarget(holdoutOFirst.report.metrics)}; its failures were fixed afterwards, so its current scores are development scores.`
               : holdoutLFirst && `Codex-authored Holdout L (blind): ${holdoutLFirst.report.metrics.caught}/${holdoutLFirst.report.metrics.plantedTotal} on its first run.`}{" "}

@@ -92,6 +92,8 @@ export interface FrozenFirstRun {
   provider?: "anthropic" | "ollama";
   model?: string;
   sentencePass?: boolean;
+  /** Model-assisted runs since source linking (lib/link) record whether it ran and its counts. */
+  linking?: { ran: boolean; totals: LinkTotals };
   report: EvalReport;
 }
 
@@ -139,6 +141,15 @@ export const loadHoldoutPFirstRun = () => readResult<FrozenFirstRun>("first-run-
 
 /** The same blind Holdout P scored once with the local model (extraction pass + sentence pass), or null if not recorded. */
 export const loadHoldoutPLlmFirstRun = () => readResult<FrozenFirstRun>("first-run-p-llm.json");
+
+/**
+ * Holdout P scored once more per mode after source linking (commit 86d7b7d), totals only. Not a first run: the redesign
+ * knew P's aggregate first-run counts (see DECISIONS.md "Source linking"). The frozen first runs above stay P's blind result.
+ */
+export const loadHoldoutPSecondRun = () => readResult<FrozenFirstRun>("second-run-p.json");
+
+/** The same Holdout P second run with the local model and source linking, or null if not recorded. */
+export const loadHoldoutPSecondRunLlm = () => readResult<FrozenFirstRun>("second-run-p-llm.json");
 
 /** Committed first-run results (eval-results/first-runs.json), or null if the file is missing. */
 export function loadFirstRuns(): FirstRun[] | null {
