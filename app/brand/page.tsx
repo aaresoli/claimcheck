@@ -177,7 +177,7 @@ export default function BrandPage() {
         <h2 id="profiles-h" className="mb-1 text-lg font-semibold text-ink">
           Voice profiles, side by side
         </h2>
-        <p className="mb-4 text-sm text-muted">Team&apos;s interpretation of public positioning. W is bold, playful, nightlife/design-led and punchy; Courtyard is practical, upbeat, efficient and plain-spoken.</p>
+        <p className="mb-4 text-sm text-muted">Team&apos;s interpretation of public positioning. W is bold, playful, nightlife/design-led and punchy; Courtyard is practical, upbeat, efficient and plain-spoken. To see the two voices on the same message, with the facts held fixed, open <Link className="text-accent underline" href="/voice">Same facts, different voice</Link>.</p>
         <div className="grid gap-4 lg:grid-cols-2">
           {brands.map((b) => {
             const example = pastEmails.find((e) => e.brandId === b.id);
