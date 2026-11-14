@@ -8,7 +8,10 @@ import type { Registry } from "@/lib/domain/registry";
 import { roomTypeKey } from "@/lib/extract/rules";
 
 export interface VerifyContext {
+  /** The campaign as the claim being verified sees it (see `withClaimCampaign`). */
   campaign: Campaign;
+  /** The email's own campaign, before a claim's stated period narrowed `campaign`. */
+  emailCampaign?: Campaign;
   registry: Registry;
   /** Every claim extracted from the same email (used for total-price checks and offer references). */
   claims: Claim[];
@@ -168,8 +171,9 @@ function placeKey(place: string): string {
 }
 
 /**
- * The campaign as a price tied to one month sees it (used when the email prices a room type month by month): its stay window cut to that month (of whichever year the window
- * reaches it in). A month outside the stay window changes nothing, so the usual date checks still apply.
+ * The campaign as a price tied to one month sees it: its stay window cut to that month (of whichever year the window
+ * reaches it in), and its booking window ending no later than the day before that stay window ends (a stay must start
+ * before the month is over). A month outside the stay window changes nothing, so the usual date checks still apply.
  */
 function monthCampaign(month: number | undefined, campaign: Campaign): Campaign {
   if (!month) return campaign;
@@ -180,14 +184,73 @@ function monthCampaign(month: number | undefined, campaign: Campaign): Campaign 
     const last = addDays(month === 12 ? `${y + 1}-01-01` : `${y}-${String(month + 1).padStart(2, "0")}-01`, -1);
     const s = first > start ? first : start;
     const e = last < end ? last : end;
-    if (s <= e) return { ...campaign, stayWindow: { start: s, end: e } };
+    if (s <= e) {
+      const stayWindow = { start: s, end: e };
+      return { ...campaign, stayWindow, bookingWindow: clip(campaign.bookingWindow, undefined, addDays(e, -1)) };
+    }
   }
   return campaign;
 }
 
+/** `w` cut to start no earlier than `from` and end no later than `to`; never widened, and unchanged if it would be empty. */
+function clip(w: DateWindow, from: string | undefined, to: string | undefined): DateWindow {
+  const start = from && from > w.start ? from : w.start;
+  const end = to && to < w.end ? to : w.end;
+  return start <= end ? { start, end } : w;
+}
+
+/** Non-date claims a booking deadline or stay dates in their own sentence speak for (an offer, a benefit, a price). */
+function datedBySentence(claim: Claim): boolean {
+  const k = claim.value.kind;
+  if (k === "money" || k === "percent" || k === "multiplier" || k === "points" || k === "offer_ref") return true;
+  return k === "feature" && (claim.claimType === "offer" || claim.claimType === "loyalty_perk");
+}
+
+/**
+ * The campaign as this claim sees it: a period stated in the claim's own sentence replaces the wider campaign window
+ * for its date check. A price tied to a month is judged for that month (`monthCampaign`); a claim whose sentence states
+ * a booking deadline or stay dates ("… on stays through 10 Jan, when you book by 15 Dec") is judged for those dates.
+ * Windows are only ever narrowed. The stated dates themselves are verified as their own date claims. Date claims see
+ * the email's campaign unchanged.
+ */
+export function claimCampaign(claim: Claim, ctx: VerifyContext): Campaign {
+  const base = ctx.emailCampaign ?? ctx.campaign;
+  const v = claim.value;
+  if (v.kind === "date_range") return base;
+  let c = v.kind === "money" ? monthCampaign(v.stayMonth, base) : base;
+  if (!datedBySentence(claim)) return c;
+  const stated = (role: "booking" | "stay") => {
+    const ds = ctx.claims.filter(
+      (d) =>
+        d.sentenceId === claim.sentenceId &&
+        d.part === claim.part &&
+        d.value.kind === "date_range" &&
+        d.value.role === role &&
+        !d.value.invalid &&
+        !d.value.vague,
+    );
+    const keys = new Set(ds.map((d) => (d.value.kind === "date_range" ? `${d.value.start ?? ""}|${d.value.end}` : "")));
+    // Two different deadlines (or stay periods) in one sentence: which one is this claim's is unclear, so neither.
+    return keys.size === 1 && ds[0].value.kind === "date_range" ? ds[0].value : undefined;
+  };
+  const booking = stated("booking");
+  const stay = stated("stay");
+  if (booking) c = { ...c, bookingWindow: clip(c.bookingWindow, booking.start ?? undefined, booking.end) };
+  if (stay) c = { ...c, stayWindow: clip(c.stayWindow, stay.start ?? undefined, stay.end) };
+  return c;
+}
+
+/** The verification context as this claim sees it (`claimCampaign`), keeping the email's campaign for sibling claims. */
+export function withClaimCampaign(claim: Claim, ctx: VerifyContext): VerifyContext {
+  const emailCampaign = ctx.emailCampaign ?? ctx.campaign;
+  const campaign = claimCampaign(claim, ctx);
+  return campaign === ctx.campaign && ctx.emailCampaign ? ctx : { ...ctx, campaign, emailCampaign };
+}
+
 const currencyOfSymbol = (sym: string) => (sym === "€" || sym.toUpperCase() === "EUR" ? "EUR" : "USD");
 
-export function findCandidates(claim: Claim, ctx: VerifyContext): Candidate[] {
+export function findCandidates(claim: Claim, outer: VerifyContext): Candidate[] {
+  const ctx = withClaimCampaign(claim, outer);
   const drafts = draftCandidates(claim, ctx);
   return drafts.map((d) => ({
     ...d,
@@ -611,25 +674,10 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
           }));
         }
       }
-      // Month by month: only when the email prices this room type for another month too ("November Kings are $134 …
-      // December Kings come in at $124") does each price speak for its own month. A single month-tied price in a campaign
-      // that runs past that month still leaves the later dates unpriced, so the usual date check applies.
-      const pricedByMonth =
-        v.stayMonth !== undefined &&
-        ctx.claims.some(
-          (c) =>
-            c !== claim &&
-            c.value.kind === "money" &&
-            c.value.role === "rate" &&
-            c.value.stayMonth !== undefined &&
-            c.value.stayMonth !== v.stayMonth &&
-            roomTypeKey(c.value.roomType ?? "") === roomTypeKey(v.roomType ?? ""),
-        );
-      const rateCampaign = pricedByMonth ? monthCampaign(v.stayMonth, ctx.campaign) : ctx.campaign;
       return ratesToCheck.map((s) => {
         const base = s.value.amount;
         const sameCur = s.value.currency === v.currency;
-        const sA = assessSource(s, rateCampaign, ctx.registry.participation);
+        const sA = assessSource(s, ctx.campaign, ctx.registry.participation);
 
         // Check if v.amount matches an all-in total (Bug 1 & Bug 3)
         if (v.qualifier === "total") {

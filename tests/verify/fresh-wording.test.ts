@@ -179,8 +179,9 @@ describe("dates, prices and wording", () => {
   it("prices given month by month are each judged for their own month", () => {
     const both = "Kings are $134 a night in November. In December, Kings are $124 a night.";
     expect(find(both, airportWinter, "$124")).toMatchObject({ value: { stayMonth: 12 }, result: "PASS" });
-    // One month-tied price in a campaign that runs past that month leaves the later dates unpriced: a person checks.
-    expect(find("In December, Kings are $124 a night.", airportWinter, "$124")).toMatchObject({ value: { stayMonth: 12 }, result: "CLARIFY", reason: "PARTIAL_COVERAGE" });
+    // A price that states its own month is judged for that month alone, even when no other month is priced; a price
+    // with no stated period in the same campaign still leaves the later dates unpriced, so a person checks.
+    expect(find("In December, Kings are $124 a night.", airportWinter, "$124")).toMatchObject({ value: { stayMonth: 12 }, result: "PASS" });
     expect(find("Kings are $124 a night.", airportWinter, "$124")).toMatchObject({ result: "CLARIFY", reason: "PARTIAL_COVERAGE" });
   });
 

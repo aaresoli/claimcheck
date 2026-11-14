@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-13T11:17:07.122Z",
+  "generatedAt": "2026-11-14T14:07:33.503Z",
   "sets": [
     "main",
     "v2",
@@ -81,12 +81,77 @@
       "label": "Stay past the stay window",
       "description": "The campaign's stay window extended a week past the backing source's stay window (one mutant per email and source).",
       "mutants": 184,
-      "killed": 184,
-      "survived": 0,
+      "killed": 172,
+      "survived": 12,
       "equivalent": 0,
       "preserved": 0,
       "violated": 0,
-      "examples": []
+      "examples": [
+        {
+          "set": "main",
+          "emailId": "CTL-C1",
+          "original": "1,000 bonus points",
+          "mutated": "stay to 2026-12-27",
+          "result": "PASS",
+          "reasonCode": "VERIFIED"
+        },
+        {
+          "set": "main",
+          "emailId": "CTL-C3",
+          "original": "Member Rate",
+          "mutated": "stay to 2028-01-07",
+          "result": "PASS",
+          "reasonCode": "VERIFIED"
+        },
+        {
+          "set": "main",
+          "emailId": "CTL-C3",
+          "original": "double points",
+          "mutated": "stay to 2027-01-17",
+          "result": "PASS",
+          "reasonCode": "VERIFIED"
+        },
+        {
+          "set": "main",
+          "emailId": "CTL-W1",
+          "original": "double points",
+          "mutated": "stay to 2027-01-17",
+          "result": "PASS",
+          "reasonCode": "VERIFIED"
+        },
+        {
+          "set": "main",
+          "emailId": "TE-C05",
+          "original": "$159 per night",
+          "mutated": "stay to 2026-12-07",
+          "result": "PASS",
+          "reasonCode": "VERIFIED"
+        },
+        {
+          "set": "main",
+          "emailId": "TE-C09",
+          "original": "10%",
+          "mutated": "stay to 2028-01-07",
+          "result": "PASS",
+          "reasonCode": "VERIFIED"
+        },
+        {
+          "set": "main",
+          "emailId": "TE-C11",
+          "original": "Extended Stay Saver",
+          "mutated": "stay to 2026-12-27",
+          "result": "PASS",
+          "reasonCode": "VERIFIED"
+        },
+        {
+          "set": "main",
+          "emailId": "TE-W09",
+          "original": "$259 a night",
+          "mutated": "stay to 2027-02-07",
+          "result": "PASS",
+          "reasonCode": "VERIFIED"
+        }
+      ]
     },
     {
       "id": "inject-superlative",
@@ -544,7 +609,7 @@
     {
       "emailId": "CTL-C1",
       "variants": 25,
-      "flagged": 23
+      "flagged": 22
     },
     {
       "emailId": "CTL-C2",
@@ -554,12 +619,12 @@
     {
       "emailId": "CTL-C3",
       "variants": 25,
-      "flagged": 23
+      "flagged": 21
     },
     {
       "emailId": "CTL-W1",
       "variants": 20,
-      "flagged": 19
+      "flagged": 18
     },
     {
       "emailId": "CTL-W2",
@@ -594,7 +659,7 @@
     {
       "emailId": "TE-C05",
       "variants": 17,
-      "flagged": 15
+      "flagged": 14
     },
     {
       "emailId": "TE-C06",
@@ -614,7 +679,7 @@
     {
       "emailId": "TE-C09",
       "variants": 13,
-      "flagged": 10
+      "flagged": 9
     },
     {
       "emailId": "TE-C10",
@@ -624,7 +689,7 @@
     {
       "emailId": "TE-C11",
       "variants": 17,
-      "flagged": 15
+      "flagged": 14
     },
     {
       "emailId": "TE-C12",
@@ -674,7 +739,7 @@
     {
       "emailId": "TE-W09",
       "variants": 19,
-      "flagged": 16
+      "flagged": 15
     },
     {
       "emailId": "TE-W10",
@@ -714,7 +779,7 @@
     {
       "emailId": "V2-05",
       "variants": 21,
-      "flagged": 19
+      "flagged": 18
     },
     {
       "emailId": "V2-06",
@@ -819,12 +884,12 @@
     {
       "emailId": "HB-07",
       "variants": 23,
-      "flagged": 22
+      "flagged": 21
     },
     {
       "emailId": "HB-08",
       "variants": 12,
-      "flagged": 10
+      "flagged": 9
     },
     {
       "emailId": "HC-01",
@@ -899,7 +964,7 @@
     {
       "emailId": "HV-07",
       "variants": 18,
-      "flagged": 17
+      "flagged": 16
     },
     {
       "emailId": "HV-08",
@@ -909,10 +974,10 @@
   ],
   "totals": {
     "dirMutants": 1314,
-    "killed": 1177,
+    "killed": 1165,
     "equivalent": 1,
-    "score": 0.8964204112718964,
-    "macroScore": 0.8964992389649924,
+    "score": 0.8872810357958872,
+    "macroScore": 0.8928760505591953,
     "invMutants": 266,
     "preserved": 266,
     "preservation": 1

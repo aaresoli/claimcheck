@@ -247,26 +247,120 @@ function nearestRoomType(text: string, sentence: Sentence | undefined, offset: n
 }
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-/** A month named as a month, not inside a date ("29 December", "December 18" are dates). */
-const MONTH_RE = /(?<!\d\s?)\b(January|February|March|April|May|June|July|August|September|October|November|December)\b(?!\s?\d)/gi;
+const MONTH_NAMES = "January|February|March|April|May|June|July|August|September|October|November|December";
+/**
+ * A month named as a month, not inside a date ("29 December", "December 18" are dates) and not as the end or start of
+ * a longer period ("through December", "from January"); "this month" is the send date's month.
+ */
+const MONTH_RE = new RegExp(
+  `(?<!\\d\\s?)(?<!\\b(?:through|thru|until|till|to|by|before|after|from|since)\\s+)\\b(${MONTH_NAMES}|this\\s+month)\\b(?!\\s?\\d)`,
+  "gi",
+);
+/** A date range inside the text ("December 10–15"): the price is tied to those dates, not to a month. */
+const DATE_RANGE_IN = /\d{1,2}\s*(?:st|nd|rd|th)?\s*(?:[–-]|to|through)\s*\d/;
+/** A price in the text, so a clause can tell whether it holds one price or several. */
+const PRICE_IN = /[$€£]\s?\d|\d(?:[.,]\d+)?\s?(?:USD|EUR|GBP)\b/i;
+const PRICES_IN = new RegExp(PRICE_IN.source, "gi");
+/** Where a clause splits into conjuncts ("$124 in December and $114 in January"). */
+const CONJUNCT = /\s(?:and|but|while|whereas)\s|\s?&\s|\//i;
+
+/** The months a stretch of text names (1–12), "this month" read as the send date's month; null if it can't be read. */
+function monthsIn(text: string, sendDate: string | undefined): number[] | null {
+  const out = new Set<number>();
+  for (const m of text.matchAll(MONTH_RE)) {
+    const word = m[1].toLowerCase();
+    if (word.startsWith("this")) {
+      if (!sendDate) return null;
+      out.add(Number(sendDate.slice(5, 7)));
+    } else out.add(MONTHS.indexOf(word) + 1);
+  }
+  return [...out];
+}
+
+/** The single month a stretch of text names, when it names exactly one and no date range. */
+function singleMonth(text: string, sendDate: string | undefined): number | undefined {
+  if (DATE_RANGE_IN.test(text)) return undefined;
+  const months = monthsIn(text, sendDate);
+  return months?.length === 1 ? months[0] : undefined;
+}
 
 /**
- * The month a price's clause (the stretch of its sentence between commas or semicolons) names, when it names exactly one
- * and no date ("December Kings come in at $124", "A King in January is $139 a night"), or that the sentence opens with
- * ("In December, …"). Undefined otherwise.
+ * The month a price's clause (the stretch of its sentence between commas, semicolons and colons) names, when it names
+ * exactly one and no date range ("December Kings come in at $124", "A King in January is $139 a night", "Kings are
+ * $134 this November", "Rates this month"); when the clause holds several prices and several months, the one in the
+ * price's own conjunct ("$124 a night in December and $114 in January"); else a month the sentence opens with ("In
+ * December, …") or a lead-in before a colon that introduces the prices ("November rates: King $159"); else, for a line
+ * of a list, the lead-in line ending in a colon that opens the list (`leadIn`). Undefined when in doubt.
  */
-function monthOfClause(sentence: string, start: number, end: number): number | undefined {
+function monthOfClause(sentence: string, start: number, end: number, sendDate?: string, leadIn?: string): number | undefined {
   let lo = start;
   let hi = end;
   while (lo > 0 && !/[,;:]/.test(sentence[lo - 1])) lo--;
   while (hi < sentence.length && !/[,;:]/.test(sentence[hi])) hi++;
   const clause = sentence.slice(lo, hi);
-  if (/\d{1,2}\s*(?:st|nd|rd|th)?\s*(?:[–-]|to|through)\s*\d/.test(clause)) return undefined;
-  const months = [...new Set([...clause.matchAll(MONTH_RE)].map((m) => m[1].toLowerCase()))];
-  if (months.length === 1) return MONTHS.indexOf(months[0]) + 1;
+  if (DATE_RANGE_IN.test(clause)) return undefined;
+  const months = monthsIn(clause, sendDate);
+  if (months === null) return undefined;
+  if (months.length === 1) return months[0];
+  if (months.length > 1) return conjunctMonth(clause, start - lo, end - lo, sendDate);
   // A month fronted for the whole sentence: "In December, Kings are $124 a night."
-  const lead = !months.length && /^\s*(?:in|for|during|throughout)\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s*,/i.exec(sentence);
-  return lead ? MONTHS.indexOf(lead[1].toLowerCase()) + 1 : undefined;
+  const lead = new RegExp(`^\\s*(?:in|for|during|throughout)\\s+(${MONTH_NAMES}|this\\s+month)\\s*,`, "i").exec(sentence);
+  if (lead) return singleMonth(lead[1], sendDate);
+  // A lead-in before a colon that introduces the prices: "Rates this month: Kings at $159 and Two Queens at $169."
+  const colon = sentence.lastIndexOf(":", start);
+  if (colon > 0) {
+    const before = sentence.slice(0, colon);
+    // Only the stretch right before the colon (after the last sentence-like break) is the lead-in.
+    const intro = before.slice(Math.max(before.lastIndexOf(";"), before.lastIndexOf(":")) + 1);
+    if (PRICE_IN.test(intro)) return undefined;
+    const month = singleMonth(intro, sendDate);
+    if (month) return month;
+  }
+  return leadIn !== undefined ? singleMonth(leadIn, sendDate) : undefined;
+}
+
+/**
+ * Several prices and several months in one clause: each price takes the month of its own conjunct, but only when every
+ * conjunct that holds a price names exactly one month and no conjunct names a month without a price.
+ */
+function conjunctMonth(clause: string, start: number, end: number, sendDate: string | undefined): number | undefined {
+  const parts: Array<{ lo: number; hi: number; text: string }> = [];
+  let at = 0;
+  const re = new RegExp(CONJUNCT.source, "gi");
+  for (const m of clause.matchAll(re)) {
+    parts.push({ lo: at, hi: m.index!, text: clause.slice(at, m.index!) });
+    at = m.index! + m[0].length;
+  }
+  parts.push({ lo: at, hi: clause.length, text: clause.slice(at) });
+  if (parts.length < 2) return undefined;
+  let own: number | undefined;
+  for (const p of parts) {
+    const prices = (p.text.match(PRICES_IN) ?? []).length;
+    const months = monthsIn(p.text, sendDate);
+    if (months === null) return undefined;
+    if (prices === 0 && months.length) return undefined;
+    if (prices === 0) continue;
+    if (prices !== 1 || months.length !== 1) return undefined;
+    if (start >= p.lo && end <= p.hi) own = months[0];
+  }
+  return own;
+}
+
+/**
+ * For a price on a line of a list ("King: $159"), the line ending in a colon that opens the list ("November rates,
+ * before taxes:"): the lines in between must follow one another with no blank line and each be a list line itself.
+ */
+function listLeadIn(text: string, sentences: Sentence[], si: number): string | undefined {
+  const isLine = (k: number) => k === 0 || text[sentences[k].start - 1] === "\n";
+  const follows = (k: number) => /^[ \t]*\n[ \t]*$/.test(text.slice(sentences[k - 1].end, sentences[k].start));
+  if (si <= 0 || !isLine(si) || !/:/.test(sentences[si].text)) return undefined;
+  for (let k = si; k > 0 && si - k < 12; k--) {
+    if (!isLine(k) || !follows(k)) return undefined;
+    const prev = sentences[k - 1].text;
+    if (/:\s*$/.test(prev)) return prev.replace(/:\s*$/, "");
+    if (!/^\s*(?:[-•*·✔]\s*)?[^:]{1,40}:\s*\S/.test(prev)) return undefined;
+  }
+  return undefined;
 }
 
 const PRICE_FOR_ROOM = /^\s*(?:(?:a|per|each)\s+night\s+|nightly\s+)?for\s+(?:a|an|the|our|one|each|every)?\s*$/i;
@@ -412,7 +506,8 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
       const roomType = nearestRoomType(normalized, sentence, c.start, roomTypes, c.end);
       if (roomType) value = { ...value, roomType };
       if (value.role === "rate" && sentence) {
-        const stayMonth = monthOfClause(sentence.text, c.start - sentence.start, c.end - sentence.start);
+        const sendDate = opts.campaign?.sendDate ?? opts.referenceDate;
+        const stayMonth = monthOfClause(sentence.text, c.start - sentence.start, c.end - sentence.start, sendDate, listLeadIn(normalized, sentences, si));
         if (stayMonth) value = { ...value, stayMonth };
       }
     }

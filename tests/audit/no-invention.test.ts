@@ -9,6 +9,7 @@ import { drafterSourceBrief } from "@/lib/llm/drafter-prompt";
 import { allCorpusItems } from "../helpers";
 import { filterSuggestion } from "@/lib/voice/suggestion";
 import { applyFix } from "@/lib/review/apply-fix";
+import { claimCampaign } from "@/lib/verify/candidates";
 
 /**
  * Audit item 6 (no invention): every value in a suggested fix must come from the approved, in-scope, date-valid
@@ -208,7 +209,9 @@ describe("no invention — suggested fixes use only registry values", { timeout:
         replacements += 1;
         if (v.fix.kind === "replace_sentence") sentenceFixes += 1;
         const sentence = sentenceAround(draft[claims[i].part], claims[i].start, claims[i].end);
-        for (const p of fixViolations(claims[i], v, campaign, staticRegistry, sentence)) problems.push(`${label} "${claims[i].text}" → "${v.fix.replacement}": ${p}`);
+        // A fix is valid for the campaign as its claim sees it: a price stating its month is judged for that month.
+        const seen = claimCampaign(claims[i], { campaign, registry: staticRegistry, claims });
+        for (const p of fixViolations(claims[i], v, seen, staticRegistry, sentence)) problems.push(`${label} "${claims[i].text}" → "${v.fix.replacement}": ${p}`);
       });
     }
     expect(problems).toEqual([]);

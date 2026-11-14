@@ -7,7 +7,7 @@ import type { AudienceSegment, Campaign, CampaignParticipation, Check, Claim, Em
 import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
 import { authorityFor, categoryOf, type ContentCategory } from "@/lib/authority/map";
 import { routeVerdictOwner } from "@/lib/authority/routing";
-import { findCandidates, type Candidate, type VerifyContext } from "./candidates";
+import { findCandidates, withClaimCampaign, type Candidate, type VerifyContext } from "./candidates";
 import { decide, NO_FLAGS, type DecisionFlags } from "./decision-table";
 import { suggestFix, verifyCandidateFix } from "./fix";
 import { evaluateLegal, type FromPriceReason } from "./legal";
@@ -196,7 +196,9 @@ function analyzeLink(claim: Claim, v: Extract<NormalizedValue, { kind: "link" }>
   return { flags, category, matched: [primary], focus: primary, link: { ...domain, registered: true } };
 }
 
-export function analyzeClaim(claim: Claim, ctx: VerifyContext): Analysis {
+export function analyzeClaim(claim: Claim, emailCtx: VerifyContext): Analysis {
+  // A period the claim's own sentence states replaces the wider campaign window for its date check.
+  const ctx = withClaimCampaign(claim, emailCtx);
   const flags: DecisionFlags = { ...NO_FLAGS };
   const category = categoryOf(claim, ctx.registry.sources);
   if (claim.value.kind === "feature" && claim.value.detail) return analyzeDetail(claim, ctx, analyzeClaim, { flags, category });
@@ -869,7 +871,9 @@ function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["re
   }
 }
 
-export function verifyClaim(claim: Claim, ctx: VerifyContext): VerdictRecord {
+export function verifyClaim(claim: Claim, emailCtx: VerifyContext): VerdictRecord {
+  // The checks and explanation describe the campaign as this claim sees it, the same one its sources were judged by.
+  const ctx = withClaimCampaign(claim, emailCtx);
   const analysis = analyzeClaim(claim, ctx);
   const decision = decide(analysis.flags);
   const reg = ctx.registry;
