@@ -4,9 +4,10 @@ import Link from "next/link";
 import { brands } from "@/data/brands";
 import { properties } from "@/data/properties";
 import { owners, routeOwner } from "@/data/owners";
+import { travelerProfiles } from "@/data/traveler-profiles";
 import type { Scenario } from "@/data/scenarios";
 import { formatMoney } from "@/lib/format";
-import { Campaign as CampaignSchema, type Campaign, type DateWindow } from "@/lib/domain/schemas";
+import { Campaign as CampaignSchema, TravelerProfile, type Campaign, type DateWindow } from "@/lib/domain/schemas";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { BrandChip } from "@/components/badges";
@@ -115,6 +116,14 @@ export function CampaignStep({
   ].filter(Boolean) as string[];
   const brandProps = properties.filter((p) => p.brandId === campaign.brandId);
   const set = (patch: Partial<Campaign>) => onChange({ ...campaign, ...patch });
+  // Only the profiles the selected brand writes copy for can be chosen.
+  const brandProfiles = (brandId: Campaign["brandId"]) =>
+    TravelerProfile.options.filter((id) => brands.find((b) => b.id === brandId)?.copy.profiles?.[id]);
+  const withoutProfile = (c: Campaign): Campaign => {
+    const next = { ...c };
+    delete next.travelerProfile;
+    return next;
+  };
 
   const isMarketer = persona?.kind === "marketer";
   const inScope = !isMarketer || (persona?.propertyIds && persona.propertyIds.includes(campaign.propertyId));
@@ -146,7 +155,8 @@ export function CampaignStep({
               onChange={(e) => {
                 const brandId = e.target.value as Campaign["brandId"];
                 const p = properties.find((x) => x.brandId === brandId)!;
-                set({ brandId, propertyId: p.id, region: p.region });
+                const next = { ...campaign, brandId, propertyId: p.id, region: p.region };
+                onChange(next.travelerProfile && !brandProfiles(brandId).includes(next.travelerProfile) ? withoutProfile(next) : next);
               }}
             >
               {brands.map((b) => (
@@ -237,6 +247,33 @@ export function CampaignStep({
                 </select>
               </div>
             )}
+          </div>
+          <div>
+            <label htmlFor="traveler-profile" className={label}>
+              Traveler profile
+            </label>
+            <select
+              id="traveler-profile"
+              data-testid="traveler-profile"
+              className={input}
+              aria-describedby="traveler-profile-help"
+              value={campaign.travelerProfile ?? "unset"}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (value === "unset") onChange(withoutProfile(campaign));
+                else set({ travelerProfile: value as TravelerProfile });
+              }}
+            >
+              <option value="unset">Not set (standard wording)</option>
+              {brandProfiles(campaign.brandId).map((id) => (
+                <option key={id} value={id}>
+                  {travelerProfiles[id].label}
+                </option>
+              ))}
+            </select>
+            <p id="traveler-profile-help" className="mt-1 text-xs text-muted">
+              Changes wording and emphasis only. Prices, fees, offers and hotel facts come from the registry either way.
+            </p>
           </div>
           <div className="md:col-span-2">
             <label htmlFor="intent" className={label}>

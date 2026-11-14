@@ -17,7 +17,7 @@ import { assembleVoice, scoreMechanics, type VoiceDimension, type VoiceScore } f
 import { filterSuggestion } from "@/lib/voice/suggestion";
 import { TONE_DIMENSIONS, toneScore } from "@/lib/voice/tone";
 import { llmModel, llmProvider, ollamaUrl } from "./config";
-import { buildDrafterPrompt, drafterSourceBrief } from "./drafter-prompt";
+import { buildDrafterPrompt, drafterSourceBrief, travelerProfileSentence } from "./drafter-prompt";
 import { VoiceProfileResponse, buildVoiceProfilePrompt, type VoiceSample } from "@/lib/voice/profile-proposal";
 import type { Brand } from "@/lib/domain/schemas";
 
@@ -182,7 +182,7 @@ export interface DraftOptions extends CallOptions {
 export async function llmGenerateDraft(campaign: Campaign, registry: Registry, opts: DraftOptions = {}): Promise<LlmResult<GeneratedDraft>> {
   const property = getProperty(campaign.propertyId, registry);
   const system = buildDrafterPrompt(campaign, registry, opts.voice);
-  const user = `Campaign: audience "${campaign.audience}", intent "${campaign.offerIntent}", send ${campaign.sendDate}, booking ${formatWindow(campaign.bookingWindow)}, stay ${formatWindow(campaign.stayWindow)}. Address: ${property.addressLine.replace(" (fictional)", "")}.\n\nApproved, in-scope sources (the only facts you may use):\n${drafterSourceBrief(campaign, registry)}\n\n${opts.requests ? `\n\nThe marketer also asks: ${opts.requests}` : ""}\n\nWrite the email. Separate body paragraphs with blank lines. List the source IDs you used.`;
+  const user = `Campaign: audience "${campaign.audience}", intent "${campaign.offerIntent}", send ${campaign.sendDate}, booking ${formatWindow(campaign.bookingWindow)}, stay ${formatWindow(campaign.stayWindow)}. Address: ${property.addressLine.replace(" (fictional)", "")}.${travelerProfileSentence(campaign) ? ` ${travelerProfileSentence(campaign)}` : ""}\n\nApproved, in-scope sources (the only facts you may use):\n${drafterSourceBrief(campaign, registry)}\n\n${opts.requests ? `\n\nThe marketer also asks: ${opts.requests}` : ""}\n\nWrite the email. Separate body paragraphs with blank lines. List the source IDs you used.`;
   const r = await structured(DraftOut, system, user, 4000, { model: opts.model, temperature: opts.temperature });
   if (!r.ok) return r;
   return {

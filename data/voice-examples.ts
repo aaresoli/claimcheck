@@ -66,3 +66,33 @@ export const voiceExamples: VoiceExample[] = [
     },
   },
 ];
+
+/**
+ * Campaigns the comparison page drafts live with the template drafter, once per traveler profile: one hotel per brand,
+ * same offer and dates, so the only thing that differs between the drafts is the reader.
+ */
+export const profileExampleCampaigns: Campaign[] = [
+  { ...NOVEMBER, brandId: "w-hotels", propertyId: "w-riverton", offerIntent: "Winter WET Deck Sessions" },
+  { ...NOVEMBER, brandId: "courtyard", propertyId: "courtyard-riverton-downtown", offerIntent: "Park & Stay" },
+];
+
+/**
+ * One brand at three hotels in two regions, drafted live in the brand's standard wording: the voice stays the same;
+ * the facts come from each hotel's own records and the rules from each region's rule set.
+ */
+export const placeExampleCampaigns: Campaign[] = [
+  { ...NOVEMBER, brandId: "courtyard", propertyId: "courtyard-riverton-downtown", offerIntent: "Park & Stay" },
+  { ...NOVEMBER, brandId: "courtyard", propertyId: "courtyard-riverton-airport", offerIntent: "Park, Sleep & Fly" },
+  {
+    brandId: "courtyard",
+    propertyId: "courtyard-lisbon-sample",
+    region: "EU",
+    audience: "Leisure travelers, EU",
+    audienceSegment: { kind: "all_guests" },
+    offerIntent: "Winter City Break",
+    sendDate: "2026-11-10",
+    bookingWindow: { start: "2026-11-10", end: "2026-12-10" },
+    stayWindow: { start: "2026-12-01", end: "2026-12-20" },
+  },
+];
+

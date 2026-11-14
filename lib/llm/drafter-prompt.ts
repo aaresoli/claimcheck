@@ -6,6 +6,7 @@ import type { Campaign, ClaimType } from "@/lib/domain/schemas";
 import { formatWindow } from "@/lib/dates";
 import { sourceValueSummary } from "@/lib/review/source-summary";
 import { selectSources } from "@/lib/scope/assess";
+import { travelerProfiles } from "@/data/traveler-profiles";
 
 const CLAIM_TYPE: Record<ContentCategory, ClaimType> = {
   legal: "legal_rule", brand: "brand_rule", loyalty: "loyalty_perk",
@@ -25,6 +26,13 @@ export function drafterSourceBrief(campaign: Campaign, registry: Registry): stri
       return `- [${s.id}] ${s.claimType}: ${s.title} — ${summary}${s.stayWindow ? ` (stays ${formatWindow(s.stayWindow)})` : ""}${s.bookingWindow ? ` (book ${formatWindow(s.bookingWindow)})` : ""}`;
     })
     .join("\n");
+}
+
+/** The reader sentence for a campaign's traveler profile, or "" when the campaign has none. */
+export function travelerProfileSentence(campaign: Campaign): string {
+  if (!campaign.travelerProfile) return "";
+  const p = travelerProfiles[campaign.travelerProfile];
+  return `The reader is a ${p.label.toLowerCase()} (${p.note.toLowerCase()}): you may adjust emphasis and wording for this reader, but do not add, remove or change any fact.`;
 }
 
 /** Pure, data-rendered system instruction. It never asks the model to decide a verdict. */
@@ -49,7 +57,7 @@ export function buildDrafterPrompt(campaign: Campaign, registry: Registry, voice
     ...(examples.length ? ["Approved past emails, for voice and rhythm only — never reuse a fact from them:", ...examples.map((e) => `---\nSubject: ${e.subject}\n${e.body}`)] : []),
     "",
     "## Goal",
-    `Draft the campaign email for audience "${campaign.audience}" and intent "${campaign.offerIntent}". Send ${campaign.sendDate}; booking ${formatWindow(campaign.bookingWindow)}; stay ${formatWindow(campaign.stayWindow)}.`,
+    `Draft the campaign email for audience "${campaign.audience}" and intent "${campaign.offerIntent}". Send ${campaign.sendDate}; booking ${formatWindow(campaign.bookingWindow)}; stay ${formatWindow(campaign.stayWindow)}.${travelerProfileSentence(campaign) ? ` ${travelerProfileSentence(campaign)}` : ""}`,
     "",
     "## Process",
     "1. Read the approved, in-scope sources below and use only their values for factual claims.",
