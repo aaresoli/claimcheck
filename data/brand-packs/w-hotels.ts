@@ -38,7 +38,8 @@ export const wHotels: BrandPack = {
     respectful_irreverent: { target: 4, rationale: "The provocative attitude allows some cheekiness without being crude.", groundedIn: "Team's interpretation of public W Hotels website and social copy; not a Marriott standard." },
     enthusiastic_matter_of_fact: { target: 1, rationale: "Music and nightlife positioning calls for high energy.", groundedIn: "Team's interpretation of public W Hotels website and social copy; not a Marriott standard." },
   },
-  registerWords: ["night", "nights", "scene", "dj", "music", "playlist", "rooftop", "design", "bold", "late", "party", "turn", "vibe", "glow", "after dark", "louder", "tempo", "show"],
+  // Words that also appear in plain facts ("per night", "late checkout", "show") are left out: they are not register cues.
+  registerWords: ["nightlife", "tonight", "late-night", "after dark", "after hours", "scene", "dj", "music", "playlist", "rooftop", "design", "bold", "party", "vibe", "glow", "louder", "tempo"],
   nameMasks: ["\\bW Hotels\\b", "(?<=\\bthe )W\\b"],
   copy: {
     subjectWithOffer: "{offer}: you're on the list",

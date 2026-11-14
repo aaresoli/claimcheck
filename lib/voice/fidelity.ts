@@ -12,8 +12,12 @@ export interface BrandFidelity {
   summary: string;
 }
 
-/** Minimum voice score for "on brand" once both gates pass (team policy for the POC). */
-export const VOICE_FLOOR = 3;
+/**
+ * Minimum voice score for the "on brand" label once both gates pass (team policy for the POC). Advisory: it never
+ * blocks approval. Set from the separation data in eval-results/voice-separation.json (scripts/voice-separation.ts):
+ * the value most own-brand drafts reach and fewer than half of the drafts scored against the other brand's profile do.
+ */
+export const VOICE_FLOOR = 4;
 
 /** Compliance = the region's legal rules, brand naming/IP rules and the link policy. */
 function isCompliance(v: Pick<VerdictRecord, "reasonCode" | "authority">): boolean {

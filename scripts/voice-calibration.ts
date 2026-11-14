@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { loadCorpus } from "@/lib/eval/corpus";
 import { agreement } from "@/lib/eval/calibration";
-import { scoreVoice } from "@/lib/voice/heuristic";
+import { isAssessed, scoreVoice } from "@/lib/voice/heuristic";
 
 const dir = path.join(process.cwd(), "eval-results");
 const csv = readFileSync(path.join(dir, "voice-human-scores.csv"), "utf8").trim().split(/\r?\n/);
@@ -12,8 +12,10 @@ const rows = csv.map((line) => {
   const [rater, emailId, dimension, raw] = line.split(",");
   if (!rater || !emailId || !dimension || raw === undefined) throw new Error(`Invalid row: ${line}`);
   if (!emails.has(emailId)) throw new Error(`Unknown email: ${emailId}`);
-  const tool = scoreVoice(emails.get(emailId)!.email, emails.get(emailId)!.brandId).dimensions.find((d) => d.id === dimension)?.score;
-  if (tool === undefined) throw new Error(`Unknown dimension: ${dimension}`);
+  const toolDimension = scoreVoice(emails.get(emailId)!.email, emails.get(emailId)!.brandId).dimensions.find((d) => d.id === dimension);
+  if (toolDimension === undefined) throw new Error(`Unknown dimension: ${dimension}`);
+  // A tone scale the rules could not assess has no tool score to compare with.
+  const tool = isAssessed(toolDimension) ? toolDimension.score : null;
   if (raw && (!/^[1-5]$/.test(raw))) throw new Error(`Invalid score: ${raw}`);
   return { rater, emailId, dimension, score: raw ? Number(raw) : null, tool };
 });
@@ -26,7 +28,7 @@ for (const dimension of [...new Set(scored.map((r) => r.dimension))].sort()) {
       const left = raters[i];
       const leftRows = scored.filter((r) => r.dimension === dimension && r.rater === left);
       const pairs = leftRows.flatMap((r) => {
-        if (right === "tool") return [[r.score!, r.tool]];
+        if (right === "tool") return r.tool === null ? [] : [[r.score!, r.tool]];
         const match = scored.find((x) => x.dimension === dimension && x.rater === right && x.emailId === r.emailId);
         return match ? [[r.score!, match.score!]] : [];
       });

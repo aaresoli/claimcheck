@@ -6,11 +6,16 @@ export interface VoiceEvidence { part: EmailPart; start: number; end: number; te
 export interface VoiceDimension {
   id: string; label: string; layer: "mechanics" | "tone"; score: number; explanation: string;
   evidence: VoiceEvidence[]; suggestion?: string; estimate?: "heuristic" | "llm"; position?: number; target?: number;
+  /** False when the rules found no tone cue on this scale: the row is shown, but it has no position and no score counts. */
+  assessed?: boolean;
 }
 export interface VoiceScore {
-  brandId: BrandId; overall: number; mechanics: number; tone: number;
+  /** `tone` is null when no tone scale could be assessed; `overall` is the mean of the assessed dimensions. */
+  brandId: BrandId; overall: number; mechanics: number; tone: number | null;
   dimensions: VoiceDimension[]; scorer: "heuristic" | "llm";
 }
+/** A dimension counts toward the score unless the scorer says it could not assess it. */
+export const isAssessed = (d: VoiceDimension) => d.assessed !== false;
 const clamp = (n: number) => Math.max(1, Math.min(5, Math.round(n)));
 const round = (n: number) => Math.round(n * 10) / 10;
 const mean = (ds: VoiceDimension[]) => ds.reduce((n, d) => n + d.score, 0) / ds.length;
@@ -84,18 +89,46 @@ export function scoreMechanics(draft: EmailDraft, brand: Brand, registry: Regist
     ...(registerScore < 5 ? { suggestion: `Favor ${brand.shortName}'s approved register while preserving factual claims.` } : {}) });
   return dims;
 }
-const CUES: Record<ToneDimensionId, { first: RegExp; second: RegExp; neutral: number }> = {
-  funny_serious: { first: /\b(?:wink|plot twist|surprise|playful|cheeky|who knew|haha)\b/gi, second: /\b(?:important|details|information|please note|subject to)\b/gi, neutral: 4 },
-  formal_casual: { first: /\b(?:therefore|accordingly|pursuant|regarding|sincerely|please be advised)\b/gi, second: /\b(?:you're|we're|we've|it's|let's|can't|gonna|hey|yeah)\b/gi, neutral: 3 },
-  respectful_irreverent: { first: /\b(?:please|thank you|welcome|kindly|we appreciate)\b/gi, second: /\b(?:dare|ditch|forget the rules|go ahead|turn it up|break the rules)\b/gi, neutral: 2 },
-  enthusiastic_matter_of_fact: { first: /!|\b(?:amazing|exciting|wow|epic|love|can't wait|turn it up)\b/gi, second: /\b(?:available|includes|located|details|terms|information)\b/gi, neutral: 4 },
+const A = "['’]";
+/** Cue words for the two poles of each tone scale. They are general English, the same for every brand. */
+const CUES: Record<ToneDimensionId, { first: RegExp; second: RegExp }> = {
+  funny_serious: { first: /\b(?:wink|plot twist|surprise|playful|cheeky|who knew|haha|spoiler|guess what)\b/gi, second: /\b(?:important|details|information|please note|subject to)\b/gi },
+  formal_casual: { first: /\b(?:therefore|accordingly|pursuant|regarding|sincerely|please be advised|we are pleased|should you require|do not hesitate)\b/gi,
+    second: new RegExp(`\\b(?:you${A}re|you${A}ll|we${A}re|we${A}ve|we${A}ll|it${A}s|that${A}s|here${A}s|what${A}s|let${A}s|can${A}t|don${A}t|won${A}t|gonna|hey|yeah)\\b`, "gi") },
+  respectful_irreverent: { first: new RegExp(`\\b(?:please|thank you|kindly|we appreciate|welcome (?:to|you|back)|welcoming you|we look forward|we invite you|we${A}re happy to)\\b`, "gi"),
+    second: /\b(?:dare|ditch|forget the rules|break the rules|go ahead|turn it up|zero apologies|no apologies|sorry not sorry|misbehave|who needs)\b/gi },
+  enthusiastic_matter_of_fact: { first: new RegExp(`!|\\b(?:amazing|exciting|wow|epic|love|can${A}t wait|turn it up|thrilled|unforgettable|incredible)\\b`, "gi"), second: /\b(?:available|includes|located|details|terms|information)\b/gi },
 };
+/**
+ * Text that carries no tone: required boilerplate lines (opt-out, terms, sender address: the brand's required elements),
+ * links, and the drafter's missing-source placeholders. Cue words inside these are not evidence.
+ */
+function toneExclusions(draft: EmailDraft, brand: Brand): Record<EmailPart, Array<[number, number]>> {
+  const boilerplate = brand.requiredElements.flatMap((e) => e.patterns.map((p) => new RegExp(p, "i")));
+  const out = { subject: [], preheader: [], body: [] } as Record<EmailPart, Array<[number, number]>>;
+  for (const part of ["subject", "preheader", "body"] as const) {
+    for (const m of draft[part].matchAll(/[^\n]+/g)) if (boilerplate.some((re) => re.test(m[0]))) out[part].push([m.index, m.index + m[0].length]);
+    for (const m of draft[part].matchAll(/https?:\/\/\S+|\b(?:mailto|tel):\S+|\[NEEDS SOURCE:[^\]]*\]/g)) out[part].push([m.index, m.index + m[0].length]);
+  }
+  return out;
+}
+/**
+ * Rules-mode tone estimate. A scale is placed only when the draft contains cue words for it; with no cue the scale is
+ * reported as not assessed and does not count toward the score. (Assuming a default position would score every draft
+ * against the same fixed point, which favors whichever brand's targets sit nearest to it.)
+ */
 export function scoreToneHeuristic(draft: EmailDraft, brand: Brand): VoiceDimension[] {
+  const skip = toneExclusions(draft, brand);
+  const kept = (e: VoiceEvidence) => !skip[e.part].some(([start, end]) => e.start >= start && e.end <= end);
   return TONE_DIMENSIONS.map((dim) => {
-    const cues = CUES[dim.id], first = regexMatches(draft, cues.first), second = regexMatches(draft, cues.second);
-    const balance = second.length - first.length;
-    const position = balance === 0 ? cues.neutral : clamp(3 + Math.sign(balance) * Math.min(2, Math.abs(balance)));
+    const cues = CUES[dim.id], first = regexMatches(draft, cues.first).filter(kept), second = regexMatches(draft, cues.second).filter(kept);
     const target = brand.toneTargets[dim.id].target;
+    if (!first.length && !second.length) {
+      return { id: dim.id, label: dim.label, layer: "tone", target, score: 0, assessed: false, estimate: "heuristic", evidence: [],
+        explanation: `Not assessed: the rules found no ${dim.first} or ${dim.second} cue words. ${brand.shortName}'s target is ${target}/5.` };
+    }
+    const balance = second.length - first.length;
+    const position = clamp(3 + Math.sign(balance) * Math.min(2, Math.abs(balance)));
     return { id: dim.id, label: dim.label, layer: "tone", position, target, score: toneScore(position, target),
       estimate: "heuristic", explanation: `Lexical cues place the draft at ${position}/5; ${brand.shortName}'s target is ${target}/5.`,
       evidence: [...first, ...second].slice(0, 5),
@@ -103,8 +136,9 @@ export function scoreToneHeuristic(draft: EmailDraft, brand: Brand): VoiceDimens
   });
 }
 export function assembleVoice(brandId: BrandId, mechanics: VoiceDimension[], tone: VoiceDimension[], scorer: "heuristic" | "llm"): VoiceScore {
-  const dimensions = [...mechanics, ...tone];
-  return { brandId, mechanics: round(mean(mechanics)), tone: round(mean(tone)), overall: round(mean(dimensions)), dimensions, scorer };
+  const dimensions = [...mechanics, ...tone], scoredTone = tone.filter(isAssessed);
+  return { brandId, mechanics: round(mean(mechanics)), tone: scoredTone.length ? round(mean(scoredTone)) : null,
+    overall: round(mean(dimensions.filter(isAssessed))), dimensions, scorer };
 }
 export function scoreVoice(draft: EmailDraft, brandId: BrandId, registry: Registry = staticRegistry): VoiceScore {
   const brand = getBrand(brandId, registry);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { wHotels } from "@/data/brand-packs/w-hotels";
 import { courtyard } from "@/data/brand-packs/courtyard";
-import { scoreVoice } from "@/lib/voice/heuristic";
+import { isAssessed, scoreVoice } from "@/lib/voice/heuristic";
 import { machineGuess } from "@/lib/eval/blind";
 import { toneScore, TONE_DIMENSIONS } from "@/lib/voice/tone";
 
@@ -17,7 +17,8 @@ describe("voice rubric v2", () => {
     expect(result.dimensions.filter((d) => d.layer === "mechanics")).toHaveLength(6);
     expect(result.dimensions.filter((d) => d.layer === "tone")).toHaveLength(4);
     expect(result.dimensions.map((d) => d.id)).not.toContain("required");
-    expect(result.overall).toBe(Math.round(result.dimensions.reduce((n, d) => n + d.score, 0) / 10 * 10) / 10);
+    const scored = result.dimensions.filter(isAssessed);
+    expect(result.overall).toBe(Math.round(scored.reduce((n, d) => n + d.score, 0) / scored.length * 10) / 10);
     expect(result.dimensions.filter((d) => d.layer === "tone").every((d) => d.estimate === "heuristic")).toBe(true);
   });
   it("returns real part-relative spans and instructions for weak mechanics", () => {
@@ -40,13 +41,28 @@ describe("voice rubric v2", () => {
     expect(toneScore(1, 5)).toBe(1);
     expect(toneScore(3, 3)).toBe(5);
     expect(TONE_DIMENSIONS.filter((d) => wHotels.toneTargets[d.id].target !== courtyard.toneTargets[d.id].target).length).toBeGreaterThanOrEqual(2);
-    for (const d of scoreVoice(draft, courtyard.id).dimensions.filter((x) => x.layer === "tone")) {
-      expect(d.score).toBe(toneScore(d.position!, d.target!));
-    }
+    const tone = scoreVoice(draft, courtyard.id).dimensions.filter((x) => x.layer === "tone");
+    expect(tone.some(isAssessed)).toBe(true);
+    for (const d of tone.filter(isAssessed)) expect(d.score).toBe(toneScore(d.position!, d.target!));
   });
   it("blind machine choice depends on deterministic mechanics only", () => {
     const scores = [wHotels, courtyard].map((b) => ({ id: b.id, score: scoreVoice(draft, b.id).mechanics }));
     const expected = scores.reduce((best, x) => x.score > best.score ? x : best).id;
     expect(machineGuess(draft)).toBe(expected);
+  });
+  it("does not score a tone scale the rules found no cue for, and ignores cue words in required boilerplate", () => {
+    const plain = { subject: "Rooms in the city", preheader: "A stay for the weekend.", body: "The hotel has rooms.\n\nRates and offers subject to availability. Terms and conditions apply.\nUnsubscribe | Manage preferences" };
+    for (const brand of [wHotels, courtyard]) {
+      const result = scoreVoice(plain, brand.id);
+      const tone = result.dimensions.filter((d) => d.layer === "tone");
+      expect(tone).toHaveLength(4);
+      expect(tone.every((d) => d.assessed === false && d.position === undefined && d.evidence.length === 0)).toBe(true);
+      expect(result.tone).toBeNull();
+      expect(result.overall).toBe(result.mechanics);
+    }
+  });
+  it("does not count a brand's register words inside plain facts", () => {
+    const priced = { subject: "Rooms", preheader: "Rates", body: "King rooms start at $159 per night, with late checkout on request." };
+    expect(scoreVoice(priced, wHotels.id).dimensions.find((d) => d.id === "register")!.evidence).toHaveLength(0);
   });
 });
