@@ -143,6 +143,7 @@ A second instance from the same checkout (for example LLM mode beside rules-only
 | `/research` | **Research notes**: a testable definition, protocol, first runs (incl. Holdouts M, N, O, P and R), ablation, mutation robustness, threats to validity, NIST AI RMF mapping |
 | `/api-docs` | **Integration API**: the pre-send-gate pattern, endpoints, a live console (`/api/v1/check`, `/api/v1/approvals/{sha}`, `POST /api/v1/approvals/lookup`, `POST /api/v1/monitor/run`, `/api/v1/scope`, `/api/v1/openapi`) |
 | `/brand` | Enterprise inheritance, creative zones, W and Courtyard tone targets, scorecards, proposal-only voice extraction |
+| `/voice` | Same facts, different voice: W and Courtyard on one message with the voices swapped, the drafter's wording per traveler profile, one brand at three hotels in two regions, and what may change; every result computed when the page loads |
 | `/how-it-works` | Architecture diagram, proposed control matrix, review roadmap, decision table and routing |
 | `/why` | The public cases behind the risk, kept modest |
 | `/impact` | **Impact model**: review time and cost per email and per month under editable assumptions, fed by blind Holdout R's measured routing at the final checker (rules only or with the local model and linking); assumptions are labelled as such |

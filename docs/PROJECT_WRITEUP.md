@@ -867,6 +867,7 @@ badge shows "Sample-data mode" or "LLM mode".
 | `/api-docs` | API docs + live console |
 | `/login` | Access code verification when `CLAIMCHECK_ACCESS_CODE` is set, issuing signed `cc_access` cookie |
 | `/brand`, `/how-it-works`, `/why` | Enterprise voice inheritance, tone targets and profile proposal; architecture/control matrix/review roadmap; public cases |
+| `/voice` | Same facts, different voice: sample W and Courtyard emails in their own and swapped voices, template drafts per traveler profile, one brand at three hotels in two regions; every count, verdict and score computed on load by `lib/voice/compare.ts` |
 
 `app/error.tsx` and `app/not-found.tsx` provide error and 404 pages.
 
@@ -1189,6 +1190,7 @@ outputs). That run was superseded by the Nov 13 run, which the Nov 14 run above 
 | Data and scope | `tests/data/data.test.ts`, `tests/pages/freshness.test.ts` | Schemas, provenance, owner routing, inventory coverage, cadence-to-age mapping and source freshness |
 | Extraction and verification | `tests/verify/audience.test.ts`, `tests/verify/from-price.test.ts`, `tests/verify/decision-table.test.ts` | Eligibility, legal from-price branches, every decision row and precedence |
 | Voice and brands | `tests/voice/rubric.test.ts`, `tests/voice/llm-tone.test.ts`, `tests/voice/calibration.test.ts`, `tests/brand-packs/hierarchy.test.ts` | Two-layer rubric, suggestion safety, enterprise inheritance, stricter zones and unscored calibration template |
+| Voice comparison and traveler profiles | `tests/voice/examples.test.ts`, `tests/voice/compare.test.ts`, `tests/generate/traveler-profiles.test.ts`, `tests/eval/voice-separation.test.ts`, `tests/review/fidelity-popover.test.ts` | Both versions of each sample email pass with identical facts and the voice score follows the wording; a traveler profile never changes a claim or verdict; the committed voice-separation file reproduces; unassessed tone scales and the floor render as described |
 | Lifecycle and integration | `tests/review/recall.test.ts`, `tests/api/v1.test.ts`, `tests/mcp/tools.test.ts`, `tests/eval/study.test.ts` | Recall policy and export, API/MCP parity, manual-vs-tool study design and persistent study data |
 | Audit and evaluation | `tests/audit/*.test.ts`, `tests/eval/ablation.test.ts`, `tests/eval/mutation.test.ts` | Independence, no invention, provenance, never sends and reproducibility of committed results |
 

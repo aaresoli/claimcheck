@@ -86,15 +86,29 @@ test("research page shows Holdout R's frozen first run, labelled blind, as the f
   await expect(page.getByText("Holdout R (blind, rules only)")).toBeVisible();
 });
 
-test("check step shows mechanics and tone with labeled heuristic estimates", async ({ page }) => {
+test("check step shows mechanics and tone: a scale with cue words is a labeled heuristic estimate, one without reads not assessed", async ({ page }) => {
+  // A draft with tone cue words: the rules place those scales and label them heuristic estimates.
+  await page.getByRole("button", { name: /W elite perks: same email, two audiences/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.locator("summary").filter({ hasText: "Brand fidelity" }).click();
+  let scorecard = page.getByTestId("voice-scorecard");
+  await expect(scorecard.getByTestId("voice-mechanics")).toBeVisible();
+  await expect(scorecard.getByTestId("voice-tone")).toBeVisible();
+  await expect(scorecard.getByText("heuristic estimate").first()).toBeVisible();
+  await expect(page.getByTestId("voice-floor-note")).toContainText(/needs \d\.\d\/5 or more\. Advisory only\./);
+
+  // A draft with no tone cue words: no scale is placed, none is scored, and the screen says so.
+  await page.getByRole("button", { name: "Start over" }).click();
   await page.getByRole("button", { name: /W holiday weekend — clean/ }).click();
   await page.getByRole("button", { name: "Draft the email →" }).click();
   await page.getByRole("button", { name: "Check every claim →" }).click();
   await page.locator("summary").filter({ hasText: "Brand fidelity" }).click();
-  const scorecard = page.getByTestId("voice-scorecard");
+  scorecard = page.getByTestId("voice-scorecard");
   await expect(scorecard.getByTestId("voice-mechanics")).toBeVisible();
-  await expect(scorecard.getByTestId("voice-tone")).toBeVisible();
-  await expect(scorecard.getByText("heuristic estimate").first()).toBeVisible();
+  await expect(scorecard.getByTestId("voice-tone")).toContainText("Tone · not assessed");
+  await expect(scorecard.getByTestId("voice-tone").getByText(/not assessed · brand target \d\/5/)).toHaveCount(4);
+  await expect(scorecard.getByText("heuristic estimate")).toHaveCount(0);
 });
 
 test("December rates: clarify → owner approves → re-check passes → approve with audit", async ({ page }) => {

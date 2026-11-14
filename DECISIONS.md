@@ -1922,3 +1922,80 @@ Planned and reviewed by Claude Fable 5.2; code and the new set by Claude Opus 5.
   1/185; P 40/50, 26/297; Q 39/50, 27/295; R as its first run. `latest-llm.json` (local model with linking, 0 failed
   model calls, 1 failed link call): older sets 204/204 and 6/762; M 59/67, 0/19; N 24/27, 1/90; O 44/45, 3/185;
   P 42/50, 38/297; Q 45/50, 26/295; R as its first run. All but R are development scores.
+
+## Voice feedback after the Nov 6 demo (Nov 14, 2026)
+
+Accenture asked for four things after the demo: a side-by-side W versus Courtyard example of the same kind of message;
+before-and-after examples by audience, traveler profile, property and region; facts and compliance held fixed while the
+voice changes; and a clear voice score threshold, because 3.0 and 4.5 had both been mentioned. Branch
+`improvements/voice-feedback`. Planned and reviewed by Claude Fable 5.2; larger pieces built by Claude Opus 5.5 (medium)
+children, each diff reviewed before commit.
+
+### The threshold question exposed a scoring bug (`8cbc326`)
+- The build shown on Nov 6 used `VOICE_FLOOR = 3`. The 4.5 was said aloud in the presentation in error (the presenter's
+  account) and the recording notes picked it up. It appears nowhere in the repository.
+- Neither number worked. Measured before any change with a one-off script on the 38 demo drafts: all 38 reached 3.0 on
+  their own brand's profile and all 38 reached it on the other brand's; no W draft reached 4.5 (highest 4.3).
+- Cause: in rules mode a tone scale with no cue words was placed at a fixed default (4, 3, 2, 4). Courtyard's targets
+  are 4, 3, 2, 3 and W's are 2, 5, 4, 1, so a draft with no cues scored as near-perfect Courtyard tone and poor W tone
+  whatever it said. On the 213 development corpus emails, 87 of 87 W emails scored lower on W tone than on Courtyard
+  tone, and only 7 of 87 scored higher overall on their own profile.
+- Fix: a scale with no cue words is reported as not assessed (`assessed: false`), has no position and does not count;
+  `tone` is null when no scale was assessed and `overall` is the mean of the assessed dimensions. Cue words in required
+  boilerplate lines, links and `[NEEDS SOURCE: …]` placeholders are ignored ("Terms" in the footer had counted as
+  matter-of-fact tone). The bare cue "welcome" became "welcome to / you / back" ("welcome cocktail" had counted as
+  respectful tone). A few general contractions and phrases were added to the cue lists.
+- Second cause, in data: W's `registerWords` held "night", "nights", "late", "turn" and "show", so "per night" and
+  "late checkout" counted as W register in every priced email of either brand. Those words were replaced with
+  unambiguous ones ("nightlife", "tonight", "late-night", "after hours").
+- The tone cue lists stay shared and in `lib/voice/heuristic.ts`: the four tone scales are the same for every brand;
+  only the targets are per brand (brand packs).
+- Not done on purpose: no structural tone features (sentence fragments, imperatives) and no tuning of cue lists against
+  the corpus. The corpus was written to test claims, and W and Courtyard corpus emails are almost identical in sentence
+  structure, so tuning there would fit noise.
+- No claim verdict changed: `scripts/verdict-snapshot.ts` before and after every step shows 0 differences.
+
+### The floor is 4.0, advisory, set from a committed file (`ae3c172`)
+- `npm run eval:voice-separation` scores each draft on its own brand's profile and on the best other brand's, and writes
+  counts, means and a floor sweep to `eval-results/voice-separation.json`; a test checks that it reproduces.
+- Development drafts (44 demo drafts and 213 corpus emails, every set but Holdout R), own profile / other profile: at
+  3.0, 257 / 256 of 257; at 3.5, 254 / 225; at 4.0, 236 / 116; at 4.5, 119 / 11. After the fix 52 of 87 W corpus emails
+  and 110 of 126 Courtyard corpus emails score higher on their own profile (before: 7 of 87 and 126 of 126; the old
+  default favored Courtyard).
+- 4.0 was chosen as the value most own-brand drafts reach (92%) and fewer than half of wrong-brand drafts do (45%). It
+  does not separate cleanly; no value does with a rule-based scorer on this copy. So the floor stays advisory: it decides
+  only the "on brand" label and never blocks approval. The gates are facts and compliance.
+- Holdout R was scored once for voice and reported as it came out: at 4.0, 16 of 18 on the own profile and 6 of 18 on the
+  other. Only these aggregates were read; nothing was tuned against them. Its claim-checking result is untouched.
+- Open: the sponsor's confirmation of the value and of voice staying advisory; human voice ratings
+  (`eval-results/voice-human-scores.csv` has no scores); the floor in LLM mode, where the model assesses all four tone
+  scales and no separation run exists.
+
+### Traveler profiles change wording, never facts (`8579e14`)
+- Campaigns get an optional `travelerProfile` (business | leisure). Brand packs may define `copy.profiles` that replace
+  the subject, preheader, opener, amenities line and CTA label, plus `amenityLead` to reorder the amenities already
+  chosen. The amenity set is chosen before the profile is applied, so a profile can reorder amenities but never add or
+  drop one. No profile, or a brand without one, gives a byte-identical standard draft.
+- Why identical claims rather than different amenities per reader: the sponsor asked that the comparison show wording
+  and tone only, with factual claims locked. Choosing different approved amenities per reader would be legitimate but
+  would blur that.
+- The checker ignores the profile and `campaignKey` leaves it out. `tests/generate/traveler-profiles.test.ts` asserts,
+  for 44 campaign and profile cases, that claims, verdicts and email-level checks match the standard draft and that the
+  voice stays at or above the floor. The LLM drafter gets one reader sentence that forbids adding, removing or changing
+  a fact.
+- The profile ids are enterprise-level; a brand chooses which to write copy for. W's banned list includes "business
+  traveler" and "productive"; the W business wording stays inside it (the test checks banned phrases).
+
+### `/voice`: same facts, different voice (`e79cffd`)
+- Sample emails: one November member offer at W Riverton and Courtyard Riverton Downtown, each written by the team in
+  its own voice and in the other brand's voice (`data/voice-examples.ts`). The two hotels have different rates and fees,
+  so "same facts" is shown per hotel: both versions of a hotel's email carry identical claims.
+- Every count, verdict and score on the page is computed on load: `lib/voice/compare.ts` runs `checkEmail` and
+  `scoreVoice` on the static registry. A claim's identity is its type plus its value with `context` offsets removed.
+- Shown values: W own voice 16 claims, 16 pass, 4.8 on W's profile (3.7 on Courtyard's); W facts in Courtyard's voice
+  16 pass, the same 15 facts, 3.8 on W's profile (4.3 on Courtyard's). Courtyard own voice 16 pass, 4.9 (3.7 on W's);
+  Courtyard facts in W's voice 16 pass, the same 13 facts, 3.7 (3.9 on W's).
+- Locked facts get a neutral highlight, not verdict colours; a claim that does not pass would be marked in words.
+- Limit stated on the page: voice is set by the brand and the traveler profile. A hotel or region changes which facts
+  and rules apply, not the tone; region-specific wording conventions are not built.
+

@@ -402,3 +402,37 @@ trail: AUDIT_REPORT.md section 8. Planned and reviewed by Claude Fable 5.2; code
   room rates, sentences with no figures where a linked pass rests on the model's reading, an email-level note for
   campaign dates no price covers, measurement on real reviewer-labelled copy.
 - [ ] Sentence pass does not read partly covered sentences (HM-07-m7)
+
+## Voice feedback after the Nov 6 demo (Nov 14, 2026, branch `improvements/voice-feedback`)
+
+Four points from Accenture after the demo (`FEEDBACK_TRACE.md` V1–V4). Decisions: `DECISIONS.md` "Voice feedback after
+the Nov 6 demo". Planned and reviewed by Claude Fable 5.2; code by Claude Opus 5.5 (medium) except the scorer fix and
+the sample emails.
+
+- [x] VF.1 Scorer fix (`8cbc326`): a rules-mode tone scale with no cue words is not assessed and does not count; cue
+  words in boilerplate, links and placeholders are ignored; W's register list no longer holds words that occur in plain
+  facts. `VOICE_FLOOR` 3 → 4, advisory. Verdict snapshot: 0 differences.
+- [x] VF.2 Traveler profiles (`8579e14`): optional `travelerProfile` on the campaign; `copy.profiles` in both brand
+  packs; template and LLM drafter; Step 1 field. `tests/generate/traveler-profiles.test.ts` (claims, verdicts and
+  email-level checks identical to the standard draft for 44 campaign and profile cases). Verdict snapshot: 0 differences.
+- [x] VF.3 Floor evidence (`ae3c172`): `npm run eval:voice-separation` → `eval-results/voice-separation.json`
+  (development drafts at 4.0: 236 of 257 on their own profile, 116 of 257 on the other; Holdout R, scored once: 16 of 18
+  and 6 of 18). `/brand` "How the voice floor was set"; check-screen popover; README, write-up, technical report,
+  handoff markdown and ADD_A_BRAND updated.
+- [x] VF.4 `/voice` page (`e79cffd`): two brands on one message with the voices swapped; wording per traveler profile;
+  one brand at three hotels in two regions; what may change. All results computed on load (`lib/voice/compare.ts`).
+  `tests/voice/examples.test.ts`, `tests/voice/compare.test.ts`, `e2e/voice.spec.ts`; in the smoke page list and the
+  accessibility sweep.
+- [x] VF.5 Demo script (sponsor follow-up scene), feedback trace V1–V4, decisions, this entry. One end-to-end test
+  expected a heuristic tone estimate on a draft that has no tone cue words; it now checks both cases (a draft with cue
+  words shows labeled estimates; one without reads "not assessed"). Vitest 1,198/1,198 (108 files), Playwright 69/69,
+  typecheck, lint and build clean; verdict snapshot against the pre-work baseline: 0 differences.
+- [ ] Sponsor to confirm the 4.0 floor and that voice stays advisory.
+- [ ] Human voice ratings: `eval-results/voice-human-scores.csv` still has no scores, so the scorer is unchecked against
+  people.
+- [ ] The floor in LLM mode: the model assesses all four tone scales; no separation run exists for it.
+- [ ] Tone by hotel or region is not built (a hotel or region changes facts and rules only).
+- [ ] `docs/DRAFTER_PROMPT.md` was already out of date before this work (five registry source lines missing);
+  `npm run export:drafter-prompt` regenerates it.
+- [ ] The handoff PDF is still the Nov 6 version (old floor, no `/voice`).
+

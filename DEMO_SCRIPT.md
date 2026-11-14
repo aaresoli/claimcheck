@@ -36,6 +36,18 @@
 4. **Expected:** **Stale: re-check needed** and the added valet sentence is highlighted. Open **Approval →** to show **Approve for send** disabled, then return to Check and click **Re-check now**. **Expected:** **1 ESCALATE** for free valet; the line now reads **2 of 8 sentences**, because the new valet sentence was checked.
 5. Say: “The checked text changed. Approval stays locked until the new words are checked, and this new claim contradicts the property facts.”
 
+## Sponsor follow-up scene — same facts, different voice (about 90 seconds)
+
+Use this after Scene 4, or on its own when the question is about brand voice. It answers the four points Accenture raised after the Nov 6 demo. It needs no reset and changes no demo state.
+
+1. Open **More → Same facts, different voice** (`/voice`). Point at the two emails under **Two brands, one message**. Say: “The same November offer for members, at a W and at a Courtyard. W is short and punchy; Courtyard is practical and complete. The underlined words are the locked facts: prices, fees, offer terms, dates and links, each matched to an approved source.” **Expected under each email:** **16 claims, 16 pass**, and a voice line ending **on brand** (4.8 / 5 on W's profile; 4.9 / 5 on Courtyard's profile).
+2. Click **Voices swapped**. **Expected:** the wording of both emails changes, the underlined facts are the same, each still reads **16 claims, 16 pass** and **Same 15 facts** (W) or **Same 13 facts** (Courtyard), and the voice line now ends **below the 4.0 floor** (3.8 on W's profile; 3.7 on Courtyard's), with the reasons listed under it. Say: “Same hotel, same facts, the other brand's voice. The checker's answer does not move, because the facts did not. The voice score does, and it says why: off-brand phrases and the wrong register.”
+3. Scroll to **One hotel, different readers**. **Expected:** the standard draft beside the **Business traveler** draft, changed words marked, **Claims identical: 16 of 16**. Click **Leisure traveler**. Say: “The drafter rewords for the reader: the opener, the subject, what leads. It cannot change a claim. A test checks that for every demo campaign.”
+4. Scroll to **One brand, three hotels, two regions**. Say: “Same Courtyard voice at three hotels. What changes is each hotel's own rate, fee and offer, and the region's rule set: nine US rules, six EU rules.” Then point at the table **What may change, and what may not**.
+5. If asked about the threshold: open **More → Brand voice & fidelity** and scroll to **How the voice floor was set**. Say: “The floor is 4.0 out of 5 and it is advisory; it never blocks approval. At 3.0, which the earlier build used, every draft passed even against the wrong brand. At 4.5, fewer than half of correctly branded drafts would pass. These scores come from rules, with no human ratings yet, so 4.0 is a working value we would like you to confirm.” (The 4.5 mentioned on Nov 6 was said in error; the build then used 3.0.)
+
+**Live version of step 3:** on `/review`, Step 1 has a **Traveler profile** field. Choose a scenario, set it to **Business traveler**, then **Draft the email →**; the draft note reads “Wording written for: Business traveler. The facts are the same as in the standard draft.”
+
 ## 5:05–6:00 · Architecture and close
 
 Open `/how-it-works` and point to the **Control matrix**. Say: “These are proposed source connections, their refresh controls, owners, and failure routes. The demo uses a local sample registry; it is not a live hotel integration. AI can help draft or extract claims, but the deterministic verifier makes the claim decisions, and a human approves the exact text. The pre-send gate checks the current source state again.”
