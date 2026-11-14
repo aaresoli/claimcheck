@@ -41,6 +41,8 @@ export interface EvalFile {
   holdoutP?: EvalReport | null;
   /** Holdout Q is a development set: its failures were read to build source linking. */
   holdoutQ?: EvalReport | null;
+  /** Holdout R: blind, written after source linking and the stated-period date fix. */
+  holdoutR?: EvalReport | null;
 }
 
 /** Latest evaluation: a run triggered from the UI (/.runtime) if present, else the committed eval-results/latest.json. */

@@ -95,6 +95,8 @@ const pItems = loadCorpus("holdout-p");
 const holdoutP = pItems.length ? runEvaluation(pItems, "holdout-p") : null;
 const qItems = loadCorpus("holdout-q");
 const holdoutQ = qItems.length ? runEvaluation(qItems, "holdout-q") : null;
+const rItems = loadCorpus("holdout-r");
+const holdoutR = rItems.length ? runEvaluation(rItems, "holdout-r") : null;
 print(main);
 if (v2) print(v2);
 if (combined) print(combined);
@@ -114,9 +116,10 @@ if (holdoutN) print(holdoutN);
 if (holdoutO) print(holdoutO);
 if (holdoutP) print(holdoutP);
 if (holdoutQ) print(holdoutQ);
+if (holdoutR) print(holdoutR);
 writeFileSync(
   path.join(out, "latest.json"),
-  JSON.stringify({ generatedAt: main.generatedAt, mode: main.mode, main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL, holdoutM, holdoutN, holdoutO, holdoutP, holdoutQ }, null, 2) + "\n",
+  JSON.stringify({ generatedAt: main.generatedAt, mode: main.mode, main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL, holdoutM, holdoutN, holdoutO, holdoutP, holdoutQ, holdoutR }, null, 2) + "\n",
 );
 console.log(`\nWrote eval-results/latest.json`);
 
@@ -159,7 +162,8 @@ async function runLlm() {
   const lO = oItems.length ? await runSet(oItems, "holdout-o") : null;
   const lP = pItems.length ? await runSet(pItems, "holdout-p") : null;
   const lQ = qItems.length ? await runSet(qItems, "holdout-q") : null;
-  const runs = [lMain, lV2, lHold, lB, lC, lHV2, lE, lF, lD, lI, lJ, lK, lL, lM, lN, lO, lP, lQ];
+  const lR = rItems.length ? await runSet(rItems, "holdout-r") : null;
+  const runs = [lMain, lV2, lHold, lB, lC, lHV2, lE, lF, lD, lI, lJ, lK, lL, lM, lN, lO, lP, lQ, lR];
   for (const r of runs) if (r) print(r);
   console.log(`\nLLM calls failed for ${runs.reduce((n, r) => n + (r?.llmFailures ?? 0), 0)} email(s) (scored rules-only).`);
   console.log(`Only one pass answered: extraction failed for ${partial.extraction} email(s), the sentence pass for ${partial.sentencePass}.`);
@@ -168,7 +172,7 @@ async function runLlm() {
       console.log(`Source linking, ${name}: ${t.asked} statement(s) asked in ${t.emails} email(s) (${t.failed} failed call(s)) → ${t.passed} pass, ${t.sourceStatus} source status, ${t.contradiction} contradiction, ${t.closestRecord} closest record.`);
   writeFileSync(
     path.join(out, "latest-llm.json"),
-    JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", provider, model: llmModel(), sentencePass: true, linking: { ran: linking, bySet: linkTotals }, partialFailures: partial, main: lMain, v2: lV2, holdout: lHold, holdoutB: lB, holdoutC: lC, holdoutV2: lHV2, holdoutE: lE, holdoutF: lF, holdoutD: lD, holdoutI: lI, holdoutJ: lJ, holdoutK: lK, holdoutL: lL, holdoutM: lM, holdoutN: lN, holdoutO: lO, holdoutP: lP, holdoutQ: lQ }, null, 2) + "\n",
+    JSON.stringify({ generatedAt: lMain.generatedAt, mode: "llm", provider, model: llmModel(), sentencePass: true, linking: { ran: linking, bySet: linkTotals }, partialFailures: partial, main: lMain, v2: lV2, holdout: lHold, holdoutB: lB, holdoutC: lC, holdoutV2: lHV2, holdoutE: lE, holdoutF: lF, holdoutD: lD, holdoutI: lI, holdoutJ: lJ, holdoutK: lK, holdoutL: lL, holdoutM: lM, holdoutN: lN, holdoutO: lO, holdoutP: lP, holdoutQ: lQ, holdoutR: lR }, null, 2) + "\n",
   );
   console.log("Wrote eval-results/latest-llm.json");
 }

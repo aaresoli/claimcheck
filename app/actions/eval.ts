@@ -39,6 +39,7 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
   const oItems = loadCorpus("holdout-o");
   const pItems = loadCorpus("holdout-p");
   const qItems = loadCorpus("holdout-q");
+  const rItems = loadCorpus("holdout-r");
   let file: EvalFile;
   let note: string | undefined;
   if (llm && llmConfigured()) {
@@ -71,15 +72,16 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
     const holdoutO = oItems.length ? await runEvaluationWithExtra(oItems, "holdout-o", extract) : null;
     const holdoutP = pItems.length ? await runEvaluationWithExtra(pItems, "holdout-p", extract) : null;
     const holdoutQ = qItems.length ? await runEvaluationWithExtra(qItems, "holdout-q", extract) : null;
+    const holdoutR = rItems.length ? await runEvaluationWithExtra(rItems, "holdout-r", extract) : null;
     const combined = v2 ? await runEvaluationWithExtra([...loadCorpus("main"), ...v2Items], "combined", extract) : null;
-    const failures = [main, holdout, holdoutB, holdoutC, v2, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL, holdoutM, holdoutN, holdoutO, holdoutP, holdoutQ].reduce((n, r) => n + (r?.llmFailures ?? 0), 0);
+    const failures = [main, holdout, holdoutB, holdoutC, v2, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL, holdoutM, holdoutN, holdoutO, holdoutP, holdoutQ, holdoutR].reduce((n, r) => n + (r?.llmFailures ?? 0), 0);
     const notes = [
       ...(failures ? [`Both LLM passes failed for ${failures} email(s); those were scored rules-only.`] : []),
       ...(partial ? [`One of the two LLM passes failed for ${partial} email run(s); those were scored with the other pass and rules.`] : []),
       ...(linkTotals.failed ? [`AI source linking failed for ${linkTotals.failed} email run(s); those kept their unlinked results.`] : []),
     ];
     if (notes.length) note = notes.join(" ");
-    file = { generatedAt: main.generatedAt, mode: "llm", provider: llmProvider() ?? undefined, model: llmModel(), sentencePass: true, linking: { ran: linkingEnabled(), bySet: { all: linkTotals } }, main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL, holdoutM, holdoutN, holdoutO, holdoutP, holdoutQ };
+    file = { generatedAt: main.generatedAt, mode: "llm", provider: llmProvider() ?? undefined, model: llmModel(), sentencePass: true, linking: { ran: linkingEnabled(), bySet: { all: linkTotals } }, main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL, holdoutM, holdoutN, holdoutO, holdoutP, holdoutQ, holdoutR };
   } else {
     const main = runEvaluation(loadCorpus("main"), "main", staticRegistry);
     const holdout = hItems.length ? runEvaluation(hItems, "holdout", staticRegistry) : null;
@@ -100,7 +102,8 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
     const holdoutO = oItems.length ? runEvaluation(oItems, "holdout-o", staticRegistry) : null;
     const holdoutP = pItems.length ? runEvaluation(pItems, "holdout-p", staticRegistry) : null;
     const holdoutQ = qItems.length ? runEvaluation(qItems, "holdout-q", staticRegistry) : null;
-    file = { generatedAt: main.generatedAt, mode: "mock", main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL, holdoutM, holdoutN, holdoutO, holdoutP, holdoutQ };
+    const holdoutR = rItems.length ? runEvaluation(rItems, "holdout-r", staticRegistry) : null;
+    file = { generatedAt: main.generatedAt, mode: "mock", main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL, holdoutM, holdoutN, holdoutO, holdoutP, holdoutQ, holdoutR };
   }
   const main = file.main;
   const dir = runtimeDir();

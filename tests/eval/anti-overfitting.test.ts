@@ -46,6 +46,16 @@ const PREDATES_CORPUS: Array<{ needle: string; file: string; why: string }> = [
     why: "business-hours comment present since ead504c (Oct 21); Holdout Q was written without reading /lib in 3b99699 (Nov 13)",
   },
   {
+    needle: "[needs source]",
+    file: path.join("lib", "domain", "labels.ts"),
+    why: "the product's own placeholder token, in the labels since f44c7a9 (Oct 21); Holdout R (147bd58, Nov 14) planted an unresolved placeholder",
+  },
+  {
+    needle: "[needs source]",
+    file: path.join("lib", "eval", "corpus.ts"),
+    why: "the same placeholder token in the corpus error-type notes, which the Holdout R author was allowed to read",
+  },
+  {
     needle: "€279 for both nights",
     file: path.join("lib", "extract", "families.ts"),
     why: "comment example added in c955d28 (Nov 13, the Holdout O fixes); Holdout Q was written later without reading /lib (3b99699) and quotes the same registry price",
