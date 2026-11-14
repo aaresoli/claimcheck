@@ -379,8 +379,17 @@ trail: AUDIT_REPORT.md section 8. Planned and reviewed by Claude Fable 5.2; code
   positives; with the local model and linking 46/51, 36/51, 35/305, 0 failed calls.
 - [x] CW.28 Result files regenerated at the final checker for all eighteen sets (`eval-results/latest.json`,
   `latest-llm.json`): older sets 204/204 with 4/762 (rules) and 6/762 (model).
-- [ ] After Holdout R: documents and pages updated (Holdout R as the blind measurement of the final checker, Holdout P
-  as a development set).
+- [x] After Holdout R: documents and pages updated (Holdout R as the blind measurement of the final checker, Holdout P
+  as a development set). Pages: home (Holdout R's frozen first run featured, Holdout P's first run kept as the earlier
+  checker's, its second run and current development scores labelled), research (Holdout R in the results table, the
+  first-contact chart and a "Separate first run: Blind Holdout R" block; Holdout P labelled a development set since
+  Nov 14), evaluate (a Holdout R tab with totals only: per-email results and failure lists are withheld for a blind
+  set; Holdout P's tab relabelled a development set), impact (now fed by Holdout R's first runs, "Measured on Holdout
+  R"), how-it-works (the stated-period rule; Holdout R in the blind-holdout list). `loadHoldoutRFirstRun` and
+  `loadHoldoutRLlmFirstRun` in `lib/eval/load.ts`. Documents: README, technical report (§6.10 and refreshed
+  aggregates), write-up, handoff markdown (the PDF is still the Nov 6 version), audit report section 8, feedback trace,
+  demo script. Tests: `e2e/impact.spec.ts` heading, a new e2e check that the research page shows Holdout R's first run
+  labelled blind. Vitest 1,113/1,113 (103 files), Playwright 67/67. No checker, data or result file changed.
 - [ ] Remaining on Holdout O: "The Market" outlet name (lexicon decision), a fabricated facility beside a checked
   claim, "which night is free" wording, and contradiction checks for quantity details (HP-09-m2, HP-11-m1 caught as
   CLARIFY, not ESCALATE).

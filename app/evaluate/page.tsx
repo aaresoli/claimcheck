@@ -12,7 +12,7 @@ import { VerdictChip } from "@/components/verdict";
 import { BrandChip } from "@/components/badges";
 import { RunEvalButton } from "@/components/evaluate/run-eval-button";
 import { ByTypeBars, ConfusionMatrix } from "@/components/evaluate/charts";
-import { loadAblation, loadBaseline, loadBaselineBeforeM10, loadFirstRuns, loadHoldoutPFirstRun, loadHoldoutPLlmFirstRun, loadHoldoutPSecondRun, loadHostedEval, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
+import { loadAblation, loadBaseline, loadBaselineBeforeM10, loadFirstRuns, loadHoldoutPFirstRun, loadHoldoutPLlmFirstRun, loadHoldoutPSecondRun, loadHoldoutRFirstRun, loadHoldoutRLlmFirstRun, loadHostedEval, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
 import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
 import { mutationIntervals } from "@/lib/eval/mutation";
 import { fabricationCallCount, fabricationModel, fabricationModelLabel, FABRICATION_BRIEFS, loadFabrication, LOCAL_PRESSURE_TEMPERATURE, PRESSURES, RUNS_PER_CELL, TEMPERATURES, VOICES } from "@/lib/eval/fabrication";
@@ -240,7 +240,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
 
       <BeyondTheCorpus />
 
-      {showHoldout && (missed.length > 0 || fps.length > 0) && (
+      {showHoldout && !tab.blind && (missed.length > 0 || fps.length > 0) && (
         <Card className="mt-6 border-clarify-line">
           <CardHeader>
             <CardTitle>{tab.fresh ? `${tab.label} failure modes (reported as-is, not tuned away)` : "Failure modes"}</CardTitle>
@@ -291,6 +291,14 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         </Card>
       </div>
 
+      {tab.blind ? (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Per-email results</CardTitle>
+            <p className="mt-1 text-xs text-muted">Not shown for a blind set: its misses and false alarms are counted, not read, so the set stays untouched for later measurement.</p>
+          </CardHeader>
+        </Card>
+      ) : (
       <Card className="mt-6">
         <CardHeader>
           <CardTitle>Per-email results</CardTitle>
@@ -373,6 +381,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
           })}
         </ul>
       </Card>
+      )}
 
       <section className="mt-10" aria-labelledby="fab-h">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -488,6 +497,8 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
 /** Evidence that doesn't come from scoring a committed set: first runs, ablation, mutation (details on /research). */
 function BeyondTheCorpus() {
   const fresh = (loadFirstRuns() ?? []).filter((f) => f.kind === "fresh");
+  const rFirst = loadHoldoutRFirstRun()?.report.metrics;
+  const rFirstLlm = loadHoldoutRLlmFirstRun()?.report.metrics;
   const first = pooled(fresh.map((f) => ({ k: f.metrics.caught, n: f.metrics.plantedTotal })));
   const ablation = loadAblation();
   const naive = ablation?.runs.find((r) => r.id === "naive")?.pooled;
@@ -502,7 +513,7 @@ function BeyondTheCorpus() {
           href: "/research#first-contact",
           label: "Results on first use",
           value: pct(first.p),
-          note: `${first.k}/${first.n} planted mistakes caught the first time each fresh set ran · 95% CI ${formatInterval(first)}. Each of those sets is at 100% today because its misses became fixes. Holdouts M, N and O moved after their first runs (development scores); Holdout O's frozen first runs stay its first-run result, and blind Holdout P, written after the Holdout O fixes and scored once per mode, is the clean blind measurement of the checker. Its second run after source linking is not a first run, and Holdout Q is a development set.`,
+          note: `${first.k}/${first.n} planted mistakes caught the first time each fresh set ran · 95% CI ${formatInterval(first)}. Each of those sets is at 100% today because its misses became fixes. Holdouts M, N and O moved after their first runs (development scores); Holdout O's frozen first runs stay its first-run result. Blind Holdout P, written after the Holdout O fixes and scored once per mode, is the clean blind measurement of the checker as it was then; its second run after source linking is not a first run, and it was read on Nov 14, so its later scores are development scores. Holdout Q is a development set.${rFirst ? ` Blind Holdout R, scored once per mode at the final checker, caught ${rFirst.caught}/${rFirst.plantedTotal} rules only${rFirstLlm ? ` and ${rFirstLlm.caught}/${rFirstLlm.plantedTotal} with the local model and linking` : ""}.` : ""}`,
         }
       : null,
     naive && full
@@ -553,6 +564,8 @@ interface EvalTab {
   note?: string;
   /** Not used to tune anything yet. */
   fresh?: boolean;
+  /** A blind set whose failures must stay unread: totals only, no per-email lists. */
+  blind?: boolean;
 }
 
 /** Tabs for every result set present in the file, with an honest note on where each set came from. */
@@ -564,8 +577,10 @@ function evalTabs(file: EvalFile): EvalTab[] {
     : "";
   const pSecond = loadHoldoutPSecondRun();
   const pSecondNote = pSecond
-    ? ` The committed numbers on this tab are Holdout P's second run, after source linking; not a first run (scored once per mode at ${pSecond.checkerCommit}; see DECISIONS.md "Source linking").`
+    ? ` Its second run, after source linking, is not a first run (scored once per mode at ${pSecond.checkerCommit}; see DECISIONS.md "Source linking"). The set was then read on Nov 14 to find the cause of its date false alarms, so the numbers on this tab, at the final checker, are a development score.`
     : "";
+  const rFirst = loadHoldoutRFirstRun();
+  const rFirstLlm = loadHoldoutRLlmFirstRun();
   const tabs: Array<EvalTab | null> = [
     { key: "main", label: "Initial test emails (Original corpus)", report: file.main, note: "Written before the extractor, by the same team that wrote the extractor — numbers are optimistic." },
     file.v2
@@ -623,16 +638,15 @@ function evalTabs(file: EvalFile): EvalTab[] {
           key: "holdout-o",
           label: "Fresh blind emails in copywriter wording (Holdout O)",
           report: file.holdoutO,
-          note: "Written by Claude Opus 5.5 from the registry and the decision table only, without running the checker or reading its code, and committed before its first run, which is frozen in eval-results/first-run-o.json (and first-run-o-llm.json with the local model). Its failures were then diagnosed and general rules added, so these current numbers are a development score, not generalization; blind Holdout P, written after these fixes, is the clean blind measurement of the checker. Natural copywriter wording with deliberate hard negatives; small, synthetic and AI-authored. See docs/HOLDOUT_O_PROTOCOL.md.",
+          note: "Written by Claude Opus 5.5 from the registry and the decision table only, without running the checker or reading its code, and committed before its first run, which is frozen in eval-results/first-run-o.json (and first-run-o-llm.json with the local model). Its failures were then diagnosed and general rules added, so these current numbers are a development score, not generalization; blind Holdout P, written after these fixes, measured the checker as it was then, and blind Holdout R measures the final checker. Natural copywriter wording with deliberate hard negatives; small, synthetic and AI-authored. See docs/HOLDOUT_O_PROTOCOL.md.",
         }
       : null,
     file.holdoutP
       ? {
           key: "holdout-p",
-          label: "Fresh blind emails in varied voices (Holdout P)",
+          label: "Varied-voice emails, now a development set (Holdout P)",
           report: file.holdoutP,
-          fresh: true,
-          note: `Written by Claude Opus 5.5 after the Holdout O fixes, from the registry and the decision table only, without running the checker or reading its code, and committed before its first run. Scored once per mode with no checker change; the first runs are frozen in eval-results/first-run-p.json (rules only) and first-run-p-llm.json (with the local model). Those frozen first runs are the clean measurement of the checker.${pFirstNote}${pSecondNote} Varied copywriter voices with deliberate hard negatives; small, synthetic and AI-authored. See docs/HOLDOUT_P_PROTOCOL.md.`,
+          note: `Written by Claude Opus 5.5 after the Holdout O fixes, from the registry and the decision table only, without running the checker or reading its code, and committed before its first run. Scored once per mode with no checker change; the first runs are frozen in eval-results/first-run-p.json (rules only) and first-run-p-llm.json (with the local model). Those frozen first runs are the clean measurement of the checker as it was then, before source linking and the date fix.${pFirstNote}${pSecondNote} Varied copywriter voices with deliberate hard negatives; small, synthetic and AI-authored. See docs/HOLDOUT_P_PROTOCOL.md.`,
         }
       : null,
     file.holdoutQ
@@ -641,6 +655,16 @@ function evalTabs(file: EvalFile): EvalTab[] {
           label: "Development emails for source linking (Holdout Q)",
           report: file.holdoutQ,
           note: "A development set from the start, never a blind result. Written by Claude Opus 5.5 the same way as Holdout P, without reading the checker or any other set, so that source linking had fresh failures to learn from while Holdout P stayed unread. Its failures were read and the checker changed, so every score here is a development score. See docs/HOLDOUT_Q_PROTOCOL.md.",
+        }
+      : null,
+    file.holdoutR
+      ? {
+          key: "holdout-r",
+          label: "Fresh blind emails for the final checker (Holdout R)",
+          report: file.holdoutR,
+          fresh: true,
+          blind: true,
+          note: `Written by Claude Opus 5.5 after source linking and the stated-period date fix, from the registry and a standalone copy of the decision table only, without the README, the checker, any other set or any result, and committed before its first run. Scored once per mode with no checker change; the first runs are frozen in eval-results/first-run-r.json (rules only) and first-run-r-llm.json (with the local model and linking) and are the blind measurement of the final checker.${rFirst ? ` Rules only it flagged ${rFirst.report.metrics.falsePositives}/${rFirst.report.metrics.correctTotal} true claims${rFirstLlm ? `, and ${rFirstLlm.report.metrics.falsePositives}/${rFirstLlm.report.metrics.correctTotal} with the local model` : ""}, about 1 in ${Math.round(rFirst.report.metrics.correctTotal / Math.max(1, rFirst.report.metrics.falsePositives))}, so it is a triage aid, not an approval gate.` : ""} Its failures are counted, not read, so per-email results are not shown. The reviewer asked for a mix of one-month and multi-month campaigns, knowing Holdout P had failed on them. Small, synthetic and AI-authored. See docs/HOLDOUT_R_PROTOCOL.md.`,
         }
       : null,
     file.holdoutC ? { key: "holdout-c", label: "Earlier unseen test emails (Holdout C)", report: file.holdoutC, note: "Written before the holdout-B fixes (first run 3/15), but its phrasings were visible while those fixes were written. Its last miss ('dedicated concierge') closed when the Oct 22 registry expansion added concierge to the fact-sheet vocabulary, so it is not unseen data for that item." } : null,

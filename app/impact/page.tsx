@@ -2,25 +2,25 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { ImpactClient } from "@/components/impact/impact-client";
-import { loadHoldoutPFirstRun, loadHoldoutPLlmFirstRun } from "@/lib/eval/load";
+import { loadHoldoutRFirstRun, loadHoldoutRLlmFirstRun } from "@/lib/eval/load";
 import { TARGETS } from "@/lib/eval/harness";
 import { measuredFromReport } from "@/lib/impact/model";
 
 export const metadata: Metadata = {
   title: "Impact model",
-  description: "Review time and cost under stated assumptions, using the routing measured on blind Holdout P",
+  description: "Review time and cost under stated assumptions, using the routing measured on blind Holdout R, the first run of the final checker",
 };
 
 export default function ImpactPage() {
-  const rules = loadHoldoutPFirstRun();
-  const llm = loadHoldoutPLlmFirstRun();
+  const rules = loadHoldoutRFirstRun();
+  const llm = loadHoldoutRLlmFirstRun();
   return (
     <>
       <PageHeader
         title="What the measured numbers would mean for review time"
         description={
           <p>
-            The routing figures below are measured on blind Holdout P, the frozen first run. Every time and cost figure is an
+            The routing figures below are measured on blind Holdout R, the frozen first run of the final checker (the one people would use). Every time and cost figure is an
             assumption you can change. No reviewer has been timed yet, so treat the result as a worked example, not a finding.
           </p>
         }
@@ -34,8 +34,8 @@ export default function ImpactPage() {
           targetMinutes={TARGETS.reviewMinutes}
         />
       ) : (
-        <EmptyState title="The Holdout P results are missing">
-          This page needs eval-results/first-run-p.json and eval-results/first-run-p-llm.json. Neither run can be shown
+        <EmptyState title="The Holdout R results are missing">
+          This page needs eval-results/first-run-r.json and eval-results/first-run-r-llm.json. Neither run can be shown
           until both files are present.
         </EmptyState>
       )}

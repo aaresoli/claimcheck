@@ -222,7 +222,7 @@ export default function HowItWorksPage() {
               <li>Its <strong className="text-ink">booking window</strong> contains the whole campaign booking window.</li>
               <li>Its <strong className="text-ink">stay window</strong> contains the whole campaign stay window.</li>
             </ol>
-            <p>All windows are inclusive. Then the value must match: same price (or price + mandatory fee when stated as a total), same %, same multiplier, an amenity the hotel actually has.</p>
+            <p>All windows are inclusive. When the claim&apos;s own sentence states a narrower period (a named month, &ldquo;this month&rdquo;, a booking deadline or a stay end), that period replaces the campaign window for that claim, and the stated period is still checked against the source. Then the value must match: same price (or price + mandatory fee when stated as a total), same %, same multiplier, an amenity the hotel actually has.</p>
           </div>
         </div>
         <div className="border-t border-line pt-5">
@@ -369,7 +369,7 @@ export default function HowItWorksPage() {
                 </Link>{" "}
                 page; the optional LLM extraction pass is the remedy, verified by the same checker.
               </li>
-              <li>The same team wrote most corpora and the extractor; numbers are optimistic. First runs of fresh sets and blind holdouts (Holdouts L, O and P, and a future Holdout D) are the better estimate.</li>
+              <li>The same team wrote most corpora and the extractor; numbers are optimistic. First runs of fresh sets and blind holdouts (Holdouts L, O, P and R, and a future Holdout D) are the better estimate; Holdout R measures the final checker.</li>
               <li>Link and contact checks match registered records offline; they do not fetch pages or call numbers. Web links must use https on the default port, with only allow-listed UTM parameters. SLAs, helplines and FAQ pages are sample values.</li>
               <li>Text inside images cannot be checked; an image without alt text is flagged for a person to look at.</li>
               <li>The demo access code is a shared secret, not enterprise SSO.</li>

@@ -27,7 +27,7 @@ const rows: Array<[string, EvalReport | null | undefined]> = [
   ["Holdout M (red-team paraphrase)", file.holdoutM],
   ["Holdout N (blind, Claude Opus 5.5)", file.holdoutN],
   ["Holdout O (blind, Claude Opus 5.5)", file.holdoutO],
-  ["Holdout P (blind, Claude Opus 5.5)", file.holdoutP],
+  ["Holdout P (development since Nov 14; first runs frozen)", file.holdoutP],
   ["Holdout Q (development, Claude Opus 5.5)", file.holdoutQ],
   ["Holdout R (blind, Claude Opus 5.5)", file.holdoutR],
 ];

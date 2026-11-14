@@ -88,7 +88,7 @@ export function ImpactClient({ runs, targetMinutes }: { runs: Record<Mode, Run>;
         ))}
       </div>
 
-      <Block id={`${uid}-measured`} title="Measured on Holdout P" tag={<Badge tone="accent">Measured</Badge>}>
+      <Block id={`${uid}-measured`} title="Measured on Holdout R" tag={<Badge tone="accent">Measured</Badge>}>
         <div data-testid="impact-measured">
           <FigureRow cols={4}>
             <Figure label="Claims checked per email" value={one.format(r.claimsPerEmail)} note={`${whole.format(m.claims)} claims in ${whole.format(m.emails)} emails · Measured`} />
@@ -221,7 +221,7 @@ export function ImpactClient({ runs, targetMinutes }: { runs: Record<Mode, Run>;
             Of every 100 mistakes in new copy, about {whole.format(r.missedPer100.point)} (range {whole.format(r.missedPer100.low)} to{" "}
             {whole.format(r.missedPer100.high)}) are not flagged. A reviewer who only glances at passed claims would not be prompted to look at them.
           </li>
-          <li>Holdout P emails were written with several planted mistakes each, so real copy may send a different share of claims to a person.</li>
+          <li>Holdout R emails were written with several planted mistakes each, so real copy may send a different share of claims to a person.</li>
           <li>The time figures are assumptions because the reviewer study is on hold.</li>
           <li>Sentences the checker does not examine are not counted here.</li>
           <li>The cost of running the tool, and of owners answering clarification questions, is not included.</li>

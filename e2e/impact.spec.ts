@@ -6,7 +6,7 @@ test("impact model: measured block, assumptions drive the result, mode switch, r
   await expect(page.getByRole("heading", { level: 1 })).toContainText("What the measured numbers would mean for review time");
 
   const measured = page.getByTestId("impact-measured");
-  await expect(page.getByRole("heading", { name: "Measured on Holdout P" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Measured on Holdout R" })).toBeVisible();
   await expect(measured.getByText("Share of claims sent to a person")).toBeVisible();
   await expect(measured.getByText("Planted mistakes caught")).toBeVisible();
 

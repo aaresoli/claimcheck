@@ -76,6 +76,15 @@ test("research page shows Holdout P's second run beside its frozen first run, la
   await expect(page.getByText("Holdout P second run, rules only")).toBeVisible();
 });
 
+test("research page shows Holdout R's frozen first run, labelled blind, as the final checker's measurement", async ({ page }) => {
+  await page.goto("/research");
+  const r = page.getByText("Separate first run: Blind Holdout R, the final checker");
+  await expect(r).toBeVisible();
+  await expect(r.locator("xpath=..")).toContainText(/Committed at 147bd58 before scoring and scored once per mode at bfad94f/);
+  await expect(r.locator("xpath=..")).toContainText(/The 85% target is still not shown to be met/);
+  await expect(page.getByText("Holdout R (blind, rules only)")).toBeVisible();
+});
+
 test("check step shows mechanics and tone with labeled heuristic estimates", async ({ page }) => {
   await page.getByRole("button", { name: /W holiday weekend — clean/ }).click();
   await page.getByRole("button", { name: "Draft the email →" }).click();

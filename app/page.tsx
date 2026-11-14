@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { FlowSteps } from "@/components/flow-steps";
 import { VerdictLegend } from "@/components/verdict-legend";
-import { loadFirstRuns, loadHoldoutLFirstRun, loadHoldoutOFirstRun, loadHoldoutOLlmFirstRun, loadHoldoutPFirstRun, loadHoldoutPLlmFirstRun, loadHoldoutPSecondRun, loadHoldoutPSecondRunLlm, loadLatestEval } from "@/lib/eval/load";
+import { loadFirstRuns, loadHoldoutLFirstRun, loadHoldoutOFirstRun, loadHoldoutOLlmFirstRun, loadHoldoutPFirstRun, loadHoldoutPLlmFirstRun, loadHoldoutPSecondRun, loadHoldoutPSecondRunLlm, loadHoldoutRFirstRun, loadHoldoutRLlmFirstRun, loadLatestEval } from "@/lib/eval/load";
 import { TARGETS } from "@/lib/eval/harness";
 import { formatInterval, wilson } from "@/lib/eval/stats";
 import { cn } from "@/lib/cn";
@@ -29,8 +29,11 @@ export default function OverviewPage() {
   const latest = loadLatestEval();
   const main = latest?.file.main.metrics;
   // The newest blind set's frozen first run (scored once per mode, before any feedback), not its current re-run.
-  // Holdout P, written after the Holdout O fixes and scored once per mode, is the clean measurement of the current
-  // checker; Holdout O's later scores are development scores (fixes were written from it); Holdout L is the older fallback.
+  // Holdout R, written after source linking and the stated-period date fix, is the blind measurement of the final
+  // checker. Holdout P's first run stays the blind measurement of the earlier checker; P was read on Nov 14, so its later
+  // scores are development scores. Holdout O's later scores are development scores too; Holdout L is the older fallback.
+  const holdoutRFirst = loadHoldoutRFirstRun();
+  const holdoutRLlm = loadHoldoutRLlmFirstRun();
   const holdoutPFirst = loadHoldoutPFirstRun();
   const holdoutPLlm = loadHoldoutPLlmFirstRun();
   // Holdout P scored again after source linking: shown beside the first run, never in its place (not a first run).
@@ -38,10 +41,12 @@ export default function OverviewPage() {
   const pSecondLlm = loadHoldoutPSecondRunLlm()?.report.metrics ?? null;
   const holdoutOFirst = loadHoldoutOFirstRun();
   const holdoutOLlm = loadHoldoutOLlmFirstRun();
-  const holdoutLFirst = holdoutPFirst || holdoutOFirst ? null : loadHoldoutLFirstRun();
-  const blindFirst = holdoutPFirst ?? holdoutOFirst ?? holdoutLFirst;
+  const holdoutLFirst = holdoutRFirst || holdoutPFirst || holdoutOFirst ? null : loadHoldoutLFirstRun();
+  const blindFirst = holdoutRFirst ?? holdoutPFirst ?? holdoutOFirst ?? holdoutLFirst;
   const hold = blindFirst?.report.metrics ?? latest?.file.holdoutV2?.metrics ?? latest?.file.holdoutC?.metrics;
-  const holdLabel = holdoutPFirst
+  const holdLabel = holdoutRFirst
+    ? "Caught on blind Holdout R (frozen first run of the final checker, rules only)"
+    : holdoutPFirst
     ? "Caught on blind Holdout P (frozen first run, rules only)"
     : holdoutOFirst
       ? "Caught on blind Holdout O (frozen first run, rules only)"
@@ -50,10 +55,18 @@ export default function OverviewPage() {
         : latest?.file.holdoutV2
           ? "Caught on Holdout v2"
           : "Caught on Holdout C";
-  const blindLlm = holdoutPFirst ? holdoutPLlm : holdoutOFirst ? holdoutOLlm : null;
+  const blindLlm = holdoutRFirst ? holdoutRLlm : holdoutPFirst ? holdoutPLlm : holdoutOFirst ? holdoutOLlm : null;
   const llmM = blindLlm ? blindLlm.report.metrics : null;
   const oLlmM = holdoutOLlm?.report.metrics ?? null;
   const pLlmM = holdoutPLlm?.report.metrics ?? null;
+  const rM = holdoutRFirst?.report.metrics ?? null;
+  const rLlmM = holdoutRLlm?.report.metrics ?? null;
+  // Development scores at the final checker: Holdout P was read on Nov 14 to find the date-coverage cause.
+  const pNow = latest?.file.holdoutP?.metrics ?? null;
+  // "Shown to meet" the target needs the whole 95% interval at or above it, not just the point estimate.
+  const intervalVsTarget = (m: { caught: number; plantedTotal: number }) =>
+    wilson(m.caught, m.plantedTotal).low >= TARGETS.catchRate ? "with its whole 95% interval at or above the 85% target" : "so the 85% target is not shown to be met";
+  const oneIn = (m: { falsePositives: number; correctTotal: number }) => (m.falsePositives > 0 ? `about 1 in ${Math.round(m.correctTotal / m.falsePositives)}` : "none");
   const vsTarget = (m: { catchRate: number }) => (m.catchRate >= TARGETS.catchRate ? "at or above the 85% target" : "below the 85% target");
   const holdExtra = blindFirst
     ? ` · ${blindFirst.report.metrics.falsePositives}/${blindFirst.report.metrics.correctTotal} correct claims flagged${llmM ? ` · with the local model ${llmM.caught}/${llmM.plantedTotal} caught, ${llmM.falsePositives}/${llmM.correctTotal} flagged` : ""}`
@@ -102,7 +115,9 @@ export default function OverviewPage() {
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="eval-h" className="font-heading text-lg text-ink">Live results from the latest evaluation</h2>
           <p className="max-w-[70ch] font-label text-xs leading-5 text-muted">
-            <strong className="text-ink">Scope note:</strong> Earlier first-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. {holdoutPFirst
+            <strong className="text-ink">Scope note:</strong> Earlier first-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. {rM
+              ? `Holdout R, written blind by Claude Opus 5.5 after source linking and the stated-period date fix and scored once per mode with no checker change, is the blind measurement of the final checker: ${rM.caught}/${rM.plantedTotal} caught rules only (95% CI ${formatInterval(wilson(rM.caught, rM.plantedTotal))})${rLlmM ? ` and ${rLlmM.caught}/${rLlmM.plantedTotal} with the local model and linking (${formatInterval(wilson(rLlmM.caught, rLlmM.plantedTotal))})` : ""}, ${intervalVsTarget(rLlmM ?? rM)}. It flagged ${rM.falsePositives}/${rM.correctTotal} correct claims rules only${rLlmM ? ` and ${rLlmM.falsePositives}/${rLlmM.correctTotal} with the local model` : ""}, ${oneIn(rM)} true claims, so on new copy it is still a triage aid that sends work to a person, not a gate that approves copy.${holdoutPFirst ? ` Holdout P's first run, written blind before those changes, measured the earlier checker: ${holdoutPFirst.report.metrics.caught}/${holdoutPFirst.report.metrics.plantedTotal} caught and ${holdoutPFirst.report.metrics.falsePositives}/${holdoutPFirst.report.metrics.correctTotal} flagged rules only${pLlmM ? `, ${pLlmM.caught}/${pLlmM.plantedTotal} and ${pLlmM.falsePositives}/${pLlmM.correctTotal} with the local model` : ""}. They are different sets, so this is not a strict before and after, and the intervals overlap except for the model's false alarms.` : ""}${pSecond ? ` Holdout P's second run, after source linking, is not a first run: ${pSecond.caught}/${pSecond.plantedTotal} caught and ${pSecond.falsePositives}/${pSecond.correctTotal} flagged rules only${pSecondLlm ? `, ${pSecondLlm.caught}/${pSecondLlm.plantedTotal} and ${pSecondLlm.falsePositives}/${pSecondLlm.correctTotal} with the local model and linking` : ""}; the intervals overlap, so neither change is established.` : ""}${pNow ? ` Holdout P was then read to find the cause of its date false alarms, so its current scores (${pNow.caught}/${pNow.plantedTotal} caught, ${pNow.falsePositives}/${pNow.correctTotal} flagged rules only) are development scores.` : ""}${holdoutOFirst ? ` Earlier blind Holdout O caught ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} on its first run${oLlmM ? ` (${oLlmM.caught}/${oLlmM.plantedTotal} with the local model)` : ""}; its failures were fixed afterwards, so its current scores are development scores.` : ""}`
+              : holdoutPFirst
               ? `Holdout P, written blind by Claude Opus 5.5 after the Holdout O fixes and scored once per mode with no checker change: ${holdoutPFirst.report.metrics.caught}/${holdoutPFirst.report.metrics.plantedTotal} rules only${pLlmM ? `, ${pLlmM.caught}/${pLlmM.plantedTotal} with the local model` : ""}, ${vsTarget(holdoutPFirst.report.metrics)}. It flagged ${holdoutPFirst.report.metrics.falsePositives}/${holdoutPFirst.report.metrics.correctTotal} correct claims rules only${pLlmM ? ` and ${pLlmM.falsePositives}/${pLlmM.correctTotal} with the local model` : ""}, so on new copy it is a triage aid that sends work to a person, not a gate that approves copy.${pSecond ? ` Second run, after source linking; not a first run: ${pSecond.caught}/${pSecond.plantedTotal} caught and ${pSecond.falsePositives}/${pSecond.correctTotal} flagged rules only${pSecondLlm ? `, ${pSecondLlm.caught}/${pSecondLlm.plantedTotal} and ${pSecondLlm.falsePositives}/${pSecondLlm.correctTotal} with the local model and linking` : ""}; the intervals overlap, so neither change is established.` : ""}${holdoutOFirst ? ` Earlier blind Holdout O caught ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} on its first run${oLlmM ? ` (${oLlmM.caught}/${oLlmM.plantedTotal} with the local model)` : ""}; its failures were fixed afterwards, so its current scores are development scores.` : ""}`
               : holdoutOFirst
               ? `Holdout O, written blind by Claude Opus 5.5 and scored once per mode with no checker change: ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} rules only${oLlmM ? `, ${oLlmM.caught}/${oLlmM.plantedTotal} with the local model` : ""}, ${vsTarget(holdoutOFirst.report.metrics)}; its failures were fixed afterwards, so its current scores are development scores.`

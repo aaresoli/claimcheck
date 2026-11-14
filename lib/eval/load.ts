@@ -153,6 +153,15 @@ export const loadHoldoutPSecondRun = () => readResult<FrozenFirstRun>("second-ru
 /** The same Holdout P second run with the local model and source linking, or null if not recorded. */
 export const loadHoldoutPSecondRunLlm = () => readResult<FrozenFirstRun>("second-run-p-llm.json");
 
+/**
+ * The frozen blind Holdout R result (Claude Opus 5.5, written after source linking and the stated-period date fix): the
+ * blind measurement of the final checker (bfad94f), scored once per mode with no checker change. Null until recorded.
+ */
+export const loadHoldoutRFirstRun = () => readResult<FrozenFirstRun>("first-run-r.json");
+
+/** The same blind Holdout R scored once with the local model, the sentence pass and source linking, or null if not recorded. */
+export const loadHoldoutRLlmFirstRun = () => readResult<FrozenFirstRun>("first-run-r-llm.json");
+
 /** Committed first-run results (eval-results/first-runs.json), or null if the file is missing. */
 export function loadFirstRuns(): FirstRun[] | null {
   try {

@@ -412,3 +412,39 @@ The items above are as they stood on Nov 13. What changed after them (DECISIONS.
 - **Still open:** false alarms on fresh copy (about 1 in 8 true claims with rules, 1 in 6 with the model); the cause of
   Holdout P's PARTIAL_COVERAGE flags, which cannot be found without reading Holdout P; a new blind set for any further
   generalization claim; the human study; the recorded demo backup (the owner records it).
+
+### Stated-period date check and Holdout R (added Nov 14, 2026)
+
+The items above are as they stood after source linking. What changed after them (DECISIONS.md "Stated-period date
+check and Holdout R"):
+
+| Change | Commit | Result files |
+|---|---|---|
+| Holdout P read to find the date-coverage cause; stated-period date check | `bfad94f` | `eval-results/mutation.json` |
+| Holdout R pre-registered (18 emails, 51 planted, 305 correct; blind) | `147bd58` | none |
+| Holdout R wired into the evaluator, no checker change | `981e715` | none |
+| Holdout R frozen first runs | `476e1a2` | `eval-results/first-run-r.json`, `first-run-r-llm.json` |
+| All eighteen sets rescored at the final checker | `5697d76` | `eval-results/latest.json`, `latest-llm.json` |
+
+- **Date-coverage review recommended above: done.** Holdout P was read at the owner's request. The cause of its 16
+  PARTIAL_COVERAGE false alarms: the sentence states its own period and the record is valid for it, but the record was
+  compared with the whole campaign's wider windows. A period stated in the claim's own sentence now replaces the
+  campaign window for that claim; windows are only narrowed and the stated period is still checked against the record.
+  Holdout P is a development set from here on; its first and second runs stay frozen.
+- **Development scores, rules only:** Holdout P false alarms 37/297 → 26/297 (caught 40/50 unchanged), Holdout I
+  1/63 → 0/63, no caught count fell. Twelve older sets now 204/204 and 4/762 (rules), 204/204 and 6/762 (model with
+  linking).
+- **Mutation:** 1,165 of 1,314 killed (score 0.8873; was 1,177 and 0.8964). The 12 new survivors are `stay-late`
+  mutants whose copy states a period the record covers, a consequence of the rule, not a regression.
+- **Holdout R, the blind measurement of the final checker** (scored once per mode, failures counted, not read): rules
+  43/51 caught (84.3%; 72.0–91.8%) and 30/305 false alarms (9.8%; 7.0–13.7%); with the local model and linking 46/51
+  (90.2%; 79.0–95.7%) and 35/305 (11.5%; 8.4–15.5%), 0 failed calls. Against Holdout P's first run on the earlier
+  checker it scores higher, but on a different set, so it is not a strict before and after, and every interval except
+  the model's false-alarm rate overlaps. The 85% target is still not shown to be met. Two influences are recorded in the
+  protocol (the request for a mix of one-month and multi-month campaigns, and a memory line with Holdout P's aggregate
+  scores).
+- **Still open:** false alarms on fresh copy (about 1 in 10 true claims on Holdout R; 13 of the 30 rules-only ones are
+  PARTIAL_COVERAGE, so the date fix generalized only in part); an email-level note for campaign dates no price covers;
+  measurement on real reviewer-labelled copy; a blind set written by a person who has not seen the checker; the human
+  study (on hold); the recorded demo backup (the owner records it). The checker remains a triage aid, not an approval
+  gate.

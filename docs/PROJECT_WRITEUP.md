@@ -8,9 +8,9 @@
 > full local-model evaluation of all sixteen sets and the first fabrication run (local model) are described in §5.5,
 > §5.6, §8, §9.9 and §12. Blind Holdout O, scored once per mode, caught 35/45 (rules) and 38/45 (local model) with
 > 22/185 and 30/185 false positives. Its failures were then diagnosed and 25 general rules added (`c955d28`, `64f3743`):
-> O now scores 43/45 with 1/185 (rules) and 44/45 with 6/185 (local model), development scores on a set the fixes were
+> O now scores 43/45 with 1/185 (rules) and 44/45 with 3/185 (local model and linking), development scores on a set the fixes were
 > written from. **Blind Holdout P**, written after those fixes and scored once per mode with no checker change, is the
-> clean blind measurement of the checker: rules 40/50 (80.0%; 67.0–88.8%) with 38/297 false positives (12.8%); with
+> clean blind measurement of the checker as it was then: rules 40/50 (80.0%; 67.0–88.8%) with 38/297 false positives (12.8%); with
 > the local model 43/50 (86.0%; 73.8–93.0%, an interval that spans the 85% target) with 66/297 (22.2%). The fixes did
 > not generalize: P scored about the same as O's first run. False alarms are the main unsolved problem, and on new copy
 > the checker is a triage aid, not a gate that can approve copy on its own (§12.3). The human study is on hold by the
@@ -22,6 +22,14 @@
 > local model and linking 42/50 (84.0%; 71.5–91.7%) with 49/297 (16.5%). The intervals overlap the first run's, so
 > neither the fall in false alarms nor the lost catch is established, and the frozen first runs stay Holdout P's blind
 > result.
+> **Later on Nov 14:** Holdout P was read to find the cause of its date false alarms, and a stated-period date check was
+> added (`bfad94f`, §12.3): a period stated in the claim's own sentence replaces the wider campaign window for that
+> claim. Holdout P is a development set from then on (rules now 40/50 with 26/297, development). **Blind Holdout R**
+> (18 emails, 51 planted, 305 correct), written after both changes and scored once per mode with no checker change, is
+> the blind measurement of the final checker: rules 43/51 (84.3%; 72.0–91.8%) with 30/305 false alarms (9.8%); with the
+> local model and linking 46/51 (90.2%; 79.0–95.7%) with 35/305 (11.5%). It is a different set from Holdout P, so this
+> is not a strict before and after; the 85% target is still not shown to be met, about 1 in 10 true claims on new copy
+> is flagged, and the checker remains a triage aid, not an approval gate.
 
 ---
 
@@ -69,6 +77,9 @@ loyalty perk, hotel fact, brand term, restricted phrase, link) is backed by a so
    - send date ∈ source publish window,
    - campaign booking window ⊆ source booking window,
    - campaign stay window ⊆ source stay window.
+   - Since Nov 14 (`bfad94f`), when the claim's own sentence states a narrower period (a named month, "this month", a
+     stated booking deadline or stay end), the campaign windows are first narrowed to that period for that claim, never
+     widened, and the stated period is still checked against the source.
 
 Formally, for campaign c = (b, p, r, d, W_book, W_stay) with d ≤ end(W_book(c)):
 
@@ -842,8 +853,8 @@ badge shows "Sample-data mode" or "LLM mode".
 | `/approved` | Valid-until date and expiry status, drift per approved email, source changes, send window then vs. now, chain integrity, severity and recall CSV |
 | `/sources` | Registry with filters (type, owner, status, hotel, inventory), grouped list, timeline (axis Sep 1, 2026 – Apr 30, 2027) with campaign overlay, detail drawer with `groundedIn`, demo overrides with impact preview |
 | `/data-sources` | Inventory explorer, stale-at-send view with owner Re-verify, rate coverage, authority map, routing simulator, hotel portfolio, owners, SME pack (Markdown/CSV) |
-| `/evaluate` (+ `/blind`, `/rubric`, `/study`) | Tabs for seventeen populated sets and the combined view, Wilson intervals, failure modes, mutation/ablation evidence, LLM-mode tab (local-model results; a hosted run would show there too), fabrication results and manual-versus-tool study |
-| `/research` | Definition, protocol, first runs (including red-team Holdouts K and M and blind Holdouts L, N, O and P), Holdout P's second run after source linking (labelled not a first run), Holdout Q as a development set, ablation, mutation, threats to validity, NIST AI RMF mapping. The mutation finding contrasts E3b (fixes that added words; held-out wording and held-out sentence frames didn't move) with E8 (a new place to look, which carried over to held-out text), computed from the committed files; the per-operator interval chart marks each operator's pre-fix result (E3a baseline, or E8a for the operators added then) |
+| `/evaluate` (+ `/blind`, `/rubric`, `/study`) | Tabs for eighteen populated sets (blind Holdout R shows totals only, no per-email results) and the combined view, Wilson intervals, failure modes, mutation/ablation evidence, LLM-mode tab (local-model results; a hosted run would show there too), fabrication results and manual-versus-tool study |
+| `/research` | Definition, protocol, first runs (including red-team Holdouts K and M and blind Holdouts L, N, O, P and R), Holdout P's second run after source linking (labelled not a first run), Holdout R's first run as the blind measurement of the final checker, Holdout Q as a development set, ablation, mutation, threats to validity, NIST AI RMF mapping. The mutation finding contrasts E3b (fixes that added words; held-out wording and held-out sentence frames didn't move) with E8 (a new place to look, which carried over to held-out text), computed from the committed files; the per-operator interval chart marks each operator's pre-fix result (E3a baseline, or E8a for the operators added then) |
 | `/api-docs` | API docs + live console |
 | `/login` | Access code verification when `CLAIMCHECK_ACCESS_CODE` is set, issuing signed `cc_access` cookie |
 | `/brand`, `/how-it-works`, `/why` | Enterprise voice inheritance, tone targets and profile proposal; architecture/control matrix/review roadmap; public cases |
@@ -861,7 +872,7 @@ the demo trim. All dates are property-local calendar dates.
 
 ## 12. Evaluation (`lib/eval`, `eval-results/`)
 
-### 12.1 Current sample-data evaluation (17 sets, 213 emails, 443 planted mistakes, 1,648 correct claims)
+### 12.1 Current sample-data evaluation (18 sets, 231 emails, 494 planted mistakes, 1,953 correct claims)
 The `combined` view is main + v2 and is excluded from totals. Holdouts E, F and I were committed before the relevant
 new detectors; Holdout J was AI-authored after the Release 5 checker; Holdout K is the red-team set the auditor wrote
 from the Nov 4 probes after reading the checker; Holdout L was written blind by Codex GPT-6 Sol after the Release 6
@@ -870,11 +881,12 @@ reading parts of the extractor; Holdout N was written blind by Claude Opus 5.5 t
 the sentence pass and detail rule were built, so their rows are **development scores**. Holdout O was written blind by
 Claude Opus 5.5 after that work and scored once per mode (frozen, §12.3); its failures were then diagnosed and fixed, so
 its row here is a development score too. Holdout P was written blind by Claude Opus 5.5 after the Holdout O fixes and
-scored once per mode (§12.3); no fix was made from it. Its row is the current checker, which is its second run after
-source linking, not a first run; its frozen first run (40/50, 38/297) stays its blind result. Holdout Q was written by
-Claude Opus 5.5 to develop source linking; its failures were read, so its row is a development score, never blind.
-Holdout D still awaits a teammate. The table comes from `eval-results/latest.json` (Nov 14, regenerated with Holdout Q
-after source linking and the two price rules).
+scored once per mode (§12.3); it was then read on Nov 14 and the stated-period date check was built from it, so its row
+is a development score; its frozen first run (40/50, 38/297) stays the blind result for the earlier checker. Holdout Q
+was written by Claude Opus 5.5 to develop source linking; its failures were read, so its row is a development score,
+never blind. Holdout R was written blind by Claude Opus 5.5 after the date check; its row is its frozen first run, the
+blind measurement of the final checker. Holdout D still awaits a teammate. The table comes from
+`eval-results/latest.json` (Nov 14, regenerated at the final checker, `5697d76`).
 
 | Set | Emails | Planted caught | Exact verdict | False positives | Correct claims extracted |
 |---|---:|---:|---:|---:|---:|
@@ -886,18 +898,19 @@ after source linking and the two price rules).
 | Holdout v2 | 8 | 15/15 | 15/15 | 3/54 | 54/54 |
 | Holdout E | 8 | 12/12 | 12/12 | 0/38 | 36/38 |
 | Holdout F | 4 | 5/5 | 5/5 | 0/17 | 17/17 |
-| Holdout I | 8 | 12/12 | 12/12 | 1/63 | 63/63 |
+| Holdout I | 8 | 12/12 | 12/12 | 0/63 | 63/63 |
 | Holdout J | 8 | 6/6 | 6/6 | 0/28 | 28/28 |
 | Holdout K | 24 | 32/32 | 32/32 | 0/100 | 100/100 |
 | Holdout L | 10 | 20/20 | 20/20 | 1/54 | 52/54 |
-| **Twelve older sets** | **135** | **204/204** | **203/204** | **5/762** | **750/762** |
+| **Twelve older sets** | **135** | **204/204** | **203/204** | **4/762** | **750/762** |
 | Holdout M (development) | 14 | 34/67 | 23/67 | 0/19 | 19/19 |
 | Holdout N (development) | 12 | 21/27 | 16/27 | 1/90 | 83/90 |
 | Holdout O (development since the fixes; frozen first run 35/45, 22/185) | 16 | 43/45 | 39/45 | 1/185 | 171/185 |
-| **Holdout P (second run after source linking, not a first run; frozen first run 40/50, 38/297)** | 18 | **40/50** | 34/50 | **37/297** | 250/297 |
+| Holdout P (development since Nov 14; frozen first run 40/50, 38/297; second run 40/50, 37/297) | 18 | 40/50 | 35/50 | 26/297 | 250/297 |
 | Holdout Q (development set) | 18 | 39/50 | 33/50 | 27/295 | 268/295 |
+| **Holdout R (blind; frozen first run, final checker)** | 18 | **43/51** | 34/51 | **30/305** | 274/305 |
 
-The five new sets are not pooled with the older twelve. Provenance (source or explicit no-source plus owner) on the
+The six new sets are not pooled with the older twelve. Provenance (source or explicit no-source plus owner) on the
 twelve older sets is 1,248/1,248: 1,191 cite a registry source and 57 explicitly record no source (M, N and O: 624/624; P: 422/422; Q: 469/469). Citation alone does not mean the source is approved or valid; the verdict states that. Expected policy
 reasons match 202/204 planted issues on the older sets (M 21/67, N 15/27, O 37/45, P 32/50 at its first run, Q 32/50). Holdout J's breakfast case is blocked under audience
 eligibility rather than the annotated property-fact contradiction. The one inexact severity verdict is in
@@ -941,6 +954,8 @@ run in `bb6111a` → fix `ef1b54c`). A held-out list is spent once it has measur
 | **Holdout O, rules + local model** | `2bd0bf4` | `e16a161` (`first-run-o-llm.json`) | **38/45 (84.4%)** | 29 | **30/185** |
 | **Holdout P (blind, Claude Opus 5.5, after the O fixes), rules only** | `9024a3d` | `9024a3d`, wiring only (`first-run-p.json`) | **40/50 (80.0%)** | 34 | **38/297** |
 | **Holdout P, rules + local model** | `9024a3d` | `da5c881` (`first-run-p-llm.json`) | **43/50 (86.0%)** | 35 | **66/297** |
+| **Holdout R (blind, Claude Opus 5.5, final checker), rules only** | `147bd58` | `bfad94f`, wiring `981e715` (`first-run-r.json`) | **43/51 (84.3%)** | 34 | **30/305** |
+| **Holdout R, rules + local model and linking** | `147bd58` | `bfad94f`, wiring `981e715` (`first-run-r-llm.json`) | **46/51 (90.2%)** | 36 | **35/305** |
 
 The earlier four-set fresh-phrasing subtotal was 37/57 (64.9%; 51.9–76.0%). Four new-type first runs, including
 Corpus v2, caught 16/42 (38.1%). Holdout F's first run caught all five
@@ -957,12 +972,13 @@ blind after that work and scored once per mode with no checker change: rules onl
 22/185 false positives (11.9%; 8.0–17.3%); with the local model 38/45 (84.4%; 71.2–92.3%) with 30/185 (16.2%;
 11.6–22.2%). These frozen first runs were below the 85% target, with a false-alarm rate much higher than any earlier
 set's. Every failure was then diagnosed by mechanism and
-only general rules were added (`c955d28`): O now scores 43/45 with 1/185 false positives on rules alone and 44/45 with
-6/185 with the local model (`64f3743`). Those are development scores on a set the fixes were written from and must not
+only general rules were added (`c955d28`): O scored 43/45 with 1/185 false positives on rules alone and 44/45 with
+6/185 with the local model (`64f3743`); at the final checker it is 43/45 with 1/185, and 44/45 with 3/185 with the local
+model and linking. Those are development scores on a set the fixes were written from and must not
 be read as generalization. Left unfixed on purpose: "The Market" outlet name, a fabricated facility beside a checked
 claim (reversing E8's decision) and "which night is free" wording (`DECISIONS.md`).
 
-**Holdout P: the clean blind measurement of the checker.** Claude Opus 5.5 wrote Holdout P (18 emails, 50 planted
+**Holdout P: the clean blind measurement of the earlier checker.** Claude Opus 5.5 wrote Holdout P (18 emails, 50 planted
 mistakes, 297 correct claims, many hard negatives) after the Holdout O fixes, in varied copywriter voices, from the data
 and the decision table only, without running the checker or reading its code (`docs/HOLDOUT_P_PROTOCOL.md`). It was
 committed at `9024a3d` before scoring and scored once per mode with no checker change. Rules only: 40/50 caught (80.0%;
@@ -971,7 +987,7 @@ unlabeled flags. With the local model (0 failed calls): 43/50 (86.0%; 73.8–93.
 17.9–27.3%), 17 unlabeled flags. The model's 86% is just above the 85% target, but the interval spans it.
 
 False alarms are the main unsolved problem: about 13% of true claims flagged by rules and about 22% with the model,
-against under 1% on the twelve older sets (5/762 and 7/762). Rules only, the 38 are 16 CLARIFY `PARTIAL_COVERAGE` (11 on
+against under 1% on the twelve older sets (4/762 and 6/762 at the final checker). Rules only, the 38 are 16 CLARIFY `PARTIAL_COVERAGE` (11 on
 true room prices), 12 CLARIFY `NO_SOURCE`, 5 ESCALATE `FEE_DISCLOSURE` and 5 ESCALATE `CONTRADICTS_SOURCE`: 10 true
 claims sent to an owner as blockers. With the model, the same 38 plus 28 more, all CLARIFY `NO_SOURCE`. The result files
 do not record which extractor produced a claim; they do show that 27 of the 28 are true claims the rules-only run did
@@ -983,10 +999,10 @@ the wording of one set does not generalize, and per-set development scores overs
 copy. Open work at the time: source matching that does not depend on wording patterns (now built as source linking,
 §5.7, with its effect on new copy not established, below), a review of the date-coverage rule behind
 `PARTIAL_COVERAGE` (reviewed without reading Holdout P; one hypothesis changed no verdict on any set and was dropped, so
-the cause of P's 16 first-run `PARTIAL_COVERAGE` false alarms is still unknown), and measurement on real
+the cause of P's 16 first-run `PARTIAL_COVERAGE` false alarms stayed unknown until P was read, below), and measurement on real
 reviewer-labelled copy (not done). On new copy the checker is a triage aid that routes most mistakes and a noticeable
-share of true claims to a person, not a gate that can approve copy on its own. No fix was made from Holdout P; if any is
-made later its scores become development scores. Holdout D still awaits a teammate.
+share of true claims to a person, not a gate that can approve copy on its own. No fix was made from Holdout P until it
+was read on Nov 14 (below); its later scores are development scores. Holdout D still awaits a teammate.
 
 **Holdout Q and Holdout P's second run.** Holdout Q (`3b99699`; 18 emails, 50 planted, 295 correct, ids `HR-`;
 `docs/HOLDOUT_Q_PROTOCOL.md`) was written by Claude Opus 5.5 the same way as Holdout P so that source linking had fresh
@@ -1011,7 +1027,37 @@ that spans it, and the second run is 84%. The second run is not a first run, and
 strict sense, for three reasons in `DECISIONS.md` ("Source linking"): the redesign took its direction from P's aggregate
 first-run counts by reason code; a date-coverage hypothesis was tested by counting how many P verdicts it changed
 (none); and a verdict comparison printed a few P lines. No change was made in response to any of these. A further blind
-set is needed for any later claim of generalization.
+set is needed for any later claim of generalization; Holdout R (below) is that set.
+
+**Stated-period date check (`bfad94f`).** At the owner's request Holdout P was read to find the cause of its 16
+`PARTIAL_COVERAGE` false alarms, so it is a development set from then on (its first and second runs stay frozen). The
+cause: the sentence states its own period and the record is valid for it, but the record was compared with the whole
+campaign's wider stay and booking windows. Now a period stated in the claim's own sentence (a named month, "this month",
+a lead-in month for a list of prices, a stated booking deadline or stay end) replaces the campaign window for that claim.
+Windows are only narrowed, and the stated period is still checked against the record. This reverses the Nov 13 choice
+to keep `PARTIAL_COVERAGE` on a single month-tied price in a longer campaign; an email-level note for campaign dates no
+price covers is open. Development scores, rules only: Holdout P false alarms 37/297 → 26/297 (caught 40/50, expected
+verdict 34 → 35), Holdout I 1/63 → 0/63, no caught count fell. Mutation lost 12 `stay-late` kills (§12.5).
+
+**Holdout R: the blind measurement of the final checker.** Claude Opus 5.5 wrote 18 emails (51 planted, 305 correct, ids
+`HS-`; `docs/HOLDOUT_R_PROTOCOL.md`) from the registry and a standalone copy of the decision table, without the README,
+the checker, any other set or any result. Committed at `147bd58`, wired in with no checker change (`981e715`) and scored
+once per mode at `bfad94f` (`476e1a2`; `eval-results/first-run-r.json`, `first-run-r-llm.json`):
+
+| Holdout R (final checker) | Caught (95% CI) | Expected verdict | False alarms (95% CI) |
+|---|---|---|---|
+| Rules only | 43/51 (84.3%; 72.0–91.8%) | 34/51 | 30/305 (9.8%; 7.0–13.7%) |
+| Local model and linking (0 failed calls) | 46/51 (90.2%; 79.0–95.7%) | 36/51 | 35/305 (11.5%; 8.4–15.5%) |
+
+Linking asked about 38 statements: 6 passed, 2 took the record's own status, 1 became a contradiction, 11 stayed a
+question naming the closest record. Rules-only false alarms by reason: 15 `NO_SOURCE`, 13 `PARTIAL_COVERAGE`, 1
+`CONTRADICTS_SOURCE`, 1 `FEE_DISCLOSURE`; the model run adds 5 `NO_SOURCE`. The failures were counted, not read. Against
+Holdout P's first run on the earlier checker the final checker scores higher, but on a different set, so this is not a
+strict before and after, and every interval except the model's false-alarm rate overlaps. The 85% target is still not
+shown to be met (the model's interval spans it). False alarms on new copy are about 1 in 10. The date fix generalized only
+in part: 13 date-coverage false alarms remain. The checker remains a triage aid, not an approval gate. Two influences are
+recorded: the reviewer asked for a mix of one-month and multi-month campaigns knowing Holdout P had failed on them, and
+the author's session showed a memory line with Holdout P's aggregate scores.
 
 Other committed baselines: `baseline-before-m10.json` (Holdout A 11/15), `baseline-before-hc-fixes.json` (Holdout B
 8/12, Holdout C 3/15), `baseline-v2-before-detectors.json` (v2 6/13; Holdout C 14/15 at that time).
@@ -1070,7 +1116,7 @@ stay-late variant, both flagged).
 | Risk wording in a backed sentence — development | — | 18/73 (24.7%) | 73/73 |
 | Risk wording in a backed sentence — **held-out wording** | — | 24/73 (32.9%) | **61/73 (83.6%; 73.4–90.3%)** |
 | Risk wording in a backed sentence — **held-out position** (opens the sentence) | — | 0/73 | **46/73 (63.0%; 51.5–73.2%)** |
-| **All DIR (non-equivalent)** | 840/1092 (76.9%; 74.3–79.3%) | 1019/1311 (77.7%; 75.4–79.9%) | **1177/1313 (89.6%; 87.9–91.2%)**; macro 89.6% (1157/1311 before Release 6, 1175/1311 before the Holdout O fixes) |
+| **All DIR (non-equivalent)** | 840/1092 (76.9%; 74.3–79.3%) | 1019/1311 (77.7%; 75.4–79.9%) | **1165/1313 (88.7%; 86.9–90.3%)**; macro 89.3% (1157/1311 before Release 6, 1175/1311 before the Holdout O fixes, 1177/1313 before the stated-period date check, whose 12 lost kills are `stay-late` variants whose copy states a covered period) |
 | Neutral wording in a backed sentence (INV, held-out control) | — | 73/73 | 73/73 (post hoc; **64/73** on the first run after the fix) |
 | INV preserved, all operators | 193/193 | 266/266 | 266/266 |
 
@@ -1098,15 +1144,16 @@ position, within its vocabulary. No rule reaches past its vocabulary. That long 
 pass, verified by the same deterministic checker.
 
 ### 12.6 LLM mode (`eval-results/latest-llm.json`) and the fabrication test
-**Current run (Nov 14, after source linking, `31396ea`).** The local model `nemotron-3.5-lightning:30b` via Ollama,
-with the extraction pass, the sentence pass and source linking, ran on all seventeen populated sets with 0 failed model
-calls and 1 failed link call in one email. On the twelve older sets: 204/204 caught, 203/204 exact, 7/762 false positives
-(rules 5/762), 53 unlabeled flags (rules 35). Holdout M 59/67 (rules 34/67), 0/19 false positives; Holdout N 24/27
+**Current run (Nov 14, at the final checker, `5697d76`).** The local model `nemotron-3.5-lightning:30b` via Ollama,
+with the extraction pass, the sentence pass and source linking, ran on all eighteen populated sets with 0 failed model
+calls and 1 failed link call in one email. On the twelve older sets: 204/204 caught, 203/204 exact, 6/762 false positives
+(rules 4/762), 53 unlabeled flags (rules 35). Holdout M 59/67 (rules 34/67), 0/19 false positives; Holdout N 24/27
 (rules 21/27), 1/90 (rules 1/90); Holdout O 44/45 (rules 43/45), 3/185 (rules 1/185); Holdout Q 45/50 (rules 39/50),
 26/295 (rules 27/295); all four development scores. Holdout M is one catch lower than before the Holdout O fixes
 (60/67): `HM-07-m7` sits in a sentence the rules now partly cover, so the sentence pass no longer reads it (§5.5).
-Holdout P 42/50 (rules 40/50), 49/297 (rules 37/297), the same as its second run, not a first run. Holdout O's and
-Holdout P's frozen model-assisted first runs are in §12.3. No hosted model has been evaluated; the local model is the
+Holdout P 42/50 (rules 40/50), 38/297 (rules 26/297), development scores after the date fix. Holdout R 46/51 (rules
+43/51), 35/305 (rules 30/305), the same as its frozen first runs. Holdout O's, Holdout P's and Holdout R's frozen
+model-assisted first runs are in §12.3. No hosted model has been evaluated; the local model is the
 shipped LLM.
 
 **Fabrication (`eval-results/fabrication.json`, Nov 13).** 180 local-model drafts, 0 failed calls. 618 of 3,407
@@ -1194,16 +1241,20 @@ checking, apply-all and one request per owner, the claim library and fallback co
 monitoring, the audience check, co-signed overrides, store recovery, the optional access code and API hardening (see
 `PROGRESS.md` and `DECISIONS.md`). Nov 12–13 added the coverage display, the AI sentence pass, the unverified-detail
 rule and Holdouts M, N, O and P; Nov 13–14 added source linking in LLM mode, two value-based price rules, development
-Holdout Q, Holdout P's second run and the `/impact` page. Evaluation covers seventeen populated sets (213 emails); blind Holdout O was scored once per
+Holdout Q, Holdout P's second run and the `/impact` page; Nov 14 also added the stated-period date check and blind
+Holdout R. Evaluation covers eighteen populated sets (231 emails); blind Holdout O was scored once per
 mode after the checker work (rules 35/45, local model 38/45; 22/185 and 30/185 false positives), then its failures were
 diagnosed and general rules added, so its current 43/45 and 44/45 are development scores. Blind Holdout P, written after
-those fixes, is the clean blind measurement of the checker: rules 40/50 with 38/297 false positives, local model 43/50
+those fixes, is the clean blind measurement of the checker as it was then: rules 40/50 with 38/297 false positives, local model 43/50
 with 66/297; its second run after source linking (not a first run) gave rules 40/50 with 37/297 and the local model
-with linking 42/50 with 49/297, intervals overlapping. The checker is a triage aid on new copy, not an approval gate. The local model was
+with linking 42/50 with 49/297, intervals overlapping; it was then read to build the date check and is a development
+set since. Blind Holdout R, the measurement of the final checker, gave rules 43/51 with 30/305 and the local model with
+linking 46/51 with 35/305; the 85% target is not shown to be met. The checker is a triage aid on new copy, not an
+approval gate. The local model was
 evaluated on every set, and the fabrication test ran on it (180 drafts). Hosted evaluation and the hosted fabrication
-grid await a key; the human study is on hold by the team's decision; human calibration has no scores. Open: the cause of Holdout P's `PARTIAL_COVERAGE` false alarms (unknown
-after a review without reading P), measurement on real reviewer-labelled copy, a further blind set for any later
-claim of generalization, and the recorded demo backup. Holdout D awaits a teammate and must be
+grid await a key; the human study is on hold by the team's decision; human calibration has no scores. Open: the 13 date-coverage false alarms left on Holdout R (counted, not read), an
+email-level note for campaign dates no price covers, measurement on real reviewer-labelled copy, a blind set written
+by a person who has not seen the checker, and the recorded demo backup. Holdout D awaits a teammate and must be
 committed before its first run. Hosting decisions, presentation rehearsal and any merge remain operational steps.
 
 ## 14. Known limitations
@@ -1215,13 +1266,15 @@ committed before its first run. Hosting decisions, presentation rehearsal and an
   transactional database.
 - Scheduled monitoring runs from `npm run monitor` (cron), `POST /api/v1/monitor/run` or an optional in-process timer
   (`CLAIMCHECK_MONITOR_INTERVAL_MIN`, inside the Next.js Node process); production would use an external scheduler.
-- LLM mode has been evaluated with the local model only (`eval-results/latest-llm.json`, Nov 14, all seventeen sets). On
+- LLM mode has been evaluated with the local model only (`eval-results/latest-llm.json`, Nov 14, all eighteen sets). On
   blind Holdout O's frozen first runs it added three catches and eight false alarms over rules alone; on Holdout P's,
   three catches and 28 false alarms; on Holdout P's second run with linking (not a first run), two catches and 12 false
-  alarms.
+  alarms; on blind Holdout R's first runs with linking, three catches and five false alarms.
 - False alarms on fresh copy are the main unsolved problem: Holdout P's first runs flagged 38/297 true claims with rules
   and 66/297 with the local model, 10 of them as ESCALATE; its second run after source linking flagged 37/297 and
-  49/297 (about 1 in 8 and 1 in 6). On new copy the checker is a triage aid, not a gate. Source linking trusts the
+  49/297 (about 1 in 8 and 1 in 6). Blind Holdout R, at the final checker, flagged 30/305 and 35/305 (about 1 in 10),
+  13 of the rules-only ones date-coverage flags the date fix did not remove. On new copy the checker is a triage aid,
+  not a gate. Source linking trusts the
   model on whether a sentence with no figures means the same as the record. The sentence
 pass does not read a sentence the rules partly cover (one Holdout M catch lost after the Holdout O fixes). The coverage count tells the reviewer
   which sentences were not examined; it does not examine them.
