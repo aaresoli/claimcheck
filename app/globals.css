@@ -169,15 +169,18 @@ html {
   }
 }
 
-h1,
-h2,
-h3 {
-  text-wrap: balance;
-}
+/* In the base layer, so a utility on the element (`whitespace-nowrap`, `text-nowrap`) still wins. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
 
-p,
-li {
-  text-wrap: pretty;
+  p,
+  li {
+    text-wrap: pretty;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

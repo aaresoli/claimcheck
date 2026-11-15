@@ -21,9 +21,9 @@ import type { Verdict } from "@/lib/domain/schemas";
 
 function CountStamp({ count, verdict }: { count: number; verdict: Verdict }) {
   return (
-    <span className={cn("inline-flex items-baseline gap-1 rounded-[3px] px-2 py-1 text-xs ring-[1.5px] ring-inset", VERDICT_STYLE[verdict].chip)}>
-      <span className="font-bold tabular-nums">{count}</span>
-      <span className="font-stamp">{verdict.toLowerCase()}</span>
+    <span className={cn("inline-flex items-baseline gap-1.5 rounded-[3px] px-2 py-1 leading-none ring-[1.5px] ring-inset", VERDICT_STYLE[verdict].chip)}>
+      <span className="font-display text-sm tabular-nums">{count}</span>
+      <span className="font-stamp text-[11.5px]">{verdict.toLowerCase()}</span>
     </span>
   );
 }
@@ -135,22 +135,22 @@ export function QueueList({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-12">
       {isReviewer && (
-        <section aria-labelledby="overrides-awaiting-cosign-heading" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 id="overrides-awaiting-cosign-heading" className="font-heading text-lg text-ink">
+        <section aria-labelledby="overrides-awaiting-cosign-heading" className="space-y-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h2 id="overrides-awaiting-cosign-heading" className="font-heading text-xl text-ink">
               Overrides awaiting co-sign ({pendingOverrides.length})
             </h2>
-            <span className="text-xs text-muted">
+            <span className="text-sm leading-6 text-ink-soft">
               Escalation overrides require a second reviewer before sending
             </span>
           </div>
 
           {pendingOverrides.length === 0 ? (
-            <p className="text-sm text-muted">No overrides awaiting co-sign.</p>
+            <p className="text-sm leading-6 text-ink-soft">No overrides awaiting co-sign.</p>
           ) : (
-            <ul className="space-y-3">
+            <ul className="space-y-4">
               {pendingOverrides.map((req) => {
                 const hotelName = properties.find((p) => p.id === req.campaign.propertyId)?.name ?? req.campaign.propertyId;
                 const isRequester = persona?.id === req.requestedBy.personaId;
@@ -167,16 +167,16 @@ export function QueueList({
                         { label: "Requested", value: formatDate(req.requestedAt.slice(0, 10)) },
                       ]} />
 
-                      <div className="rounded-lg bg-canvas px-4 py-3 text-xs">
-                        <p className="font-semibold text-ink">Justification:</p>
-                        <p className="mt-0.5 text-ink-soft italic">&ldquo;{req.justification}&rdquo;</p>
+                      <div className="rounded-lg bg-canvas px-4 py-3">
+                        <p className="font-label text-[0.8125rem] leading-5 text-ink-soft">Justification:</p>
+                        <p className="mt-1 max-w-[70ch] text-sm leading-6 text-ink italic">&ldquo;{req.justification}&rdquo;</p>
                       </div>
 
-                      <div className="space-y-1 text-xs">
-                        <p className="font-semibold text-ink">Escalated items being overridden:</p>
-                        <ul className="divide-y divide-line border-y border-line">
+                      <div>
+                        <p className="mb-2 font-label text-[0.8125rem] leading-5 text-ink-soft">Escalated items being overridden:</p>
+                        <ul className="divide-y divide-line border-t border-line-strong text-sm">
                           {req.escalatedItems.map((item, idx) => (
-                            <li key={idx} className="flex items-center justify-between p-2">
+                            <li key={idx} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5">
                               <span className="font-medium text-ink">&ldquo;{item.claimText}&rdquo;</span>
                               <Badge tone="escalate">{item.reason}</Badge>
                             </li>
@@ -185,14 +185,14 @@ export function QueueList({
                       </div>
 
                       {overrideError && targetRequestId === req.id && (
-                        <p className="rounded-md bg-escalate-soft px-3 py-2 text-xs text-escalate" role="alert">
+                        <p className="rounded-lg bg-escalate-soft px-4 py-3 text-sm font-medium text-escalate ring-1 ring-escalate-line ring-inset" role="alert">
                           {overrideError}
                         </p>
                       )}
 
                       {isCosigningThis && (
                         <div className="rounded-lg bg-canvas px-4 py-3 space-y-2">
-                          <label htmlFor={`cosign-note-${req.id}`} className="text-xs font-semibold text-ink block">
+                          <label htmlFor={`cosign-note-${req.id}`} className="block font-label text-[0.8125rem] leading-5 text-ink-soft">
                             Co-sign note (optional)
                           </label>
                           <input
@@ -201,7 +201,7 @@ export function QueueList({
                             value={cosignNote}
                             onChange={(e) => setCosignNote(e.target.value)}
                             placeholder="Optional co-sign note..."
-                            className="w-full rounded-md border border-control bg-paper p-2 text-xs"
+                            className="h-10 w-full rounded-md border border-control bg-paper px-3 text-sm text-ink"
                           />
                           <div className="flex items-center justify-end gap-2 pt-1">
                             <Button
@@ -225,7 +225,7 @@ export function QueueList({
 
                       {isRejectingThis && (
                         <div className="rounded-lg bg-canvas px-4 py-3 space-y-2">
-                          <label htmlFor={`reject-note-${req.id}`} className="text-xs font-semibold text-ink block">
+                          <label htmlFor={`reject-note-${req.id}`} className="block font-label text-[0.8125rem] leading-5 text-ink-soft">
                             Rejection note (required)
                           </label>
                           <textarea
@@ -234,7 +234,7 @@ export function QueueList({
                             value={rejectNote}
                             onChange={(e) => setRejectNote(e.target.value)}
                             placeholder="Explain why this escalation override cannot be co-signed..."
-                            className="w-full rounded-md border border-control bg-paper p-2 text-xs"
+                            className="w-full rounded-md border border-control bg-paper px-3 py-2 text-sm leading-6 text-ink"
                           />
                           <div className="flex items-center justify-end gap-2 pt-1">
                             <Button
@@ -257,13 +257,13 @@ export function QueueList({
                       )}
 
                       {!isCosigningThis && !isRejectingThis && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
+                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line pt-4">
                           {isRequester ? (
-                            <p className="text-xs text-muted italic">
+                            <p className="max-w-[60ch] text-sm leading-6 text-ink-soft">
                               You requested this override. A different reviewer must co-sign or reject it.
                             </p>
                           ) : <span />}
-                          <div className="flex items-center gap-2">
+                          <div className="ml-auto flex items-center gap-2">
                             <Button
                               variant="secondary"
                               size="sm"
@@ -306,7 +306,8 @@ export function QueueList({
         </section>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+      <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line-strong pb-4">
         <div className="flex flex-wrap items-center gap-2">
           {(["all", "pending", "returned", "approved"] as const).map((key) => {
             const count = key === "all" ? items.length : items.filter((i) => i.submission.status === key).length;
@@ -317,10 +318,10 @@ export function QueueList({
                 type="button"
                 onClick={() => setFilter(key)}
                 className={cn(
-                  "whitespace-nowrap rounded-full border px-3 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  "inline-flex h-8 items-center whitespace-nowrap rounded-full border px-3.5 text-sm tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-sm:h-10",
                   active
-                    ? "border-accent bg-accent-soft text-accent"
-                    : "border-line-strong text-ink-soft hover:bg-canvas",
+                    ? "border-accent bg-accent font-medium text-white"
+                    : "border-control bg-paper text-ink-soft hover:bg-canvas hover:text-ink",
                 )}
               >
                 {key.charAt(0).toUpperCase() + key.slice(1)} ({count})
@@ -328,7 +329,7 @@ export function QueueList({
             );
           })}
         </div>
-        <p className="text-xs text-muted">Sorted by actionable risk derived server-side</p>
+        <p className="font-label text-[0.8125rem] text-ink-soft">Sorted by actionable risk derived server-side</p>
       </div>
 
       {items.length === 0 ? (
@@ -369,13 +370,13 @@ export function QueueList({
                     { label: "Send date", value: formatDate(item.submission.campaign.sendDate) },
                   ]} />
 
-                  <div className="rounded-lg bg-canvas px-4 py-3">
-                    <p className="text-xs font-semibold text-ink">
-                      Subject: <span className="font-normal">{item.submission.draft.subject}</span>
+                  <div className="space-y-1 rounded-lg bg-canvas px-4 py-3 text-[0.9375rem] leading-6">
+                    <p className="grid items-baseline gap-x-3 sm:grid-cols-[5.25rem_1fr] font-medium text-ink">
+                      <span className="font-label text-[0.8125rem] text-ink-soft">Subject:</span> <span className="min-w-0">{item.submission.draft.subject}</span>
                     </p>
                     {item.submission.draft.preheader && (
-                      <p className="mt-1 text-xs text-ink-soft">
-                        Preheader: <span>{item.submission.draft.preheader}</span>
+                      <p className="grid items-baseline gap-x-3 sm:grid-cols-[5.25rem_1fr] text-ink-soft">
+                        <span className="font-label text-[0.8125rem] text-ink-soft">Preheader:</span> <span className="min-w-0">{item.submission.draft.preheader}</span>
                       </p>
                     )}
                   </div>
@@ -393,24 +394,24 @@ export function QueueList({
                     )}
                     <span className="flex-1" />
                     {item.drift && (
-                      <span className="rounded bg-escalate-soft px-2 py-0.5 text-[11px] font-medium text-escalate ring-1 ring-escalate-line">
+                      <Badge tone="escalate">
                         Results drifted vs submission
-                      </span>
+                      </Badge>
                     )}
                     {isPending && item.checkMissing && (
-                      <span className="rounded bg-clarify-soft px-2 py-0.5 text-[11px] font-medium text-clarify ring-1 ring-clarify-line">
+                      <Badge tone="clarify">
                         Check record unavailable · re-check required
-                      </span>
+                      </Badge>
                     )}
                     {item.staleSources && (
-                      <span className="rounded bg-clarify-soft px-2 py-0.5 text-[11px] font-medium text-clarify ring-1 ring-clarify-line">
+                      <Badge tone="clarify">
                         Stale source detected
-                      </span>
+                      </Badge>
                     )}
                   </div>
 
                   {isReturned && item.submission.returnComment && (
-                    <div className="rounded-lg bg-clarify-soft p-3 text-xs ring-1 ring-clarify-line">
+                    <div className="rounded-lg bg-clarify-soft px-4 py-3 text-sm leading-6 ring-1 ring-clarify-line ring-inset">
                       <p className="font-semibold text-clarify">
                         Returned by {item.submission.reviewerLabel ?? "Brand reviewer"} on{" "}
                         {item.submission.reviewedAt ? formatDate(item.submission.reviewedAt) : "review"}:
@@ -420,18 +421,18 @@ export function QueueList({
                   )}
 
                   {isApproved && (
-                    <div className="rounded-lg bg-pass-soft p-3 text-xs text-pass ring-1 ring-pass-line">
-                      <strong>Approved for send</strong> by {item.submission.reviewerLabel ?? "Brand reviewer"} on{" "}
+                    <div className="rounded-lg bg-pass-soft px-4 py-3 text-sm leading-6 text-ink ring-1 ring-pass-line ring-inset">
+                      <strong className="font-semibold text-pass">Approved for send</strong> by {item.submission.reviewerLabel ?? "Brand reviewer"} on{" "}
                       {item.submission.reviewedAt ? formatDate(item.submission.reviewedAt) : "review"}.
                     </div>
                   )}
 
                   {item.submission.history.length > 0 && (
-                    <div className="border-t border-line pt-3">
+                    <div className="border-t border-line pt-4">
                       <button
                         type="button"
                         onClick={() => toggleHistory(item.submission.id)}
-                        className="text-xs font-medium text-accent hover:underline"
+                        className="text-sm font-medium text-accent hover:underline max-sm:min-h-10"
                       >
                         {showHistory ? "Hide" : "Show"} revision history ({item.submission.history.length}{" "}
                         previous revision{item.submission.history.length === 1 ? "" : "s"})
@@ -444,24 +445,24 @@ export function QueueList({
                             return (
                               <div
                                 key={rev.revision}
-                                className="border-t border-line py-3 text-xs space-y-2"
+                                className="space-y-3 border-t border-line py-4 text-sm leading-6"
                               >
-                                <div className="flex items-center justify-between">
-                                  <span className="font-semibold text-ink">Revision {rev.revision}</span>
-                                  <span className="text-muted">{formatDate(rev.submittedAt)}</span>
+                                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                                  <span className="font-heading text-base text-ink">Revision {rev.revision}</span>
+                                  <span className="font-label text-[0.8125rem] tabular-nums text-ink-soft">{formatDate(rev.submittedAt)}</span>
                                 </div>
                                 {rev.returnComment && (
-                                  <p className="rounded bg-canvas p-2 text-ink-soft">
-                                    <strong className="text-ink">Feedback:</strong> &ldquo;{rev.returnComment}&rdquo;
+                                  <p className="rounded-lg bg-canvas px-4 py-3 text-ink-soft">
+                                    <strong className="font-semibold text-ink">Feedback:</strong> &ldquo;{rev.returnComment}&rdquo;
                                   </p>
                                 )}
                                 {rev.diff && (
-                                  <p className="text-[11px] text-muted">
-                                    <strong className="text-ink">Changes made in next revision:</strong> {rev.diff.summary}
+                                  <p className="max-w-[70ch] text-ink-soft">
+                                    <strong className="font-semibold text-ink">Changes made in next revision:</strong> {rev.diff.summary}
                                   </p>
                                 )}
-                                <div className="rounded border border-line bg-canvas/30 p-2 text-[11px] leading-relaxed">
-                                  <p className="mb-1 font-semibold text-muted">Body word diff (Rev {rev.revision} vs Rev {item.submission.revision}):</p>
+                                <div className="rounded-lg border border-line px-4 py-3 text-sm leading-7 text-ink">
+                                  <p className="mb-1 font-label text-[0.8125rem] text-ink-soft">Body word diff (Rev {rev.revision} vs Rev {item.submission.revision}):</p>
                                   {segs.map((s, idx) => {
                                     if (s.op === "added") {
                                       return (
@@ -490,15 +491,15 @@ export function QueueList({
 
                   {isReturningThis && (
                     <div className="rounded-lg bg-canvas px-4 py-3 space-y-3">
-                      <p className="text-xs font-semibold text-ink">Return submission with feedback</p>
+                      <p className="font-heading text-sm text-ink">Return submission with feedback</p>
                       <textarea
                         rows={3}
                         value={returnComment}
                         onChange={(e) => setReturnComment(e.target.value)}
                         placeholder="Explain what needs to be changed before this email can be approved..."
-                        className="w-full rounded-md border border-control bg-paper p-2 text-xs"
+                        className="w-full rounded-md border border-control bg-paper px-3 py-2 text-sm leading-6 text-ink"
                       />
-                      {error && <p className="text-xs text-escalate">{error}</p>}
+                      {error && <p className="text-sm font-medium text-escalate">{error}</p>}
                       <div className="flex items-center justify-end gap-2">
                         <Button
                           variant="secondary"
@@ -523,7 +524,7 @@ export function QueueList({
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
+                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
                     <ButtonLink href={`/review?submission=${item.submission.id}`} variant="primary" size="sm">
                       Open in Review
                     </ButtonLink>
@@ -544,7 +545,7 @@ export function QueueList({
 
                     {isPending && !isReviewer && (
                       <RolePrompt
-                        className="text-xs"
+                        className="text-sm"
                         message="Signed in as property marketer. Switch to Brand reviewer to return or approve:"
                         suggestPersonaId="rev-brand"
                       />
@@ -556,6 +557,7 @@ export function QueueList({
           })}
         </ul>
       )}
+      </div>
     </div>
   );
 }

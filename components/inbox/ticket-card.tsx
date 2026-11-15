@@ -61,8 +61,8 @@ export function TicketCard({
         marks={<>
           <Badge tone={t.kind === "clarification" ? "clarify" : "escalate"}>{t.kind === "clarification" ? "Clarification" : "Escalation"}</Badge>
           <VerdictChip verdict={t.result} size="sm" />
-          <span className="font-label text-xs text-muted">{REASON_LABEL[t.reasonCode]}</span>
-          {t.status === "open" && (canResolve.ok ? <Badge tone="pass">You can answer</Badge> : <span className="font-label text-xs text-muted">Awaiting {ownerRole}</span>)}
+          <span className="font-label text-[0.8125rem] text-ink-soft">{REASON_LABEL[t.reasonCode]}</span>
+          {t.status === "open" && (canResolve.ok ? <Badge tone="pass">You can answer</Badge> : <span className="font-label text-[0.8125rem] text-ink-soft">Awaiting {ownerRole}</span>)}
         </>}
       />
       <RecordBody>
@@ -74,36 +74,36 @@ export function TicketCard({
           { label: "SLA", value: <SlaCountdown key={clockOffsetMs} ticket={t} offsetMs={clockOffsetMs} slaHours={slaHours} /> },
         ]} />
       {t.escalation && (
-        <p className="mt-2 rounded-md bg-escalate-soft px-3 py-2 text-xs text-escalate ring-1 ring-escalate-line">
-          <strong>Auto-escalated</strong> to {t.escalation.to} — {t.escalation.reason}
+        <p className="rounded-lg bg-escalate-soft px-4 py-3 text-sm leading-6 text-ink ring-1 ring-escalate-line ring-inset">
+          <strong className="font-semibold text-escalate">Auto-escalated</strong> to {t.escalation.to} — {t.escalation.reason}
         </p>
       )}
       {t.items && t.items.length > 0 ? (
-        <div className="mt-2 space-y-2">
-          <ul className="divide-y divide-line rounded-lg bg-canvas px-4 text-xs">
+        <div className="space-y-2">
+          <ul className="divide-y divide-line rounded-lg bg-canvas px-4 text-sm leading-6">
             {t.items.map((item, idx) => (
-              <li key={idx} className="py-3 space-y-1">
-                <div className="flex flex-wrap items-center gap-1.5">
+              <li key={idx} className="space-y-1 py-3">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <VerdictChip verdict={item.result} size="sm" />
                   <span className="font-medium text-ink">“{item.claimText}”</span>
-                  <span className="text-muted">({REASON_LABEL[item.reasonCode]})</span>
+                  <span className="font-label text-[0.8125rem] text-ink-soft">({REASON_LABEL[item.reasonCode]})</span>
                 </div>
-                <p className="text-muted text-[11px] leading-relaxed">{item.explanation}</p>
+                <p className="max-w-[75ch] text-ink-soft">{item.explanation}</p>
               </li>
             ))}
           </ul>
         </div>
       ) : (
-        <p className="mt-2 text-xs leading-5 text-muted">{t.explanation}</p>
+        <p className="max-w-[75ch] text-sm leading-6 text-ink-soft">{t.explanation}</p>
       )}
-      {t.requestNote && <p className="rounded-lg bg-canvas px-4 py-3 text-sm text-ink-soft">{t.requestNote}</p>}
+      {t.requestNote && <p className="rounded-lg bg-canvas px-4 py-3 text-[0.9375rem] leading-6 text-ink">{t.requestNote}</p>}
       {sources.length > 0 && (
-        <ul className="space-y-1 border-t border-line pt-4">
+        <ul className="space-y-1.5 border-t border-line pt-4">
           {sources.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center gap-1.5 text-xs">
+            <li key={s.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-6">
               <StatusBadge status={s.status} />
               <span className="text-ink">{s.title}</span>
-              <span className="text-muted">
+              <span className="font-mono text-xs text-muted">
                 {s.id} {s.version}
               </span>
             </li>
@@ -112,13 +112,13 @@ export function TicketCard({
       )}
 
       {t.status === "resolved" && t.resolution ? (
-        <div className="mt-3 rounded-md bg-pass-soft px-3 py-2 text-sm text-pass ring-1 ring-pass-line">
-          <strong>Resolved</strong> by {t.resolution.by}: {t.resolution.note}
+        <div className="rounded-lg bg-pass-soft px-4 py-3 text-sm leading-6 text-ink ring-1 ring-pass-line ring-inset">
+          <strong className="font-semibold text-pass">Resolved</strong> by {t.resolution.by}: {t.resolution.note}
           {t.resolution.action === "approved_source" && (
             <>
               {" "}
               — source approved.{" "}
-              <Link href="/review" className="font-medium underline">
+              <Link href="/review" className="font-medium text-accent underline underline-offset-2">
                 Back to the review to re-check →
               </Link>
             </>
@@ -150,7 +150,7 @@ export function TicketCard({
             title={disabledReason}
             onChange={(e) => setNote(e.target.value)}
             placeholder={draftSource ? "e.g., December rates are confirmed." : "Resolution note"}
-            className="w-full rounded-md border border-control bg-paper p-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-md border border-control bg-paper px-3 py-2 text-sm leading-6 text-ink disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted"
           />
           <div className="flex flex-wrap justify-end gap-2">
             {draftSource && (

@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { can } from "@/lib/auth/permissions";
 import type { Persona } from "@/data/personas";
 import { RolePrompt } from "@/components/auth/role-prompt";
+import { buttonClass } from "@/components/ui/button";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const monthLabel = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
@@ -79,9 +80,9 @@ export function FreshnessPanel({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-line bg-paper px-5 py-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 rounded-xl border border-line-strong bg-paper px-5 py-4">
         <div>
-          <p className="text-sm font-medium text-ink">Check the registry as of</p>
+          <p className="font-label text-[0.8125rem] font-medium text-ink-soft">Check the registry as of</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {presets.map((p) => (
               <button
@@ -90,8 +91,8 @@ export function FreshnessPanel({
                 onClick={() => setAsOf(p.value)}
                 aria-pressed={asOf === p.value}
                 className={cn(
-                  "rounded-md px-3 py-1.5 text-sm transition-colors",
-                  asOf === p.value ? "bg-ink text-white" : "text-ink-soft ring-1 ring-line-strong ring-inset hover:bg-canvas hover:text-ink",
+                  "inline-flex h-10 items-center rounded-md px-3 text-sm tabular-nums transition-colors sm:h-9",
+                  asOf === p.value ? "bg-accent font-medium text-white" : "bg-paper text-ink ring-1 ring-control ring-inset hover:bg-canvas",
                 )}
               >
                 {p.label}
@@ -105,11 +106,11 @@ export function FreshnessPanel({
               type="date"
               value={asOf}
               onChange={(e) => e.target.value && setAsOf(e.target.value)}
-              className="h-9 rounded-md border border-control bg-paper px-2.5 text-sm text-ink tabular-nums"
+              className="h-10 rounded-md border border-control bg-paper px-2.5 text-sm text-ink tabular-nums sm:h-9"
             />
           </div>
         </div>
-        <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <dl className="flex flex-wrap gap-x-6 gap-y-2 pb-1.5 text-sm">
           {tally.map(({ state, n }) => (
             <div key={state} className="flex items-baseline gap-2" title={FRESHNESS_META[state].hint}>
               <dt className="inline-flex items-center gap-1.5 text-ink-soft">
@@ -124,8 +125,8 @@ export function FreshnessPanel({
 
       <div>
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-lg font-semibold text-ink">Rate coverage for the next four stay months</h3>
-          <p className="text-sm text-ink-soft">
+          <h3 className="font-heading text-lg text-ink">Rate coverage for the next four stay months</h3>
+          <p className="max-w-[70ch] text-sm leading-6 text-ink-soft">
             {gaps.length === 0 ? (
               "Every hotel has an approved rate for every month shown."
             ) : (
@@ -136,17 +137,17 @@ export function FreshnessPanel({
             )}
           </p>
         </div>
-        <div className="overflow-x-auto rounded-xl border border-line bg-paper" tabIndex={0} role="region" aria-label="Source freshness table">
+        <div className="overflow-x-auto rounded-xl border border-line-strong bg-paper" tabIndex={0} role="region" aria-label="Source freshness table">
           <table className="w-full min-w-[760px] text-sm">
-            <thead className="border-b border-line bg-canvas text-left text-[13px] text-ink-soft">
+            <thead className="border-b border-line-strong bg-canvas text-left font-label text-xs text-ink-soft">
               <tr>
-                <th className="px-4 py-3 font-medium">Hotel</th>
+                <th className="px-4 py-2.5 font-medium">Hotel</th>
                 {report.coverageMonths.map((m) => (
-                  <th key={m} className="px-3 py-3 font-medium">
+                  <th key={m} className="px-3 py-2.5 font-medium tabular-nums">
                     {monthLabel(m)}
                   </th>
                 ))}
-                <th className="px-4 py-3 font-medium">Asked when a month is missing</th>
+                <th className="px-4 py-2.5 font-medium">Asked when a month is missing</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -154,7 +155,7 @@ export function FreshnessPanel({
                 <tr key={row.propertyId}>
                   <td className="px-4 py-3">
                     <p className="font-medium text-ink">{row.propertyName}</p>
-                    <p className="text-[13px] text-muted">
+                    <p className="text-[0.8125rem] text-ink-soft">
                       {row.operatingModel === "managed" ? "Marriott-managed" : "Franchised"} · {row.region}
                     </p>
                   </td>
@@ -168,7 +169,7 @@ export function FreshnessPanel({
                       </span>
                     </td>
                   ))}
-                  <td className="px-4 py-3 text-[13px] text-ink-soft">{row.ownerRole}</td>
+                  <td className="px-4 py-3 text-[0.8125rem] text-ink-soft">{row.ownerRole}</td>
                 </tr>
               ))}
             </tbody>
@@ -177,16 +178,16 @@ export function FreshnessPanel({
       </div>
 
       <div>
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-lg font-semibold text-ink">Needs an owner&apos;s attention</h3>
-          <p className="text-sm text-ink-soft">Lapsed, stale, expiring within {report.horizonDays} day{report.horizonDays === 1 ? "" : "s"} of {formatDate(asOf)}, or still in draft.</p>
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h3 className="font-heading text-lg text-ink">Needs an owner&apos;s attention</h3>
+          <p className="min-w-0 flex-1 text-sm leading-6 text-ink-soft">Lapsed, stale, expiring within {report.horizonDays} day{report.horizonDays === 1 ? "" : "s"} of {formatDate(asOf)}, or still in draft.</p>
           {staleItems.length > 1 && (
             <button
               type="button"
               disabled={pending || !canReverifyAll}
               title={!canReverifyAll ? "Re-verifying all records requires permission for every stale record." : undefined}
               onClick={() => reverify(staleItems.map((item) => item.id))}
-              className="no-print rounded-md border border-line-strong px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
+              className={buttonClass("secondary", "sm", "no-print")}
             >
               Re-verify all stale records
             </button>
@@ -195,7 +196,7 @@ export function FreshnessPanel({
         {report.attention.length === 0 ? (
           <EmptyState title="Nothing lapsed, stale, expiring or waiting for approval on this date." />
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-line bg-paper" tabIndex={0} role="region" aria-label="Sources needing attention table">
+          <div className="overflow-x-auto rounded-xl border border-line-strong bg-paper" tabIndex={0} role="region" aria-label="Sources needing attention table">
             <table className="w-full min-w-[820px] table-fixed text-left text-sm">
               <colgroup>
                 <col className="w-[28%]" />
@@ -204,13 +205,13 @@ export function FreshnessPanel({
                 <col className="w-[26%]" />
                 <col className="w-[18%]" />
               </colgroup>
-              <thead className="border-b border-line bg-canvas text-[13px] text-ink-soft">
+              <thead className="border-b border-line-strong bg-canvas font-label text-xs text-ink-soft">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Record</th>
-                  <th className="px-3 py-3 font-medium">State</th>
-                  <th className="px-3 py-3 font-medium">Publish window</th>
-                  <th className="px-3 py-3 font-medium">Verification</th>
-                  <th className="px-4 py-3 font-medium">Owner</th>
+                  <th className="px-4 py-2.5 font-medium">Record</th>
+                  <th className="px-3 py-2.5 font-medium">State</th>
+                  <th className="px-3 py-2.5 font-medium">Publish window</th>
+                  <th className="px-3 py-2.5 font-medium">Verification</th>
+                  <th className="px-4 py-2.5 font-medium">Owner</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -218,9 +219,9 @@ export function FreshnessPanel({
                   <tr key={item.id} className="align-top">
                     <td className="px-4 py-3">
                       <p className="font-medium text-ink">{item.title}</p>
-                      <p className="mt-0.5 text-[13px] text-muted">
+                      <p className="mt-0.5 text-[0.8125rem] text-ink-soft">
                         {item.claimTypeLabel} ·{" "}
-                        <a href={`#${item.inventoryId}`} className="hover:text-accent hover:underline">
+                        <a href={`#${item.inventoryId}`} className="text-accent hover:underline">
                           {inventoryNames[item.inventoryId] ?? item.inventoryId}
                         </a>
                       </p>
@@ -258,7 +259,7 @@ export function FreshnessPanel({
                               aria-label={`Re-verify ${item.title}`}
                               title={disabledReason}
                               onClick={() => reverify([item.id])}
-                              className="no-print mt-2 rounded-md border border-line-strong px-2 py-1 text-sm font-medium text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
+                              className={buttonClass("secondary", "sm", "no-print mt-2")}
                             >
                               Re-verify
                             </button>
@@ -266,7 +267,7 @@ export function FreshnessPanel({
                               <RolePrompt
                                 message={`Only ${item.ownerRole} can change this record.`}
                                 suggestPersonaId={canReverify.suggestPersonaId}
-                                className="mt-1"
+                                className="mt-2 text-[0.8125rem] leading-5"
                               />
                             )}
                           </div>

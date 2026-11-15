@@ -31,7 +31,7 @@ export default async function QueuePage() {
         actions={<ResetDemo />}
       />
 
-      <FigureRow cols={4} className="mb-6">
+      <FigureRow cols={4} className="mb-12">
         <Figure label="Pending review" value={pendingCount} note="Awaiting brand reviewer" />
         <Figure label="High actionable risk" value={criticalCount} note="Escalations or required email checks" tone={criticalCount ? "escalate" : undefined} />
         <Figure label="Returned for revision" value={returnedCount} note="With reviewer feedback" tone={returnedCount ? "clarify" : undefined} />

@@ -27,8 +27,8 @@ import type { Persona } from "@/data/personas";
 import { RolePrompt } from "@/components/auth/role-prompt";
 
 const ownerRole = (id: string) => owners.find((o) => o.id === id)?.role ?? id;
-const field = "h-9 max-w-full rounded-md border border-control bg-paper px-2.5 text-sm";
-const filterLabel = "font-label flex min-w-0 flex-col gap-1 text-xs text-muted";
+const field = "h-10 max-w-full rounded-md border border-control bg-paper px-2.5 text-sm font-normal text-ink [font-stretch:100%] disabled:bg-canvas disabled:text-muted sm:h-9";
+const filterLabel = "font-label flex min-w-0 flex-col gap-1.5 text-[0.8125rem] leading-5 text-ink-soft";
 const filterField = cn(field, "w-full min-w-0");
 
 
@@ -118,11 +118,11 @@ export function Registry({
   const byType = ClaimType.options.map((t) => ({ t, n: sources.filter((s) => s.claimType === t).length }));
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-line bg-paper">
+      <div className="overflow-clip rounded-xl border border-line-strong bg-paper">
       <div
         role="group"
         aria-label="Sources by content type"
-        className="flex flex-wrap gap-2 border-b border-line px-4 py-3"
+        className="flex flex-wrap gap-2 border-b border-line-strong bg-canvas px-5 py-3.5"
       >
         {byType.map(({ t, n }) => {
           const active = type === t;
@@ -134,17 +134,17 @@ export function Registry({
               title={active ? `Showing ${CLAIM_TYPE_LABEL[t]} only — click to show all types` : `Show only ${CLAIM_TYPE_LABEL[t]} sources`}
               onClick={() => setType(active ? "" : t)}
               className={cn(
-                "inline-flex min-w-0 items-center gap-2 rounded-full border px-3 py-1.5 text-left hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                active ? "border-accent bg-accent-soft text-accent" : "border-line-strong bg-paper text-ink-soft",
+                "inline-flex h-8 min-w-0 items-center gap-2 rounded-full border px-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-sm:h-10",
+                active ? "border-accent bg-accent text-white" : "border-control bg-paper text-ink hover:border-ink-soft",
               )}
             >
-              <span className="font-label text-xs leading-4">{CLAIM_TYPE_LABEL[t]}</span>
-              <span className="font-heading text-xs tabular-nums">{n}</span>
+              <span className="font-label text-[0.8125rem] leading-4">{CLAIM_TYPE_LABEL[t]}</span>
+              <span className={cn("font-heading text-[0.8125rem] leading-4 tabular-nums", active ? "text-white" : "text-ink-soft")}>{n}</span>
             </button>
           );
         })}
       </div>
-      <div className="grid grid-cols-2 items-end gap-3 p-4 lg:grid-cols-[repeat(6,minmax(0,1fr))_auto]">
+      <div className="grid grid-cols-2 items-end gap-x-4 gap-y-4 px-5 py-4 lg:grid-cols-[repeat(6,minmax(0,1fr))_auto]">
         <label className={cn(filterLabel, "col-span-2 sm:col-span-1")}>
           Search
           <input className={filterField} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, ID or value" />
@@ -202,33 +202,33 @@ export function Registry({
             ))}
           </select>
         </label>
-        <div role="tablist" aria-label="View" className="inline-flex h-9 justify-self-start overflow-hidden rounded-md border border-line-strong text-sm sm:col-span-2 lg:col-span-1 lg:justify-self-end">
+        <div role="tablist" aria-label="View" className="inline-flex h-10 justify-self-start rounded-md border border-control text-sm sm:col-span-2 sm:h-9 lg:col-span-1 lg:justify-self-end">
           {(["table", "timeline"] as const).map((v) => (
-            <button key={v} role="tab" type="button" aria-selected={view === v} onClick={() => setView(v)} className={cn("border-l border-line-strong px-3 py-1 font-medium capitalize first:border-l-0 focus-visible:outline-2 focus-visible:outline-accent", view === v ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-canvas")}>
+            <button key={v} role="tab" type="button" aria-selected={view === v} onClick={() => setView(v)} className={cn("border-l border-control px-3.5 font-medium capitalize first:rounded-l-[3px] first:border-l-0 last:rounded-r-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", view === v ? "bg-accent text-white" : "bg-paper text-ink-soft hover:bg-canvas hover:text-ink")}>
               {v}
             </button>
           ))}
         </div>
       </div>
       </div>
-      <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted">
+      <p className="flex flex-wrap items-center gap-x-1 gap-y-1 pt-1 text-sm leading-6 text-ink-soft tabular-nums">
         Showing {filtered.length} of {sources.length} sources · {Object.keys(overrides).length} runtime override(s)
         {view === "table" && !narrowed && (
-          <span className="ml-2 inline-flex gap-1">
-            <button type="button" className="rounded px-1.5 py-0.5 text-accent hover:bg-accent-soft" onClick={() => setOpenGroups(new Set(ClaimType.options))}>
+          <span className="inline-flex gap-1 max-sm:-ml-2 sm:ml-3">
+            <button type="button" className="rounded-md px-2 py-0.5 font-medium text-accent hover:bg-accent-soft max-sm:min-h-10" onClick={() => setOpenGroups(new Set(ClaimType.options))}>
               Expand all
             </button>
-            <button type="button" className="rounded px-1.5 py-0.5 text-accent hover:bg-accent-soft" onClick={() => setOpenGroups(new Set())}>
+            <button type="button" className="rounded-md px-2 py-0.5 font-medium text-accent hover:bg-accent-soft max-sm:min-h-10" onClick={() => setOpenGroups(new Set())}>
               Collapse all
             </button>
           </span>
         )}
         {view === "timeline" && campaign && (
-          <label className="ml-3 inline-flex items-center gap-1.5">
-            <input type="checkbox" checked={useOverlay} onChange={(e) => setUseOverlay(e.target.checked)} /> Overlay active review campaign
+          <label className="ml-3 inline-flex items-center gap-2 text-ink max-sm:min-h-10">
+            <input type="checkbox" className="size-4 accent-accent" checked={useOverlay} onChange={(e) => setUseOverlay(e.target.checked)} /> Overlay active review campaign
           </label>
         )}
-        {view === "timeline" && !campaign && <span className="ml-3">Start a review to overlay its campaign dates.</span>}
+        {view === "timeline" && !campaign && <span className="ml-3 text-muted">Start a review to overlay its campaign dates.</span>}
       </p>
 
       {filtered.length === 0 ? (
@@ -236,16 +236,16 @@ export function Registry({
       ) : view === "timeline" ? (
         <Timeline sources={filtered} campaign={overlay} onSelect={setSelected} />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line bg-paper" tabIndex={0} role="region" aria-label="Source registry table">
-          <table className="w-full min-w-[960px] text-left text-sm">
-            <thead className="border-y border-line bg-canvas text-xs text-muted">
+        <div className="overflow-x-auto rounded-xl border border-line-strong bg-paper" tabIndex={0} role="region" aria-label="Source registry table">
+          <table className="w-full min-w-[1000px] text-left text-sm">
+            <thead className="border-b border-line-strong bg-canvas text-xs text-ink-soft">
               <tr>
-                <th className="font-label px-4 py-2 font-medium">Source</th>
-                <th className="font-label px-3 py-2 font-medium">Type · owner</th>
-                <th className="font-label px-3 py-2 font-medium">Scope</th>
-                <th className="font-label px-3 py-2 font-medium">Windows</th>
-                <th className="font-label px-3 py-2 font-medium">Status</th>
-                <th className="font-label px-3 py-2 font-medium">Provenance</th>
+                <th className="font-label w-[30%] px-5 py-2.5 font-medium">Source</th>
+                <th className="font-label w-[16%] px-4 py-2.5 font-medium">Type · owner</th>
+                <th className="font-label w-[15%] px-4 py-2.5 font-medium">Scope</th>
+                <th className="font-label px-4 py-2.5 font-medium">Windows</th>
+                <th className="font-label px-4 py-2.5 font-medium">Status</th>
+                <th className="font-label px-4 py-2.5 font-medium">Provenance</th>
               </tr>
             </thead>
             {groups.map((g) => {
@@ -253,25 +253,25 @@ export function Registry({
               const by = (st: SourceStatus) => g.rows.filter((s) => s.status === st).length;
               const groupOwners = [...new Set(g.rows.map((s) => ownerRole(s.ownerId)))];
               return (
-                <tbody key={g.type} className="divide-y divide-line border-b border-line last:border-b-0">
-                  <tr className="bg-canvas/60">
-                    <td colSpan={6} className="px-4 py-2">
+                <tbody key={g.type} className="divide-y divide-line border-b border-line-strong last:border-b-0">
+                  <tr className="bg-canvas">
+                    <td colSpan={6} className="px-5 py-0">
                       <button
                         type="button"
                         onClick={() => toggle(g.type)}
                         disabled={narrowed}
                         aria-expanded={open}
-                        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-left disabled:cursor-default"
+                        className="flex min-h-12 w-full flex-wrap items-baseline gap-x-3 gap-y-1 py-3 text-left disabled:cursor-default"
                       >
-                        <span aria-hidden className="w-3 text-muted">
+                        <span aria-hidden className="w-3 text-ink-soft">
                           {open ? "▾" : "▸"}
                         </span>
-                        <span className="text-sm font-semibold text-ink">{CLAIM_TYPE_LABEL[g.type]}</span>
-                        <span className="text-xs text-muted tabular-nums">{g.rows.length} sources</span>
-                        <span className="text-xs text-pass tabular-nums">{by("approved")} approved</span>
-                        {by("draft") > 0 && <span className="text-xs text-clarify tabular-nums">{by("draft")} draft</span>}
-                        {by("retired") > 0 && <span className="text-xs text-muted tabular-nums">{by("retired")} retired</span>}
-                        <span className="min-w-0 flex-1 truncate text-right text-[11px] text-muted">{groupOwners.join(" · ")}</span>
+                        <span className="mr-1 font-heading text-base text-ink">{CLAIM_TYPE_LABEL[g.type]}</span>
+                        <span className="font-label text-[0.8125rem] text-ink-soft tabular-nums">{g.rows.length} sources</span>
+                        <span className="font-label text-[0.8125rem] text-ink-soft tabular-nums">{by("approved")} approved</span>
+                        {by("draft") > 0 && <span className="font-label text-[0.8125rem] font-semibold text-clarify tabular-nums">{by("draft")} draft</span>}
+                        {by("retired") > 0 && <span className="font-label text-[0.8125rem] text-ink-soft tabular-nums">{by("retired")} retired</span>}
+                        <span className="min-w-0 flex-1 truncate text-right text-[0.8125rem] text-ink-soft">{groupOwners.join(" · ")}</span>
                       </button>
                     </td>
                   </tr>
@@ -280,31 +280,33 @@ export function Registry({
                 const a = campaign ? assessSource(s, campaign) : null;
                 return (
                   <tr key={s.id} className="cursor-pointer align-top hover:bg-canvas/70" onClick={() => setSelected(s.id)}>
-                    <td className="px-4 py-2.5">
-                      <button type="button" className="text-left font-medium text-ink hover:underline" onClick={() => setSelected(s.id)}>
+                    <td className="px-5 py-3.5">
+                      <button type="button" className="text-left font-medium leading-6 text-ink hover:underline" onClick={() => setSelected(s.id)}>
                         {s.title}
                       </button>
-                      <p className="text-xs text-muted">{sourceValueSummary(s)}</p>
-                      <p className="font-mono text-[11px] text-muted">
+                      <p className="text-[0.8125rem] leading-5 text-ink-soft">{sourceValueSummary(s)}</p>
+                      <p className="mt-1 font-mono text-xs text-muted">
                         {s.id} · {s.version}
                       </p>
                     </td>
-                    <td className="px-3 py-2.5 text-xs">
+                    <td className="px-4 py-3.5 leading-6">
                       <p className="font-medium text-ink">{CLAIM_TYPE_LABEL[s.claimType]}</p>
-                      <p className="text-muted">{ownerRole(s.ownerId)}</p>
+                      <p className="text-[0.8125rem] leading-5 text-ink-soft">{ownerRole(s.ownerId)}</p>
                     </td>
-                    <td className="px-3 py-2.5 text-xs text-ink-soft">{scopeText(s)}</td>
-                    <td className="px-3 py-2.5 text-xs whitespace-nowrap text-ink-soft">
-                      <p>Publish {formatWindow(s.publishWindow)}</p>
-                      {s.bookingWindow && <p>Book {formatWindow(s.bookingWindow)}</p>}
-                      {s.stayWindow && <p>Stay {formatWindow(s.stayWindow)}</p>}
+                    <td className="px-4 py-3.5 text-[0.8125rem] leading-6 text-ink-soft">{scopeText(s)}</td>
+                    <td className="px-4 py-3.5 text-[0.8125rem] leading-6 text-ink">
+                      <p className="flex gap-2"><span className="w-[3.25rem] shrink-0 font-label text-ink-soft">Publish</span> <span className="whitespace-nowrap tabular-nums">{formatWindow(s.publishWindow)}</span></p>
+                      {s.bookingWindow && <p className="flex gap-2"><span className="w-[3.25rem] shrink-0 font-label text-ink-soft">Book</span> <span className="whitespace-nowrap tabular-nums">{formatWindow(s.bookingWindow)}</span></p>}
+                      {s.stayWindow && <p className="flex gap-2"><span className="w-[3.25rem] shrink-0 font-label text-ink-soft">Stay</span> <span className="whitespace-nowrap tabular-nums">{formatWindow(s.stayWindow)}</span></p>}
                     </td>
-                    <td className="space-y-1 px-3 py-2.5">
+                    <td className="px-4 py-3.5">
+                      <div className="flex flex-col items-start gap-1.5 pt-0.5">
                       <StatusBadge status={s.status} />
                       {overrides[s.id] && <Badge tone="accent">Override</Badge>}
-                      {a && <p className={cn("text-[11px]", a.valid ? "text-pass" : "text-muted")}>{a.valid ? "Valid for active review" : ""}</p>}
+                      {a && <p className={cn("text-xs font-medium", a.valid ? "text-pass" : "text-muted")}>{a.valid ? "Valid for active review" : ""}</p>}
+                      </div>
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td className="px-4 py-3.5 pt-4">
                       <ProvenanceBadge provenance={s.provenance} />
                     </td>
                   </tr>
@@ -335,13 +337,13 @@ function WindowEdit({
   title?: string;
 }) {
   return (
-    <fieldset className="text-xs text-ink-soft">
-      <legend className="mb-1 font-medium">{label}</legend>
-      <div className="flex gap-2">
+    <fieldset className="text-[0.8125rem] text-ink-soft">
+      <legend className="mb-1.5 font-label">{label}</legend>
+      <div className="flex flex-wrap gap-2">
         <input
           type="date"
           aria-label={`${label} start`}
-          className={cn(field, disabled && "cursor-not-allowed opacity-60")}
+          className={cn(field, disabled && "cursor-not-allowed")}
           value={value.start}
           disabled={disabled}
           title={title}
@@ -350,7 +352,7 @@ function WindowEdit({
         <input
           type="date"
           aria-label={`${label} end`}
-          className={cn(field, disabled && "cursor-not-allowed opacity-60")}
+          className={cn(field, disabled && "cursor-not-allowed")}
           value={value.end}
           disabled={disabled}
           title={title}
@@ -399,12 +401,12 @@ function Drawer({
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-ink/30" onClick={onClose}>
       <aside role="dialog" aria-modal="true" aria-labelledby="drawer-title" className="h-full w-full max-w-lg overflow-y-auto bg-paper shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="sticky top-0 flex items-start justify-between gap-3 border-b border-line bg-paper px-5 py-4">
-          <div>
-            <p className="font-label text-xs text-muted">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-line-strong bg-canvas px-5 py-4">
+          <div className="min-w-0">
+            <p className="break-all font-label text-[0.8125rem] leading-5 text-ink-soft">
               {CLAIM_TYPE_LABEL[s.claimType]} · {s.id} · {s.version}
             </p>
-            <h2 id="drawer-title" className="text-lg font-semibold text-ink">
+            <h2 id="drawer-title" className="mt-1 font-heading text-lg leading-7 text-ink">
               {s.title}
             </h2>
           </div>
@@ -412,13 +414,13 @@ function Drawer({
             ✕
           </Button>
         </div>
-        <div className="space-y-5 px-5 py-4 text-sm">
+        <div className="space-y-6 px-5 py-5 text-sm">
           <div className="flex flex-wrap gap-1.5">
             <StatusBadge status={s.status} />
             <ProvenanceBadge provenance={s.provenance} />
             {override && <Badge tone="accent">Changed for this demo</Badge>}
           </div>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm [&_dt]:font-label [&_dt]:text-xs [&_dt]:leading-5 [&_dt]:text-muted [&_dd]:min-w-0 [&_dd]:break-words [&_dd]:text-ink-soft">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-sm leading-6 [&_dd]:min-w-0 [&_dd]:break-words [&_dd]:text-ink-soft [&_dt]:pt-0.5 [&_dt]:font-label [&_dt]:text-[0.8125rem] [&_dt]:leading-5 [&_dt]:text-ink-soft">
             <dt className="text-muted">Says</dt>
             <dd className="text-ink">{sourceValueSummary(s)}</dd>
             <dt className="text-muted">Owner</dt>
@@ -461,38 +463,38 @@ function Drawer({
             <dd>{s.matchTerms.length ? s.matchTerms.join(", ") : "—"}</dd>
           </dl>
           {s.claimType === "property_fact" && (
-            <ul className="divide-y divide-line rounded-lg ring-1 ring-line">
+            <ul className="divide-y divide-line rounded-lg ring-1 ring-line-strong ring-inset">
               {s.value.amenities.map((a) => (
-                <li key={a.featureId} className="flex items-start gap-2 px-3 py-1.5 text-xs">
+                <li key={a.featureId} className="flex items-start gap-2 px-4 py-2 text-sm leading-6">
                   <span className={a.available ? "text-pass" : "text-escalate"}>{a.available ? "✓" : "✗"}</span>
                   <span>
                     <span className="font-medium text-ink">{a.featureId.replace(/_/g, " ")}</span>
-                    {a.complimentary && <Badge tone="pass" className="ml-1">complimentary</Badge>} <span className="text-muted">{a.detail}</span>
+                    {a.complimentary && <Badge tone="pass" className="ml-1">complimentary</Badge>} <span className="text-ink-soft">{a.detail}</span>
                   </span>
                 </li>
               ))}
             </ul>
           )}
           {override && (
-            <p className="rounded-md bg-accent-soft px-3 py-2 text-xs text-accent">
+            <p className="rounded-lg bg-accent-soft px-4 py-3 text-sm leading-6 text-ink ring-1 ring-accent/30 ring-inset">
               Override by {override.by} on {formatDate(override.updatedAt.slice(0, 10))}: {override.note}
             </p>
           )}
 
           <div className="rounded-lg bg-canvas px-4 py-3">
-            <p className="font-label text-xs text-muted">Relied on by approved emails</p>
+            <p className="font-label text-[0.8125rem] leading-5 text-ink-soft">Relied on by approved emails</p>
             {citedBy.length ? (
-              <ul className="mt-1 space-y-0.5 text-xs">
+              <ul className="mt-1.5 space-y-1 text-sm leading-6">
                 {citedBy.map((c) => (
                   <li key={c.auditId} className="text-ink">
-                    “{c.subject}” <span className="text-muted">· send {formatDate(c.sendDate)} · {c.auditId}</span>
+                    “{c.subject}” <span className="text-ink-soft">· send {formatDate(c.sendDate)} · {c.auditId}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-1 text-xs text-muted">No approved email cites this source yet.</p>
+              <p className="mt-1.5 text-sm leading-6 text-ink-soft">No approved email cites this source yet.</p>
             )}
-            <p className="mt-1 text-[11px] text-muted">
+            <p className="mt-2 text-xs leading-5 text-muted">
               Changing this source re-checks them on the{" "}
               <a className="text-accent underline" href="/approved">
                 Approved emails
@@ -502,7 +504,7 @@ function Drawer({
           </div>
 
           <form
-            className="space-y-3 border-t border-line pt-5"
+            className="space-y-4 border-t border-line-strong pt-6"
             onSubmit={(e) => {
               e.preventDefault();
               start(async () => {
@@ -512,8 +514,10 @@ function Drawer({
               });
             }}
           >
-            <p className="text-sm font-semibold text-ink">Edit for the demo</p>
-            <p className="text-xs text-muted">Saved as a runtime override in /.runtime — the committed registry in /data is never changed.</p>
+            <div>
+            <p className="font-heading text-base text-ink">Edit for the demo</p>
+            <p className="mt-1 text-sm leading-6 text-ink-soft">Saved as a runtime override in /.runtime — the committed registry in /data is never changed.</p>
+            </div>
             {!canEdit.ok && (
               <RolePrompt
                 message={`Only ${roleName} can change this record.`}
@@ -521,10 +525,10 @@ function Drawer({
                 className="mb-2"
               />
             )}
-            <label className="flex flex-col text-xs font-medium text-ink-soft">
+            <label className="flex flex-col font-label text-[0.8125rem] text-ink-soft">
               Status
               <select
-                className={cn(field, "mt-1 w-40", !canEdit.ok && "cursor-not-allowed opacity-60")}
+                className={cn(field, "mt-1.5 w-40", !canEdit.ok && "cursor-not-allowed")}
                 value={status}
                 disabled={!canEdit.ok || pending}
                 title={disabledReason}
@@ -538,10 +542,10 @@ function Drawer({
             <WindowEdit label="Publish window" value={publish} onChange={setPublish} disabled={!canEdit.ok || pending} title={disabledReason} />
             {booking && <WindowEdit label="Booking window" value={booking} onChange={setBooking} disabled={!canEdit.ok || pending} title={disabledReason} />}
             {stay && <WindowEdit label="Stay window" value={stay} onChange={setStay} disabled={!canEdit.ok || pending} title={disabledReason} />}
-            <label className="flex flex-col text-xs font-medium text-ink-soft">
+            <label className="flex flex-col font-label text-[0.8125rem] text-ink-soft">
               Note
               <input
-                className={cn(field, "mt-1", !canEdit.ok && "cursor-not-allowed opacity-60")}
+                className={cn(field, "mt-1.5", !canEdit.ok && "cursor-not-allowed")}
                 value={note}
                 disabled={!canEdit.ok || pending}
                 title={disabledReason}
@@ -549,9 +553,9 @@ function Drawer({
                 placeholder="Why the change?"
               />
             </label>
-            {invalid && <p className="text-xs text-escalate">A window starts after it ends.</p>}
+            {invalid && <p className="text-sm font-medium text-escalate">A window starts after it ends.</p>}
             {impact && impact.key === formKey && (
-              <div className={cn("rounded-lg p-3 text-xs ring-1", impact.rows.some((r) => r.worse) ? "bg-escalate-soft ring-escalate-line" : "bg-pass-soft ring-pass-line")} role="status">
+              <div className={cn("rounded-lg px-4 py-3 text-sm leading-6 ring-1 ring-inset", impact.rows.some((r) => r.worse) ? "bg-escalate-soft ring-escalate-line" : "bg-pass-soft ring-pass-line")} role="status">
                 {impact.rows.length === 0 ? (
                   <p className="text-ink">No approved email would change. Saving is safe for everything already approved.</p>
                 ) : (
@@ -562,7 +566,7 @@ function Drawer({
                     <ul className="mt-1.5 space-y-1.5">
                       {impact.rows.map((r) => (
                         <li key={r.auditId}>
-                          <span className="font-medium text-ink">“{r.subject}”</span> <span className="text-muted">({r.propertyName}, send {formatDate(r.sendDate)})</span>
+                          <span className="font-medium text-ink">“{r.subject}”</span> <span className="text-ink-soft">({r.propertyName}, send {formatDate(r.sendDate)})</span>
                           <span className="block text-ink-soft">
                             {r.worse ? `${r.worse} claim(s) would stop passing` : ""}
                             {r.worse && r.better ? " · " : ""}

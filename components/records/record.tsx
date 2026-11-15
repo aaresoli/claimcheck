@@ -19,7 +19,7 @@ export function RecordBody({ className, ...props }: ComponentProps<"div">) {
 }
 
 export function RecordFacts({ items, className }: { items: { label: ReactNode; value: ReactNode }[]; className?: string }) {
-  return <dl className={cn("grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm", className)}>{items.map((item, index) => <div className="contents" key={index}><dt className="font-label text-xs leading-5 text-muted">{item.label}</dt><dd className="min-w-0 text-ink-soft">{item.value}</dd></div>)}</dl>;
+  return <dl className={cn("grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm", className)}>{items.map((item, index) => <div className="contents" key={index}><dt className="font-label text-[0.8125rem] leading-5 text-ink-soft">{item.label}</dt><dd className="min-w-0 text-ink-soft">{item.value}</dd></div>)}</dl>;
 }
 
 export function RecordActions({ className, ...props }: ComponentProps<"div">) {
