@@ -24,7 +24,7 @@ const cyJan: Campaign = { ...cyNov, sendDate: "2026-12-03", bookingWindow: { sta
 
 describe("links (F5)", () => {
   it("extracts http(s), www and bare-domain-with-path links, without trailing punctuation", () => {
-    const claims = extractClaims(body("Go to https://w-hotels.example/riverton/book. Or www.bonvoy.example/terms, or courtyard.example/riverton-downtown!"));
+    const claims = extractClaims(body("Go to https://w-hotels.example/riverton/book. Or www.bonvoy.example/terms, or courtyard.example/riverton-downtown!"), { referenceDate: "2026-11-10" });
     expect(claims.filter((c) => c.claimType === "link").map((c) => c.text)).toEqual([
       "https://w-hotels.example/riverton/book",
       "www.bonvoy.example/terms",

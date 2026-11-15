@@ -80,10 +80,20 @@ function ClaimsStrip({ a }: { a: DraftAnalysis }) {
   );
 }
 
+/**
+ * The page's inputs are all static: the built-in registry (never the runtime overrides), the brand packs, and example
+ * campaigns with fixed send dates (no demo clock, no environment). So the analyses are computed once per server process
+ * and reused on every request instead of re-running the checker for each one (about 95 ms per load).
+ */
+let voiceData: { pairs: ReturnType<typeof buildBrandPairs>; profilePairs: ReturnType<typeof buildProfilePairs>; places: ReturnType<typeof buildPlaces> } | undefined;
+
+function getVoiceData() {
+  voiceData ??= { pairs: buildBrandPairs(), profilePairs: buildProfilePairs(), places: buildPlaces() };
+  return voiceData;
+}
+
 export default function VoicePage() {
-  const pairs = buildBrandPairs();
-  const profilePairs = buildProfilePairs();
-  const places = buildPlaces();
+  const { pairs, profilePairs, places } = getVoiceData();
 
   const brandColumns = (swapped: boolean) => (
     <div className="mt-6 grid gap-x-8 gap-y-12 lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_auto]">

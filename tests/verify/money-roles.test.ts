@@ -24,7 +24,7 @@ const cyaNov: Campaign = {
 describe("R6.3 Money roles extraction", () => {
   it("extracts savings cues as role savings and claimType offer", () => {
     const text = "Save $25 per night when you book. Take $15 off your stay, or get a $20 discount. Also save up to $50 on suites.";
-    const claims = extractClaims({ subject: "Test", preheader: "", body: text });
+    const claims = extractClaims({ subject: "Test", preheader: "", body: text }, { referenceDate: "2026-11-10" });
 
     const s25 = claims.find((c) => c.text.includes("$25"));
     expect(s25).toBeDefined();
@@ -46,7 +46,7 @@ describe("R6.3 Money roles extraction", () => {
 
   it("extracts reference prices with span including the cue word", () => {
     const text = "King rooms were $199, regularly $154, was $399, or ~~ $179 ~~.";
-    const claims = extractClaims({ subject: "Test", preheader: "", body: text });
+    const claims = extractClaims({ subject: "Test", preheader: "", body: text }, { referenceDate: "2026-11-10" });
 
     const were199 = claims.find((c) => c.text.includes("199"));
     expect(were199).toBeDefined();
@@ -67,7 +67,7 @@ describe("R6.3 Money roles extraction", () => {
 
   it("extracts per-person amounts as role per_person and claimType offer", () => {
     const text = "Dinner is $95 per person, brunch is $45 per guest, or drinks at $25 a head.";
-    const claims = extractClaims({ subject: "Test", preheader: "", body: text });
+    const claims = extractClaims({ subject: "Test", preheader: "", body: text }, { referenceDate: "2026-11-10" });
 
     const pp95 = claims.find((c) => c.text.includes("$95"));
     expect(pp95).toBeDefined();

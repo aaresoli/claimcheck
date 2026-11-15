@@ -47,7 +47,7 @@ describe("R6.6 New claim families", () => {
     });
 
     it("regression exclusion: 'including the $35 nightly destination fee' is not a tax statement", () => {
-      const claims = extractPart("Rooms are $289 per night ($324 total, including the $35 nightly destination fee).", "body");
+      const claims = extractPart("Rooms are $289 per night ($324 total, including the $35 nightly destination fee).", "body", { referenceDate: "2026-11-10" });
       const taxClaim = claims.find((c) => c.value.kind === "tax_statement");
       expect(taxClaim).toBeUndefined();
     });
@@ -105,7 +105,7 @@ describe("R6.6 New claim families", () => {
     });
 
     it("regression exclusion: 'every 30 minutes from 4:30 am' is not a location", () => {
-      const claims = extractPart("Our shuttle runs every 30 minutes from 4:30 am to midnight.", "body");
+      const claims = extractPart("Our shuttle runs every 30 minutes from 4:30 am to midnight.", "body", { referenceDate: "2026-11-10" });
       const locClaim = claims.find((c) => c.value.kind === "location");
       expect(locClaim).toBeUndefined();
     });
@@ -146,9 +146,9 @@ describe("R6.6 New claim families", () => {
     });
 
     it("regression exclusion: 'while our restaurant is renovated' / 'during the renovation' are not newness claims", () => {
-      const c1 = extractPart("While our restaurant is renovated, breakfast is served on the terrace.", "body");
+      const c1 = extractPart("While our restaurant is renovated, breakfast is served on the terrace.", "body", { referenceDate: "2026-11-10" });
       expect(c1.find((c) => c.value.kind === "renovation")).toBeUndefined();
-      const c2 = extractPart("During the renovation, parking remains open.", "body");
+      const c2 = extractPart("During the renovation, parking remains open.", "body", { referenceDate: "2026-11-10" });
       expect(c2.find((c) => c.value.kind === "renovation")).toBeUndefined();
     });
   });
@@ -169,7 +169,7 @@ describe("R6.6 New claim families", () => {
     });
 
     it("extracts top-rated, guest favorite, and star reviews", () => {
-      const claims = extractPart("Stay at a top-rated hotel with five-star reviews, a guest favorite.", "body");
+      const claims = extractPart("Stay at a top-rated hotel with five-star reviews, a guest favorite.", "body", { referenceDate: "2026-11-10" });
       const revs = claims.filter((c) => c.value.kind === "restricted_phrase" && c.value.category === "review_rating");
       expect(revs.length).toBeGreaterThanOrEqual(2);
     });
@@ -192,7 +192,7 @@ describe("R6.6 New claim families", () => {
     });
 
     it("regression exclusion: 'awards season' is not an award", () => {
-      const claims = extractPart("Celebrate the awards season with special room packages.", "body");
+      const claims = extractPart("Celebrate the awards season with special room packages.", "body", { referenceDate: "2026-11-10" });
       const awardClaim = claims.find((c) => c.value.kind === "restricted_phrase" && c.text.includes("award"));
       expect(awardClaim).toBeUndefined();
     });
@@ -214,7 +214,7 @@ describe("R6.6 New claim families", () => {
 
     it("includes Expedia, Booking.com, Hotels.com, Priceline, Kayak, Tripadvisor, Airbnb as protected marks", () => {
       const text = "Compare us to Expedia, Booking.com, Hotels.com, Priceline, Kayak, Tripadvisor and Airbnb.";
-      const claims = extractPart(text, "body");
+      const claims = extractPart(text, "body", { referenceDate: "2026-11-10" });
       const marks = claims.filter((c) => c.value.kind === "partner_mark");
       const names = marks.map((c) => c.text);
       expect(names).toContain("Expedia");
@@ -284,7 +284,7 @@ describe("R6.6 New claim families", () => {
     });
 
     it("regression exclusion: 'subject to availability', 'limited availability', 'book today', 'book now' are never urgency", () => {
-      const claims = extractPart("Rates and offers subject to availability; limited availability applies. Book today or book now.", "body");
+      const claims = extractPart("Rates and offers subject to availability; limited availability applies. Book today or book now.", "body", { referenceDate: "2026-11-10" });
       const urgClaims = claims.filter((c) => c.value.kind === "urgency");
       expect(urgClaims).toHaveLength(0);
     });

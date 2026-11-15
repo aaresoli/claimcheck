@@ -4,7 +4,7 @@ import { formatMoney } from "@/lib/format";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
 import { defaultOwnerFor, findProperty, getOwner, staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { AudienceSegment, Campaign, CampaignParticipation, Check, Claim, EmailDraft, NormalizedValue, Source, SourceOf, SuggestedFix, VerdictRecord } from "@/lib/domain/schemas";
-import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
+import { assessSource, gapFlags, scopeOk, type SourceAssessment } from "@/lib/scope/assess";
 import { authorityFor, categoryOf, type ContentCategory } from "@/lib/authority/map";
 import { routeVerdictOwner } from "@/lib/authority/routing";
 import { findCandidates, withClaimCampaign, type Candidate, type VerifyContext } from "./candidates";
@@ -16,6 +16,7 @@ import { assessWebLinkPolicy, classifyDomain, formatPhoneNumber, linkSources, re
 import { normalizeUrl } from "@/lib/extract/families";
 import { nextStepsFor } from "./next-steps";
 import { analyzeDetail, explainDetail } from "./detail";
+import { claimsInSentence } from "./claim-index";
 import { describeAudience, eligibleVia, promisesBenefit, requiredAudience, type EligibleVia } from "./audience";
 
 export type { VerifyContext } from "./candidates";
@@ -46,9 +47,6 @@ export interface Analysis {
   audience?: { source: Source; required: AudienceSegment; segment?: AudienceSegment; via: EligibleVia | null };
 }
 
-/** Brand, property and region in scope — opt-in is judged separately (NOT_PARTICIPATING is more specific). */
-const scopeOk = (a: SourceAssessment) => a.brandInScope && a.propertyInScope && a.regionInScope;
-
 function rankForFallback(c: Candidate, ctx?: VerifyContext): number {
   const a = c.assessment;
   const baseAssess = ctx && c.source ? assessSource(c.source, ctx.campaign, ctx.registry.participation) : a;
@@ -66,11 +64,7 @@ function usableForDateClaim(a: SourceAssessment): boolean {
 
 /** Flags for the most relevant source that is not valid for this campaign (decision-table rows 7–11). */
 function fallbackFlags(flags: DecisionFlags, a: SourceAssessment) {
-  flags.expired = a.expired;
-  flags.notYetValid = a.notYetValid;
-  flags.notParticipating = scopeOk(a) && !a.participating;
-  flags.outOfScope = !scopeOk(a);
-  flags.partialCoverage = a.partial;
+  Object.assign(flags, gapFlags(a));
 }
 
 /** Approved, in-date property exceptions in scope for this campaign's hotel. */
@@ -226,10 +220,7 @@ export function analyzeClaim(claim: Claim, emailCtx: VerifyContext): Analysis {
     }
     if (substantiations.length) {
       const best = substantiations[0];
-      flags.expired = best.assessment.expired;
-      flags.notYetValid = best.assessment.notYetValid;
-      flags.outOfScope = !best.assessment.inScope;
-      flags.partialCoverage = best.assessment.partial;
+      fallbackFlags(flags, best.assessment);
       return { flags, category, matched: [best], focus: best };
     }
     flags.noSource = true;
@@ -884,7 +875,7 @@ export function verifyClaim(claim: Claim, emailCtx: VerifyContext): VerdictRecor
     reasonCode: decision.reasonCode,
     claimType: claim.claimType,
     operatingModel: findProperty(ctx.campaign.propertyId, reg)?.operatingModel,
-    focus: focus && { source: focus.source, inScopeForHotel: focus.assessment.brandInScope && focus.assessment.propertyInScope && focus.assessment.regionInScope },
+    focus: focus && { source: focus.source, inScopeForHotel: scopeOk(focus.assessment) },
     legalOwnerId: analysis.legalSource?.ownerId,
     category: analysis.category,
   });
@@ -898,7 +889,7 @@ export function verifyClaim(claim: Claim, emailCtx: VerifyContext): VerdictRecor
 
   let fix = suggestFix(claim, analysis, decision.reasonCode, ctx) satisfies SuggestedFix;
   if (claim.value.kind === "date_range" && fix.kind === "replace") {
-    fix = verifyCandidateFix(claim, fix, ctx, decision.reasonCode);
+    fix = verifyCandidateFix(claim, fix, ctx);
   }
   let nextSteps = nextStepsFor(decision.reasonCode, ownerId, fix, reg);
 
@@ -913,7 +904,7 @@ export function verifyClaim(claim: Claim, emailCtx: VerifyContext): VerdictRecor
         sourceIds: [best.source.id],
         description: `Use the approved ${claim.value.role === "booking" ? "booking" : "stay"} dates from "${best.source.title}".`,
       };
-      fix = verifyCandidateFix(claim, cand, ctx, decision.reasonCode);
+      fix = verifyCandidateFix(claim, cand, ctx);
       const owner = reg.owners.find((o) => o.id === ownerId);
       const role = owner?.role ?? "the offer owner";
       const fixHint = fix.kind === "replace" ? " A suggested fix that uses only approved values is ready to apply." : "";
@@ -941,23 +932,54 @@ export function verifyClaim(claim: Claim, emailCtx: VerifyContext): VerdictRecor
   };
 }
 
-/** One verification pass: dates are verified after the other claims, against the sources matched in their sentence. */
-function verifyPass(claims: Claim[], ctx: VerifyContext): VerdictRecord[] {
-  const out = new Map<string, VerdictRecord>();
+const DATABLE_TYPES = new Set(["offer", "loyalty_perk", "rate"]);
+
+/**
+ * One verification pass, one claim at a time and on demand: `verdictAt(i)` is the verdict of `claims[i]`. A non-date
+ * claim depends only on the context. A date claim is checked against the offer, loyalty and rate sources matched by the
+ * other claims of its own sentence (`sentenceSources`, read in candidates.ts), so those claims are verified first.
+ * Fix verification (lib/verify/fix.ts) often needs only a few verdicts of an edited email, which is why this is lazy.
+ */
+function lazyPass(claims: Claim[], ctx: VerifyContext): (index: number) => VerdictRecord {
+  // A verdict is stored under its claim's id: the last date claim with that id, else the last other claim with it
+  // (ids are spans, so they are unique in practice).
+  const lastDate = new Map<string, Claim>();
+  const lastOther = new Map<string, Claim>();
+  for (const c of claims) (c.value.kind === "date_range" ? lastDate : lastOther).set(c.id, c);
+  const done = new Map<Claim, VerdictRecord>();
   const sentenceSources = new Map<string, string[]>();
-  for (const c of claims) {
-    if (c.value.kind === "date_range") continue;
-    const v = verifyClaim(c, ctx);
-    out.set(c.id, v);
-    const datable = v.matchedSourceIds.filter((id) => {
-      const t = ctx.registry.sources.find((s) => s.id === id)?.claimType;
-      return t === "offer" || t === "loyalty_perk" || t === "rate";
-    });
-    sentenceSources.set(c.sentenceId, [...new Set([...(sentenceSources.get(c.sentenceId) ?? []), ...datable])]);
-  }
   const dateCtx: VerifyContext = { ...ctx, sentenceSources };
-  for (const c of claims) if (c.value.kind === "date_range") out.set(c.id, verifyClaim(c, dateCtx));
-  return claims.map((c) => out.get(c.id)!);
+  const nonDate = (c: Claim) => {
+    let v = done.get(c);
+    if (!v) done.set(c, (v = verifyClaim(c, ctx)));
+    return v;
+  };
+  return (index) => {
+    const id = claims[index].id;
+    const c = lastDate.get(id) ?? lastOther.get(id)!;
+    if (c.value.kind !== "date_range") return nonDate(c);
+    let v = done.get(c);
+    if (v) return v;
+    if (!sentenceSources.has(c.sentenceId)) {
+      const ids: string[] = [];
+      for (const o of claimsInSentence(claims, c.sentenceId)) {
+        if (o.value.kind === "date_range") continue;
+        for (const id of nonDate(o).matchedSourceIds) {
+          const t = ctx.registry.sources.find((s) => s.id === id)?.claimType;
+          if (t && DATABLE_TYPES.has(t)) ids.push(id);
+        }
+      }
+      sentenceSources.set(c.sentenceId, [...new Set(ids)]);
+    }
+    done.set(c, (v = verifyClaim(c, dateCtx)));
+    return v;
+  };
+}
+
+/** Every verdict of one pass, index-aligned with `claims`. */
+function verifyPass(claims: Claim[], ctx: VerifyContext): VerdictRecord[] {
+  const verdictAt = lazyPass(claims, ctx);
+  return claims.map((_, i) => verdictAt(i));
 }
 
 /**
@@ -976,9 +998,11 @@ export function verifyClaims(
   const base: VerifyContext = { campaign, registry, claims, draft, skipFixVerification: true };
   const raw = verifyPass(claims, base);
   if (options?.skipFixVerification || !draft) return raw;
+  // The same result as `verifyClaims(editedClaims, campaign, registry, edited, { skipFixVerification: true })`, one
+  // verdict at a time: fix verification often needs only a few of them (lib/verify/fix.ts).
   const recheck = (edited: EmailDraft) => {
     const editedClaims = extractClaims(edited, { registry, campaign });
-    return { claims: editedClaims, verdicts: verifyClaims(editedClaims, campaign, registry, edited, { skipFixVerification: true }) };
+    return { claims: editedClaims, verdictAt: lazyPass(editedClaims, { campaign, registry, claims: editedClaims, draft: edited, skipFixVerification: true }) };
   };
   // `verdicts` stays index-aligned with `claims` (every claim, dates included), so the re-check can tell new problems
   // from ones the email already had.

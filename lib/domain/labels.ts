@@ -18,12 +18,6 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
   ESCALATE: "Escalate",
 };
 
-export const VERDICT_HINT: Record<Verdict, string> = {
-  PASS: "Current, approved, in-scope source and the value matches.",
-  CLARIFY: "Missing, expired or not-yet-valid information — ask the owner.",
-  ESCALATE: "Conflict, contradiction or a legal rule — a person decides.",
-};
-
 export const REASON_LABEL: Record<ReasonCode, string> = {
   LEGAL_RULE: "Legal rule applies",
   FEE_DISCLOSURE: "Total price with mandatory fee not shown",

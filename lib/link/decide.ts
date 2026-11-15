@@ -1,5 +1,5 @@
 import type { LinkRelation, ReasonCode, Verdict } from "@/lib/domain/schemas";
-import type { SourceAssessment } from "@/lib/scope/assess";
+import { gapFlags, type SourceAssessment } from "@/lib/scope/assess";
 import { decide, NO_FLAGS, type DecisionFlags } from "@/lib/verify/decision-table";
 import type { CatalogEntry } from "./catalog";
 import { checkGuards, sentenceTerms, sharedTerms, unionGuard, type GuardResult } from "./guards";
@@ -58,8 +58,6 @@ export interface LinkDecision {
   dropped: ProposedEntry[];
 }
 
-const scopeOk = (a: SourceAssessment) => a.brandInScope && a.propertyInScope && a.regionInScope;
-
 /** Rows 8–13 of the decision table, for records that exist but are not valid (or not fresh) for this campaign. */
 function statusFlags(proposed: ProposedEntry[]): DecisionFlags {
   const flags: DecisionFlags = { ...NO_FLAGS };
@@ -70,11 +68,8 @@ function statusFlags(proposed: ProposedEntry[]): DecisionFlags {
       continue;
     }
     // (Callers pass only the records that are not usable, so a valid record here is a stale one.)
-    flags.expired ||= a.expired;
-    flags.notYetValid ||= a.notYetValid;
-    flags.notParticipating ||= scopeOk(a) && !a.participating;
-    flags.outOfScope ||= !scopeOk(a);
-    flags.partialCoverage ||= a.partial;
+    const gap = gapFlags(a);
+    for (const k of Object.keys(gap) as Array<keyof typeof gap>) flags[k] ||= gap[k];
   }
   return flags;
 }

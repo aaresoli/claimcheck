@@ -12,6 +12,13 @@ export interface Sentence {
  * upper-case letter, digit, quote or currency symbol (so "incl. the fee" and "$12.50" don't split).
  */
 const ABBREV_BEFORE_NUMBER = /(?:^|[^A-Za-z])(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|No|St|Rm|Ste)$/;
+/** The first character after the whitespace at the sticky position (none: only whitespace remains). */
+const NEXT_AFTER_SPACE = /\s*(\S?)/y;
+
+/** Clause breaks inside a sentence. */
+export const CLAUSE_BREAK = /[,;:()|–—]/;
+/** Words trimmed from the ends of a flagged phrase (never from the risk wording itself). */
+export const EDGE_WORDS: ReadonlySet<string> = new Set(["and", "or", "but", "plus", "so", "also", "then", "with", "at", "the", "a", "an", "of", "for", "to", "in", "on", "is", "are", "be", "it", "that", "which"]);
 
 export function splitSentences(text: string): Sentence[] {
   const out: Sentence[] = [];
@@ -28,10 +35,13 @@ export function splitSentences(text: string): Sentence[] {
       push(i);
       start = i + 1;
     } else if ((ch === "." || ch === "!" || ch === "?") && /\s/.test(text[i + 1] ?? "")) {
-      const rest = text.slice(i + 1).trimStart();
+      // The first character of the rest of the text after its leading whitespace (no copy of the rest: that made this
+      // quadratic in the text length).
+      NEXT_AFTER_SPACE.lastIndex = i + 1;
+      const next = NEXT_AFTER_SPACE.exec(text)![1];
       // "Dec. 18", "Sept. 3", "No. 1": an abbreviation followed by a number is not a sentence end.
-      const abbrevBeforeNumber = ch === "." && /^\d/.test(rest) && ABBREV_BEFORE_NUMBER.test(text.slice(Math.max(0, i - 5), i));
-      if (rest === "" || (/^[A-Z0-9"“'$€(]/.test(rest) && !abbrevBeforeNumber)) {
+      const abbrevBeforeNumber = ch === "." && /^\d/.test(next) && ABBREV_BEFORE_NUMBER.test(text.slice(Math.max(0, i - 5), i));
+      if (next === "" || (/^[A-Z0-9"“'$€(]/.test(next) && !abbrevBeforeNumber)) {
         push(i + 1);
         start = i + 1;
       }
@@ -67,7 +77,12 @@ export function parseCount(word: string): number | undefined {
   return NUMBER_WORDS[w];
 }
 
-const ZERO_WIDTH_CHARS = /[\u200B-\u200D\u2060\uFEFF]/;
+/**
+ * Invisible characters dropped before extraction: every Unicode format character (`\p{Cf}`: zero-width space and
+ * joiners, U+2060, U+FEFF, soft hyphen, invisible operators, bidi controls, Mongolian vowel separator, tags) plus the
+ * combining grapheme joiner U+034F. Left in, one of them inside "$289" splits the number in two.
+ */
+const INVISIBLE_CHARS = /^[\p{Cf}\u034F]$/u;
 const SPACES_TO_NORMALIZE = /[\u00A0\u202F\u2007]/;
 
 export interface NormalizedText {
@@ -77,8 +92,8 @@ export interface NormalizedText {
 }
 
 /**
- * Normalize compatibility characters (NFKC), strip zero-width and format characters
- * (U+200B–U+200D, U+2060, U+FEFF), and map NBSP/narrow NBSP/figure space to a regular space.
+ * Normalize compatibility characters (NFKC), strip invisible format characters (`INVISIBLE_CHARS`), and map
+ * NBSP/narrow NBSP/figure space to a regular space.
  * Builds an offset map that maps any span in the normalized string back to original character offsets.
  */
 export function normalizeTextWithOffsets(original: string): NormalizedText {
@@ -89,6 +104,14 @@ export function normalizeTextWithOffsets(original: string): NormalizedText {
   let origIdx = 0;
   while (origIdx < original.length) {
     const code = original.charCodeAt(origIdx);
+    // ASCII is unchanged by NFKC and holds no invisible or special space character: copy it as is.
+    if (code < 0x80) {
+      normToOrigStart.push(origIdx);
+      normToOrigEnd.push(origIdx + 1);
+      normalized += original[origIdx];
+      origIdx++;
+      continue;
+    }
     let charLen = 1;
     if (code >= 0xd800 && code <= 0xdbff && origIdx + 1 < original.length) {
       charLen = 2;
@@ -97,7 +120,7 @@ export function normalizeTextWithOffsets(original: string): NormalizedText {
     const startOfChar = origIdx;
     origIdx += charLen;
 
-    if (ZERO_WIDTH_CHARS.test(rawChar)) {
+    if (INVISIBLE_CHARS.test(rawChar)) {
       continue;
     }
 
