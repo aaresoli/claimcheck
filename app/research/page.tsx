@@ -35,12 +35,12 @@ const TOC = [
 
 function Section({ id, title, lead, children }: { id: string; title: string; lead?: ReactNode; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24 border-t border-line pt-12">
-      <h2 id={`${id}-h`} className="font-heading text-xl text-ink">
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24 border-t border-line-strong pt-8">
+      <h2 id={`${id}-h`} className="max-w-[40ch] font-heading text-xl text-ink">
         {title}
       </h2>
-      {lead && <div className="mt-1 max-w-[70ch] text-sm leading-6 text-ink-soft">{lead}</div>}
-      <div className="mt-6">{children}</div>
+      {lead && <div className="mt-3 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">{lead}</div>}
+      <div className="mt-7">{children}</div>
     </section>
   );
 }
@@ -125,9 +125,9 @@ export default function ResearchPage() {
       <div className="grid gap-10 lg:grid-cols-[200px_minmax(0,1fr)]">
         <PageToc items={TOC} />
         <div className="min-w-0 space-y-16">
-          <div className="max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm">
-            <p className="font-semibold text-ink">What this means for a pilot</p>
-            <p className="mt-1 leading-6 text-ink-soft">
+          <div className="max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm">
+            <p className="font-heading text-base text-ink">What this means for a pilot</p>
+            <p className="mt-2 leading-6 text-ink-soft">
               ClaimCheck catches 100% of planted mistakes in the twelve older test sets after fixes; Holdouts M, N and O were known while the latest checks were built, so their current scores are development scores. At first run, it caught <strong>{firstPooled.k} of {firstPooled.n} ({pct(firstPooled.p)})</strong> in fresh-phrasing sets and <strong>{newTypePooled.k} of {newTypePooled.n} ({pct(newTypePooled.p)})</strong> in new error-type sets{holdoutLFirst && (
                 <>
                   , and <strong>{holdoutLFirst.report.metrics.caught} of {holdoutLFirst.report.metrics.plantedTotal}</strong> on Holdout L, written blind by another model for Release 6
@@ -185,7 +185,7 @@ export default function ResearchPage() {
             </p>
           </div>
 
-          <section id="findings" aria-label="Key findings" className="scroll-mt-24 divide-y divide-line border-t border-line">
+          <section id="findings" aria-label="Key findings" className="scroll-mt-24 divide-y divide-line border-t border-line-strong">
             {full && naive && (
               <Finding title="Temporal authority is measurably necessary">
                 A value-only grounding check — does any source, anywhere, ever, say this value? — catches <strong>{naive.pooled.caught} of {naive.pooled.plantedTotal}</strong> planted
@@ -236,25 +236,25 @@ export default function ResearchPage() {
             title="Temporal authority, defined"
             lead="The property every PASS asserts, stated precisely enough to test. The verifier is a priority-ordered decision table over flags derived from it (first match wins; a claim never passes by default)."
           >
-            <details className="rounded-xl border border-line bg-paper text-sm">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium text-ink [&::-webkit-details-marker]:hidden">
+            <details className="group overflow-clip rounded-xl border border-line-strong bg-paper text-sm">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-heading text-[0.9375rem] text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent group-open:border-b group-open:border-line-strong group-open:bg-canvas [&::-webkit-details-marker]:hidden">
                 <span>
                   Formal mathematical definition & decision rule
-                  <span className="mt-0.5 block text-xs font-normal text-muted">
+                  <span className="mt-1 block font-sans text-sm leading-6 font-normal tracking-normal text-ink-soft">
                     Predicate logic for authoritative(s, c), send windows, priority ordering, and drift.
                   </span>
                 </span>
-                <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                <span aria-hidden className="text-ink-soft group-open:rotate-180">
                   ▾
                 </span>
               </summary>
-              <div className="space-y-3 border-t border-line p-5 text-sm leading-6 text-ink [&_sub]:text-xs">
+              <div className="max-w-[78ch] space-y-3 px-5 py-5 text-[0.9375rem] leading-7 text-ink [&_sub]:text-xs">
                 <p>
                   A source <em>s</em> has a status, a scope (brands B, hotels P, regions R; empty = all), a publish window W<sub>pub</sub> and optional booking and stay
                   windows W<sub>book</sub>, W<sub>stay</sub> (absent = not date-bound). A campaign <em>c</em> names a brand b, hotel p, region r, send date d and its
                   own windows W<sub>book</sub>(c), W<sub>stay</sub>(c). All windows are inclusive.
                 </p>
-                <p className="rounded-lg bg-canvas px-3 py-2 font-mono text-[13px]">
+                <p className="rounded-lg bg-canvas px-4 py-3 font-mono text-[0.8125rem] leading-6">
                   authoritative(s, c) ⇔ status(s) = approved ∧ b ∈ B(s) ∧ p ∈ P(s) ∧ r ∈ R(s) ∧ optedIn(p, campaign(s)) ∧ d ∈ W<sub>pub</sub>(s) ∧ W<sub>book</sub>(c) ⊆
                   W<sub>book</sub>(s) ∧ W<sub>stay</sub>(c) ⊆ W<sub>stay</sub>(s)
                 </p>
@@ -281,40 +281,40 @@ export default function ResearchPage() {
             title="Evaluation protocol"
             lead="The rules that make the numbers mean something. Each test set was committed before it was run, and its first result was preserved so the order can be checked in git."
           >
-            <div className="space-y-4">
-              <ul className="grid gap-3 text-sm leading-6 text-ink-soft md:grid-cols-2">
-                <li className="border-b border-line py-3">
+            <div className="space-y-6">
+              <ul className="grid gap-x-8 text-sm leading-6 text-ink-soft md:grid-cols-2">
+                <li className="border-b border-line py-4">
                   <strong className="text-ink">Commit before run.</strong> Corpora and ground truth (exact spans, error type, expected verdict) are committed before scoring. Earlier sets preceded their detectors; AI-authored Holdout J was written after the checker. Corpus files are never edited to improve a result.
                 </li>
-                <li className="border-b border-line py-3">
+                <li className="border-b border-line py-4">
                   <strong className="text-ink">Report the first run.</strong> A set&apos;s first run is its only uncontaminated estimate; once its misses drive a fix, later
                   numbers are in-sample. First runs are recovered from git (<code>npm run eval:first-runs</code>).
                 </li>
-                <li className="border-b border-line py-3">
+                <li className="border-b border-line py-4">
                   <strong className="text-ink">Scoring.</strong> A planted mistake is caught if any claim overlapping its span is not PASS; exact verdict is the stricter
                   secondary metric.
                 </li>
-                <li className="border-b border-line py-3">
+                <li className="border-b border-line py-4">
                   <strong className="text-ink">Anti-overfitting guard & held-out discipline.</strong> A test fails if logic files quote corpus strings; mutation vocabularies for fixes remain strictly separated from held-out lists.
                 </li>
               </ul>
-              <details className="rounded-xl border border-line bg-paper text-sm">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium text-ink [&::-webkit-details-marker]:hidden">
+              <details className="group overflow-clip rounded-xl border border-line-strong bg-paper text-sm">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-heading text-[0.9375rem] text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent group-open:border-b group-open:border-line-strong group-open:bg-canvas [&::-webkit-details-marker]:hidden">
                   <span>
                     Commit order & test set timeline from git
-                    <span className="mt-0.5 block text-xs font-normal text-muted">
+                    <span className="mt-1 block font-sans text-sm leading-6 font-normal tracking-normal text-ink-soft">
                       Chronological audit of earlier corpora committed before their extractor detectors. Holdout J is reported separately below.
                     </span>
                   </span>
-                  <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                  <span aria-hidden className="text-ink-soft group-open:rotate-180">
                     ▾
                   </span>
                 </summary>
-                <div className="border-t border-line p-5">
-                  <ol className="relative space-y-3 border-l border-line pl-5 text-xs">
+                <div className="px-5 py-5">
+                  <ol className="relative space-y-4 border-l border-line-strong pl-5 text-sm leading-6">
                     {firstRuns.map((f) => (
                       <li key={f.set} className="relative">
-                        <span aria-hidden className={cn("absolute top-1 -left-[25px] size-2.5 rounded-full ring-2 ring-paper", f.kind === "fresh" ? "bg-accent" : "bg-muted")} />
+                        <span aria-hidden className={cn("absolute top-2 -left-[25px] size-2.5 rounded-full ring-2 ring-paper", f.kind === "fresh" ? "bg-accent" : "bg-muted")} />
                         <p className="font-medium text-ink">
                           {f.label} <span className="font-normal text-muted">· {f.kind === "fresh" ? "fresh phrasing" : "new error types"}</span>
                         </p>
@@ -329,7 +329,7 @@ export default function ResearchPage() {
                     ))}
                     {holdoutJFirst && (
                       <li key="holdout-j" className="relative">
-                        <span aria-hidden className="absolute top-1 -left-[25px] size-2.5 rounded-full bg-accent ring-2 ring-paper" />
+                        <span aria-hidden className="absolute top-2 -left-[25px] size-2.5 rounded-full bg-accent ring-2 ring-paper" />
                         <p className="font-medium text-ink">
                           Holdout J <span className="font-normal text-muted">· AI-authored fresh wording (Codex)</span>
                         </p>
@@ -344,7 +344,7 @@ export default function ResearchPage() {
                     )}
                     {holdoutKFirst && (
                       <li key="holdout-k" className="relative">
-                        <span aria-hidden className="absolute top-1 -left-[25px] size-2.5 rounded-full bg-muted ring-2 ring-paper" />
+                        <span aria-hidden className="absolute top-2 -left-[25px] size-2.5 rounded-full bg-muted ring-2 ring-paper" />
                         <p className="font-medium text-ink">
                           Holdout K <span className="font-normal text-muted">· red-team regression set (auditor)</span>
                         </p>
@@ -359,7 +359,7 @@ export default function ResearchPage() {
                     )}
                     {holdoutLFirst && (
                       <li key="holdout-l" className="relative">
-                        <span aria-hidden className="absolute top-1 -left-[25px] size-2.5 rounded-full bg-accent ring-2 ring-paper" />
+                        <span aria-hidden className="absolute top-2 -left-[25px] size-2.5 rounded-full bg-accent ring-2 ring-paper" />
                         <p className="font-medium text-ink">
                           Holdout L <span className="font-normal text-muted">· blind generalization set (Codex GPT-6 Sol)</span>
                         </p>
@@ -388,19 +388,19 @@ export default function ResearchPage() {
             }
           >
             {latest ? (
-              <details className="rounded-xl border border-line bg-paper text-sm">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium text-ink [&::-webkit-details-marker]:hidden">
+              <details className="group overflow-clip rounded-xl border border-line-strong bg-paper text-sm">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-heading text-[0.9375rem] text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent group-open:border-b group-open:border-line-strong group-open:bg-canvas [&::-webkit-details-marker]:hidden">
                   <span>
                     Detailed benchmark results table (with 95% confidence intervals)
-                    <span className="mt-0.5 block text-xs font-normal text-muted">
+                    <span className="mt-1 block font-sans text-sm leading-6 font-normal tracking-normal text-ink-soft">
                       Full breakdown of caught mistakes, exact verdicts, false positives, and provenance across all {SETS.length} test sets.
                     </span>
                   </span>
-                  <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                  <span aria-hidden className="text-ink-soft group-open:rotate-180">
                     ▾
                   </span>
                 </summary>
-                <div className="border-t border-line">
+                <div>
                   <ResultsTable file={latest} />
                 </div>
               </details>
@@ -443,22 +443,22 @@ export default function ResearchPage() {
             ) : (
               <EmptyState title="Not recorded yet">Run npm run eval:first-runs.</EmptyState>
             )}
-            <p className="mt-4 max-w-[70ch] text-sm leading-6 text-ink-soft">
+            <p className="mt-8 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">
               The spread is the finding: Holdout C, written to avoid the phrasings earlier fixes had learned, fell to {fresh.find((f) => f.set === "holdout-c")?.metrics.caught}/
               {fresh.find((f) => f.set === "holdout-c")?.metrics.plantedTotal} at first contact, while Holdout v2 — written after the unreviewed-sentence safety net — was caught in full.
               The development team wrote these earlier sets, so even their first runs are optimistic. A holdout written blind by a teammate is the next independent check.
             </p>
             {holdoutJFirst && (
-              <div className="mt-4 max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
-                <p className="font-semibold text-ink">Separate first run: AI-authored Holdout J</p>
+              <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
+                <p className="mb-1.5 font-heading text-base text-ink">Separate first run: AI-authored Holdout J</p>
                 <p>
                   Committed at <code>{holdoutJFirst.corpusCommit}</code> before scoring: <strong>{holdoutJFirst.report.metrics.caught}/{holdoutJFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{expectedReasonMatches(holdoutJFirst.report.emails)}/{holdoutJFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutJFirst.report.metrics.falsePositives}/{holdoutJFirst.report.metrics.correctTotal}</strong> correct claims flagged. Codex wrote eight sample emails after the checker was built. The breakfast promise was blocked under audience eligibility rather than the annotated property-fact contradiction. This is outcome-blind synthetic evidence, not an external or human-written estimate.
                 </p>
               </div>
             )}
             {holdoutKFirst && (
-              <div className="mt-4 max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
-                <p className="font-semibold text-ink">Separate first run: Red-team Holdout K</p>
+              <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
+                <p className="mb-1.5 font-heading text-base text-ink">Separate first run: Red-team Holdout K</p>
                 <p>
                   Committed at <code>{holdoutKFirst.corpusCommit}</code> before scoring: <strong>{holdoutKFirst.report.metrics.caught}/{holdoutKFirst.report.metrics.plantedTotal}</strong> planted mistakes caught (<strong>{holdoutKFirst.report.metrics.caughtCorrectVerdict}/{holdoutKFirst.report.metrics.plantedTotal}</strong> expected verdict, <strong>{expectedReasonMatches(holdoutKFirst.report.emails)}/{holdoutKFirst.report.metrics.plantedTotal}</strong> expected reason), and <strong>{holdoutKFirst.report.metrics.falsePositives}/{holdoutKFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Written by the auditor (Claude Opus 5.5) from the Nov 4 audit probes after reading the checker. Adversarial regression evidence, not a blind estimate.
                   {latest?.holdoutK && <> Post-fix development score: {latest.holdoutK.metrics.caught}/{latest.holdoutK.metrics.plantedTotal} caught, {latest.holdoutK.metrics.falsePositives}/{latest.holdoutK.metrics.correctTotal} false positives.</>}
@@ -466,8 +466,8 @@ export default function ResearchPage() {
               </div>
             )}
             {holdoutLFirst && (
-              <div className="mt-4 max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
-                <p className="font-semibold text-ink">Separate first run: Blind Holdout L</p>
+              <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
+                <p className="mb-1.5 font-heading text-base text-ink">Separate first run: Blind Holdout L</p>
                 <p>
                   Committed at <code>{holdoutLFirst.corpusCommit}</code> before scoring: <strong>{holdoutLFirst.report.metrics.caught}/{holdoutLFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{holdoutLFirst.report.metrics.caughtCorrectVerdict}/{holdoutLFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutLFirst.report.emails)}/{holdoutLFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutLFirst.report.metrics.falsePositives}/{holdoutLFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Codex GPT-6 Sol wrote ten sample emails after the Release 6 detectors, from the registry data and verification policy only, without reading the checker&apos;s code or running it. This first run is the Release 6 generalization estimate; the set is small, synthetic and AI-authored, not external or human-written copy.
                   {latest?.holdoutL && <> Its misses then drove generic fixes, so the post-fix score ({latest.holdoutL.metrics.caught}/{latest.holdoutL.metrics.plantedTotal} caught, {latest.holdoutL.metrics.falsePositives}/{latest.holdoutL.metrics.correctTotal} false positives) is a development result.</>}
@@ -475,8 +475,8 @@ export default function ResearchPage() {
               </div>
             )}
             {holdoutOFirst && (
-              <div className="mt-4 max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
-                <p className="font-semibold text-ink">Separate first run: Blind Holdout O</p>
+              <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
+                <p className="mb-1.5 font-heading text-base text-ink">Separate first run: Blind Holdout O</p>
                 <p>
                   Committed at <code>{holdoutOFirst.corpusCommit}</code> before scoring and scored once, rules only: <strong>{holdoutOFirst.report.metrics.caught}/{holdoutOFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{holdoutOFirst.report.metrics.caughtCorrectVerdict}/{holdoutOFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutOFirst.report.emails)}/{holdoutOFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutOFirst.report.metrics.falsePositives}/{holdoutOFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Claude Opus 5.5 wrote {holdoutOFirst.report.metrics.emails} sample emails in natural copywriter wording, with deliberate hard negatives, from the registry data and the decision table only, without reading the checker&apos;s code or running it. The set is small, synthetic and AI-authored, not external or human-written copy; later fixes cannot be credited to this frozen score.{latest?.holdoutO && <> Its failures were then diagnosed and general rules added, so the current score ({latest.holdoutO.metrics.caught}/{latest.holdoutO.metrics.plantedTotal} caught, {latest.holdoutO.metrics.falsePositives}/{latest.holdoutO.metrics.correctTotal} false positives, rules only) is a development result; {holdoutPFirst ? "blind Holdout P, written after these fixes, is the clean blind number for the checker" : "a clean blind number for the checker needs a new blind set (Holdout P)"}.</>}
                   {holdoutOLlm && (
@@ -488,8 +488,8 @@ export default function ResearchPage() {
               </div>
             )}
             {holdoutPFirst && (
-              <div className="mt-4 max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
-                <p className="font-semibold text-ink">Separate first run: Blind Holdout P</p>
+              <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
+                <p className="mb-1.5 font-heading text-base text-ink">Separate first run: Blind Holdout P</p>
                 <p>
                   Committed at <code>{holdoutPFirst.corpusCommit}</code> before scoring and scored once, rules only, with no checker change: <strong>{holdoutPFirst.report.metrics.caught}/{holdoutPFirst.report.metrics.plantedTotal}</strong> planted mistakes caught (95% CI {formatInterval(wilson(holdoutPFirst.report.metrics.caught, holdoutPFirst.report.metrics.plantedTotal))}), <strong>{holdoutPFirst.report.metrics.caughtCorrectVerdict}/{holdoutPFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutPFirst.report.emails)}/{holdoutPFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutPFirst.report.metrics.falsePositives}/{holdoutPFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Claude Opus 5.5 wrote {holdoutPFirst.report.metrics.emails} sample emails in varied copywriter voices, with deliberate hard negatives, after the Holdout O fixes, from the registry data and the decision table only, without reading the checker&apos;s code or running it. This frozen first run is the clean blind measurement of the checker as it was then, before source linking and the date fix; the set is small, synthetic and AI-authored, not external or human-written copy, and later fixes cannot be credited to it. On Nov 14 the set was read to find the cause of its date false alarms, so it is a development set from then on.{latest?.holdoutP && <> Its current development score: {latest.holdoutP.metrics.caught}/{latest.holdoutP.metrics.plantedTotal} caught, {latest.holdoutP.metrics.caughtCorrectVerdict}/{latest.holdoutP.metrics.plantedTotal} expected verdict, {latest.holdoutP.metrics.falsePositives}/{latest.holdoutP.metrics.correctTotal} false positives, rules only.</>}
                   {holdoutPLlm ? (
@@ -503,8 +503,8 @@ export default function ResearchPage() {
               </div>
             )}
             {holdoutPSecond && (
-              <div className="mt-4 max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
-                <p className="font-semibold text-ink">Holdout P: second run, after source linking; not a first run</p>
+              <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
+                <p className="mb-1.5 font-heading text-base text-ink">Holdout P: second run, after source linking; not a first run</p>
                 <p>
                   Scored once per mode at <code>{holdoutPSecond.checkerCommit}</code>, totals only, with no failure read: rules only <strong>{holdoutPSecond.report.metrics.caught}/{holdoutPSecond.report.metrics.plantedTotal}</strong> caught (95% CI {formatInterval(wilson(holdoutPSecond.report.metrics.caught, holdoutPSecond.report.metrics.plantedTotal))}) and <strong>{holdoutPSecond.report.metrics.falsePositives}/{holdoutPSecond.report.metrics.correctTotal}</strong> false alarms on true claims ({formatInterval(wilson(holdoutPSecond.report.metrics.falsePositives, holdoutPSecond.report.metrics.correctTotal))}).
                   {holdoutPSecondLlm && (
@@ -520,8 +520,8 @@ export default function ResearchPage() {
               </div>
             )}
             {holdoutRFirst && (
-              <div className="mt-4 max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
-                <p className="font-semibold text-ink">Separate first run: Blind Holdout R, the final checker</p>
+              <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
+                <p className="mb-1.5 font-heading text-base text-ink">Separate first run: Blind Holdout R, the final checker</p>
                 <p>
                   Committed at <code>{holdoutRFirst.corpusCommit}</code> before scoring and scored once per mode at <code>{holdoutRFirst.checkerCommit}</code>, with no checker change. Rules only: <strong>{holdoutRFirst.report.metrics.caught}/{holdoutRFirst.report.metrics.plantedTotal}</strong> planted mistakes caught (95% CI {formatInterval(wilson(holdoutRFirst.report.metrics.caught, holdoutRFirst.report.metrics.plantedTotal))}), <strong>{holdoutRFirst.report.metrics.caughtCorrectVerdict}/{holdoutRFirst.report.metrics.plantedTotal}</strong> with the expected verdict, and <strong>{holdoutRFirst.report.metrics.falsePositives}/{holdoutRFirst.report.metrics.correctTotal}</strong> false alarms on true claims ({formatInterval(wilson(holdoutRFirst.report.metrics.falsePositives, holdoutRFirst.report.metrics.correctTotal))}).
                   {holdoutRLlm && (
@@ -566,9 +566,10 @@ export default function ResearchPage() {
                   }))}
                   caption="Planted mistakes caught (any non-PASS on an overlapping claim)."
                 />
-                <details className="rounded-xl border border-line bg-paper p-4 text-sm">
-                  <summary className="cursor-pointer font-medium text-ink">Which mistakes each layer is responsible for</summary>
-                  <p className="mt-1 mb-3 text-xs text-muted">Error types where at least one configuration misses something. Every other type is caught by all seven.</p>
+                <details className="group overflow-clip rounded-xl border border-line-strong bg-paper text-sm">
+                  <summary className="cursor-pointer px-5 py-4 font-heading text-[0.9375rem] text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent group-open:border-b group-open:border-line-strong group-open:bg-canvas">Which mistakes each layer is responsible for</summary>
+                  <div className="px-5 py-5">
+                  <p className="mb-4 max-w-[70ch] text-sm leading-6 text-ink-soft">Error types where at least one configuration misses something. Every other type is caught by all seven.</p>
                   <ContributionMatrix
                     columns={ablation.runs.map((r) => ({ id: r.id, label: r.label.replace(" (full)", "") }))}
                     rows={ablation.runs[0].byErrorType
@@ -579,15 +580,16 @@ export default function ResearchPage() {
                         caught: Object.fromEntries(ablation.runs.map((r) => [r.id, r.byErrorType.find((x) => x.errorType === t.errorType)?.caught ?? 0])),
                       }))}
                   />
+                  </div>
                 </details>
-                <ul className="grid gap-3 text-sm leading-6 text-ink-soft md:grid-cols-2">
+                <ul className="grid gap-x-8 text-sm leading-6 text-ink-soft md:grid-cols-2">
                   {ablation.runs.slice(1).map((r) => (
-                    <li key={r.id} className="border-b border-line py-3">
+                    <li key={r.id} className="border-b border-line py-4">
                       <span className="font-medium text-ink">{r.label}.</span> {r.removes}
                     </li>
                   ))}
                 </ul>
-                <p className="max-w-[70ch] text-sm leading-6 text-ink-soft">
+                <p className="max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">
                   Two results are worth stating plainly. Without the legal rule sets the catch rate barely moves, but exact verdicts fall ({full?.pooled.caughtCorrectVerdict} →{" "}
                   {run("legal")?.pooled.caughtCorrectVerdict}): superlatives still stop at CLARIFY because no claim passes by default — the design catches them, but routes them
                   to the wrong owner. And the safety net matters mostly on text nobody planted:{" "}
@@ -629,7 +631,7 @@ export default function ResearchPage() {
                   <MiniStat label="Invariance kept" value={pct(mutation.totals.preservation)} note={`${mutation.totals.preserved}/${mutation.totals.invMutants} rewordings unchanged`} />
                   <MiniStat label="Seed emails" value={String(mutation.emails)} note={`${mutation.operators.length} operators · ${mutation.totals.equivalent} equivalent excluded`} />
                 </FigureRow>
-                <p className="-mt-3 text-xs leading-5 text-muted">
+                <p className="-mt-1 max-w-[70ch] text-sm leading-6 text-ink-soft">
                   Variants of one seed email aren&rsquo;t independent draws, so the score is also resampled two ways (10,000 draws each).
                   {mi?.bySeed && <> Resampling the {mi.seeds} seed emails gives {formatInterval(mi.bySeed)}: each seed gets a similar mix of changes.</>}
                   {mi?.byKind && <> Resampling the {mi.kinds} kinds of change gives {formatInterval(mi.byKind)}: whether a mistake is caught depends almost entirely on the kind of change (most kinds are caught every time; the held-out wordings far less often).</>}{" "}
@@ -653,27 +655,27 @@ export default function ResearchPage() {
                     })}
                   caption="Directional operators: share of mutants ClaimCheck flags (per-variant interval)."
                 />
-                <details className="rounded-xl border border-line bg-paper text-sm">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium text-ink [&::-webkit-details-marker]:hidden">
+                <details className="group overflow-clip rounded-xl border border-line-strong bg-paper text-sm">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-heading text-[0.9375rem] text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent group-open:border-b group-open:border-line-strong group-open:bg-canvas [&::-webkit-details-marker]:hidden">
                     <span>
                       Detailed mutation operators (invariance tests & surviving examples)
-                      <span className="mt-0.5 block text-xs font-normal text-muted">
+                      <span className="mt-1 block font-sans text-sm leading-6 font-normal tracking-normal text-ink-soft">
                         Table of rewordings and 12 unhandled phrasing examples.
                       </span>
                     </span>
-                    <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                    <span aria-hidden className="text-ink-soft group-open:rotate-180">
                       ▾
                     </span>
                   </summary>
-                  <div className="space-y-6 border-t border-line p-5">
-                    <div className="overflow-x-auto rounded-xl border border-line bg-canvas/30" tabIndex={0} role="region" aria-label="Invariance operators table">
+                  <div className="space-y-6 px-5 py-5">
+                    <div className="overflow-x-auto rounded-lg border border-line-strong" tabIndex={0} role="region" aria-label="Invariance operators table">
                       <table className="w-full min-w-[560px] text-sm">
                         <caption className="sr-only">Invariance operators</caption>
-                        <thead className="border-b border-line bg-canvas text-left text-xs text-muted">
+                        <thead className="border-b border-line-strong bg-canvas text-left font-label text-xs text-ink-soft">
                           <tr>
-                            <th className="px-4 py-2 font-medium">Invariance operator</th>
-                            <th className="px-4 py-2 font-medium">Rewordings</th>
-                            <th className="px-4 py-2 font-medium">Verdicts unchanged</th>
+                            <th className="px-4 py-2.5 font-medium">Invariance operator</th>
+                            <th className="px-4 py-2.5 text-right font-medium">Rewordings</th>
+                            <th className="px-4 py-2.5 text-right font-medium">Verdicts unchanged</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-line tabular-nums">
@@ -681,9 +683,9 @@ export default function ResearchPage() {
                             .filter((o) => o.kind === "INV")
                             .map((o) => (
                               <tr key={o.id}>
-                                <td className="px-4 py-2 text-ink">{o.label}</td>
-                                <td className="px-4 py-2">{o.mutants}</td>
-                                <td className="px-4 py-2">
+                                <td className="px-4 py-3 text-ink">{o.label}</td>
+                                <td className="px-4 py-3 text-right">{o.mutants}</td>
+                                <td className="px-4 py-3 text-right">
                                   {o.preserved}/{o.mutants}
                                 </td>
                               </tr>
@@ -691,16 +693,16 @@ export default function ResearchPage() {
                         </tbody>
                       </table>
                     </div>
-                    <div className="rounded-xl border border-clarify-line bg-canvas/30 p-4 text-sm">
-                      <p className="font-medium text-ink">Survivors, reported as-is</p>
-                      <ul className="mt-2 space-y-1 text-xs text-ink-soft">
+                    <div className="rounded-lg bg-canvas px-5 py-4 text-sm">
+                      <p className="font-heading text-[0.9375rem] text-ink">Survivors, reported as-is</p>
+                      <ul className="mt-2 space-y-1 leading-6 text-ink-soft">
                         {[...new Map(mutation.operators.flatMap((o) => o.examples.map((e) => [`${o.id}|${e.mutated}`, { o, e }] as const))).values()].slice(0, 12).map(({ o, e }) => (
                           <li key={`${o.id}-${e.mutated}`}>
                             <span className="font-medium text-ink">{o.label}:</span> “{e.mutated}” → {e.result === "MISSED" ? "not extracted" : e.result}
                           </li>
                         ))}
                       </ul>
-                      <p className="mt-3 text-xs leading-5 text-muted">
+                      <p className="mt-3 max-w-[78ch] border-t border-line pt-3 text-[0.8125rem] leading-5 text-ink-soft">
                         Pre-fix baselines are kept in saved test results (<code>eval-results/mutation-baseline.json</code>, before the fix, and <code>mutation-baseline-e8.json</code>, before the sentence-checking update). The fixes they measured, and why the new vocabulary held-out rows did not move while the sentence-checking ones did, are logged in the change history (DECISIONS.md, Release 4). The neutral-wording control flagged &ldquo;feel free&rdquo; on its first run; the idiom exclusion added afterwards is post-hoc, so that row is no longer an unseen-data number (idiom filter). Each held-out list is now spent for the fix it measured: a later fix needs a fresh one.
                       </p>
                     </div>
@@ -713,7 +715,7 @@ export default function ResearchPage() {
           </Section>
 
           <Section id="validity" title="Threats to validity" lead="What could make these numbers wrong, and what was done about each.">
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-x-8 md:grid-cols-2">
               {[
                 [
                   "Internal: same authors",
@@ -741,11 +743,11 @@ export default function ResearchPage() {
                   "Wilson intervals everywhere; first runs pooled only across sets of the same kind; mutation adds over a thousand generated cases with known answers.",
                 ],
               ].map(([title, threat, response]) => (
-                <div key={title} className="border-b border-line py-4 text-sm">
-                  <p className="font-semibold text-ink">{title}</p>
-                  <p className="mt-1 leading-6 text-ink-soft">{threat}</p>
-                  <p className="mt-2 border-t border-line pt-2 text-xs leading-5 text-muted">
-                    <span className="font-medium text-ink-soft">Response:</span> {response}
+                <div key={title} className="border-b border-line py-5 text-sm">
+                  <p className="font-heading text-base text-ink">{title}</p>
+                  <p className="mt-1.5 leading-6 text-ink-soft">{threat}</p>
+                  <p className="mt-3 border-l-2 border-line-strong pl-3 leading-6 text-ink-soft">
+                    <span className="font-medium text-ink">Response:</span> {response}
                   </p>
                 </div>
               ))}
@@ -763,30 +765,30 @@ export default function ResearchPage() {
               </>
             }
           >
-            <details className="rounded-xl border border-line bg-paper text-sm">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium text-ink [&::-webkit-details-marker]:hidden">
+            <details className="group overflow-clip rounded-xl border border-line-strong bg-paper text-sm">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-heading text-[0.9375rem] text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent group-open:border-b group-open:border-line-strong group-open:bg-canvas [&::-webkit-details-marker]:hidden">
                 <span>
                   NIST AI Risk Management Framework (AI RMF 1.0) function mapping
-                  <span className="mt-0.5 block text-xs font-normal text-muted">
+                  <span className="mt-1 block font-sans text-sm leading-6 font-normal tracking-normal text-ink-soft">
                     Govern, Map, Measure, and Manage functions mapped to ClaimCheck controls.
                   </span>
                 </span>
-                <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                <span aria-hidden className="text-ink-soft group-open:rotate-180">
                   ▾
                 </span>
               </summary>
-              <div className="border-t border-line">
+              <div>
                 <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Mutation test results table">
                   <table className="w-full min-w-[760px] text-left text-sm">
-                    <thead className="border-b border-line bg-canvas text-xs text-muted">
+                    <thead className="border-b border-line bg-canvas font-label text-xs text-ink-soft">
                       <tr>
-                        <th className="px-4 py-2 font-medium">Function</th>
-                        <th className="px-4 py-2 font-medium">What it asks for</th>
-                        <th className="px-4 py-2 font-medium">ClaimCheck controls</th>
-                        <th className="px-4 py-2 font-medium">See it</th>
+                        <th className="px-5 py-2.5 font-medium">Function</th>
+                        <th className="px-4 py-2.5 font-medium">What it asks for</th>
+                        <th className="px-4 py-2.5 font-medium">ClaimCheck controls</th>
+                        <th className="px-5 py-2.5 font-medium">See it</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-line align-top text-ink-soft">
+                    <tbody className="divide-y divide-line align-top leading-6 text-ink-soft">
                       {(
                         [
                           ["Govern", "Accountability, roles, policies and oversight.", "One owner per content type, routed by operating model; SLAs and escalation; human approval with logged overrides; a hash-chained audit trail.", "/data-sources", "Data sources"],
@@ -796,11 +798,11 @@ export default function ResearchPage() {
                         ] as const
                       ).map(([fn, asks, controls, href, link]) => (
                         <tr key={fn}>
-                          <td className="px-4 py-3 font-semibold text-ink">{fn}</td>
+                          <td className="px-5 py-3 font-heading text-ink">{fn}</td>
                           <td className="px-4 py-3">{asks}</td>
                           <td className="px-4 py-3">{controls}</td>
-                          <td className="px-4 py-3">
-                            <Link className="text-accent underline" href={href}>
+                          <td className="px-5 py-3 whitespace-nowrap">
+                            <Link className="text-accent underline underline-offset-2" href={href}>
                               {link}
                             </Link>
                           </td>
@@ -814,7 +816,7 @@ export default function ResearchPage() {
           </Section>
 
           <Section id="next" title="What would make the evidence stronger" lead="In order of how much each would change what we can claim.">
-            <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-ink-soft">
+            <ol className="max-w-[72ch] list-decimal space-y-3 pl-5 text-[0.9375rem] leading-7 text-ink-soft marker:text-ink-soft">
               <li>
                 <strong className="text-ink">A blind holdout (Holdout D)</strong> written by a teammate who hasn&apos;t read <code>lib/</code> or the lexicon — the first test not
                 shaped by the extractor&apos;s authors. Report its first run as-is. Holdout R is a blind set for the final checker, but like the others it was written by a model; a set written by a person who has not seen the checker is still missing.
@@ -851,9 +853,9 @@ export default function ResearchPage() {
 
 function Finding({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="py-5 first:pt-0 last:pb-0">
-      <h2 className="font-heading text-lg text-ink">{title}</h2>
-      <p className="mt-2 max-w-[70ch] text-sm leading-6 text-ink-soft">{children}</p>
+    <div className="py-6 last:pb-0">
+      <h2 className="max-w-[60ch] font-heading text-lg text-ink">{title}</h2>
+      <p className="mt-2 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">{children}</p>
     </div>
   );
 }
@@ -864,41 +866,41 @@ function MiniStat({ label, value, note }: { label: string; value: string; note: 
 
 function ResultsTable({ file }: { file: EvalFile }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-paper" tabIndex={0} role="region" aria-label="Evaluation results table">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Evaluation results table">
       <table className="w-full min-w-[860px] text-sm">
-        <thead className="border-b border-line bg-canvas text-left text-xs text-muted">
+        <thead className="border-b border-line bg-canvas text-left font-label text-xs text-ink-soft">
           <tr>
-            <th className="px-4 py-2 font-medium">Set</th>
-            <th className="px-4 py-2 font-medium">Emails</th>
-            <th className="px-4 py-2 font-medium">Planted caught (95% CI)</th>
-            <th className="px-4 py-2 font-medium">Exact verdict</th>
-            <th className="px-4 py-2 font-medium">False positives (95% CI)</th>
-            <th className="px-4 py-2 font-medium">Source + owner</th>
+            <th className="px-5 py-2.5 align-bottom font-medium">Set</th>
+            <th className="px-4 py-2.5 text-right align-bottom font-medium">Emails</th>
+            <th className="px-4 py-2.5 align-bottom font-medium">Planted caught (95% CI)</th>
+            <th className="px-4 py-2.5 align-bottom font-medium">Exact verdict</th>
+            <th className="px-4 py-2.5 align-bottom font-medium">False positives (95% CI)</th>
+            <th className="px-5 py-2.5 align-bottom font-medium">Source + owner</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-line tabular-nums">
+        <tbody className="divide-y divide-line align-top tabular-nums">
           {SETS.map(({ key, label, note }) => {
             const r = file[key] as EvalReport | null | undefined;
             if (!r) return null;
             const m = r.metrics;
             return (
               <tr key={key}>
-                <td className="px-4 py-2">
+                <td className="max-w-[22rem] px-5 py-3">
                   <span className="font-medium text-ink">{label}</span>
-                  <span className="block text-[11px] text-muted">{note}</span>
+                  <span className="mt-0.5 block text-[0.8125rem] leading-5 text-ink-soft">{note}</span>
                 </td>
-                <td className="px-4 py-2">{m.emails}</td>
-                <td className="px-4 py-2 text-ink">
-                  {m.caught}/{m.plantedTotal} <span className="text-muted">· {formatInterval(wilson(m.caught, m.plantedTotal))}</span>
+                <td className="px-4 py-3 text-right">{m.emails}</td>
+                <td className="px-4 py-3 whitespace-nowrap text-ink">
+                  {m.caught}/{m.plantedTotal} <span className="text-ink-soft">· {formatInterval(wilson(m.caught, m.plantedTotal))}</span>
                 </td>
-                <td className="px-4 py-2">
-                  {m.caughtCorrectVerdict}/{m.plantedTotal} <span className="text-muted">· {mostSevereVerdictMatches(r.emails)} most severe</span>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  {m.caughtCorrectVerdict}/{m.plantedTotal} <span className="text-ink-soft">· {mostSevereVerdictMatches(r.emails)} most severe</span>
                 </td>
-                <td className="px-4 py-2">
-                  {m.falsePositives}/{m.correctTotal} <span className="text-muted">· {formatInterval(wilson(m.falsePositives, m.correctTotal))}</span>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  {m.falsePositives}/{m.correctTotal} <span className="text-ink-soft">· {formatInterval(wilson(m.falsePositives, m.correctTotal))}</span>
                 </td>
-                <td className="px-4 py-2">
-                  {m.provenanceComplete}/{m.verdictsTotal} <span className="block text-[11px] text-muted">{m.provenanceWithSource} cite source · {m.provenanceNoSourceExplicit} explicit no source</span>
+                <td className="px-5 py-3">
+                  {m.provenanceComplete}/{m.verdictsTotal} <span className="mt-0.5 block text-[0.8125rem] leading-5 text-ink-soft">{m.provenanceWithSource} cite source · {m.provenanceNoSourceExplicit} explicit no source</span>
                 </td>
               </tr>
             );

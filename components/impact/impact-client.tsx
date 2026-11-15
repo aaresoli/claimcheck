@@ -32,14 +32,14 @@ const inputClass =
 
 function Block({ id, title, tag, children }: { id: string; title: string; tag?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="mt-10 border-t border-line pt-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 id={id} className="font-heading text-lg text-ink">
+    <section aria-labelledby={id} className="mt-14 border-t border-line-strong pt-8">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h2 id={id} className="font-heading text-xl text-ink">
           {title}
         </h2>
         {tag}
       </div>
-      <div className="mt-4">{children}</div>
+      <div className="mt-5">{children}</div>
     </section>
   );
 }
@@ -96,7 +96,7 @@ export function ImpactClient({ runs, targetMinutes }: { runs: Record<Mode, Run>;
             <Figure label="Planted mistakes caught" value={`${whole.format(m.caught)} of ${whole.format(m.planted)}`} note={`${pct.format(r.catchRate.point)} · ${interval(r.catchRate)} · Measured`} />
             <Figure label="False alarms on correct claims" value={`${whole.format(m.falseAlarms)} of ${whole.format(m.correct)}`} note={`${pct.format(r.falseAlarmRate.point)} · ${interval(r.falseAlarmRate)} · Measured`} />
           </FigureRow>
-          <p className="mt-3 max-w-[70ch] text-xs leading-5 text-muted">
+          <p className="mt-4 max-w-[70ch] text-sm leading-6 text-ink-soft">
             The interval on the share sent to a person treats each claim as independent. Claims in the same email are not, so the
             interval is approximate.
           </p>
@@ -107,13 +107,13 @@ export function ImpactClient({ runs, targetMinutes }: { runs: Record<Mode, Run>;
         <p className="max-w-[70ch] text-sm leading-6 text-ink-soft">
           The defaults are placeholders, not measurements. Replace them with your team&apos;s own figures.
         </p>
-        <div className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-5 grid max-w-5xl gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
           {FIELDS.map((f) => {
             const id = `${uid}-${f.key}`;
             return (
               <div key={f.key} className="min-w-0">
-                <div className="mb-1 flex items-start justify-between gap-2">
-                  <label htmlFor={id} className="font-label text-xs text-muted">
+                <div className="mb-1.5 flex items-start justify-between gap-3">
+                  <label htmlFor={id} className="font-label text-[0.8125rem] leading-5 text-ink-soft">
                     {f.label}
                   </label>
                   <Badge className="shrink-0">Assumption</Badge>
@@ -132,7 +132,7 @@ export function ImpactClient({ runs, targetMinutes }: { runs: Record<Mode, Run>;
             );
           })}
         </div>
-        <Button variant="secondary" size="sm" className="mt-4" onClick={() => setDrafts(toDrafts(DEFAULT_ASSUMPTIONS))}>
+        <Button variant="secondary" size="sm" className="mt-5" onClick={() => setDrafts(toDrafts(DEFAULT_ASSUMPTIONS))}>
           Reset to defaults
         </Button>
       </Block>
@@ -140,40 +140,40 @@ export function ImpactClient({ runs, targetMinutes }: { runs: Record<Mode, Run>;
       <Block id={`${uid}-result`} title="Result">
         <div aria-live="polite" data-testid="impact-result">
           <table className="w-full max-w-3xl border-collapse text-sm">
-            <caption className="mb-2 text-left text-xs text-muted">Review time and cost under the assumptions above, using {run.label.toLowerCase()} routing</caption>
+            <caption className="mb-3 text-left text-sm leading-6 text-ink-soft">Review time and cost under the assumptions above, using {run.label.toLowerCase()} routing</caption>
             <thead>
-              <tr className="border-b border-line-strong text-left font-label text-xs text-muted">
-                <th scope="col" className="py-2 pr-2 font-normal">
+              <tr className="border-y border-line-strong bg-canvas text-left font-label text-xs text-ink-soft">
+                <th scope="col" className="py-2.5 pr-2 pl-3 font-medium">
                   <span className="sr-only">Way of reviewing</span>
                 </th>
-                <th scope="col" className="px-2 py-2 text-right font-normal">Minutes per email</th>
-                <th scope="col" className="px-2 py-2 text-right font-normal">Hours per month</th>
-                <th scope="col" className="py-2 pl-2 text-right font-normal">Cost per month</th>
+                <th scope="col" className="px-2 py-2.5 text-right align-bottom font-medium">Minutes per email</th>
+                <th scope="col" className="px-2 py-2.5 text-right align-bottom font-medium">Hours per month</th>
+                <th scope="col" className="py-2.5 pr-3 pl-2 text-right align-bottom font-medium">Cost per month</th>
               </tr>
             </thead>
-            <tbody className="tabular-nums">
+            <tbody className="text-ink tabular-nums">
               <tr className="border-b border-line">
-                <th scope="row" className="py-2 pr-2 text-left font-medium text-ink">By hand</th>
-                <td className="px-2 py-2 text-right">{one.format(r.manualMinutesPerEmail)}</td>
-                <td className="px-2 py-2 text-right">{one.format(r.manualHoursPerMonth)}</td>
-                <td className="py-2 pl-2 text-right">{dollars.format(r.manualCostPerMonth)}</td>
+                <th scope="row" className="py-3 pr-2 pl-3 text-left font-medium text-ink">By hand</th>
+                <td className="px-2 py-3 text-right">{one.format(r.manualMinutesPerEmail)}</td>
+                <td className="px-2 py-3 text-right">{one.format(r.manualHoursPerMonth)}</td>
+                <td className="py-3 pr-3 pl-2 text-right">{dollars.format(r.manualCostPerMonth)}</td>
               </tr>
               <tr className="border-b border-line">
-                <th scope="row" className="py-2 pr-2 text-left font-medium text-ink">With ClaimCheck as triage</th>
-                <td className="px-2 py-2 text-right" data-testid="impact-assisted-minutes">{one.format(assisted)}</td>
-                <td className="px-2 py-2 text-right">{one.format(r.assistedHoursPerMonth)}</td>
-                <td className="py-2 pl-2 text-right">{dollars.format(r.assistedCostPerMonth)}</td>
+                <th scope="row" className="py-3 pr-2 pl-3 text-left font-medium text-ink">With ClaimCheck as triage</th>
+                <td className="px-2 py-3 text-right" data-testid="impact-assisted-minutes">{one.format(assisted)}</td>
+                <td className="px-2 py-3 text-right">{one.format(r.assistedHoursPerMonth)}</td>
+                <td className="py-3 pr-3 pl-2 text-right">{dollars.format(r.assistedCostPerMonth)}</td>
               </tr>
-              <tr className="border-b border-line">
-                <th scope="row" className="py-2 pr-2 text-left font-medium text-ink">With ClaimCheck, passed claims still checked by hand</th>
-                <td className="px-2 py-2 text-right" data-testid="impact-full-minutes">{one.format(full.assistedMinutesPerEmail.point)}</td>
-                <td className="px-2 py-2 text-right">{one.format(full.assistedHoursPerMonth)}</td>
-                <td className="py-2 pl-2 text-right">{dollars.format(full.assistedCostPerMonth)}</td>
+              <tr className="border-b border-line-strong">
+                <th scope="row" className="py-3 pr-2 pl-3 text-left font-medium text-ink">With ClaimCheck, passed claims still checked by hand</th>
+                <td className="px-2 py-3 text-right" data-testid="impact-full-minutes">{one.format(full.assistedMinutesPerEmail.point)}</td>
+                <td className="px-2 py-3 text-right">{one.format(full.assistedHoursPerMonth)}</td>
+                <td className="py-3 pr-3 pl-2 text-right">{dollars.format(full.assistedCostPerMonth)}</td>
               </tr>
             </tbody>
           </table>
 
-          <ul className="mt-5 max-w-[70ch] space-y-2 text-sm leading-6 text-ink-soft">
+          <ul className="mt-6 max-w-[70ch] space-y-3 text-[0.9375rem] leading-7 text-ink-soft">
             <li data-testid="impact-saved">
               {saved >= 0 ? (
                 <>
@@ -196,11 +196,11 @@ export function ImpactClient({ runs, targetMinutes }: { runs: Record<Mode, Run>;
               {signed(full.savedHoursPerMonth.point, hours)} per month. The triage figure above depends on trusting a pass, and the checker misses some
               mistakes (see below).
             </li>
-            <li className="text-xs leading-5 text-muted">
+            <li className="text-sm leading-6 text-muted">
               The by-hand row counts the claims this run extracted. The two runs extract different numbers of claims, so their by-hand rows differ; that
               difference is not a saving.
             </li>
-            <li className="text-xs leading-5 text-muted">The range comes only from the interval on the share sent to a person. The assumed times have no range.</li>
+            <li className="text-sm leading-6 text-muted">The range comes only from the interval on the share sent to a person. The assumed times have no range.</li>
             <li data-testid="impact-break-even">
               {r.breakEvenFlaggedMinutes === null
                 ? "No claim was sent to a person in this run, so there is no break-even point."
@@ -216,7 +216,7 @@ export function ImpactClient({ runs, targetMinutes }: { runs: Record<Mode, Run>;
       </Block>
 
       <Block id={`${uid}-leaves-out`} title="What this leaves out">
-        <ul className="max-w-[70ch] list-disc space-y-2 pl-5 text-sm leading-6 text-ink-soft">
+        <ul className="max-w-[70ch] list-disc space-y-2.5 pl-5 text-[0.9375rem] leading-7 text-ink-soft marker:text-ink-soft">
           <li>
             Of every 100 mistakes in new copy, about {whole.format(r.missedPer100.point)} (range {whole.format(r.missedPer100.low)} to{" "}
             {whole.format(r.missedPer100.high)}) are not flagged. A reviewer who only glances at passed claims would not be prompted to look at them.
