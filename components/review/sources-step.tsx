@@ -29,11 +29,11 @@ const ownerRole = (id: string) => owners.find((o) => o.id === id)?.role ?? id;
 
 function SourceRow({ s, overridden, reasons }: { s: Source; overridden: boolean; reasons?: ExclusionReason[] }) {
   return (
-    <li className={reasons ? "flex flex-col gap-1.5 py-3" : "flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4"}>
+    <li className={reasons ? "flex flex-col gap-2 py-3.5" : "flex flex-col gap-2 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4"}>
       <div className="min-w-0">
-        <p className="text-sm font-medium text-ink">{s.title}</p>
-        <p className="text-xs text-muted">{sourceValueSummary(s)}</p>
-        <p className="font-label mt-1 text-xs text-muted">
+        <p className="text-sm leading-6 font-medium text-ink">{s.title}</p>
+        <p className="text-sm leading-6 text-ink-soft">{sourceValueSummary(s)}</p>
+        <p className="font-label mt-1 text-xs leading-5 text-muted">
           <code>{s.id}</code> · {s.version} · Owner: {ownerRole(s.ownerId)}
           {s.stayWindow && <> · Stay {formatWindow(s.stayWindow)}</>}
           {s.bookingWindow && <> · Book {formatWindow(s.bookingWindow)}</>} · Publish {formatWindow(s.publishWindow)}
@@ -58,7 +58,7 @@ export function SourcesStep({ scope, loading, onBack, onNext }: { scope: ScopeRe
   if (loading || !scope) {
     return (
       <Card>
-        <CardBody className="py-12 text-center text-sm text-muted" aria-busy="true">
+        <CardBody className="py-12 text-center text-sm text-ink-soft" aria-busy="true">
           Pulling approved sources for this hotel, region and dates…
         </CardBody>
       </Card>
@@ -73,19 +73,19 @@ export function SourcesStep({ scope, loading, onBack, onNext }: { scope: ScopeRe
         <CardHeader className="flex items-center justify-between gap-3">
           <div>
             <CardTitle>Step 2 · In-scope approved sources ({scope.included.length})</CardTitle>
-            <p className="mt-1 text-sm text-muted">Only these can back a claim in this email. Everything else is excluded — with the reason.</p>
+            <p className="mt-1 text-sm leading-6 text-ink-soft">Only these can back a claim in this email. Everything else is excluded — with the reason.</p>
           </div>
         </CardHeader>
-        <CardBody className="space-y-1">
+        <CardBody className="py-2">
           {ORDER.map((t) => {
             const list = scope.included.filter((x) => x.source.claimType === t);
             if (!list.length) return null;
             return (
-              <details key={t} className="border-t border-line">
-                <summary className="font-heading cursor-pointer py-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                  {CLAIM_TYPE_LABEL[t]} <span className="font-normal text-muted">· {list.length} sources · {ownerRole(list[0].source.ownerId)}</span>
+              <details key={t} className="border-t border-line first:border-t-0">
+                <summary className="font-heading cursor-pointer py-3.5 text-[0.9375rem] text-ink hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                  {CLAIM_TYPE_LABEL[t]} <span className="font-label text-[0.8125rem] font-normal text-ink-soft">· {list.length} sources · {ownerRole(list[0].source.ownerId)}</span>
                 </summary>
-                <ul className="divide-y divide-line border-t border-line">
+                <ul className="mb-2 divide-y divide-line border-t border-line">
                   {list.map(({ source }) => (
                     <SourceRow key={source.id} s={source} overridden={overridden.has(source.id)} />
                   ))}
@@ -96,8 +96,8 @@ export function SourcesStep({ scope, loading, onBack, onNext }: { scope: ScopeRe
         </CardBody>
       </Card>
 
-      <div className="space-y-4 lg:col-span-2">
-        <div className="flex flex-wrap justify-between gap-3 border-b border-line pb-4">
+      <div className="space-y-6 lg:col-span-2">
+        <div className="flex flex-wrap justify-between gap-3 border-b border-line-strong pb-5">
           <Button variant="secondary" onClick={onBack}>
             ← Campaign
           </Button>
@@ -106,7 +106,7 @@ export function SourcesStep({ scope, loading, onBack, onNext }: { scope: ScopeRe
         <section>
           <div>
             <h2 className="font-heading text-lg text-ink">Temporal authority</h2>
-            <p className="mt-1 text-sm leading-6 text-ink-soft">
+            <p className="mt-1.5 max-w-[70ch] text-sm leading-6 text-ink-soft">
               A source only counts if it is <strong>approved</strong>, applies to <strong>this hotel and region</strong>, and its windows cover the{" "}
               <strong>send date, booking window and stay window</strong>. {temporal} source(s) for this hotel were excluded on dates or status alone.
             </p>
@@ -114,17 +114,17 @@ export function SourcesStep({ scope, loading, onBack, onNext }: { scope: ScopeRe
         </section>
         <Card>
           <details>
-            <summary className="cursor-pointer list-none px-5 py-4">
-              <span className="text-sm font-semibold text-ink">Excluded sources ({excluded.length})</span>
-              <span className="ml-2 text-xs text-muted">Show reasons</span>
+            <summary className="cursor-pointer list-none bg-canvas px-5 py-3.5 hover:text-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+              <span className="font-heading text-base text-ink">Excluded sources ({excluded.length})</span>
+              <span className="ml-2 text-[0.8125rem] text-accent">Show reasons</span>
             </summary>
-            <div className="border-t border-line px-5">
+            <div className="border-t border-line-strong px-5">
               <ul className="divide-y divide-line">
                 {excluded.map(({ source, reasons }) => (
                   <SourceRow key={source.id} s={source} overridden={overridden.has(source.id)} reasons={reasons} />
                 ))}
               </ul>
-              <label className="flex items-center gap-2 py-3 text-xs text-muted">
+              <label className="flex min-h-10 items-center gap-2 border-t border-line py-3 text-sm text-ink-soft">
                 <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
                 Also show sources for the other brand ({scope.excluded.length - scope.excluded.filter((x) => x.assessment.brandInScope).length})
               </label>

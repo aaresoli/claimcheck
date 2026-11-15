@@ -77,9 +77,9 @@ export default async function ApprovedPage() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs text-muted">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm leading-6 text-ink-soft">
         <div className="min-w-0">
-          <span className="font-label text-muted">Last monitoring run:</span>{" "}
+          <span className="font-label text-[0.8125rem] text-ink-soft">Last monitoring run:</span>{" "}
           {lastRun ? (
             <span>
               {new Date(lastRun.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} at{" "}
@@ -91,34 +91,34 @@ export default async function ApprovedPage() {
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span className="font-label">Open monitoring alerts:</span>
+          <span className="font-label text-[0.8125rem]">Open monitoring alerts:</span>
           <Badge tone={openAlertsCount > 0 ? "clarify" : "pass"}>
             {openAlertsCount} open
           </Badge>
         </div>
       </div>
 
-      <FigureRow cols={4} className="mb-6">
+      <FigureRow cols={4} className="mb-12">
         <Figure label="Approved emails" value={rows.length} note={`${overrides} registry override(s) in effect`} />
         <Figure label="Still valid" value={count("current")} note="Same verdicts as at approval" tone={count("current") ? "pass" : undefined} />
         <Figure label="Drifted" value={count("drifted")} note="A claim no longer passes — re-check" tone={count("drifted") ? "escalate" : undefined} />
         <div className="min-w-0">
-          <dt className="font-label text-xs text-muted">Audit trail (HMAC-keyed)</dt>
-          <dd className={cn("mt-1 font-heading text-sm", chain.ok ? "text-pass" : "text-escalate")}>
+          <dt className="font-label text-[0.8125rem] leading-5 text-ink-soft">Audit trail (HMAC-keyed)</dt>
+          <dd className={cn("mt-1.5 font-heading text-base leading-6", chain.ok ? "text-pass" : "text-escalate")}>
             <span aria-hidden>{chain.ok ? "✓ " : "✗ "}</span>
             {chain.ok ? (chain.length ? "Chain intact (HMAC verified)" : "No sealed records yet") : "Chain broken"}
           </dd>
-          <dd className="mt-1.5 text-xs leading-5 text-muted">
+          <dd className="mt-2 text-[0.8125rem] leading-5 text-muted">
             {chain.length} sealed record(s){chain.legacy ? ` · ${chain.legacy} older unsealed` : ""}{chain.unkeyed ? ` · ${chain.unkeyed} unkeyed (written before keyed signing)` : ""}
             {chain.head ? <> · head <code className="font-mono">{chain.head.slice(0, 10)}…</code></> : null}
           </dd>
-          <dd className="mt-1.5 text-xs leading-5 text-muted">Verification is keyed (HMAC). In production the key would live in a key-management service, not on the same disk as the records.</dd>
+          <dd className="mt-1.5 text-[0.8125rem] leading-5 text-muted">Verification is keyed (HMAC). In production the key would live in a key-management service, not on the same disk as the records.</dd>
         </div>
       </FigureRow>
 
       {!chain.ok && chain.brokenAt && (
-        <p className="mb-6 rounded-lg bg-escalate-soft px-4 py-3 text-sm text-escalate ring-1 ring-escalate-line" role="alert">
-          <strong>Audit trail broken at {chain.brokenAt.id}:</strong> {BROKEN[chain.brokenAt.reason]}. Records after it can no longer be trusted to be unaltered. Reset
+        <p className="mb-8 rounded-lg bg-escalate-soft px-4 py-3 text-sm leading-6 text-ink ring-1 ring-escalate-line ring-inset" role="alert">
+          <strong className="font-semibold text-escalate">Audit trail broken at {chain.brokenAt.id}:</strong> {BROKEN[chain.brokenAt.reason]}. Records after it can no longer be trusted to be unaltered. Reset
           demo restores a clean state.
         </p>
       )}
@@ -139,12 +139,12 @@ export default async function ApprovedPage() {
         </ul>
       )}
 
-      <section className="mt-10 grid gap-8 lg:grid-cols-[2fr_1fr]" aria-labelledby="how-h">
+      <section className="mt-14 grid gap-x-12 gap-y-8 border-t border-line-strong pt-10 lg:grid-cols-[2fr_1fr]" aria-labelledby="how-h">
         <div className="text-sm leading-6 text-ink-soft">
-          <h2 id="how-h" className="mb-2 text-sm font-semibold text-ink">
+          <h2 id="how-h" className="mb-4 font-heading text-xl text-ink">
             How monitoring works
           </h2>
-          <ul className="list-disc space-y-1 pl-5">
+          <ul className="max-w-[75ch] list-disc space-y-2 pl-5 marker:text-muted">
             <li>
               Each approval stores the exact text (with its SHA-256), the campaign, and every claim&apos;s verdict and sources — including the sources&apos; status and
               windows at that moment.
@@ -159,19 +159,19 @@ export default async function ApprovedPage() {
             </li>
           </ul>
         </div>
-        <div className="h-fit border-l border-line pl-5 text-sm">
-          <p className="font-semibold text-ink">Demo: tamper with the record</p>
-          <p className="mt-1 text-xs leading-5 text-muted">
+        <div className="h-fit border-t border-line pt-6 text-sm lg:border-t-0 lg:border-l lg:pt-1 lg:pl-8">
+          <p className="font-heading text-base text-ink">Demo: tamper with the record</p>
+          <p className="mt-1.5 text-sm leading-6 text-ink-soft">
             Edits the oldest sealed audit record in place — reviewer and text — the way someone with file access might, without re-sealing it. The chain check and the
             text hash both catch it.
           </p>
-          <div className="mt-3">
+          <div className="mt-4">
             {!chain.ok ? (
-              <p className="text-xs text-escalate">Done — the chain check above caught it. Reset demo to start clean.</p>
+              <p className="text-sm font-medium text-escalate">Done — the chain check above caught it. Reset demo to start clean.</p>
             ) : state.audits.some((a) => a.recordHash) ? (
               <TamperButton persona={persona} />
             ) : (
-              <p className="text-xs text-muted">Approve an email first.</p>
+              <p className="text-sm text-ink-soft">Approve an email first.</p>
             )}
           </div>
         </div>
@@ -242,20 +242,20 @@ function ApprovedCard({
         </RecordActions>
       </RecordBody>
 
-      <div className="space-y-3 border-t border-line px-5 py-4 text-sm">
+      <div className="space-y-5 border-t border-line px-5 py-5 text-sm leading-6">
         {openAlerts.length > 0 && (
-          <div className="space-y-2 border-l-2 border-clarify py-0.5 pl-3">
-            <p className="font-semibold text-xs text-ink flex items-center justify-between">
+          <div className="space-y-2 rounded-lg bg-clarify-soft px-4 py-3 ring-1 ring-clarify-line ring-inset">
+            <p className="flex items-center justify-between font-semibold text-clarify">
               <span>Open monitoring alert{openAlerts.length > 1 ? "s" : ""} ({openAlerts.length})</span>
             </p>
             <ul className="space-y-1.5">
               {openAlerts.map((a) => (
-                <li key={a.id} className="flex flex-wrap items-baseline gap-2 text-xs">
-                  <Badge tone={a.kind === "expired" || a.kind === "drift" ? "escalate" : "clarify"}>
+                <li key={a.id}>
+                  <Badge className="mr-2" tone={a.kind === "expired" || a.kind === "drift" ? "escalate" : "clarify"}>
                     {a.kind}
                   </Badge>
-                  <span className="text-ink-soft font-medium">{a.detail}</span>
-                  <span className="text-xs text-muted">
+                  <span className="font-medium text-ink">{a.detail}</span>{" "}
+                  <span className="text-ink-soft">
                     · Owner: {a.owners.map((o) => o.role).join(", ")}
                   </span>
                 </li>
@@ -264,8 +264,8 @@ function ApprovedCard({
           </div>
         )}
         {!drift.textIntact && (
-          <p className="rounded-md bg-escalate-soft px-3 py-2 text-escalate ring-1 ring-escalate-line">
-            <strong>The stored text no longer matches its approved SHA-256.</strong> This record was edited after approval; the approval does not cover this text.
+          <p className="rounded-lg bg-escalate-soft px-4 py-3 text-ink ring-1 ring-escalate-line ring-inset">
+            <strong className="font-semibold text-escalate">The stored text no longer matches its approved SHA-256.</strong> This record was edited after approval; the approval does not cover this text.
           </p>
         )}
         {worse.length > 0 && (
@@ -273,78 +273,78 @@ function ApprovedCard({
             <p className="font-medium text-ink">
               {worse.length} claim(s) passed at approval and no longer do{drift.newlyFailingEmailChecks.length ? `, and ${drift.newlyFailingEmailChecks.length} required element(s) now fail` : ""}:
             </p>
-            <ul className="mt-2 divide-y divide-line border-y border-line">
+            <ul className="mt-3 divide-y divide-line border-y border-line-strong">
               {worseGroups.map(([c, ...rest], i) => (
-                <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2 text-xs">
+                <li key={i} className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 py-2.5">
                   <span className="font-medium text-ink">
-                    “{c.text}”{rest.length > 0 && <span className="font-normal text-muted"> ×{rest.length + 1}</span>}
+                    “{c.text}”{rest.length > 0 && <span className="font-normal text-ink-soft tabular-nums"> ×{rest.length + 1}</span>}
                   </span>
                   <VerdictChip verdict={c.before.result} size="sm" /> →
-                  {c.after ? <VerdictChip verdict={c.after.result} size="sm" /> : <span className="text-muted">not extracted</span>}
+                  {c.after ? <VerdictChip verdict={c.after.result} size="sm" /> : <span className="text-ink-soft">not extracted</span>}
                   <span className="text-ink-soft">{c.after ? REASON_LABEL[c.after.reasonCode] : ""}</span>
-                  {c.severity && <SeverityChip severity={c.severity} />}
+                  {c.severity && <SeverityChip severity={c.severity} className="sm:ml-auto" />}
                 </li>
               ))}
             </ul>
           </div>
         )}
         {better.length > 0 && (
-          <p className="text-xs text-ink-soft">
+          <p className="text-ink-soft">
             <span className="font-medium text-ink">Answered since approval:</span>{" "}
             {better.map((c) => `“${c.text}” ${c.before.result} → ${c.after?.result}`).join(" · ")}
           </p>
         )}
         {drift.sources.length > 0 && (
-          <div className="text-xs">
+          <div>
             <p className="font-medium text-ink">What changed in the registry</p>
-            <ul className="mt-1 space-y-0.5 text-ink-soft">
+            <ul className="mt-1 space-y-1 text-ink-soft">
               {drift.sources.map((x) => (
                 <li key={x.id}>
-                  <Link href={`/sources?source=${encodeURIComponent(x.id)}`} className="text-accent underline">
+                  <Link href={`/sources?source=${encodeURIComponent(x.id)}`} className="text-accent underline underline-offset-2">
                     {x.title}
                   </Link>{" "}
-                  <span className="text-muted">({x.id})</span>: {x.changes.join("; ")}
+                  <span className="font-mono text-xs text-muted">({x.id})</span>: {x.changes.join("; ")}
                 </li>
               ))}
             </ul>
           </div>
         )}
-        <p className="text-xs text-ink-soft">
+        <p className="text-ink-soft">
           <span className="font-medium text-ink">Send window now:</span> {windowNow}
           {windowThen && windowThen !== windowNow && <span className="text-muted"> · at approval: {windowThen}</span>}
         </p>
         {drift.newClaims.length > 0 && (
-          <p className="text-xs text-clarify">
+          <p className="font-medium text-clarify">
             {drift.textIntact ? "Found now but not at approval (a pipeline change)" : "Claims in the edited text"}: {drift.newClaims.map((c) => `“${c.text}” ${c.result}`).join(", ")}
           </p>
         )}
-        <details className="text-xs">
-          <summary className="cursor-pointer text-accent hover:underline">Every claim: at approval → now</summary>
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Every claim at approval and now">
-          <table className="mt-2 min-w-[580px] w-full text-left">
-            <thead className="font-label text-xs text-muted">
+        <details>
+          <summary className="w-fit cursor-pointer py-1 font-medium text-accent hover:underline max-sm:py-2">Every claim: at approval → now</summary>
+          <div className="mt-3 overflow-x-auto rounded-lg border border-line-strong" tabIndex={0} role="region" aria-label="Every claim at approval and now">
+          <table className="w-full min-w-[580px] text-left text-sm">
+            <thead className="bg-canvas font-label text-xs text-ink-soft">
               <tr>
-                <th className="py-1 pr-3 font-medium">Claim</th>
-                <th className="py-1 pr-3 font-medium">At approval</th>
-                <th className="py-1 font-medium">Now</th>
+                <th className="px-4 py-2.5 font-medium">Claim</th>
+                <th className="px-4 py-2.5 font-medium">At approval</th>
+                <th className="px-4 py-2.5 font-medium">Now</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody>
               {drift.claims.map((c, i) => (
-                <tr key={i} className={cn("align-top", c.change === "worse" && "bg-escalate-soft/40")}>
-                  <td className="py-1 pr-3 text-ink">
-                    “{c.text}” <span className="text-muted">({c.part})</span>
+                <tr key={i} className={cn("border-t border-line align-top", c.change === "worse" && "bg-escalate-soft/50")}>
+                  <td className="px-4 py-2.5 text-ink">
+                    “{c.text}” <span className="text-ink-soft">({c.part})</span>
                   </td>
-                  <td className="py-1 pr-3">
-                    <VerdictChip verdict={c.before.result} size="sm" /> <span className="text-muted">{REASON_LABEL[c.before.reasonCode]}</span>
+                  <td className="px-4 py-2.5">
+                    <VerdictChip verdict={c.before.result} size="sm" /> <span className="text-ink-soft">{REASON_LABEL[c.before.reasonCode]}</span>
                   </td>
-                  <td className="py-1">
+                  <td className="px-4 py-2.5">
                     {c.after ? (
                       <>
-                        <VerdictChip verdict={c.after.result} size="sm" /> <span className="text-muted">{REASON_LABEL[c.after.reasonCode]}</span>
+                        <VerdictChip verdict={c.after.result} size="sm" /> <span className="text-ink-soft">{REASON_LABEL[c.after.reasonCode]}</span>
                       </>
                     ) : (
-                      <span className="text-muted">not extracted</span>
+                      <span className="text-ink-soft">not extracted</span>
                     )}
                   </td>
                 </tr>

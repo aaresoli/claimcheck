@@ -437,3 +437,25 @@ the sample emails.
   (README limitations, handoff page table: eighteen sets).
 - [ ] The handoff PDF is still the Nov 6 version (old floor, no `/voice`).
 
+## UI pass 2 (Nov 14, 2026, branch `refine/ui-pass-2`)
+
+A refinement of every page with the frontend-design skill: the Nov 10 direction ("the official form") kept, and given
+materials. Decisions: DECISIONS.md "UI pass 2: the form's materials". No user-visible words changed; nothing under
+`/lib`, `/data`, `/app/actions`, `/app/api`, `/tests` or `/e2e` was touched, so no verdict can differ.
+
+- [x] UP.1 Foundation (`ef30c02`, `b3596ed`): ink masthead, notice strip and footer; the page band with its
+  guilloche pattern (`page-band`); the email sheet (`sheet`); panels and records with a shaded head and a strong
+  outline; larger figures; the double-ruled large stamp; the label cut widened; review title and progress rail in the
+  band; the overview hero in the band and its evaluation caveats set as readable text.
+- [x] UP.2A Review workspace and rollout (`4209c65`): the checked email as a sheet, the check summary as one toolbar
+  panel, claim cards, the draft tool column, sample scenarios, approval.
+- [x] UP.2B Queue, inbox, approved, registry and data sources (`582dca7`).
+- [x] UP.2C Evaluate, rubric, study, blind test, research and impact (`e9680c5`).
+- [x] UP.2D How it works, brand, voice, why, API docs, sign-in, 404 and error (`de62c72`).
+- [x] Final checks (Nov 14): typecheck and lint clean, Vitest 1,198/1,198 (108 files), build clean, Playwright 69/69
+  (the accessibility sweep included). Every route loaded at 1440 and 390 px with no console error and no sideways
+  scroll. The first Playwright run on the foundation was 68/69: the page band had made the data-sources pack preview
+  open under the masthead; fixed in `b3596ed`.
+- [ ] Not merged to `main`: the branch waits for a look at the result.
+- [ ] The printable audit record was not restyled in this pass, and the error page was read, not seen.
+

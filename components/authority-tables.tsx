@@ -12,7 +12,7 @@ import { cn } from "@/lib/cn";
 
 const role = (id: string) => owners.find((o) => o.id === id)?.role ?? id;
 const team = (id: string) => owners.find((o) => o.id === id)?.team ?? "";
-const th = "px-3 py-2 font-label text-xs font-medium text-muted";
+const th = "px-3 py-2.5 font-label text-xs font-medium text-ink-soft";
 const td = "px-3 py-2.5 align-top";
 
 const RULE_KIND_LABEL: Record<SourceOf<"legal_rule">["value"]["ruleKind"], string> = {
@@ -56,16 +56,16 @@ export function AuthorityMapTable({ linkToInventory = false }: { linkToInventory
   const renderRule = (r: AuthorityRule) => (
     <div className="grid gap-x-6 gap-y-3 md:grid-cols-[15rem_1fr]">
       <div>
-        <p className="text-base font-semibold text-ink">{r.label}</p>
+        <p className="font-heading text-base text-ink">{r.label}</p>
         <p className="mt-1 text-sm text-ink-soft">
-          <span className="text-muted">Final word: </span>
+          <span className="text-ink-soft">Final word: </span>
           {r.authorityLabel}
         </p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           <span
             className={cn(
               "inline-flex items-center rounded-md px-2 py-0.5 text-[13px] ring-1 ring-inset",
-              isCheckedFirst(r) ? "bg-paper font-medium text-accent ring-accent/30" : "bg-canvas text-muted ring-line",
+              isCheckedFirst(r) ? "bg-paper font-medium text-accent ring-accent/30" : "bg-canvas text-ink-soft ring-line",
             )}
           >
             {r.direction}
@@ -77,12 +77,12 @@ export function AuthorityMapTable({ linkToInventory = false }: { linkToInventory
         <p className="text-sm leading-6 text-ink-soft">{r.rule}</p>
         <dl className="flex flex-wrap gap-x-6 gap-y-2.5 pt-0.5 text-[13px]">
           <div>
-            <dt className="mb-1 text-muted">Backed by</dt>
+            <dt className="mb-1.5 font-label text-ink-soft">Backed by</dt>
             <dd className="flex flex-wrap gap-1.5">{r.backedBy.map((id) => renderInvChip(id, "backed"))}</dd>
           </div>
           {r.modifiedBy.length > 0 && (
             <div>
-              <dt className="mb-1 text-muted">Can be overridden only by</dt>
+              <dt className="mb-1.5 font-label text-ink-soft">Can be overridden only by</dt>
               <dd className="flex flex-wrap gap-1.5">{r.modifiedBy.map((id) => renderInvChip(id, "modified"))}</dd>
             </div>
           )}
@@ -96,14 +96,14 @@ export function AuthorityMapTable({ linkToInventory = false }: { linkToInventory
   const peers = rules.filter((r) => !isCheckedFirst(r));
 
   return (
-    <div className="overflow-hidden border-y border-line bg-paper">
+    <div className="overflow-hidden border-y border-line-strong bg-paper">
       {first.map((r) => (
         <div key={r.category} className="border-b border-line px-5 py-5">
           <p className="mb-3 text-[13px] font-medium text-accent">Checked first, on every claim</p>
           {renderRule(r)}
         </div>
       ))}
-      <p className="border-b border-line bg-canvas px-5 py-2.5 text-[13px] text-muted">
+      <p className="border-b border-line bg-canvas px-5 py-3 text-[0.8125rem] leading-5 text-ink-soft">
         Then exactly one of these {peers.length}, depending on what the claim is about. Each claim belongs to one category, so they never compete and are not
         ranked.
       </p>
@@ -130,14 +130,14 @@ export function RegionalRuleSets() {
         const rules = rulesFor(region);
         const pubCount = rules.filter((s) => s.provenance.kind === "PUBLIC").length;
         return (
-          <div key={region} className="flex flex-col border-y border-line bg-paper">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-canvas px-5 py-3.5">
+          <div key={region} className="flex flex-col overflow-clip rounded-lg border border-line-strong bg-paper">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line-strong bg-canvas px-5 py-3.5">
               <div className="flex items-center gap-2.5">
-                <p className="text-sm font-semibold text-ink">
+                <p className="font-heading text-sm text-ink">
                   {region === "US" ? "United States legal & regulatory rule set" : "European Union legal & regulatory rule set"}
                 </p>
               </div>
-              <span className="text-[13px] text-muted tabular-nums">
+              <span className="font-label text-[0.8125rem] text-ink-soft tabular-nums">
                 {rules.length} rules, {pubCount} citing public law
               </span>
             </div>
@@ -145,11 +145,11 @@ export function RegionalRuleSets() {
               {rules.map((s) => {
                 const scopedHotels = s.scope.propertyIds.map((id) => properties.find((p) => p.id === id)?.name ?? id);
                 return (
-                  <li key={s.id} className="py-3 text-[13px] leading-5">
+                  <li key={s.id} className="py-3.5 text-[0.8125rem] leading-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold text-ink">{s.title}</span>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] text-muted">{RULE_KIND_LABEL[s.value.ruleKind]}</span>
+                        <span className="font-label text-xs text-ink-soft">{RULE_KIND_LABEL[s.value.ruleKind]}</span>
                         <ProvenanceBadge provenance={s.provenance} />
                       </div>
                     </div>
@@ -187,7 +187,7 @@ export function OwnerRoutingTable() {
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Owner routing table">
       <table className="w-full min-w-[720px] text-sm">
-        <thead className="border-y border-line bg-canvas text-left">
+        <thead className="border-y border-line-strong bg-canvas text-left">
           <tr>
             <th className={th}>Content type</th>
             <th className={th}>

@@ -212,18 +212,18 @@ export function CheckStep({
 
   return (
     <div className="space-y-6">
-      <div className="z-20 rounded-xl border border-line bg-paper px-5 xl:sticky xl:top-14">
+      <div className="z-20 rounded-xl border border-line-strong bg-paper xl:sticky xl:top-14">
         {stale && (
-          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md bg-clarify-soft px-3 py-2 text-sm text-clarify ring-1 ring-clarify-line" role="status">
-            <span className="flex-1">
-              <strong>Stale: re-check needed.</strong> The draft or campaign changed. The results below describe the previous version; approval stays locked until you re-check.
+          <div className="mx-5 mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-clarify-soft px-4 py-3 text-sm leading-6 text-ink ring-1 ring-clarify-line ring-inset" role="status">
+            <span className="min-w-0 flex-1">
+              <strong className="font-semibold text-clarify">Stale: re-check needed.</strong> The draft or campaign changed. The results below describe the previous version; approval stays locked until you re-check.
             </span>
             <Button size="sm" onClick={onRecheck} disabled={checking}>
               {checking ? "Checking…" : "Re-check now"}
             </Button>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3 lg:flex-nowrap">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 lg:flex-nowrap">
           <div className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 sm:w-auto sm:shrink-0" aria-label="Verdict summary">
             {stale && <Badge tone="clarify">Previous check</Badge>}
             <VerdictCounts counts={counts} muted={stale} />
@@ -238,10 +238,12 @@ export function CheckStep({
           </div>
           <span className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto sm:shrink-0" title={modeTitle(check)}>
             <ReviewTimer startedAt={timer.startedAt} stoppedAt={timer.stoppedAt} />
-            <span className="font-label text-xs text-muted">{modeLabel(check)}</span>
+            <span className="font-label text-xs text-ink-soft">{modeLabel(check)}</span>
           </span>
         </div>
-        <div className="flex flex-col gap-3 border-t border-line py-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* The panel's foot: a tinted strip with the actions, and the notes that answer them. */}
+        <div className="space-y-3 rounded-b-xl border-t border-line-strong bg-canvas px-5 py-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
           {safeFixCount > 0 && onApplyAllFixes && (
             <Button size="sm" variant="secondary" onClick={onApplyAllFixes} disabled={checking}>
@@ -259,7 +261,7 @@ export function CheckStep({
           </div>
           {/* The step's navigation, together: back to the draft, on to approval. */}
           <div className="flex items-center gap-2 sm:ml-auto sm:shrink-0">
-            <Button variant="ghost" size="sm" onClick={onBack} className="max-sm:flex-1">
+            <Button variant="ghost" size="sm" onClick={onBack} className="max-sm:flex-1 not-disabled:hover:bg-paper">
               ← Edit draft
             </Button>
             <Button size="sm" onClick={onNext} className="max-sm:flex-1">
@@ -268,7 +270,7 @@ export function CheckStep({
           </div>
         </div>
         {appliedFixesResult && (
-          <div className="mt-3 rounded-md bg-canvas p-3 text-xs text-ink ring-1 ring-line space-y-2" role="status">
+          <div className="space-y-2 rounded-lg bg-paper px-4 py-3 text-sm leading-6 text-ink ring-1 ring-line ring-inset" role="status">
             <div className="flex items-center justify-between gap-2">
               <strong className="text-ink">
                 Applied safe {appliedFixesResult.applied.length === 1 ? "fix" : "fixes"} ({appliedFixesResult.applied.length}):
@@ -277,14 +279,14 @@ export function CheckStep({
                 <button
                   type="button"
                   onClick={onDismissAppliedFixes}
-                  className="text-muted hover:text-ink text-xs underline"
+                  className="text-sm text-ink-soft underline hover:text-ink max-sm:min-h-10"
                 >
                   Dismiss
                 </button>
               )}
             </div>
             {appliedFixesResult.applied.length > 0 && (
-              <ul className="space-y-1 pl-4 list-disc text-muted">
+              <ul className="list-disc space-y-1 pl-4 text-ink-soft">
                 {appliedFixesResult.applied.map((a, idx) => (
                   <li key={idx}>
                     <span className="font-semibold text-ink">{a.part}:</span> &ldquo;{a.before}&rdquo; &rarr; &ldquo;{a.after}&rdquo; ({a.description})
@@ -297,7 +299,7 @@ export function CheckStep({
                 <strong className="text-ink">
                   Remaining ({appliedFixesResult.remaining.length}) needing human review:
                 </strong>
-                <ul className="mt-1 space-y-1 pl-4 list-disc text-muted">
+                <ul className="mt-1 list-disc space-y-1 pl-4 text-ink-soft">
                   {appliedFixesResult.remaining.map((r, idx) => (
                     <li key={idx}>
                       <span className="font-semibold text-ink">&ldquo;{r.claimText}&rdquo;</span> ({r.result}): {r.why}
@@ -306,7 +308,7 @@ export function CheckStep({
                 </ul>
               </div>
             ) : (
-              <p className="text-pass font-medium">All safe fixes applied. No remaining issues.</p>
+              <p className="font-semibold text-pass">All safe fixes applied. No remaining issues.</p>
             )}
           </div>
         )}
@@ -320,14 +322,14 @@ export function CheckStep({
           >
             <div
               ref={batchDialogRef}
-              className="w-full max-w-lg rounded-xl border border-line bg-paper p-5 shadow-xl space-y-4"
+              className="w-full max-w-lg space-y-4 rounded-xl border border-line-strong bg-paper p-5 shadow-xl"
               role="dialog"
               aria-modal="true"
               aria-labelledby="batch-req-title"
               onKeyDown={onBatchDialogKeyDown}
             >
               <div className="flex items-center justify-between">
-                <h3 id="batch-req-title" className="text-base font-semibold text-ink">
+                <h3 id="batch-req-title" className="font-heading text-lg text-ink">
                   Request all from owners
                 </h3>
                 <button
@@ -341,18 +343,18 @@ export function CheckStep({
                 </button>
               </div>
 
-              <p className="text-xs text-muted">
+              <p className="text-sm leading-6 text-ink-soft">
                 Non-PASS claims are grouped by owner. Below is the breakdown of owners and how many items will be requested:
               </p>
 
               {/* Ruled rows, not a box: the dialog is the panel. */}
               <div>
-                <ul className="divide-y divide-line border-y border-line text-xs">
+                <ul className="divide-y divide-line border-y border-line-strong text-sm">
                   {ownersBreakdown.map((ob) => (
                     <li key={ob.ownerId} className="flex items-center justify-between gap-3 py-2.5">
                       <div>
                         <span className="font-semibold text-ink">{ob.role}</span>
-                        {ob.team && <span className="text-muted ml-1.5">({ob.team})</span>}
+                        {ob.team && <span className="ml-1.5 text-ink-soft">({ob.team})</span>}
                       </div>
                       <Badge tone={ob.hasEscalation ? "escalate" : "clarify"}>
                         {ob.items.length} {ob.items.length === 1 ? "item" : "items"}
@@ -363,7 +365,7 @@ export function CheckStep({
               </div>
 
               <div>
-                <label htmlFor="batch-req-note" className="block text-xs font-medium text-ink mb-1">
+                <label htmlFor="batch-req-note" className="mb-1.5 block font-label text-[0.8125rem] text-ink-soft">
                   Optional note to owners:
                 </label>
                 <textarea
@@ -373,16 +375,16 @@ export function CheckStep({
                   value={batchNote}
                   onChange={(e) => setBatchNote(e.target.value)}
                   placeholder="e.g., Please review and clarify these items before send date."
-                  className="w-full rounded-md border border-control bg-paper p-2 text-xs focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                  className="w-full rounded-md border border-control bg-paper px-3 py-2 text-sm focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
                 />
               </div>
 
-              {batchError && <p className="text-xs text-escalate">{batchError}</p>}
+              {batchError && <p className="text-sm text-escalate">{batchError}</p>}
 
               {batchSuccess ? (
-                <div className="rounded-md bg-pass-soft p-3 text-xs text-pass ring-1 ring-pass-line flex items-center justify-between">
-                  <span>Tickets created successfully!</span>
-                  <Link href="/inbox" className="font-semibold underline ml-2">
+                <div className="flex items-center justify-between rounded-lg bg-pass-soft px-4 py-3 text-sm text-ink ring-1 ring-pass-line ring-inset">
+                  <span className="font-semibold text-pass">Tickets created successfully!</span>
+                  <Link href="/inbox" className="ml-2 font-semibold text-accent underline">
                     Go to Owner inbox &rarr;
                   </Link>
                 </div>
@@ -412,14 +414,15 @@ export function CheckStep({
           document.body,
         )}
         {scenarioEdit && (
-          <div className="mt-2 flex flex-wrap items-center gap-3 rounded-md bg-canvas px-3 py-2 text-xs text-ink-soft ring-1 ring-line">
+          <div className="flex flex-wrap items-center gap-3 rounded-lg bg-paper px-4 py-3 text-sm leading-6 text-ink ring-1 ring-line ring-inset">
             <span>Demo: the marketer {scenarioEdit.label} after this check.</span>
             <Button size="sm" variant="secondary" onClick={scenarioEdit.onApply}>
               Simulate the edit
             </Button>
           </div>
         )}
-        {check.modeNote && <p className="mt-2 text-xs text-clarify">{check.modeNote}</p>}
+        {check.modeNote && <p className="text-sm leading-6 text-clarify">{check.modeNote}</p>}
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
@@ -444,11 +447,11 @@ export function CheckStep({
               />
             </>
           )}
-          <p className="max-w-[70ch] text-xs leading-5 text-muted">
+          <p className="max-w-[70ch] text-[0.8125rem] leading-6 text-ink-soft">
             {stale
               ? "Highlighted text was added or changed after the last check; struck-through text was removed. Re-check to verify the new text."
               : "Click any highlight to see its claim card. Claims are re-extracted from this final text and verified from scratch — generator tags are never trusted. The verifier is deterministic in every mode."}{" "}
-            Last checked draft fingerprint <code className="text-[11px]">{check.textHash.slice(0, 12)}…</code>
+            Last checked draft fingerprint <code className="text-xs">{check.textHash.slice(0, 12)}…</code>
           </p>
           {check.audiences && (
             <AudienceSweepCard
@@ -481,7 +484,7 @@ export function CheckStep({
                   type="button"
                   aria-selected={filter === f}
                   onClick={() => setFilter(f)}
-                  className={cn("rounded-full border px-3 py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", filter === f ? "border-accent bg-accent-soft text-accent" : "border-line-strong text-ink-soft hover:bg-canvas")}
+                  className={cn("rounded-full border px-3 py-1 text-[0.8125rem] max-sm:min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", filter === f ? "border-accent bg-accent-soft text-accent" : "border-line-strong text-ink-soft hover:bg-canvas")}
                 >
                   {l}
                 </button>
@@ -656,10 +659,10 @@ export function FidelityControl({ fidelity: f, voice, stale }: { fidelity: Retur
         <span aria-hidden className="text-muted">▾</span>
         <span className="sr-only">{f.summary}</span>
       </summary>
-      <div className="absolute left-0 z-30 mt-2 w-[min(24rem,calc(100vw-3rem))] rounded-lg border border-line bg-paper p-4 shadow-lg">
+      <div className="absolute left-0 z-30 mt-2 w-[min(24rem,calc(100vw-3rem))] rounded-lg border border-line-strong bg-paper p-4 shadow-lg">
         <p className="text-xs leading-5 text-ink">{f.summary}</p>
-        <p className="mt-2 text-[11px] text-muted">Facts and compliance are gates; the voice score is secondary and never blocks approval.</p>
-        <p data-testid="voice-floor-note" className="mt-1 text-[11px] text-muted">The on-brand label needs {VOICE_FLOOR.toFixed(1)}/5 or more. Advisory only.</p>
+        <p className="mt-2 text-xs text-muted">Facts and compliance are gates; the voice score is secondary and never blocks approval.</p>
+        <p data-testid="voice-floor-note" className="mt-1 text-xs text-muted">The on-brand label needs {VOICE_FLOOR.toFixed(1)}/5 or more. Advisory only.</p>
         <div data-testid="voice-scorecard" className="mt-2 max-h-96 space-y-3 overflow-y-auto border-t border-line pt-2">
           {(["mechanics", "tone"] as const).map((layer) => (
             <section key={layer} aria-label={layer === "mechanics" ? "Mechanics" : "Tone"} data-testid={`voice-${layer}`}>
@@ -693,7 +696,7 @@ export function FidelityControl({ fidelity: f, voice, stale }: { fidelity: Retur
 function EmailChecksPanel({ checks, owners, stale }: { checks: NonNullable<CheckResponse["emailChecks"]>; owners: CheckResponse["owners"]; stale: boolean }) {
   const failing = checks.filter((c) => c.status === "fail").length;
   return (
-    <section aria-labelledby="email-checks-h" className="border-t border-line pt-5">
+    <section aria-labelledby="email-checks-h" className="border-t border-line-strong pt-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id="email-checks-h" className="font-heading text-lg text-ink">
           Email-level checks
@@ -701,21 +704,21 @@ function EmailChecksPanel({ checks, owners, stale }: { checks: NonNullable<Check
         {stale ? (
           <Badge tone="clarify">Stale — re-check</Badge>
         ) : (
-          <span className={cn("text-xs font-medium", failing ? "text-escalate" : "text-pass")}>{failing ? `${failing} missing · blocks approval` : "All present"}</span>
+          <span className={cn("text-sm font-semibold", failing ? "text-escalate" : "text-pass")}>{failing ? `${failing} missing · blocks approval` : "All present"}</span>
         )}
       </div>
-      <p className="mt-0.5 max-w-[70ch] text-xs text-muted">Required in every message by the region&apos;s legal rule set and the brand standard — checked once per email, not per claim.</p>
-      <ul className="mt-2 space-y-1.5">
+      <p className="mt-1 max-w-[70ch] text-sm leading-6 text-ink-soft">Required in every message by the region&apos;s legal rule set and the brand standard — checked once per email, not per claim.</p>
+      <ul className="mt-4 divide-y divide-line border-y border-line">
         {checks.map((c) => (
-          <li key={c.id} className="flex gap-2 text-xs">
-            <span aria-hidden className={cn("w-3 font-bold", c.status === "pass" ? "text-pass" : "text-escalate")}>
+          <li key={c.id} className="flex gap-3 py-2.5 text-sm leading-6">
+            <span aria-hidden className={cn("w-3 shrink-0 font-bold", c.status === "pass" ? "text-pass" : "text-escalate")}>
               {c.status === "pass" ? "✓" : "✗"}
             </span>
             <span className="sr-only">{c.status}: </span>
             <span>
               <span className="font-medium text-ink">{c.label}</span>{" "}
               <Badge tone={c.basis === "legal" ? "accent" : "neutral"}>{c.basis === "legal" ? "Legal rule" : "Brand standard"}</Badge>{" "}
-              <span className="text-muted">
+              <span className="text-ink-soft">
                 {c.detail}
                 {c.status === "fail" && owners[c.ownerId] ? ` Owner: ${owners[c.ownerId].role}.` : ""}
               </span>
@@ -749,19 +752,20 @@ function AudienceSweepCard({
   onSelectSegment?: (segment: AudienceSegment) => void;
 }) {
   return (
-    <details className="group border-t border-line pt-5 text-xs" id="audience-sweep-card">
-      <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent max-sm:py-2">
-        <span className="flex items-center gap-2">
+    <details className="group border-t border-line-strong pt-6 text-sm" id="audience-sweep-card">
+      <summary className="flex cursor-pointer list-none flex-col gap-1 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-sm:py-2">
+        <span className="flex items-baseline justify-between gap-4">
           <span className="font-heading text-lg">Who can receive this email?</span>
+          <span aria-hidden className="text-ink-soft group-open:rotate-180">▾</span>
         </span>
-        <span className="text-xs font-normal text-muted">
-          {audiences.summary} <span aria-hidden className="ml-1 text-muted">▾</span>
+        <span className="max-w-[70ch] text-sm leading-6 font-normal text-ink-soft">
+          {audiences.summary}
         </span>
       </summary>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[500px] text-left text-sm" aria-label="Audience eligibility by segment">
           <caption className="sr-only">Audience eligibility and blocking claims by segment</caption>
-          <thead className="border-y border-line bg-canvas font-label text-xs text-muted">
+          <thead className="border-y border-line-strong bg-canvas font-label text-xs text-ink-soft">
             <tr>
               {/* Segment, Result and Action shrink to their content; the blocking claims take the rest. */}
               <th scope="col" className="w-40 px-2 py-2 font-medium">Segment</th>
@@ -770,27 +774,27 @@ function AudienceSweepCard({
               <th scope="col" className="w-px whitespace-nowrap py-2 pr-0 pl-2 font-medium text-right">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line align-top">
+          <tbody className="divide-y divide-line border-b border-line-strong align-top">
             {audiences.segments.map((row) => {
               const isCurrent = sameSegment(currentSegment, row.segment);
               return (
                 <tr key={row.label} className={cn(isCurrent && "bg-canvas/50")}>
-                  <td className="px-2 py-2.5 font-medium text-ink">
+                  <td className="px-2 py-3 font-medium text-ink">
                     <span className="inline-block first-letter:uppercase">{row.label}</span>
-                    {isCurrent && <span className="ml-2 text-[11px] font-normal text-muted">(current)</span>}
+                    {isCurrent && <span className="ml-2 text-xs font-normal text-muted">(current)</span>}
                   </td>
-                  <td className="whitespace-nowrap px-2 py-2.5">
+                  <td className="whitespace-nowrap px-2 py-3">
                     {row.ok ? (
-                      <span className="inline-flex items-center gap-1 rounded bg-pass-soft px-1.5 py-0.5 text-[11px] font-semibold text-pass ring-1 ring-pass-line">
+                      <span className="inline-flex items-center gap-1 rounded bg-pass-soft px-1.5 py-0.5 text-xs font-semibold text-pass ring-1 ring-pass-line">
                         Safe
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded bg-escalate-soft px-1.5 py-0.5 text-[11px] font-semibold text-escalate ring-1 ring-escalate-line">
+                      <span className="inline-flex items-center gap-1 rounded bg-escalate-soft px-1.5 py-0.5 text-xs font-semibold text-escalate ring-1 ring-escalate-line">
                         Blocked
                       </span>
                     )}
                   </td>
-                  <td className="px-2 py-2.5 text-ink-soft">
+                  <td className="px-2 py-3 text-ink-soft">
                     {row.blocking.length === 0 ? (
                       <span className="text-muted">—</span>
                     ) : (
@@ -798,16 +802,16 @@ function AudienceSweepCard({
                         {row.blocking.map((b) => (
                           <li key={b.claimId}>
                             <span className="font-medium text-ink">&ldquo;{b.text}&rdquo;</span>
-                            <span className="text-[11px] text-muted"> (requires {b.requiredAudience})</span>
+                            <span className="text-xs text-muted"> (requires {b.requiredAudience})</span>
                           </li>
                         ))}
                       </ul>
                     )}
                   </td>
-                  <td className="whitespace-nowrap py-2.5 pr-0 pl-2 text-right">
+                  <td className="whitespace-nowrap py-3 pr-0 pl-2 text-right">
                     {row.ok ? (
                       isCurrent ? (
-                        <span className="text-muted text-[11px]">Active</span>
+                        <span className="text-xs text-muted">Active</span>
                       ) : (
                         <Button
                           size="sm"
@@ -819,7 +823,7 @@ function AudienceSweepCard({
                         </Button>
                       )
                     ) : (
-                      <span className="text-muted text-[11px]">—</span>
+                      <span className="text-xs text-muted">—</span>
                     )}
                   </td>
                 </tr>
@@ -828,7 +832,7 @@ function AudienceSweepCard({
           </tbody>
         </table>
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-[11px] text-muted">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <span>{audiences.summary}</span>
         {audiences.independent.length > 0 && (
           <span>{audiences.independent.length} independent non-PASS claim(s) not affected by audience</span>

@@ -98,7 +98,7 @@ export function SendWindowPanel({
   const canMove = !r.window && r.nearest && !stale;
 
   return (
-    <section aria-labelledby="send-window-h" className="border-t border-line pt-5">
+    <section aria-labelledby="send-window-h" className="border-t border-line-strong pt-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex items-center gap-2">
           <h3 id="send-window-h" className="font-heading text-lg text-ink">
@@ -106,13 +106,13 @@ export function SendWindowPanel({
           </h3>
           {stale && <Badge tone="clarify">Stale — re-check</Badge>}
         </div>
-        <span className="text-[11px] text-muted">
+        <span className="font-label text-xs text-ink-soft">
           Booking {formatWindow(campaign.bookingWindow)} and stay {formatWindow(campaign.stayWindow)} held fixed
         </span>
       </div>
 
       {/* The answer first, in words; the chart backs it up. */}
-      <div className="mt-2 space-y-1.5 text-sm leading-6">
+      <div className="mt-2 max-w-[70ch] space-y-2 text-sm leading-6">
         {r.window && r.persistent.length === 0 && (
           <p className="text-ink">
             <span aria-hidden className="mr-1 font-bold text-pass">
@@ -146,13 +146,13 @@ export function SendWindowPanel({
         )}
         {!highlight && <p className="text-ink">No send date in the analysed range makes the time-sensitive claims pass.</p>}
         {highlight && opens.length > 0 && (
-          <p className="text-xs text-ink-soft">
+          <p className="text-ink-soft">
             <span className="font-medium text-ink">Earliest {short(highlight.start)}:</span>{" "}
             {opens.map((g) => (g.title ? `${g.title} ${g.edge === "opens" ? "may be published from that day" : "stops being publishable the day before"}` : "verdicts change that day")).join("; ")}.
           </p>
         )}
         {highlight && (
-          <p className="text-xs text-ink-soft">
+          <p className="text-ink-soft">
             <span className="font-medium text-ink">Latest {short(highlight.end)}:</span>{" "}
             {closes.length
               ? closes.map((g) => (g.title ? `${g.title} ${g.edge === "closes" ? `may be published only through ${short(highlight.end)}` : "starts the next day"}` : "verdicts change the next day")).join("; ")
@@ -171,9 +171,9 @@ export function SendWindowPanel({
       </div>
 
       {r.timeSensitive.length === 0 ? (
-        <p className="mt-3 text-xs text-muted">No claim in this email depends on the send date between {formatWindow(r.range)}.</p>
+        <p className="mt-3 text-sm leading-6 text-ink-soft">No claim in this email depends on the send date between {formatWindow(r.range)}.</p>
       ) : (
-        <div className="mt-4" data-chart onMouseLeave={() => setTip(null)}>
+        <div className="mt-5" data-chart onMouseLeave={() => setTip(null)}>
           <p className="sr-only">
             Verdicts by send date from {formatWindow(r.range)}. Each segment of the whole-email row can be focused for its dates and verdict; the table view below lists
             the same data for every claim.
@@ -189,7 +189,7 @@ export function SendWindowPanel({
             <ul className="relative space-y-1.5 py-1">
               {shown.map((row, ri) => (
                 <li key={ri} className="flex items-center gap-2">
-                  <span className={cn("w-38 shrink-0 truncate text-[11px]", row.whole ? "font-semibold text-ink" : "text-ink-soft")} title={row.label}>
+                  <span className={cn("w-38 shrink-0 truncate text-xs", row.whole ? "font-semibold text-ink" : "text-ink-soft")} title={row.label}>
                     {row.label}
                     {row.count > 1 && <span className="text-muted"> ×{row.count}</span>}
                   </span>
@@ -218,7 +218,7 @@ export function SendWindowPanel({
               ))}
             </ul>
             {tip && (
-              <div className="pointer-events-none absolute z-10 w-64 -translate-x-1/2 -translate-y-full rounded-lg border border-line bg-paper px-3 py-2 text-[11px] shadow-lg" style={{ left: tip.x, top: tip.y - 6 }}>
+              <div className="pointer-events-none absolute z-10 w-64 -translate-x-1/2 -translate-y-full rounded-lg border border-line-strong bg-paper px-3 py-2 text-xs leading-5 shadow-lg" style={{ left: tip.x, top: tip.y - 6 }}>
                 <p className="font-semibold text-ink">{tip.title}</p>
                 <ul className="mt-1 space-y-0.5 text-ink-soft">
                   {tip.lines.map((l, i) => (
@@ -229,16 +229,16 @@ export function SendWindowPanel({
             )}
           </div>
           {/* Month axis: hairline ticks at the first of each month. */}
-          <div className="relative ml-40 h-5 border-t border-line">
+          <div className="relative ml-40 h-6 border-t border-line">
             {ticks.map((d) => (
               <span key={d} className="absolute top-0 h-1.5 w-px bg-line-strong" style={{ left: `${pos(d)}%` }}>
-                <span className={cn("absolute top-1.5 text-[10px] whitespace-nowrap text-muted tabular-nums", pos(d) > 90 ? "right-1" : "left-1")}>{formatDate(d).replace(/^(\w+) 1, (\d{4})$/, d.slice(5, 7) === "01" || d === ticks[0] ? "$1 $2" : "$1")}</span>
+                <span className={cn("absolute top-1.5 font-label text-xs whitespace-nowrap text-muted tabular-nums", pos(d) > 90 ? "right-1" : "left-1")}>{formatDate(d).replace(/^(\w+) 1, (\d{4})$/, d.slice(5, 7) === "01" || d === ticks[0] ? "$1 $2" : "$1")}</span>
               </span>
             ))}
           </div>
-          {hidden > 0 && <p className="mt-1 text-[11px] text-muted">+{hidden} more time-sensitive claim(s) in the table.</p>}
+          {hidden > 0 && <p className="mt-1 text-xs text-muted">+{hidden} more time-sensitive claim(s) in the table.</p>}
           {/* Legend: identity never by color alone. */}
-          <ul className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-soft" aria-label="Legend">
+          <ul className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft" aria-label="Legend">
             {(["PASS", "CLARIFY", "ESCALATE"] as Verdict[]).map((v) => (
               <li key={v} className="flex items-center gap-1.5">
                 <span aria-hidden className={cn("h-2.5 w-4 rounded-[3px]", MARK[v])} /> {ICON[v]} {VERDICT_LABEL[v]}
@@ -256,34 +256,34 @@ export function SendWindowPanel({
         </div>
       )}
 
-      <details className="mt-3 text-xs">
-        <summary className="cursor-pointer text-accent hover:underline max-sm:py-2.5">Table view and method</summary>
-        <div className="mt-2 overflow-x-auto">
+      <details className="mt-4 text-sm">
+        <summary className="cursor-pointer font-medium text-accent hover:underline max-sm:py-2.5">Table view and method</summary>
+        <div className="mt-3 overflow-x-auto border-y border-line-strong">
           <table className="w-full min-w-[480px] text-left">
-            <thead className="text-[11px] text-muted">
+            <thead className="bg-canvas font-label text-xs text-ink-soft">
               <tr>
-                <th className="py-1 pr-3 font-medium">Send dates</th>
-                <th className="py-1 pr-3 font-medium">Email</th>
-                <th className="py-1 font-medium">Claims not passing</th>
+                <th className="px-3 py-2 font-medium">Send dates</th>
+                <th className="py-2 pr-3 font-medium">Email</th>
+                <th className="py-2 pr-3 font-medium">Claims not passing</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="divide-y divide-line border-t border-line">
               {r.segments.map((s, i) => {
                 const bad = r.claims.map((c, j) => (s.results[j] === "PASS" ? null : `${c.text} (${REASON_LABEL[s.reasons[j]].toLowerCase()})`)).filter(Boolean);
                 return (
                   <tr key={i} className="align-top">
-                    <td className="py-1 pr-3 whitespace-nowrap text-ink tabular-nums">{formatWindow({ start: s.start, end: s.end })}</td>
-                    <td className="py-1 pr-3 whitespace-nowrap text-ink">
+                    <td className="px-3 py-2.5 whitespace-nowrap text-ink tabular-nums">{formatWindow({ start: s.start, end: s.end })}</td>
+                    <td className="py-2.5 pr-3 whitespace-nowrap text-ink">
                       {ICON[worstOf(s.results)]} {VERDICT_LABEL[worstOf(s.results)]}
                     </td>
-                    <td className="py-1 text-ink-soft">{bad.length ? [...new Set(bad)].join("; ") : "None"}</td>
+                    <td className="py-2.5 pr-3 text-ink-soft">{bad.length ? [...new Set(bad)].join("; ") : "None"}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-        <p className="mt-2 leading-5 text-muted">
+        <p className="mt-3 max-w-[70ch] leading-6 text-ink-soft">
           ClaimCheck re-ran the deterministic verifier for every send date from {formatWindow(r.range)}
           {r.rangeEnd === "booking_window" ? " (a later send would miss the booking window)" : ""}. Verdicts can only change on a day when some source&apos;s publish window opens or
           closes, so it evaluated those {r.evaluations} dates exactly instead of all {total}. The claims are the same on every date — only the date they are judged on

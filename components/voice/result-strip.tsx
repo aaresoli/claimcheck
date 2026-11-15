@@ -12,10 +12,10 @@ export const possessive = (name: string) => `${name}’s`;
 export function StripItem({ label, value, children, className }: { label: string; value: ReactNode; children?: ReactNode; className?: string }) {
   return (
     <div className={cn("min-w-0 border-t border-line py-3", className)}>
-      <dt className="font-label text-xs text-muted">{label}</dt>
-      <dd className="mt-0.5">
+      <dt className="font-label text-[0.8125rem] leading-5 text-ink-soft">{label}</dt>
+      <dd className="mt-1">
         <p className="font-heading text-lg leading-snug text-ink">{value}</p>
-        {children && <div className="mt-1 space-y-1 text-sm leading-5 text-ink-soft">{children}</div>}
+        {children && <div className="mt-1.5 space-y-1 text-sm leading-6 text-ink-soft">{children}</div>}
       </dd>
     </div>
   );
@@ -85,7 +85,7 @@ export function VoiceDetail({ a, showReasons }: { a: DraftAnalysis; showReasons:
       )}
       {showReasons && a.voice.lowest.length > 0 && (
         <div className="pt-1">
-          <p className="font-label text-xs text-muted">Why it scores lower on {possessive(a.voice.brandShortName)} profile</p>
+          <p className="font-label text-[0.8125rem] text-ink-soft">Why it scores lower on {possessive(a.voice.brandShortName)} profile</p>
           <ul className="mt-1 space-y-1">
             {a.voice.lowest.map((d) => (
               <li key={d.label} className="border-l-2 border-line-strong pl-2.5">
@@ -106,27 +106,27 @@ export function VoiceDetail({ a, showReasons }: { a: DraftAnalysis; showReasons:
 export function FactsTable({ a, caption }: { a: DraftAnalysis; caption: string }) {
   const facts = [...a.facts].sort((x, y) => x.key.localeCompare(y.key));
   return (
-    <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
-      <table className="w-full min-w-[34rem] text-left text-sm leading-5">
+    <div className="mt-3 overflow-x-auto rounded-lg border border-line-strong bg-paper" tabIndex={0} role="region" aria-label={caption}>
+      <table className="w-full min-w-[34rem] text-left text-sm leading-6">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-y border-line bg-canvas font-label text-xs text-muted">
-            <th scope="col" className="px-2 py-2 font-medium">Claim</th>
-            <th scope="col" className="px-2 py-2 font-medium">Type</th>
-            <th scope="col" className="px-2 py-2 font-medium">Source</th>
-            <th scope="col" className="px-2 py-2 font-medium">Owner</th>
+          <tr className="border-b border-line-strong bg-canvas font-label text-xs text-ink-soft">
+            <th scope="col" className="px-3 py-2.5 font-medium">Claim</th>
+            <th scope="col" className="px-3 py-2.5 font-medium">Type</th>
+            <th scope="col" className="px-3 py-2.5 font-medium">Source</th>
+            <th scope="col" className="px-3 py-2.5 font-medium">Owner</th>
           </tr>
         </thead>
         <tbody>
           {facts.map((f) => (
-            <tr key={f.key} className="border-b border-line align-top">
-              <th scope="row" className="px-2 py-2 font-medium break-words text-ink">
+            <tr key={f.key} className="border-t border-line align-top first:border-t-0">
+              <th scope="row" className="px-3 py-3 font-medium break-words text-ink">
                 {f.text}
                 {f.mentions > 1 && <span className="ml-1 font-label text-xs font-normal text-muted">(mentioned {f.mentions}×)</span>}
                 {f.result !== "PASS" && <span className="ml-1 font-label text-xs text-escalate">[{VERDICT_LABEL[f.result]}: does not pass]</span>}
               </th>
-              <td className="px-2 py-2 text-ink-soft">{f.typeLabel}</td>
-              <td className="px-2 py-2 text-ink-soft">
+              <td className="px-3 py-3 text-ink-soft">{f.typeLabel}</td>
+              <td className="px-3 py-3 text-ink-soft">
                 {f.source ? (
                   <>
                     <span className="font-mono text-xs text-ink">{f.source.id}</span>
@@ -137,7 +137,7 @@ export function FactsTable({ a, caption }: { a: DraftAnalysis; caption: string }
                   "No matching source"
                 )}
               </td>
-              <td className="px-2 py-2 text-ink-soft">{f.source?.ownerRole ?? "—"}</td>
+              <td className="px-3 py-3 text-ink-soft">{f.source?.ownerRole ?? "—"}</td>
             </tr>
           ))}
         </tbody>

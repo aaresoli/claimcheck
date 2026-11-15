@@ -1999,3 +1999,73 @@ children, each diff reviewed before commit.
 - Limit stated on the page: voice is set by the brand and the traveler profile. A hotel or region changes which facts
   and rules apply, not the tone; region-specific wording conventions are not built.
 
+## UI pass 2: the form's materials (Nov 14, 2026, branch `refine/ui-pass-2`)
+
+A second pass with the frontend-design skill, asked for as a refinement of the whole app. The Nov 10 redesign set the
+direction ("the official form") and the rules; on screen it had come out flat: a white page, white panels and hairlines
+at one weight, much of the reading text at 12px grey. This pass keeps the direction and gives it materials. No
+user-visible words changed, and nothing under `/lib`, `/data`, `/app/actions`, `/app/api`, `/tests` or `/e2e`.
+
+### Three materials
+- **Ink.** The masthead, the notice strip above it and the footer are ink (`#171C33`, strip `#0E1226`) with reversed
+  type. New tokens for type on ink: `on-ink-soft` (10:1 on ink), `accent-bright` (7:1), `on-ink-line` for rules.
+  `accent` and `muted` are never used on ink. The focus ring is white inside `.on-ink`; menus that open from the
+  masthead are `.on-paper` and take the accent ring back. The wordmark gets a mark: the product's own PASS stamp, a
+  ruled box with a tick (dropped under 420px so the persona switcher stays on the first row).
+- **Security tint.** Every page opens in the page band (`page-band` in `globals.css`): a full-width tinted strip
+  printed on its right-hand side with a guilloche, the interlaced line pattern of a cheque or a security envelope,
+  fading out before it reaches the text. `PageHeader` applies it; the review workspace puts its title, campaign summary
+  and progress rail in it; the overview puts its hero in it; sign-in, 404 and error use it through `StatusPage`. The
+  pattern is an inline SVG data URI (allowed by the existing `img-src data:`), so there is still no network request.
+  It is the one decorative element in the app.
+- **Paper.** The page stays white. Panels get a `line-strong` outline and a shaded head (`CardHeader`, `RecordHeader`),
+  like the section heads of a printed form. The email under review is the one object drawn as paper with a shadow:
+  the `sheet` utility, used wherever an email is shown the way its reader sees it (the overview's proof sheet, the
+  checked email in Step 4 and its stale version, `/voice`, the brand example, the study and blind-test emails).
+
+### Rules added to the Nov 10 ones
+- **Reading size.** Anything a person must read to understand or act is at least `text-sm leading-6 text-ink-soft`.
+  `text-xs text-muted` is for tertiary notes only; labels that name a field or a column are `font-label` in
+  `text-ink-soft`. Nothing is below 12px except the verdict stamp. The label cut went from 88% to 92% width.
+- **Rule weights.** The outer rules of a block (a section's top rule, a figure row, a table frame, a panel) are
+  `line-strong`; dividers inside it stay `line`.
+- **Section rhythm.** Section h2s are `font-heading text-xl`; long pages (`/research`, `/how-it-works`,
+  `/data-sources`) give each section a `line-strong` top rule and prose capped near 70 characters.
+- **Notices** share one pattern (tinted fill, inset ring, body in ink, the lead phrase in the tone colour).
+- **Selected states are solid.** Filter pills, view switches and the evaluation set switcher fill with the accent when
+  selected, instead of a pale tint.
+- **Code is ink.** API samples and console output on `/api-docs` are ink panels.
+- The large verdict stamp has the double rule of a rubber stamp. Verdict, chart-mark, heat and brand colours are
+  unchanged.
+
+### Things found on the way
+- **Glyph spacing on Linux.** Chrome on Linux rounds each glyph advance, which closed the word gaps in the narrow
+  label cut ("Setdates"). `text-rendering: geometricPrecision` on `body` turns fractional advances on.
+- **The band must not be a stacking context.** With `isolation: isolate` on the band, the data-sources pack preview
+  (a dialog opened from the page header's actions) sat under the sticky masthead and its close button could not be
+  clicked; `e2e/smoke.spec.ts` caught it. The band's two layers now sit at `z-index: -1` in the root context.
+- **`text-wrap` rules were unlayered** and beat `whitespace-nowrap` on any `<p>`; they are in `@layer base` now.
+- **The overview's evaluation caveats** were a 20-line block of 12px text beside an empty half-page. They are now
+  running text in two columns under the three figures, word for word.
+- **The architecture figure's nodes carry the legend's tones** (dashed amber for the untrusted drafter, a green rule
+  for the extractor and verifier). The legend's meanings are unchanged; the old figure drew every node alike.
+- `lib/cn.ts` is a plain join (no tailwind-merge), so a conflicting class passed through `className` wins or loses on
+  stylesheet order. Left as is; where an override mattered it was written as a parent selector or with `!`.
+
+### How this was run
+- Direction, the foundation (tokens, shell, page band, sheet, panels, the overview and the review header) and review
+  by Claude Fable 5.2. The page sweeps were four briefs to Claude Opus 5.5 (medium), each in its own worktree and on
+  its own port, two at a time: review workspace and rollout; queue, inbox, approved, registry and data sources;
+  evaluate, research and impact; the explanatory and status pages. Each child worked from screenshots at 1440 and
+  390 px, was barred from the foundation files and from committing, and its patch was applied with
+  `git apply --3way` and reviewed from screenshots before its commit.
+- With a symlinked `node_modules` in a worktree Turbopack will not start; the children ran `next dev --webpack`.
+
+### Left as is
+- "→" on links and buttons and "·" separators in copy, as on Nov 11: read by tests and the demo script.
+- The long page-header descriptions on `/research` and `/api-docs` are existing copy and sit in the band at full
+  length.
+- The printable audit record (`app/api/audit/[id]/print-report.ts`) keeps the Nov 11 styling; it is a standalone
+  document and was not restyled in this pass.
+- The error page could still not be triggered for a screenshot; its markup was read, not seen.
+

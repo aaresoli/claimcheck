@@ -22,19 +22,24 @@ import { demoToday } from "@/lib/runtime/clock";
 export const metadata: Metadata = { title: "Data sources" };
 export const dynamic = "force-dynamic";
 
-const card = "rounded-xl border border-line bg-paper";
+const card = "overflow-clip rounded-xl border border-line-strong bg-paper";
+const summaryCls =
+  "flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 hover:bg-canvas [&::-webkit-details-marker]:hidden";
+const summaryTitle = "font-heading text-base text-ink";
+const summaryNote = "mt-1 block max-w-[75ch] text-sm leading-6 font-normal tracking-normal text-ink-soft [font-stretch:100%]";
+const chevron = "shrink-0 text-ink-soft transition-transform group-open:rotate-180";
 
 function Section({ id, title, meta, intro, children }: { id: string; title: string; meta?: ReactNode; intro?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="border-t border-line pt-12 first:border-t-0 first:pt-0">
-      <div className="mb-7 max-w-3xl">
-        <div className="flex flex-wrap items-baseline gap-x-3">
-          <h2 id={id} className="font-heading scroll-mt-24 text-xl text-ink">
+    <section aria-labelledby={id} className="border-t border-line-strong pt-12 first:border-t-0 first:pt-0">
+      <div className="mb-8 max-w-3xl">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h2 id={id} className="font-heading text-xl leading-7 text-ink">
             {title}
           </h2>
-          {meta && <span className="font-label text-xs text-muted tabular-nums">{meta}</span>}
+          {meta && <span className="font-label text-[0.8125rem] text-ink-soft tabular-nums">{meta}</span>}
         </div>
-        {intro && <p className="mt-2 max-w-[70ch] text-base leading-7 text-ink-soft">{intro}</p>}
+        {intro && <p className="mt-3 max-w-[70ch] text-base leading-7 text-ink-soft">{intro}</p>}
       </div>
       {children}
     </section>
@@ -57,22 +62,22 @@ function HotelComparison({ rows }: { rows: PropertyPortfolioRow[] }) {
   const campaigns = new Map<string, string>();
   for (const r of rows) for (const c of r.campaigns) if (!campaigns.has(c.campaignId)) campaigns.set(c.campaignId, cleanCampaignTitle(c.campaignTitle));
 
-  const rowHead = "px-5 py-3.5 text-left align-top text-[13px] font-medium text-muted";
+  const rowHead = "px-5 py-3.5 text-left align-top font-label text-[0.8125rem] font-medium text-ink-soft";
   const cell = "px-4 py-3.5 align-top";
   const group = (label: string) => (
-    <tr className="bg-canvas">
-      <th colSpan={rows.length + 1} scope="colgroup" className="px-5 py-2 text-left text-[13px] font-semibold text-ink">
+    <tr className="border-t border-line-strong bg-canvas">
+      <th colSpan={rows.length + 1} scope="colgroup" className="px-5 py-2.5 text-left font-heading text-sm text-ink">
         {label}
       </th>
     </tr>
   );
 
   return (
-    <div className={cn(card, "overflow-x-auto")} tabIndex={0} role="region" aria-label="Hotel comparison table">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Hotel comparison table">
       <table className="w-full min-w-[960px] table-fixed text-sm">
         <thead className="border-b border-line-strong">
           <tr>
-            <th className="w-48 px-5 py-4 text-left align-bottom text-[13px] font-medium text-muted">Hotel</th>
+            <th className="w-48 px-5 py-4 text-left align-bottom font-label text-xs font-medium text-ink-soft">Hotel</th>
             {rows.map((r) => (
               <th key={r.id} scope="col" className="px-4 py-4 text-left align-top font-normal">
                 <BrandChip brandId={r.brandId} short />
@@ -254,7 +259,7 @@ export default async function DataSourcesPage() {
               When a source is missing or out of date, a language model fills the gap by inventing a price, a perk or a link. Every record ClaimCheck checks against traces
               back to one of these sources, each with a named owner, a refresh cadence and the production system it would come from.
             </p>
-            <p className="mt-3 text-[13px] text-muted">All values are sample data modeled on public information. Legal rules cite the real regulations. Role names only.</p>
+            <p className="mt-3 text-[0.8125rem] leading-6 text-muted">All values are sample data modeled on public information. Legal rules cite the real regulations. Role names only.</p>
           </>
         }
         actions={
@@ -270,18 +275,19 @@ export default async function DataSourcesPage() {
         }
       />
 
-      <div className="mb-8 max-w-3xl rounded-lg bg-canvas px-4 py-3 text-sm">
-        <p className="font-semibold text-ink">What this means for a pilot</p>
-        <p className="mt-1 max-w-[70ch] leading-6 text-ink-soft">
+      <div className="mb-14">
+      <div className="max-w-[70ch]">
+        <p className="font-heading text-lg leading-7 text-ink">What this means for a pilot</p>
+        <p className="mt-2 text-base leading-7 text-ink-soft">
           A production pilot would connect ClaimCheck to existing systems of record for rates, fee disclosures, hotel facts, and legal guidance. The proposed control matrix maps questions to responsible teams and refresh targets. A sensible first scope is high-frequency claims such as rates, fees, and standard perks, with a small group of data owners.
         </p>
       </div>
 
-      <FigureRow cols={5} className="mb-14">
+      <FigureRow cols={5} className="mt-8">
         {stats.map((s) => (
           <Figure key={s.label} label={s.label} value={s.value} note={s.note}>
             {s.href && (
-              <dd className="no-print mt-1 text-[13px]">
+              <dd className="no-print mt-1.5 text-[0.8125rem]">
                 <a href={s.href} className="font-medium text-accent hover:underline">
                   See the list →
                 </a>
@@ -290,6 +296,7 @@ export default async function DataSourcesPage() {
           </Figure>
         ))}
       </FigureRow>
+      </div>
 
       <div className="grid gap-12 lg:grid-cols-[11rem_1fr]">
         <PageToc items={toc} />
@@ -319,35 +326,35 @@ export default async function DataSourcesPage() {
             intro="Which source has the final word for each kind of content. The region's legal rules are checked first on every claim, and a legal result overrides everything else. Beyond that there is no ranking: each claim belongs to exactly one category, and only that category's sources decide it."
           >
             <details className={cn(card, "group")}>
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">
-                <span>
+              <summary className={summaryCls}>
+                <span className={summaryTitle}>
                   Content authority table
-                  <span className="mt-0.5 block text-sm font-normal text-ink-soft">
+                  <span className={summaryNote}>
                     Priority order, category mapping, production analog, and fallback behavior for all {AUTHORITY_MAP.length} content categories.
                   </span>
                 </span>
-                <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                <span aria-hidden className={chevron}>
                   ▾
                 </span>
               </summary>
-              <div className="border-t border-line p-5">
+              <div className="border-t border-line-strong p-5">
                 <AuthorityMapTable linkToInventory />
               </div>
             </details>
 
             <details className={cn(card, "group mt-5")}>
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">
-                <span>
+              <summary className={summaryCls}>
+                <span className={summaryTitle}>
                   US and EU legal rule sets
-                  <span className="mt-0.5 block text-sm font-normal text-ink-soft">
+                  <span className={summaryNote}>
                     {legalRuleCount} rules. The same &ldquo;Best Rate Guarantee&rdquo; passes in the US and goes to Legal in the EU.
                   </span>
                 </span>
-                <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                <span aria-hidden className={chevron}>
                   ▾
                 </span>
               </summary>
-              <div className="border-t border-line p-5">
+              <div className="border-t border-line-strong p-5">
                 <RegionalRuleSets />
               </div>
             </details>
@@ -368,18 +375,18 @@ export default async function DataSourcesPage() {
             intro="The same claim can pass at one hotel and be flagged at another. Each hotel has its own operating model, fees, approved rates, campaign decisions and exceptions. At franchised hotels, questions go to the owner's staff (shown in bold)."
           >
             <details className={cn(card, "group")}>
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">
-                <span>
+              <summary className={summaryCls}>
+                <span className={summaryTitle}>
                   Explore hotel-by-hotel comparison table
-                  <span className="mt-0.5 block text-sm font-normal text-ink-soft">
+                  <span className={summaryNote}>
                     Detailed matrix comparing fees, rates, packages, amenities, opt-ins, exceptions, and routing across all {registry.properties.length} hotels.
                   </span>
                 </span>
-                <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                <span aria-hidden className={chevron}>
                   ▾
                 </span>
               </summary>
-              <div className="border-t border-line">
+              <div className="border-t border-line-strong">
                 <HotelComparison rows={portfolio} />
               </div>
             </details>
@@ -391,62 +398,62 @@ export default async function DataSourcesPage() {
             intro="Every CLARIFY and ESCALATE goes to exactly one owner, chosen by the content type and by whether the hotel is Marriott-managed or franchised. Bold marks where a franchised hotel routes to someone different."
           >
             <details className={cn(card, "group")}>
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">
-                <span>
+              <summary className={summaryCls}>
+                <span className={summaryTitle}>
                   Owner routing by operating model
-                  <span className="mt-0.5 block text-sm font-normal text-ink-soft">
+                  <span className={summaryNote}>
                     Routing matrix showing default vs. franchised property owners for each claim type.
                   </span>
                 </span>
-                <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                <span aria-hidden className={chevron}>
                   ▾
                 </span>
               </summary>
-              <div className="border-t border-line p-5">
+              <div className="border-t border-line-strong p-5">
                 <OwnerRoutingTable />
               </div>
             </details>
 
             <details className={cn(card, "group mt-5")}>
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium text-ink [&::-webkit-details-marker]:hidden">
-                <span>
+              <summary className={summaryCls}>
+                <span className={summaryTitle}>
                   Owner contacts
-                  <span className="mt-0.5 block text-sm font-normal text-ink-soft">
+                  <span className={summaryNote}>
                     {registry.owners.length} roles
                     {sharedSla !== undefined && <>. Each responds within {sharedSla} business hours, then it escalates</>}. Sample helplines and FAQ links.
                   </span>
                 </span>
-                <span aria-hidden className="text-muted transition-transform group-open:rotate-180">
+                <span aria-hidden className={chevron}>
                   ▾
                 </span>
               </summary>
-              <ul className="grid gap-4 border-t border-line p-5 md:grid-cols-2">
+              <ul className="grid gap-4 border-t border-line-strong p-5 md:grid-cols-2">
                 {registry.owners.map((o) => {
                   const faq = registry.sources.find((s) => s.id === o.faqLinkId);
                   const scope = o.operatingModels.length === 0 ? "All hotels" : o.operatingModels.includes("franchised") ? "Franchised hotels" : "Managed hotels";
                   return (
-                    <li key={o.id} className="border-b border-line p-4 last:border-b-0">
+                    <li key={o.id} className="rounded-lg bg-canvas px-4 py-4">
                       <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="font-medium text-ink">{o.role}</p>
-                          <p className="text-[13px] text-muted">{o.team}</p>
+                        <div className="min-w-0">
+                          <p className="font-heading text-[0.9375rem] leading-6 text-ink">{o.role}</p>
+                          <p className="text-[0.8125rem] leading-5 text-ink-soft">{o.team}</p>
                         </div>
-                        <span className="shrink-0 text-[13px] text-muted">{scope}</span>
+                        <span className="shrink-0 font-label text-[0.8125rem] text-ink-soft">{scope}</span>
                       </div>
-                      <dl className="mt-3 grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1.5 border-t border-line pt-3 text-[13px] leading-5">
-                        <dt className="text-muted">Owns</dt>
-                        <dd className="text-ink-soft">{o.owns.map((ct) => CLAIM_TYPE_LABEL[ct]).join(", ")}</dd>
+                      <dl className="mt-3 grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1.5 border-t border-line pt-3 text-[0.8125rem] leading-5 [&_dt]:font-label [&_dt]:text-ink-soft">
+                        <dt>Owns</dt>
+                        <dd className="text-ink">{o.owns.map((ct) => CLAIM_TYPE_LABEL[ct]).join(", ")}</dd>
                         {sharedSla === undefined && (
                           <>
-                            <dt className="text-muted">Responds in</dt>
-                            <dd className="text-ink-soft">{o.slaHours} business hours</dd>
+                            <dt>Responds in</dt>
+                            <dd className="text-ink">{o.slaHours} business hours</dd>
                           </>
                         )}
-                        <dt className="text-muted">Escalates to</dt>
-                        <dd className="text-ink-soft">{o.escalatesTo}</dd>
-                        <dt className="text-muted">Helpline</dt>
-                        <dd className="text-ink-soft tabular-nums">{o.helpline.replace(/\s*\(sample\)$/, "")}</dd>
-                        <dt className="text-muted">FAQ</dt>
+                        <dt>Escalates to</dt>
+                        <dd className="text-ink">{o.escalatesTo}</dd>
+                        <dt>Helpline</dt>
+                        <dd className="text-ink tabular-nums">{o.helpline.replace(/\s*\(sample\)$/, "")}</dd>
+                        <dt>FAQ</dt>
                         <dd className="break-all text-ink-soft">{faq?.claimType === "link" ? faq.value.url.replace(/^https?:\/\//, "") : "—"}</dd>
                       </dl>
                     </li>

@@ -26,8 +26,8 @@ import { cn } from "@/lib/cn";
 const inputClass =
   "h-10 w-full rounded-md border border-control bg-paper px-3 text-sm text-ink focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
 const textareaClass =
-  "w-full rounded-md border border-control bg-paper p-3 text-sm text-ink focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
-const labelClass = "font-label mb-1 block text-xs text-muted";
+  "w-full rounded-md border border-control bg-paper p-3 text-sm leading-6 text-ink focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
+const labelClass = "font-label mb-1.5 block text-[0.8125rem] text-ink-soft";
 
 const ELITE_TIERS: EliteTier[] = ["Silver", "Gold", "Platinum", "Titanium", "Ambassador"];
 
@@ -198,15 +198,15 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       {/* Read-only notice */}
       <div
         role="region"
         aria-label="Simulation notice"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-canvas px-4 py-3 text-xs text-ink-soft"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink ring-1 ring-line ring-inset"
       >
-        <div className="flex items-center gap-2">
-          <span className="font-semibold text-ink">Read-only check:</span>
+        <div className="min-w-0 flex-1">
+          <span className="font-semibold text-ink">Read-only check:</span>{" "}
           <span>This simulation evaluates temporal authority, region legal checks, and amenity facts across hotels. It records no runtime state and never sends email.</span>
         </div>
         <Badge tone="neutral">Simulated</Badge>
@@ -218,7 +218,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <CardTitle>1 · Email template &amp; demo presets</CardTitle>
-              <p className="mt-1 text-xs text-muted">
+              <p className="mt-1 max-w-[70ch] text-sm leading-6 text-ink-soft">
                 Choose a demo email scenario to see cross-hotel differences, or edit and paste your own copy.
               </p>
             </div>
@@ -230,13 +230,13 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
         <CardBody className="space-y-6">
           {/* Preset scenarios list */}
           <div>
-            <h3 className="font-label mb-2 text-xs text-muted">
+            <h3 className="font-heading mb-2.5 text-base text-ink">
               Demo scenarios
             </h3>
             <div
               role="group"
               aria-label="Demo scenarios"
-              className="grid border-t border-line lg:grid-cols-2"
+              className="grid border-t border-line-strong lg:grid-cols-2"
             >
               {scenarios.map((s) => {
                 const active = selectedScenarioId === s.id;
@@ -248,19 +248,19 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                     onClick={() => handleSelectScenario(s)}
                     aria-pressed={active}
                     className={cn(
-                      "flex min-w-0 flex-col border-b border-line px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent lg:even:border-l",
+                      "flex min-w-0 flex-col border-b border-line px-3 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent lg:even:border-l",
                       active ? "bg-accent-soft" : "bg-paper hover:bg-canvas",
                     )}
                   >
                     <div className="mb-1 flex flex-wrap items-center gap-1.5">
                       <BrandChip brandId={s.campaign.brandId} short />
-                      <span className="font-label text-xs text-muted">
+                      <span className="font-label text-xs text-ink-soft">
                         {hotel?.city} · {s.campaign.region}
                       </span>
                       {s.rolloutPreset && <Badge tone="accent">Preset</Badge>}
                     </div>
-                    <span className="font-heading text-sm text-ink">{s.title}</span>
-                    <span className="mt-1 line-clamp-2 text-xs leading-4 text-muted">
+                    <span className="font-heading text-[0.9375rem] leading-6 text-ink">{s.title}</span>
+                    <span className="mt-0.5 line-clamp-2 text-[0.8125rem] leading-5 text-ink-soft">
                       {s.summary}
                     </span>
                   </button>
@@ -270,7 +270,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
           </div>
 
           {/* Merge token helper note */}
-          <div className="rounded-lg bg-canvas px-4 py-3 text-xs text-ink-soft">
+          <div className="rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
             <span className="font-semibold text-ink">Merge tokens:</span> Use{" "}
             <code className="rounded-sm bg-paper px-1 py-0.5 font-mono text-ink">
               {"{{hotel_name}}"}
@@ -283,7 +283,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
           </div>
 
           {/* Draft fields */}
-          <div className="grid gap-4">
+          <div className="grid gap-5">
             <div>
               <label htmlFor="template-subject" className={labelClass}>
                 Subject line
@@ -333,7 +333,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <CardTitle>2 · Target hotels</CardTitle>
-              <p className="mt-1 text-xs text-muted">
+              <p className="mt-1 max-w-[70ch] text-sm leading-6 text-ink-soft">
                 Select properties to evaluate this campaign against. Operating model drives local owner routing.
               </p>
             </div>
@@ -349,16 +349,16 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
             const brandProps = properties.filter((p) => p.brandId === b.id);
             if (!brandProps.length) return null;
             return (
-              <div key={b.id} className="space-y-2">
-                <div className="flex items-center justify-between border-b border-line pb-1">
+              <div key={b.id} className="space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-strong pb-2">
                   <div className="flex items-center gap-2">
                     <BrandChip brandId={b.id} />
-                    <span className="text-xs text-muted">({brandProps.length} hotels)</span>
+                    <span className="font-label text-[0.8125rem] text-ink-soft">({brandProps.length} hotels)</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => selectBrandHotels(b.id)}
-                    className="text-xs text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                    className="text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-sm:min-h-10"
                   >
                     Select {b.shortName} only
                   </button>
@@ -381,7 +381,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                             onChange={() => toggleHotel(p.id)}
                           />
                           <span className="font-medium text-ink">{p.name}</span>
-                          <span className="font-label text-xs text-muted">
+                          <span className="font-label text-[0.8125rem] text-ink-soft">
                             {p.city} · {p.region} · {p.operatingModel === "managed" ? "Managed" : "Franchised"}
                           </span>
                         </label>
@@ -399,11 +399,11 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
       <Card>
         <CardHeader>
           <CardTitle>3 · Campaign parameters</CardTitle>
-          <p className="mt-1 text-xs text-muted">
+          <p className="mt-1 max-w-[70ch] text-sm leading-6 text-ink-soft">
             Send date, booking and stay windows drive temporal validity. Audience eligibility applies to member perks.
           </p>
         </CardHeader>
-        <CardBody className="grid gap-4 md:grid-cols-3">
+        <CardBody className="grid gap-x-6 gap-y-5 md:grid-cols-3">
           <div>
             <label htmlFor="rollout-send-date" className={labelClass}>
               Send date
@@ -543,28 +543,28 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
           {isPending ? "Running rollout check…" : "Run rollout check across hotels"}
         </Button>
         {selectedHotelIds.length > 0 && (
-          <span className="text-xs text-muted">
+          <span className="font-label text-[0.8125rem] text-ink-soft">
             {selectedHotelIds.length} {selectedHotelIds.length === 1 ? "hotel" : "hotels"} selected
           </span>
         )}
       </div>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-escalate-line bg-escalate-soft p-3 text-xs text-escalate font-medium">
+        <div role="alert" className="rounded-lg bg-escalate-soft px-4 py-3 text-sm font-medium text-escalate ring-1 ring-escalate-line ring-inset">
           {error}
         </div>
       )}
 
       {/* Results Section */}
       {result ? (
-        <section aria-labelledby="rollout-results-title" className="space-y-4">
+        <section aria-labelledby="rollout-results-title" className="space-y-5">
           {/* Header & Summary */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 id="rollout-results-title" className="font-heading text-lg text-ink">
+              <h2 id="rollout-results-title" className="font-heading text-xl text-ink">
                 Ready to send as-is at {result.summary.readyHotelsCount} of {result.summary.totalHotelsCount} hotels
               </h2>
-              <p className="mt-0.5 text-xs text-muted">
+              <p className="mt-1 max-w-[70ch] text-sm leading-6 text-ink-soft">
                 Differences arise from hotel amenities, mandatory fees, opt-in enterprise campaigns, and regional legal rules.
               </p>
             </div>
@@ -577,8 +577,8 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
 
           {/* Unknown tokens alert if any */}
           {result.unknownTokens.length > 0 && (
-            <div className="rounded-lg border border-clarify-line bg-clarify-soft p-3 text-xs text-clarify">
-              <span className="font-semibold">Unknown merge tokens detected:</span>{" "}
+            <div className="rounded-lg bg-clarify-soft px-4 py-3 text-sm text-ink ring-1 ring-clarify-line ring-inset">
+              <span className="font-semibold text-clarify">Unknown merge tokens detected:</span>{" "}
               {result.unknownTokens.map((t) => `{{${t}}}`).join(", ")}. These were left untouched in the drafts.
             </div>
           )}
@@ -588,22 +588,22 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
             tabIndex={0}
             role="region"
             aria-label="Rollout check results table"
-            className="w-full overflow-x-auto rounded-xl border border-line bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="w-full overflow-x-auto rounded-xl border border-line-strong bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <table className="w-full min-w-[760px] text-left text-sm">
               <caption className="sr-only">
                 Rollout check results across {result.hotels.length} hotels
               </caption>
               <thead>
-                <tr className="border-b border-line bg-canvas">
-                  <th scope="col" className="font-label w-72 px-3 py-2 text-left text-xs font-medium text-muted sticky left-0 z-10 bg-canvas border-r border-line">
+                <tr className="border-b border-line-strong bg-canvas">
+                  <th scope="col" className="font-label sticky left-0 z-10 w-44 border-r sm:w-72 border-line-strong bg-canvas px-4 py-3 text-left text-xs font-medium text-ink-soft">
                     Aligned Claims &amp; Requirements
                   </th>
                   {result.hotels.map((h) => (
                     <th
                       key={h.property.id}
                       scope="col"
-                      className="font-label px-3 py-2 text-left text-xs font-medium text-muted min-w-[200px] border-r border-line last:border-r-0 align-top"
+                      className="font-label min-w-[200px] border-r border-line px-4 py-3 text-left align-top text-xs font-medium text-ink-soft last:border-r-0"
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-1">
@@ -612,8 +612,8 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                             {h.readyToSend ? "Ready" : `${h.issuesCount} to fix`}
                           </Badge>
                         </div>
-                        <div className="font-semibold text-xs text-ink">{h.property.name}</div>
-                        <div className="text-xs text-muted">
+                        <div className="font-heading text-sm text-ink">{h.property.name}</div>
+                        <div className="text-xs text-ink-soft">
                           {h.property.city} · {h.property.region} ·{" "}
                           {h.property.operatingModel === "managed" ? "Managed" : "Franchised"}
                         </div>
@@ -621,7 +621,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                           <Link
                             href="/review"
                             onClick={() => handleOpenInReview(h)}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                            className="inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                           >
                             Open in Review →
                           </Link>
@@ -634,22 +634,22 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
               <tbody className="divide-y divide-line">
                 {/* Claims rows */}
                 {result.claimRows.map((row) => (
-                  <tr key={row.key} className="hover:bg-canvas/50 transition-colors">
+                  <tr key={row.key}>
                     <th
                       scope="row"
-                      className="px-3 py-2.5 font-normal sticky left-0 z-10 bg-paper border-r border-line"
+                      className="sticky left-0 z-10 border-r border-line-strong bg-paper px-4 py-3 font-normal"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-label text-xs text-muted">
+                          <span className="font-label text-xs text-ink-soft">
                             {row.part}
                           </span>
                           <Badge>{CLAIM_TYPE_LABEL[row.claimType] ?? row.claimType}</Badge>
                         </div>
-                        <div className="font-medium text-ink text-xs line-clamp-2" title={row.claimText}>
+                        <div className="line-clamp-2 font-heading text-sm text-ink" title={row.claimText}>
                           &ldquo;{row.claimText}&rdquo;
                         </div>
-                        <div className="text-xs text-muted">
+                        <div className="text-xs text-ink-soft">
                           Passes at {row.passesCount} of {row.totalHotels} hotels
                         </div>
                       </div>
@@ -659,33 +659,33 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                       return (
                         <td
                           key={h.property.id}
-                          className="px-3 py-2.5 border-r border-line last:border-r-0 align-top"
+                          className="border-r border-line px-4 py-3 align-top last:border-r-0"
                         >
                           {cell && cell.found ? (
                             <details className="group relative inline-block text-left w-full">
-                              <summary className="cursor-pointer list-none rounded-md p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent hover:bg-canvas/80 transition-colors">
+                              <summary className="-m-1 cursor-pointer list-none rounded-md p-1 hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                                 <div className="space-y-1">
                                   <VerdictChip verdict={cell.verdict} size="sm" />
-                                  <span className="block text-xs text-ink-soft leading-tight">
+                                  <span className="block text-[0.8125rem] leading-5 text-ink-soft">
                                     {REASON_LABEL[cell.reasonCode] ?? cell.reasonCode}
                                   </span>
                                 </div>
                               </summary>
-                              <div className="absolute left-0 z-30 mt-1 w-64 space-y-1.5 rounded-xl border border-line-strong bg-paper p-3 text-xs shadow-lg">
-                                <p className="font-medium text-ink leading-relaxed">{cell.explanation}</p>
-                                <div className="text-xs text-muted pt-1 border-t border-line">
-                                  <span className="font-semibold text-ink-soft">Owner:</span> {cell.ownerRole}
+                              <div className="absolute left-0 z-30 mt-1 w-64 space-y-2 rounded-lg border border-line-strong bg-paper p-4 text-sm shadow-lg">
+                                <p className="leading-6 text-ink">{cell.explanation}</p>
+                                <div className="border-t border-line pt-2 text-[0.8125rem] leading-5 text-ink-soft">
+                                  <span className="font-semibold text-ink">Owner:</span> {cell.ownerRole}
                                 </div>
                                 {cell.sourceTitles.length > 0 && (
-                                  <div className="text-xs text-muted">
-                                    <span className="font-semibold text-ink-soft">Sources:</span>{" "}
+                                  <div className="text-[0.8125rem] leading-5 text-ink-soft">
+                                    <span className="font-semibold text-ink">Sources:</span>{" "}
                                     {cell.sourceTitles.join(", ")}
                                   </div>
                                 )}
                               </div>
                             </details>
                           ) : (
-                            <span className="text-xs text-muted italic">
+                            <span className="text-[0.8125rem] text-muted italic">
                               Not found at this hotel
                             </span>
                           )}
@@ -696,11 +696,11 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                 ))}
 
                 {/* Email-level checks separator header */}
-                <tr className="bg-canvas border-t-2 border-line">
+                <tr className="border-t border-line-strong bg-canvas">
                   <th
                     colSpan={1 + result.hotels.length}
                     scope="colgroup"
-                    className="font-label p-2.5 text-xs text-muted"
+                    className="font-heading px-4 py-2.5 text-sm text-ink"
                   >
                     Email-level requirements
                   </th>
@@ -708,19 +708,19 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
 
                 {/* Email-level check rows */}
                 {result.emailCheckRows.map((row) => (
-                  <tr key={row.key} className="hover:bg-canvas/50 transition-colors">
+                  <tr key={row.key}>
                     <th
                       scope="row"
-                      className="px-3 py-2.5 font-normal sticky left-0 z-10 bg-paper border-r border-line"
+                      className="sticky left-0 z-10 border-r border-line-strong bg-paper px-4 py-3 font-normal"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-label text-xs text-muted">
+                          <span className="font-label text-xs text-ink-soft">
                             {row.basis}
                           </span>
                         </div>
-                        <div className="font-medium text-ink text-xs">{row.label}</div>
-                        <div className="text-xs text-muted">
+                        <div className="font-heading text-sm text-ink">{row.label}</div>
+                        <div className="text-xs text-ink-soft">
                           Passes at {row.passesCount} of {row.totalHotels} hotels
                         </div>
                       </div>
@@ -730,33 +730,33 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                       return (
                         <td
                           key={h.property.id}
-                          className="px-3 py-2.5 border-r border-line last:border-r-0 align-top"
+                          className="border-r border-line px-4 py-3 align-top last:border-r-0"
                         >
                           {cell && cell.found ? (
                             <details className="group relative inline-block text-left w-full">
-                              <summary className="cursor-pointer list-none rounded-md p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent hover:bg-canvas/80 transition-colors">
+                              <summary className="-m-1 cursor-pointer list-none rounded-md p-1 hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                                 <div className="space-y-1">
                                   <VerdictChip verdict={cell.verdict} size="sm" />
-                                  <span className="block text-xs text-ink-soft leading-tight">
+                                  <span className="block text-[0.8125rem] leading-5 text-ink-soft">
                                     {cell.status === "pass" ? "Compliant" : "Missing / non-compliant"}
                                   </span>
                                 </div>
                               </summary>
-                              <div className="absolute left-0 z-30 mt-1 w-64 space-y-1.5 rounded-xl border border-line-strong bg-paper p-3 text-xs shadow-lg">
-                                <p className="font-medium text-ink leading-relaxed">{cell.detail}</p>
-                                <div className="text-xs text-muted pt-1 border-t border-line">
-                                  <span className="font-semibold text-ink-soft">Owner:</span> {cell.ownerRole}
+                              <div className="absolute left-0 z-30 mt-1 w-64 space-y-2 rounded-lg border border-line-strong bg-paper p-4 text-sm shadow-lg">
+                                <p className="leading-6 text-ink">{cell.detail}</p>
+                                <div className="border-t border-line pt-2 text-[0.8125rem] leading-5 text-ink-soft">
+                                  <span className="font-semibold text-ink">Owner:</span> {cell.ownerRole}
                                 </div>
                                 {cell.sourceTitles.length > 0 && (
-                                  <div className="text-xs text-muted">
-                                    <span className="font-semibold text-ink-soft">Sources:</span>{" "}
+                                  <div className="text-[0.8125rem] leading-5 text-ink-soft">
+                                    <span className="font-semibold text-ink">Sources:</span>{" "}
                                     {cell.sourceTitles.join(", ")}
                                   </div>
                                 )}
                               </div>
                             </details>
                           ) : (
-                            <span className="text-xs text-muted italic">
+                            <span className="text-[0.8125rem] text-muted italic">
                               Not evaluated
                             </span>
                           )}

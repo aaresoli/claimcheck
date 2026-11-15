@@ -86,24 +86,25 @@ export default function OverviewPage() {
   const newTypePlanted = newTypeRuns.reduce((sum, f) => sum + f.metrics.plantedTotal, 0);
   const newTypeNote = newTypePlanted > 0 ? `${newTypeCaught}/${newTypePlanted} (${pct(newTypeCaught / newTypePlanted)})` : "pending";
   return (
-    <div className="space-y-14">
-      <section className="grid items-start gap-8 lg:grid-cols-12">
+    <div className="space-y-16">
+      {/* The hero sits in the page band: the checked email lies on the tint as a sheet of paper, its notes in the margin. */}
+      <section className="page-band grid items-start gap-x-10 gap-y-10 pb-10! sm:pb-14! lg:grid-cols-12">
         <div className="lg:col-span-5">
-          <h1 className="font-display text-3xl leading-tight text-ink sm:text-4xl">
+          <h1 className="font-display text-[2rem] leading-[1.1] text-ink sm:text-[2.375rem]">
             Making AI sound like the brand is easy. Proving every claim is current, approved and in scope is the hard part.
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-ink-soft">
+          <p className="mt-5 max-w-2xl text-base leading-7 text-ink-soft">
             How do we help property marketers get approved content out faster, while showing who backs each claim and whether it is still current before anything is sent?
             ClaimCheck checks every price, fee, offer, loyalty perk and hotel fact in a promo email against an authority registry — for <strong>this hotel</strong>, <strong>this region</strong>, and the{" "}
             <strong>send, booking and stay dates</strong>.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-7 flex flex-wrap gap-3">
             <ButtonLink href="/review">Start a review</ButtonLink>
             <ButtonLink href="/how-it-works" variant="secondary">
               How it works
             </ButtonLink>
           </div>
-          <p className="mt-4 max-w-[70ch] text-xs text-muted">
+          <p className="mt-6 max-w-[70ch] border-t border-line-strong pt-4 text-[0.8125rem] leading-5 text-ink-soft">
             Scope: promotional emails · W Hotels and Courtyard by Marriott · one test city (fictional “Riverton”: a managed W, a franchised and a managed Courtyard) plus one EU
             sample hotel for EU rules · public and sample data only.
           </p>
@@ -111,20 +112,8 @@ export default function OverviewPage() {
         {sampleProof && <div className="min-w-0 lg:col-span-7"><ProofSheet proof={sampleProof} /></div>}
       </section>
 
-      <section aria-labelledby="eval-h" className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="eval-h" className="font-heading text-lg text-ink">Live results from the latest evaluation</h2>
-          <p className="max-w-[70ch] font-label text-xs leading-5 text-muted">
-            <strong className="text-ink">Scope note:</strong> Earlier first-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. {rM
-              ? `Holdout R, written blind by Claude Opus 5.5 after source linking and the stated-period date fix and scored once per mode with no checker change, is the blind measurement of the final checker: ${rM.caught}/${rM.plantedTotal} caught rules only (95% CI ${formatInterval(wilson(rM.caught, rM.plantedTotal))})${rLlmM ? ` and ${rLlmM.caught}/${rLlmM.plantedTotal} with the local model and linking (${formatInterval(wilson(rLlmM.caught, rLlmM.plantedTotal))})` : ""}, ${intervalVsTarget(rLlmM ?? rM)}. It flagged ${rM.falsePositives}/${rM.correctTotal} correct claims rules only${rLlmM ? ` and ${rLlmM.falsePositives}/${rLlmM.correctTotal} with the local model` : ""}, ${oneIn(rM)} true claims, so on new copy it is still a triage aid that sends work to a person, not a gate that approves copy.${holdoutPFirst ? ` Holdout P's first run, written blind before those changes, measured the earlier checker: ${holdoutPFirst.report.metrics.caught}/${holdoutPFirst.report.metrics.plantedTotal} caught and ${holdoutPFirst.report.metrics.falsePositives}/${holdoutPFirst.report.metrics.correctTotal} flagged rules only${pLlmM ? `, ${pLlmM.caught}/${pLlmM.plantedTotal} and ${pLlmM.falsePositives}/${pLlmM.correctTotal} with the local model` : ""}. They are different sets, so this is not a strict before and after, and the intervals overlap except for the model's false alarms.` : ""}${pSecond ? ` Holdout P's second run, after source linking, is not a first run: ${pSecond.caught}/${pSecond.plantedTotal} caught and ${pSecond.falsePositives}/${pSecond.correctTotal} flagged rules only${pSecondLlm ? `, ${pSecondLlm.caught}/${pSecondLlm.plantedTotal} and ${pSecondLlm.falsePositives}/${pSecondLlm.correctTotal} with the local model and linking` : ""}; the intervals overlap, so neither change is established.` : ""}${pNow ? ` Holdout P was then read to find the cause of its date false alarms, so its current scores (${pNow.caught}/${pNow.plantedTotal} caught, ${pNow.falsePositives}/${pNow.correctTotal} flagged rules only) are development scores.` : ""}${holdoutOFirst ? ` Earlier blind Holdout O caught ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} on its first run${oLlmM ? ` (${oLlmM.caught}/${oLlmM.plantedTotal} with the local model)` : ""}; its failures were fixed afterwards, so its current scores are development scores.` : ""}`
-              : holdoutPFirst
-              ? `Holdout P, written blind by Claude Opus 5.5 after the Holdout O fixes and scored once per mode with no checker change: ${holdoutPFirst.report.metrics.caught}/${holdoutPFirst.report.metrics.plantedTotal} rules only${pLlmM ? `, ${pLlmM.caught}/${pLlmM.plantedTotal} with the local model` : ""}, ${vsTarget(holdoutPFirst.report.metrics)}. It flagged ${holdoutPFirst.report.metrics.falsePositives}/${holdoutPFirst.report.metrics.correctTotal} correct claims rules only${pLlmM ? ` and ${pLlmM.falsePositives}/${pLlmM.correctTotal} with the local model` : ""}, so on new copy it is a triage aid that sends work to a person, not a gate that approves copy.${pSecond ? ` Second run, after source linking; not a first run: ${pSecond.caught}/${pSecond.plantedTotal} caught and ${pSecond.falsePositives}/${pSecond.correctTotal} flagged rules only${pSecondLlm ? `, ${pSecondLlm.caught}/${pSecondLlm.plantedTotal} and ${pSecondLlm.falsePositives}/${pSecondLlm.correctTotal} with the local model and linking` : ""}; the intervals overlap, so neither change is established.` : ""}${holdoutOFirst ? ` Earlier blind Holdout O caught ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} on its first run${oLlmM ? ` (${oLlmM.caught}/${oLlmM.plantedTotal} with the local model)` : ""}; its failures were fixed afterwards, so its current scores are development scores.` : ""}`
-              : holdoutOFirst
-              ? `Holdout O, written blind by Claude Opus 5.5 and scored once per mode with no checker change: ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} rules only${oLlmM ? `, ${oLlmM.caught}/${oLlmM.plantedTotal} with the local model` : ""}, ${vsTarget(holdoutOFirst.report.metrics)}; its failures were fixed afterwards, so its current scores are development scores.`
-              : holdoutLFirst && `Codex-authored Holdout L (blind): ${holdoutLFirst.report.metrics.caught}/${holdoutLFirst.report.metrics.plantedTotal} on its first run.`}{" "}
-            These are small synthetic sample sets; independent validation on real copy is pending.
-          </p>
-        </div>
+      <section aria-labelledby="eval-h" className="space-y-5">
+        <h2 id="eval-h" className="font-heading text-xl text-ink">Live results from the latest evaluation</h2>
           {main ? (
             <>
               <FigureRow cols={3}>
@@ -153,10 +142,10 @@ export default function OverviewPage() {
               />
               </FigureRow>
               <div className="flex flex-wrap gap-x-6 gap-y-2">
-              <Link href="/evaluate" className="block text-sm text-accent hover:underline">
+              <Link href="/evaluate" className="block text-sm font-medium text-accent hover:underline">
                 Full evaluation, failure modes and human study →
               </Link>
-              <Link href="/research" className="block text-sm text-accent hover:underline">
+              <Link href="/research" className="block text-sm font-medium text-accent hover:underline">
                 How strong is this evidence? Research notes →
               </Link>
               </div>
@@ -164,13 +153,24 @@ export default function OverviewPage() {
           ) : (
             <p className="text-sm text-muted">No evaluation yet — run it on the Evaluate page.</p>
           )}
+        {/* The caveats behind the three figures, set as running text in two columns so they can actually be read. */}
+        <p className="rounded-lg bg-canvas px-5 py-4 text-[0.8125rem] leading-6 text-ink-soft md:columns-2 md:gap-10">
+            <strong className="text-ink">Scope note:</strong> Earlier first-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. {rM
+              ? `Holdout R, written blind by Claude Opus 5.5 after source linking and the stated-period date fix and scored once per mode with no checker change, is the blind measurement of the final checker: ${rM.caught}/${rM.plantedTotal} caught rules only (95% CI ${formatInterval(wilson(rM.caught, rM.plantedTotal))})${rLlmM ? ` and ${rLlmM.caught}/${rLlmM.plantedTotal} with the local model and linking (${formatInterval(wilson(rLlmM.caught, rLlmM.plantedTotal))})` : ""}, ${intervalVsTarget(rLlmM ?? rM)}. It flagged ${rM.falsePositives}/${rM.correctTotal} correct claims rules only${rLlmM ? ` and ${rLlmM.falsePositives}/${rLlmM.correctTotal} with the local model` : ""}, ${oneIn(rM)} true claims, so on new copy it is still a triage aid that sends work to a person, not a gate that approves copy.${holdoutPFirst ? ` Holdout P's first run, written blind before those changes, measured the earlier checker: ${holdoutPFirst.report.metrics.caught}/${holdoutPFirst.report.metrics.plantedTotal} caught and ${holdoutPFirst.report.metrics.falsePositives}/${holdoutPFirst.report.metrics.correctTotal} flagged rules only${pLlmM ? `, ${pLlmM.caught}/${pLlmM.plantedTotal} and ${pLlmM.falsePositives}/${pLlmM.correctTotal} with the local model` : ""}. They are different sets, so this is not a strict before and after, and the intervals overlap except for the model's false alarms.` : ""}${pSecond ? ` Holdout P's second run, after source linking, is not a first run: ${pSecond.caught}/${pSecond.plantedTotal} caught and ${pSecond.falsePositives}/${pSecond.correctTotal} flagged rules only${pSecondLlm ? `, ${pSecondLlm.caught}/${pSecondLlm.plantedTotal} and ${pSecondLlm.falsePositives}/${pSecondLlm.correctTotal} with the local model and linking` : ""}; the intervals overlap, so neither change is established.` : ""}${pNow ? ` Holdout P was then read to find the cause of its date false alarms, so its current scores (${pNow.caught}/${pNow.plantedTotal} caught, ${pNow.falsePositives}/${pNow.correctTotal} flagged rules only) are development scores.` : ""}${holdoutOFirst ? ` Earlier blind Holdout O caught ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} on its first run${oLlmM ? ` (${oLlmM.caught}/${oLlmM.plantedTotal} with the local model)` : ""}; its failures were fixed afterwards, so its current scores are development scores.` : ""}`
+              : holdoutPFirst
+              ? `Holdout P, written blind by Claude Opus 5.5 after the Holdout O fixes and scored once per mode with no checker change: ${holdoutPFirst.report.metrics.caught}/${holdoutPFirst.report.metrics.plantedTotal} rules only${pLlmM ? `, ${pLlmM.caught}/${pLlmM.plantedTotal} with the local model` : ""}, ${vsTarget(holdoutPFirst.report.metrics)}. It flagged ${holdoutPFirst.report.metrics.falsePositives}/${holdoutPFirst.report.metrics.correctTotal} correct claims rules only${pLlmM ? ` and ${pLlmM.falsePositives}/${pLlmM.correctTotal} with the local model` : ""}, so on new copy it is a triage aid that sends work to a person, not a gate that approves copy.${pSecond ? ` Second run, after source linking; not a first run: ${pSecond.caught}/${pSecond.plantedTotal} caught and ${pSecond.falsePositives}/${pSecond.correctTotal} flagged rules only${pSecondLlm ? `, ${pSecondLlm.caught}/${pSecondLlm.plantedTotal} and ${pSecondLlm.falsePositives}/${pSecondLlm.correctTotal} with the local model and linking` : ""}; the intervals overlap, so neither change is established.` : ""}${holdoutOFirst ? ` Earlier blind Holdout O caught ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} on its first run${oLlmM ? ` (${oLlmM.caught}/${oLlmM.plantedTotal} with the local model)` : ""}; its failures were fixed afterwards, so its current scores are development scores.` : ""}`
+              : holdoutOFirst
+              ? `Holdout O, written blind by Claude Opus 5.5 and scored once per mode with no checker change: ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} rules only${oLlmM ? `, ${oLlmM.caught}/${oLlmM.plantedTotal} with the local model` : ""}, ${vsTarget(holdoutOFirst.report.metrics)}; its failures were fixed afterwards, so its current scores are development scores.`
+              : holdoutLFirst && `Codex-authored Holdout L (blind): ${holdoutLFirst.report.metrics.caught}/${holdoutLFirst.report.metrics.plantedTotal} on its first run.`}{" "}
+            These are small synthetic sample sets; independent validation on real copy is pending.
+        </p>
       </section>
       <section aria-labelledby="glance-h">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="glance-h" className="font-heading text-lg text-ink">
+        <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="glance-h" className="font-heading text-xl text-ink">
             The authority registry behind every verdict
           </h2>
-          <p className="text-xs text-muted">Sample data modeled on public structures — not Marriott data or systems.</p>
+          <p className="text-[0.8125rem] text-muted">Sample data modeled on public structures — not Marriott data or systems.</p>
         </div>
         <FigureRow cols={6}>
           {[
@@ -187,10 +187,10 @@ export default function OverviewPage() {
       </section>
 
       <section aria-labelledby="scq-h">
-        <h2 id="scq-h" className="mb-4 font-heading text-lg text-ink">
+        <h2 id="scq-h" className="mb-5 font-heading text-xl text-ink">
           Situation → Complication → Question
         </h2>
-        <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr_1fr]">
+        <div className="grid gap-x-10 gap-y-8 border-t border-line-strong pt-6 lg:grid-cols-[1fr_1.4fr_1fr]">
           <div>
             <h3 className="font-heading text-base text-ink">Situation</h3>
             <p className="mt-2 text-sm leading-6 text-ink-soft">{SCQ.situation}</p>
@@ -204,40 +204,41 @@ export default function OverviewPage() {
                 </li>
               ))}
             </ul>
-            <Link href="/why" className="mt-2 inline-block text-xs text-accent hover:underline">
+            <Link href="/why" className="mt-3 inline-block text-sm font-medium text-accent hover:underline">
               The cases behind this →
             </Link>
           </div>
-          <div>
-            <h3 className="font-heading text-base text-ink">Question</h3>
-            <p className="mt-2 text-base leading-7 font-medium text-ink">{SCQ.question}</p>
+          {/* The question is what the other two columns lead to, so it is the one set large, against the accent rule. */}
+          <div className="border-l-[3px] border-accent pl-5">
+            <h3 className="font-heading text-base text-accent">Question</h3>
+            <p className="mt-2 font-heading text-lg leading-7 text-ink">{SCQ.question}</p>
           </div>
         </div>
       </section>
 
       <section aria-labelledby="flow-h">
-        <h2 id="flow-h" className="mb-4 font-heading text-lg text-ink">
+        <h2 id="flow-h" className="mb-5 font-heading text-xl text-ink">
           The review flow
         </h2>
         <FlowSteps />
       </section>
 
       <section aria-labelledby="verdicts-h">
-        <h2 id="verdicts-h" className="mb-4 font-heading text-lg text-ink">
+        <h2 id="verdicts-h" className="mb-5 font-heading text-xl text-ink">
           Every claim gets exactly one result — always with its source and owner
         </h2>
         <VerdictLegend />
       </section>
 
-      <section className="grid gap-6 md:grid-cols-3">
+      <section className="grid gap-6 border-t border-line-strong pt-8 md:grid-cols-3">
         {[
           ["Never invents", "If ClaimCheck can't confirm a price, offer, perk or fact, it asks the owner or escalates. Suggested fixes only use approved values."],
           ["A human decides", "ClaimCheck never sends email. A reviewer approves, and the export carries an audit record of every claim, source, owner and date checked."],
           ["One owner per content type", "Rates & fees, loyalty perks, promotions, property facts, brand rules, legal rules and links each route to their own owner — the owner's own staff at a franchised hotel."],
         ].map(([t, b]) => (
-          <div key={t} className="border-t border-line pt-5 first:border-t-0 first:pt-0 md:border-t-0 md:border-l md:pt-0 md:pl-4 md:first:border-l-0 md:first:pl-0">
-            <p className="text-sm font-semibold text-ink">{t}</p>
-            <p className="mt-1 text-sm leading-6 text-muted">{b}</p>
+          <div key={t} className="border-t border-line pt-5 first:border-t-0 first:pt-0 md:border-t-0 md:border-l md:pt-0 md:pl-6 md:first:border-l-0 md:first:pl-0">
+            <p className="font-heading text-base text-ink">{t}</p>
+            <p className="mt-1.5 text-sm leading-6 text-ink-soft">{b}</p>
           </div>
         ))}
       </section>

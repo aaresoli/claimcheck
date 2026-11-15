@@ -39,29 +39,33 @@ export default function WhyPage() {
         title="Companies answer for what their ads and chatbots say — even when AI wrote it"
         description="Public cases summarized for context. ClaimCheck does not provide legal advice; it routes legal questions to Legal & Compliance."
       />
-      <div className="grid gap-x-10 md:grid-cols-2">
+      <div className="divide-y divide-line border-t border-line-strong">
         {CASES.map((c) => (
-          <article key={c.title} className="flex flex-col border-t border-line py-6">
-            <h2 className="text-lg font-semibold text-ink">{c.title}</h2>
-            <p className="mt-0.5 font-label text-xs text-muted">{c.tag}</p>
-            <p className="mt-2 flex-1 text-sm leading-6 text-ink-soft">{c.body}</p>
-            <p className="mt-3 border-t border-line pt-3 text-sm font-medium text-ink">{c.lesson}</p>
+          <article key={c.title} className="grid gap-x-10 gap-y-3 py-6 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+            <div className="min-w-0">
+              <h2 className="font-heading text-lg leading-snug text-ink">{c.title}</h2>
+              <p className="mt-1 font-label text-[0.8125rem] text-ink-soft">{c.tag}</p>
+            </div>
+            <div className="min-w-0 max-w-[70ch] space-y-3 text-[0.9375rem] leading-7">
+              <p className="text-ink-soft">{c.body}</p>
+              <p className="font-semibold text-ink">{c.lesson}</p>
+            </div>
           </article>
         ))}
       </div>
 
-      <section className="mt-14 grid gap-8 border-t border-line pt-8 lg:grid-cols-3">
+      <section className="mt-14 grid gap-x-12 gap-y-8 border-t border-line-strong pt-8 lg:grid-cols-3">
         <div className="lg:col-span-1">
-          <h2 className="text-lg font-semibold text-ink">The risk if claims go unchecked</h2>
-          <p className="mt-2 max-w-[70ch] text-sm leading-6 text-muted">
+          <h2 className="font-heading text-xl text-ink">The risk if claims go unchecked</h2>
+          <p className="mt-3 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">
             At a multi-brand company where most hotels are franchised, promo emails are often written by property staff — increasingly with AI help — and approved centrally.
           </p>
-          <p className="mt-3 rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
+          <p className="mt-4 rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
             Marriott&apos;s rooms are roughly <strong className="text-ink">66% franchised</strong> and <strong className="text-ink">32% managed</strong> (Marriott 2025 Form 10-K, approximate). At a
             franchised hotel, the owner&apos;s staff run the property and often write its local marketing.
           </p>
         </div>
-        <ul className="space-y-3 text-sm leading-6 text-ink-soft lg:col-span-2">
+        <ul className="divide-y divide-line text-[0.9375rem] leading-7 text-ink-soft lg:col-span-2 [&>li]:py-3 [&>li:first-child]:pt-0">
           <li>
             <strong className="text-ink">Stale facts:</strong> last month&apos;s rate, a retired offer, or a promotion whose stay dates don&apos;t cover the campaign.
           </li>
@@ -76,7 +80,7 @@ export default function WhyPage() {
           </li>
         </ul>
       </section>
-      <div className="mt-8">
+      <div className="mt-10">
         <ButtonLink href="/review">See it catch these in a review</ButtonLink>
       </div>
     </>

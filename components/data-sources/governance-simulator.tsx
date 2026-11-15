@@ -6,6 +6,7 @@ import { simulateGovernanceTrace, type TraceSituation } from "@/lib/sme/pack";
 import type { Property } from "@/lib/domain/schemas";
 import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { VERDICT_STYLE } from "@/components/verdict";
 
 interface Preset {
   id: string;
@@ -66,16 +67,16 @@ const SITUATIONS: Array<{ id: TraceSituation; label: string; hint: string }> = [
   { id: "modifier", label: "Exception or opt-in", hint: "An active exception, a declined campaign or conflicting sources." },
 ];
 
-const selectCls = "mt-1.5 h-10 w-full rounded-lg border border-control bg-paper px-3 text-sm text-ink";
+const selectCls = "mt-1.5 h-10 w-full rounded-md border border-control bg-paper px-3 text-sm font-normal text-ink [font-stretch:100%]";
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
-    <li className="grid gap-x-6 gap-y-2 px-5 py-5 md:grid-cols-[12rem_1fr]">
+    <li className="grid gap-x-6 gap-y-2 px-5 py-5 md:grid-cols-[13.5rem_1fr]">
       <div className="flex items-start gap-3">
         <span aria-hidden className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border-[1.5px] border-accent text-xs font-semibold text-accent tabular-nums">
           {n}
         </span>
-        <p className="pt-0.5 text-sm font-semibold text-ink">{title}</p>
+        <p className="pt-0.5 font-heading text-[0.9375rem] leading-6 text-ink">{title}</p>
       </div>
       <div className="min-w-0">{children}</div>
     </li>
@@ -101,17 +102,12 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
     return category === p.category && propertyId === targetProp?.id && situation === p.situation;
   });
 
-  const verdictStyle =
-    trace.verdict === "PASS"
-      ? "bg-pass-soft text-pass ring-pass-line"
-      : trace.verdict === "CLARIFY"
-        ? "bg-clarify-soft text-clarify ring-clarify-line"
-        : "bg-escalate-soft text-escalate ring-escalate-line";
+  const verdictStyle = VERDICT_STYLE[trace.verdict].chip;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-paper">
-      <div className="border-b border-line px-5 py-4">
-        <p className="text-sm font-medium text-ink">Pick a scenario</p>
+    <div className="overflow-hidden rounded-xl border border-line-strong bg-paper">
+      <div className="border-b border-line-strong bg-canvas px-5 py-4">
+        <p className="font-label text-[0.8125rem] font-medium text-ink-soft">Pick a scenario</p>
         <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label="Scenarios">
           {PRESETS.map((p) => {
             const active = activePreset?.id === p.id;
@@ -122,8 +118,8 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
                 onClick={() => applyPreset(p)}
                 aria-pressed={active}
                 className={cn(
-                  "rounded-full border px-3.5 py-1.5 text-sm",
-                  active ? "border-accent bg-accent-soft text-accent" : "border-line-strong bg-paper text-ink-soft hover:bg-canvas",
+                  "inline-flex h-9 items-center rounded-full border px-3.5 text-sm transition-colors max-sm:h-auto max-sm:min-h-10 max-sm:py-1.5",
+                  active ? "border-accent bg-accent font-medium text-white" : "border-control bg-paper text-ink hover:border-ink-soft",
                 )}
               >
                 {p.label}
@@ -131,11 +127,11 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
             );
           })}
         </div>
-        <p className="mt-3 min-h-6 text-sm leading-6 text-ink-soft">{activePreset ? activePreset.subtitle : "Custom scenario: set the three inputs below."}</p>
+        <p className="mt-3 min-h-6 max-w-[75ch] text-sm leading-6 text-ink">{activePreset ? activePreset.subtitle : "Custom scenario: set the three inputs below."}</p>
       </div>
 
-      <div className="grid gap-4 border-b border-line bg-canvas/70 px-5 py-4 md:grid-cols-[1fr_1.4fr_1fr]">
-        <label className="text-[13px] font-medium text-ink-soft">
+      <div className="grid gap-4 border-b border-line-strong px-5 py-5 md:grid-cols-[1fr_1.4fr_1fr]">
+        <label className="font-label text-[0.8125rem] font-medium text-ink-soft">
           Content type
           <select value={category} onChange={(e) => setCategory(e.target.value as ContentCategory)} className={selectCls}>
             {inDisplayOrder().map((r) => (
@@ -145,7 +141,7 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
             ))}
           </select>
         </label>
-        <label className="text-[13px] font-medium text-ink-soft">
+        <label className="font-label text-[0.8125rem] font-medium text-ink-soft">
           Hotel
           <select value={propertyId} onChange={(e) => setPropertyId(e.target.value)} className={selectCls}>
             {properties.map((p) => (
@@ -155,7 +151,7 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
             ))}
           </select>
         </label>
-        <label className="text-[13px] font-medium text-ink-soft">
+        <label className="font-label text-[0.8125rem] font-medium text-ink-soft">
           Situation
           <select value={situation} onChange={(e) => setSituation(e.target.value as TraceSituation)} className={selectCls}>
             {SITUATIONS.map((s) => (
@@ -164,7 +160,7 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
               </option>
             ))}
           </select>
-          <span className="mt-1.5 block font-normal text-muted">{SITUATIONS.find((s) => s.id === situation)?.hint}</span>
+          <span className="mt-1.5 block text-[0.8125rem] leading-5 font-normal text-ink-soft [font-stretch:100%]">{SITUATIONS.find((s) => s.id === situation)?.hint}</span>
         </label>
       </div>
 
@@ -172,7 +168,7 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
         <Step n={1} title="Who has the final word">
           <p className="text-sm text-ink">
             <span className="font-semibold">{trace.categoryLabel}</span>
-            <span className="text-muted">
+            <span className="text-ink-soft">
               {" "}
               · {trace.checkedFirst ? "checked first on every claim, overrides everything else" : "the only category that decides this claim"}
             </span>
@@ -184,27 +180,27 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
         </Step>
 
         <Step n={2} title="Data checked">
-          <ul className="grid gap-2 lg:grid-cols-2">
+          <ul className="grid gap-3 lg:grid-cols-2">
             {trace.backedByEntries.map((e) => (
               <li key={e.id}>
-                <a href={`#${e.id}`} className="block border-b border-line px-3 py-2.5 hover:bg-canvas">
+                <a href={`#${e.id}`} className="block h-full rounded-lg bg-canvas px-4 py-3 transition-colors hover:bg-accent-soft">
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="text-sm font-medium text-ink">{e.name}</span>
-                    <span className="shrink-0 text-[13px] text-muted tabular-nums">{e.matchingRecords} records</span>
+                    <span className="shrink-0 font-label text-[0.8125rem] text-ink-soft tabular-nums">{e.matchingRecords} records</span>
                   </span>
-                  <span className="mt-0.5 block text-[13px] text-muted">Proposed production analog: {e.productionAnalog}</span>
+                  <span className="mt-1 block text-[0.8125rem] leading-5 text-ink-soft">Proposed production analog: {e.productionAnalog}</span>
                 </a>
               </li>
             ))}
             {trace.modifiedByEntries.map((e) => (
               <li key={e.id}>
-                <a href={`#${e.id}`} className="block border-b border-line px-3 py-2.5 hover:bg-canvas">
+                <a href={`#${e.id}`} className="block h-full rounded-lg bg-canvas px-4 py-3 transition-colors hover:bg-accent-soft">
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="text-sm font-medium text-ink">
-                      <span className="font-normal text-muted">Can override: </span>
+                      <span className="font-normal text-ink-soft">Can override: </span>
                       {e.name}
                     </span>
-                    <span className="shrink-0 text-[13px] text-muted tabular-nums">{e.matchingRecords} records</span>
+                    <span className="shrink-0 font-label text-[0.8125rem] text-ink-soft tabular-nums">{e.matchingRecords} records</span>
                   </span>
                 </a>
               </li>
@@ -214,7 +210,7 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
 
         <Step n={3} title="Result">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className={cn("inline-flex items-center rounded-md px-2.5 py-1 text-[13px] font-bold ring-1 ring-inset", verdictStyle)}>{trace.verdict}</span>
+            <span className={cn("inline-flex items-center rounded-[3px] px-2 py-1 font-stamp text-[11.5px] leading-none ring-[1.5px] ring-inset", verdictStyle)}>{trace.verdict}</span>
             <span className="text-sm font-medium text-ink">{trace.reasonLabel}</span>
           </div>
           <p className="mt-2 text-sm leading-6 text-ink-soft">{trace.scenarioExplanation}</p>
@@ -223,7 +219,7 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
         <Step n={4} title="Who gets the ticket">
           <p className="text-sm">
             <span className="font-semibold text-ink">{trace.ownerRole}</span>
-            <span className="text-muted"> · {trace.ownerTeam}</span>
+            <span className="text-ink-soft"> · {trace.ownerTeam}</span>
           </p>
           <p className="mt-1 text-sm leading-6 text-ink-soft">
             {trace.routedBecause}
@@ -234,7 +230,7 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
               </>
             )}
           </p>
-          <p className="mt-2 text-[13px] text-muted">
+          <p className="mt-2 text-[0.8125rem] leading-5 text-ink-soft">
             Responds within {trace.slaHours} business hours · then escalates to {trace.escalatesTo} · {trace.helpline.replace(/\s*\(sample\)$/, "")}
           </p>
         </Step>

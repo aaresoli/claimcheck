@@ -23,13 +23,15 @@ export function RolePrompt({
   const label = suggestLabel ?? (suggestPersonaId ? findPersona(suggestPersonaId)?.label : undefined);
 
   return (
-    <div className={className ?? "rounded-md border-l-2 border-accent bg-canvas p-3 text-xs"}>
-      <p className="text-ink-soft mb-2">{message}</p>
+    <div className={className ?? "rounded-lg bg-canvas px-4 py-3 text-sm ring-1 ring-line ring-inset"}>
+      <p className="mb-2.5 leading-6 text-ink">{message}</p>
       {suggestPersonaId && (
         <Button
           type="button"
           size="sm"
           variant="secondary"
+          // A long persona name wraps instead of running out of a narrow panel.
+          className="max-w-full py-1.5 whitespace-normal"
           disabled={pending}
           onClick={() => {
             startTransition(async () => {

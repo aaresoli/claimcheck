@@ -52,13 +52,13 @@ function RecordInspectorTable({ records, total, query }: { records: InspectableR
   return (
     <div className="border-t border-line">
       {query && (
-        <p className="bg-accent-soft/60 px-5 py-2 text-[13px] text-ink-soft">
+        <p className="bg-accent-soft px-5 py-2.5 text-[0.8125rem] text-ink">
           Showing {records.length} of {total} records matching &ldquo;{query}&rdquo;
         </p>
       )}
       <div className="max-h-[28rem] overflow-auto" tabIndex={0} role="region" aria-label="Matching records table">
         <table className="w-full min-w-[760px] text-left text-[13px]">
-          <thead className="font-label sticky top-0 z-10 border-y border-line bg-canvas text-xs text-muted">
+          <thead className="font-label sticky top-0 z-10 border-b border-line-strong bg-canvas text-xs text-ink-soft">
             <tr>
               <th className="px-5 py-2.5 font-medium">Record</th>
               <th className="px-3 py-2.5 font-medium">Value</th>
@@ -72,7 +72,7 @@ function RecordInspectorTable({ records, total, query }: { records: InspectableR
               <tr key={`${r.kind}-${r.id}`} className="align-top">
                 <td className="px-5 py-3">
                   <p className="font-medium text-ink">{r.title}</p>
-                  <p className="mt-0.5 text-xs text-muted">{r.kindLabel}</p>
+                  <p className="mt-0.5 text-xs text-ink-soft">{r.kindLabel}</p>
                 </td>
                 <td className="max-w-xs px-3 py-3 leading-5 text-ink-soft">{r.summary}</td>
                 <td className="px-3 py-3 leading-5 text-ink-soft">
@@ -129,27 +129,27 @@ function SourceRow({
   const overrides = breakdown.authorityModifies;
 
   return (
-    <li id={entry.id} className={cn("scroll-mt-24", expanded && "bg-canvas/40")}>
+    <li id={entry.id} className={cn("scroll-mt-24", expanded && "bg-canvas")}>
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
         aria-controls={panelId}
-        className="grid w-full gap-x-6 gap-y-1.5 px-5 py-4 text-left transition-colors hover:bg-canvas md:grid-cols-[15rem_1fr_6.5rem]"
+        className="grid w-full gap-x-8 gap-y-2 px-5 py-5 text-left transition-colors hover:bg-canvas md:grid-cols-[14rem_1fr_7rem]"
       >
         <span className="min-w-0">
-          <span className="block font-semibold text-ink">{entry.name}</span>
-          <span className="mt-0.5 block text-[13px] text-muted">{entry.ownerRole}</span>
+          <span className="block font-heading text-base leading-6 text-ink">{entry.name}</span>
+          <span className="mt-1 block text-[0.8125rem] leading-5 text-ink-soft">{entry.ownerRole}</span>
         </span>
         <span className="min-w-0">
-          <span className={cn("block text-[15px] leading-6 text-ink-soft", !expanded && "line-clamp-2")}>{entry.whyNeeded}</span>
+          <span className={cn("block max-w-[70ch] text-[0.9375rem] leading-6 text-ink-soft", !expanded && "line-clamp-2")}>{entry.whyNeeded}</span>
           <StatusLine breakdown={breakdown} className="mt-2" />
         </span>
-        <span className="flex items-start justify-between gap-2 md:justify-end">
-          <span className="text-[13px] text-ink-soft tabular-nums">
-            <span className="text-base font-semibold text-ink">{n}</span> records
+        <span className="flex items-baseline justify-between gap-3 md:justify-end">
+          <span className="font-label text-[0.8125rem] text-ink-soft tabular-nums">
+            <span className="mr-0.5 font-heading text-lg text-ink">{n}</span> records
           </span>
-          <span aria-hidden className={cn("mt-0.5 text-muted transition-transform", expanded && "rotate-180")}>
+          <span aria-hidden className={cn("text-ink-soft transition-transform", expanded && "rotate-180")}>
             ▾
           </span>
         </span>
@@ -157,7 +157,7 @@ function SourceRow({
 
       {expanded && (
         <div id={panelId} className="border-t border-line bg-paper">
-          <div className="grid gap-x-8 gap-y-5 px-5 py-5 lg:grid-cols-[1fr_1fr]">
+          <div className="grid gap-x-10 gap-y-6 px-5 py-6 lg:grid-cols-[1fr_1fr]">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm leading-6">
               {(
                 [
@@ -169,14 +169,14 @@ function SourceRow({
                 ] as const
               ).map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-[13px] font-medium text-muted">{label}</dt>
-                  <dd className="mt-0.5 text-ink-soft">{value}</dd>
+                  <dt className="font-label text-[0.8125rem] font-medium text-ink-soft">{label}</dt>
+                  <dd className="mt-0.5 text-ink">{value}</dd>
                 </div>
               ))}
             </dl>
             <div className="space-y-4 text-sm">
               <div>
-                <p className="text-[13px] font-medium text-muted">Checks these claims</p>
+                <p className="font-label text-[0.8125rem] font-medium text-ink-soft">Checks these claims</p>
                 <ul className="mt-1.5 flex flex-wrap gap-1.5">
                   {entry.backs.map((b) => (
                     <li key={b} className="rounded-md bg-canvas px-2 py-0.5 text-[13px] text-ink-soft ring-1 ring-line ring-inset">
@@ -187,12 +187,12 @@ function SourceRow({
               </div>
               {(decides.length > 0 || overrides.length > 0) && (
                 <div>
-                  <p className="text-[13px] font-medium text-muted">Place in the authority map</p>
+                  <p className="font-label text-[0.8125rem] font-medium text-ink-soft">Place in the authority map</p>
                   <ul className="mt-1.5 space-y-1 text-ink-soft">
                     {decides.map((a) => (
                       <li key={`b-${a.category}`}>
                         Final word on <a href="#authority-h" className="font-medium text-ink hover:text-accent hover:underline">{a.label}</a>
-                        {a.checkedFirst && <span className="text-muted"> (checked first, overrides everything)</span>}
+                        {a.checkedFirst && <span className="text-ink-soft"> (checked first, overrides everything)</span>}
                       </li>
                     ))}
                     {overrides.map((a) => (
@@ -279,23 +279,26 @@ export function InventoryExplorer({ entries, breakdowns }: { entries: InventoryE
   ] as const;
 
   const segBtn = (active: boolean) =>
-    cn("rounded-full border px-3 py-1.5 text-sm", active ? "border-accent bg-accent-soft text-accent" : "border-line-strong text-ink-soft hover:bg-canvas");
+    cn(
+      "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors max-sm:h-10",
+      active ? "border-accent bg-accent font-medium text-white" : "border-control bg-paper text-ink hover:border-ink-soft",
+    );
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-ink-soft">{CONNECTION_PROPOSAL_NOTE}</p>
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap gap-1" role="group" aria-label="Filter by level">
+      <p className="max-w-[70ch] rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft ring-1 ring-line ring-inset">{CONNECTION_PROPOSAL_NOTE}</p>
+      <div className="no-print flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-y border-line-strong py-3">
+        <div className="inline-flex flex-wrap gap-2" role="group" aria-label="Filter by level">
           {tabs.map(([val, label, count]) => (
             <button key={val} type="button" onClick={() => setLevelFilter(val)} aria-pressed={levelFilter === val} className={segBtn(levelFilter === val)}>
-              {label} <span className="text-muted tabular-nums">{count}</span>
+              {label} <span className={cn("font-label tabular-nums", levelFilter === val ? "text-on-ink-soft" : "text-ink-soft")}>{count}</span>
             </button>
           ))}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {viewMode === "list" && matches.length > 0 && (
-            <button type="button" onClick={() => setAll(!allExpanded)} className="h-9 px-2 text-sm font-medium text-accent hover:underline">
+            <button type="button" onClick={() => setAll(!allExpanded)} className="h-10 rounded-md px-2 text-sm font-medium text-accent hover:bg-accent-soft sm:h-9">
               {allExpanded ? "Collapse all" : "Expand all"}
             </button>
           )}
@@ -308,16 +311,16 @@ export function InventoryExplorer({ entries, breakdowns }: { entries: InventoryE
             value={search}
             onChange={(e) => updateSearch(e.target.value)}
             placeholder="Search sources and records"
-            className="h-9 w-64 rounded-lg border border-control bg-paper px-3 text-sm text-ink placeholder:text-muted"
+            className="h-10 w-64 max-w-full rounded-md border border-control bg-paper px-3 text-sm text-ink placeholder:text-muted sm:h-9"
           />
-          <div role="tablist" aria-label="Layout" className="inline-flex overflow-hidden rounded-md border border-line-strong [&>*+*]:border-l [&>*+*]:border-line-strong">
+          <div role="tablist" aria-label="Layout" className="inline-flex h-10 rounded-md border border-control sm:h-9 [&>*+*]:border-l [&>*+*]:border-control">
             {(
               [
                 ["list", "List"],
                 ["matrix", "Table"],
               ] as const
             ).map(([val, label]) => (
-              <button key={val} role="tab" type="button" aria-selected={viewMode === val} onClick={() => setViewMode(val)} className={cn("px-3 py-1.5 text-sm", viewMode === val ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-canvas")}>
+              <button key={val} role="tab" type="button" aria-selected={viewMode === val} onClick={() => setViewMode(val)} className={cn("px-3.5 text-sm font-medium first:rounded-l-[3px] last:rounded-r-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", viewMode === val ? "bg-accent text-white" : "bg-paper text-ink-soft hover:bg-canvas hover:text-ink")}>
                 {label}
               </button>
             ))}
@@ -340,9 +343,9 @@ export function InventoryExplorer({ entries, breakdowns }: { entries: InventoryE
       {matches.length === 0 ? (
         <EmptyState title="No data sources or records match">Try a hotel, an offer name or a regulation, or clear the search.</EmptyState>
       ) : viewMode === "matrix" ? (
-        <div className="overflow-x-auto rounded-xl border border-line bg-paper" tabIndex={0} role="region" aria-label="Source inventory matrix table">
+        <div className="overflow-x-auto rounded-xl border border-line-strong bg-paper" tabIndex={0} role="region" aria-label="Source inventory matrix table">
           <table className="w-full min-w-[900px] text-left text-sm">
-            <thead className="font-label border-y border-line bg-canvas text-xs text-muted">
+            <thead className="font-label border-b border-line-strong bg-canvas text-xs text-ink-soft">
               <tr>
                 <th className="px-4 py-3 font-medium">Source</th>
                 <th className="px-3 py-3 font-medium">Owner and refresh</th>
@@ -356,11 +359,11 @@ export function InventoryExplorer({ entries, breakdowns }: { entries: InventoryE
                 <tr key={e.id} className="align-top">
                   <td className="px-4 py-3.5">
                     <p className="font-medium text-ink">{e.name}</p>
-                    <p className="mt-0.5 text-[13px] text-muted capitalize">{e.level}</p>
+                    <p className="mt-0.5 text-[0.8125rem] text-ink-soft capitalize">{e.level}</p>
                   </td>
                   <td className="px-3 py-3.5 text-[13px] leading-5">
                     <p className="text-ink">{e.ownerRole}</p>
-                    <p className="mt-0.5 text-muted">{e.refreshCadence}</p>
+                    <p className="mt-0.5 text-ink-soft">{e.refreshCadence}</p>
                   </td>
                   <td className="max-w-sm px-3 py-3.5 text-[13px] leading-5 text-ink-soft">{e.whyNeeded}</td>
                   <td className="px-3 py-3.5 text-[13px] leading-5 text-ink-soft">{e.productionAnalog}<span className="block font-label font-medium">{CONNECTION_LABEL[e.connection] ?? e.connection}</span></td>
@@ -378,16 +381,16 @@ export function InventoryExplorer({ entries, breakdowns }: { entries: InventoryE
             const tierRecords = tier.reduce((acc, m) => acc + (breakdowns[m.entry.id]?.totalRecords ?? 0), 0);
             return (
               <section key={level} aria-labelledby={`level-${level}`} id={`section-${level}`}>
-                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                  <h3 id={`level-${level}`} className="scroll-mt-24 text-lg font-semibold text-ink">
+                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                  <h3 id={`level-${level}`} className="scroll-mt-24 font-heading text-lg text-ink">
                     {title}
                   </h3>
-                  <p className="text-sm text-muted tabular-nums">
+                  <p className="font-label text-[0.8125rem] text-ink-soft tabular-nums">
                     {tier.length} source{tier.length === 1 ? "" : "s"} · {tierRecords} records
                   </p>
                 </div>
                 <p className="mb-4 max-w-3xl text-[15px] leading-6 text-ink-soft">{blurb}</p>
-                <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-paper">
+                <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line-strong bg-paper">
                   {tier.map((m) => (
                     <SourceRow
                       key={m.entry.id}

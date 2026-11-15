@@ -23,9 +23,9 @@ export function PageToc({ items }: { items: Array<{ href: string; label: string;
 
   return (
     <nav aria-label="On this page" className="no-print hidden lg:block">
-      <div className="sticky top-24">
-        <p className="text-[13px] font-medium text-muted">On this page</p>
-        <ol className="mt-3 space-y-0.5 border-l border-line">
+      <div className="sticky top-[7.5rem] xl:top-[4.5rem]">
+        <p className="font-label text-[0.8125rem] leading-7 font-medium text-ink-soft">On this page</p>
+        <ol className="mt-3 space-y-0.5 border-l border-line-strong">
           {items.map((t) => (
             <li key={t.href}>
               <a
@@ -37,7 +37,7 @@ export function PageToc({ items }: { items: Array<{ href: string; label: string;
                 )}
               >
                 {t.label}
-                {t.count !== undefined && <span className="text-[13px] font-normal text-muted tabular-nums">{t.count}</span>}
+                {t.count !== undefined && <span className="font-label text-[0.8125rem] font-normal text-ink-soft tabular-nums">{t.count}</span>}
               </a>
             </li>
           ))}

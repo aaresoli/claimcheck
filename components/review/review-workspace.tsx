@@ -417,51 +417,55 @@ export function ReviewWorkspace({
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          {/* Smaller than PageHeader's title: the workspace is dense, and the navigation already says where you are. */}
-          <h1 className="font-display text-[1.625rem] leading-tight text-ink sm:text-[1.875rem]">Check a promotional email before it goes out</h1>
+      {/* The page band holds what stays put through the five steps: the title, the campaign and the progress rail. */}
+      <div className="page-band mb-8 pb-5! sm:pb-6!">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0">
+            {/* Smaller than PageHeader's title: the workspace is dense, and the navigation already says where you are. */}
+            <h1 className="font-display text-[1.625rem] leading-tight text-ink sm:text-[2rem]">Check a promotional email before it goes out</h1>
+            {state.step > 1 && (
+              <div className="mt-3">
+                <CampaignSummary campaign={state.campaign} />
+              </div>
+            )}
+          </div>
           {state.step > 1 && (
-            <div className="mt-3">
-              <CampaignSummary campaign={state.campaign} />
-            </div>
+            // The ghost button's padding is pulled back so its text lines up with the content's right edge.
+            <Button variant="ghost" size="sm" onClick={onNew} className="ml-auto -mr-3 not-disabled:hover:bg-paper">
+              Start over
+            </Button>
           )}
         </div>
-        {state.step > 1 && (
-          // The ghost button's padding is pulled back so its text lines up with the content's right edge.
-          <Button variant="ghost" size="sm" onClick={onNew} className="ml-auto -mr-3">
-            Start over
-          </Button>
-        )}
+        <Stepper step={state.step} reachable={reachable} onGo={go} />
       </div>
 
       {!hotelAccess.ok && (
         <RolePrompt
-          className="mb-4 rounded-lg bg-clarify-soft p-3 text-sm ring-1 ring-clarify-line"
+          className="mb-6 rounded-lg bg-clarify-soft px-4 py-3 text-sm ring-1 ring-clarify-line ring-inset"
           message={`${hotelAccess.reason} Marketers work on their own hotel's emails only.`}
           suggestPersonaId={hotelAccess.suggestPersonaId}
         />
       )}
 
       {submissionRecord && (
-        <div className="mb-4 space-y-2">
+        <div className="mb-6 space-y-2">
           {submissionRecord.status === "returned" && (
-            <div className="rounded-lg bg-clarify-soft p-4 ring-1 ring-clarify-line">
+            <div className="rounded-lg bg-clarify-soft px-4 py-3 text-sm ring-1 ring-clarify-line ring-inset">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-semibold text-clarify">
                     Revision requested by {submissionRecord.reviewerLabel ?? "Brand reviewer"} on{" "}
                     {submissionRecord.reviewedAt ? formatDate(submissionRecord.reviewedAt) : "review"}:
                   </p>
-                  <p className="mt-1 text-sm text-ink">&ldquo;{submissionRecord.returnComment}&rdquo;</p>
+                  <p className="mt-1 leading-6 text-ink">&ldquo;{submissionRecord.returnComment}&rdquo;</p>
                 </div>
                 <Badge tone="clarify">Rev {submissionRecord.revision} Returned</Badge>
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-3 pt-2 border-t border-clarify-line/40">
+              <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-clarify-line pt-3">
                 <button
                   type="button"
                   onClick={() => setShowRevisionDiff(!showRevisionDiff)}
-                  className="text-xs font-semibold text-accent hover:underline"
+                  className="text-sm font-semibold text-accent hover:underline max-sm:min-h-10"
                 >
                   {showRevisionDiff ? "Hide revision diff" : "Compare current edit with previous revision"}
                 </button>
@@ -477,8 +481,8 @@ export function ReviewWorkspace({
                 )}
               </div>
               {showRevisionDiff && submissionRecord.history.length > 0 && (
-                <div className="mt-3 rounded border border-line bg-paper p-3 text-xs leading-relaxed">
-                  <p className="mb-1 font-semibold text-muted">Body word diff (Rev 1 vs current text):</p>
+                <div className="mt-3 rounded-lg bg-paper px-4 py-3 text-sm leading-6 ring-1 ring-line ring-inset">
+                  <p className="mb-1 font-label text-xs text-ink-soft">Body word diff (Rev 1 vs current text):</p>
                   {diffSegments(submissionRecord.history[0].draft.body, state.draft.body).map((s, idx) => {
                     if (s.op === "added") {
                       return (
@@ -502,7 +506,7 @@ export function ReviewWorkspace({
           )}
 
           {submissionRecord.status === "pending" && (
-            <div className="rounded-lg bg-canvas p-3 ring-1 ring-line text-xs flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-canvas px-4 py-3 text-sm text-ink ring-1 ring-line ring-inset">
               <div>
                 <strong>Franchise submission Rev {submissionRecord.revision} (Pending)</strong> submitted by{" "}
                 {submissionRecord.submitterLabel} on {formatDate(submissionRecord.submittedAt)}.
@@ -517,9 +521,9 @@ export function ReviewWorkspace({
           )}
 
           {submissionRecord.status === "approved" && (
-            <div className="rounded-lg bg-pass-soft p-3 text-xs text-pass ring-1 ring-pass-line flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-pass-soft px-4 py-3 text-sm text-ink ring-1 ring-pass-line ring-inset">
               <span>
-                <strong>Approved for send</strong> by {submissionRecord.reviewerLabel ?? "Brand reviewer"} on{" "}
+                <strong className="font-semibold text-pass">Approved for send</strong> by {submissionRecord.reviewerLabel ?? "Brand reviewer"} on{" "}
                 {submissionRecord.reviewedAt ? formatDate(submissionRecord.reviewedAt) : "review"}.
               </span>
               <ButtonLink href="/queue" variant="ghost" size="sm">
@@ -530,9 +534,7 @@ export function ReviewWorkspace({
         </div>
       )}
 
-      <Stepper step={state.step} reachable={reachable} onGo={go} />
-
-      {study && <div className="mb-6"><p className="mb-2 text-sm text-muted">Human study: inspect this email with ClaimCheck, then record your decision.</p><StudyDecisionForm sessionId={study.sessionId} emailId={study.emailId} condition="tool" participantCode={study.participantCode} draft={study.draft} ready={Boolean(state.check && state.checkedKey === keyOf(study.campaign, study.draft))} /></div>}
+      {study && <div className="mb-6"><p className="mb-2 text-sm text-ink-soft">Human study: inspect this email with ClaimCheck, then record your decision.</p><StudyDecisionForm sessionId={study.sessionId} emailId={study.emailId} condition="tool" participantCode={study.participantCode} draft={study.draft} ready={Boolean(state.check && state.checkedKey === keyOf(study.campaign, study.draft))} /></div>}
 
       <div aria-live="polite" className={busy ? "opacity-[0.98]" : undefined}>
         {state.step === 1 && (
@@ -613,7 +615,7 @@ export function ReviewWorkspace({
           />
         )}
         {error && state.step !== 5 && (
-          <p className="mt-4 rounded-md bg-escalate-soft px-3 py-2 text-sm text-escalate" role="alert">
+          <p className="mt-4 rounded-lg bg-escalate-soft px-4 py-3 text-sm text-escalate ring-1 ring-escalate-line ring-inset" role="alert">
             {error}
           </p>
         )}

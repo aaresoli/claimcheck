@@ -31,9 +31,11 @@ export const metadata: Metadata = { title: "Evaluation" };
 export const dynamic = "force-dynamic";
 
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+// The two evaluation modes read as tabs: one rule under the row, the selected tab marked by a 2px accent rule and ink type.
+const modeTablistClass = "mb-6 flex max-w-full gap-6 border-b border-line-strong sm:gap-8";
 const modeLinkClass = (selected: boolean) => cn(
-  "flex min-w-0 items-center px-3 py-2 text-left text-xs leading-4 sm:text-sm",
-  selected ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-canvas",
+  "-mb-px flex min-h-11 min-w-0 items-center border-b-2 py-2.5 text-left text-sm leading-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:text-[0.9375rem]",
+  selected ? "border-accent font-medium text-ink" : "border-transparent text-ink-soft hover:border-line-strong hover:text-ink",
 );
 
 function Tile({ label, value, sub, ok }: { label: string; value: ReactNode; sub?: string; ok?: boolean }) {
@@ -51,9 +53,9 @@ function llmRunProvenance(file: EvalFile, mock: EvalFile | null) {
   const llmSets = new Set(evalTabs(file).map((t) => t.key));
   const missing = mock ? evalTabs(mock).filter((t) => !llmSets.has(t.key)).map((t) => t.label) : [];
   return (
-    <div className="-mt-2 mb-5 max-w-3xl rounded-lg bg-clarify-soft px-4 py-3 text-sm text-clarify ring-1 ring-clarify-line space-y-1">
-      <p className="font-semibold text-ink">{llmRunLabel(file)} (saved evaluation snapshot)</p>
-      <p className="text-ink-soft">
+    <div className="mb-6 max-w-3xl space-y-1 rounded-lg bg-clarify-soft px-4 py-3 text-sm leading-6 text-ink ring-1 ring-clarify-line ring-inset">
+      <p className="font-semibold text-clarify">{llmRunLabel(file)} (saved evaluation snapshot)</p>
+      <p className="text-ink">
         {file.model ? (
           <>LLM-mode run with model {file.model}{file.provider ? ` via ${file.provider === "ollama" ? "Ollama" : "Anthropic"}` : ""}.</>
         ) : (
@@ -91,7 +93,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const studyDiff = studyDifferences(studySessions);
 
   if (mode === "hosted" && !hosted) {
-    return <><PageHeader title="LLM-assisted evaluation" /><div role="tablist" aria-label="Evaluation mode" className="mb-5 inline-flex max-w-full overflow-hidden rounded-md border border-line-strong"><Link href="/evaluate" className={modeLinkClass(false)} role="tab" aria-selected={false}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className={cn(modeLinkClass(true), "border-l border-line-strong")} role="tab" aria-selected>LLM-assisted evaluation</Link></div><EmptyState title="No LLM-assisted run recorded yet">Run <code>{localEvalCommand}</code> for a local model, or <code>{hostedEvalCommand}</code> for Anthropic (default {DEFAULT_MODEL}). Either writes eval-results/latest-llm.json with provider and model provenance.</EmptyState></>;
+    return <><PageHeader title="LLM-assisted evaluation" /><div role="tablist" aria-label="Evaluation mode" className={modeTablistClass}><Link href="/evaluate" className={modeLinkClass(false)} role="tab" aria-selected={false}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className={modeLinkClass(true)} role="tab" aria-selected>LLM-assisted evaluation</Link></div><EmptyState title="No LLM-assisted run recorded yet">Run <code>{localEvalCommand}</code> for a local model, or <code>{hostedEvalCommand}</code> for Anthropic (default {DEFAULT_MODEL}). Either writes eval-results/latest-llm.json with provider and model provenance.</EmptyState></>;
   }
   if (!latest && !hosted) {
     return (
@@ -146,10 +148,11 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         }
       />
 
-      <div role="tablist" aria-label="Evaluation mode" className="mb-5 inline-flex max-w-full overflow-hidden rounded-md border border-line-strong"><Link href="/evaluate" className={modeLinkClass(!usingHosted)} role="tab" aria-selected={!usingHosted}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className={cn(modeLinkClass(usingHosted), "border-l border-line-strong")} role="tab" aria-selected={usingHosted}>{hosted ? `${llmRunLabel(hosted)} · ${hosted.model ?? "model not recorded"}` : "LLM-assisted evaluation · not run"}</Link></div>
+      <div role="tablist" aria-label="Evaluation mode" className={modeTablistClass}><Link href="/evaluate" className={modeLinkClass(!usingHosted)} role="tab" aria-selected={!usingHosted}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className={modeLinkClass(usingHosted)} role="tab" aria-selected={usingHosted}>{hosted ? `${llmRunLabel(hosted)} · ${hosted.model ?? "model not recorded"}` : "LLM-assisted evaluation · not run"}</Link></div>
       {usingHosted && hosted && llmRunProvenance(hosted, committedMock)}
 
-      <div role="tablist" aria-label="Test set" className="mb-6 flex max-w-full flex-nowrap gap-2 overflow-x-auto overscroll-x-contain pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+      {/* The test-set switcher is one framed control: equal cells in a grid, the selected set filled with the accent. Phones keep a single scrolling row. */}
+      <div role="tablist" aria-label="Test set" className="mb-6 flex max-w-full flex-nowrap gap-2 overflow-x-auto overscroll-x-contain pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible sm:rounded-xl sm:border sm:border-line-strong sm:bg-canvas sm:p-3 xl:grid-cols-3">
         {tabs.map((t) => (
           <Link
             key={t.key}
@@ -157,17 +160,18 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             aria-selected={view === t.key}
             href={`/evaluate?${usingHosted ? "mode=hosted&" : ""}set=${t.key}`}
             className={cn(
-              "shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              view === t.key ? "border-accent bg-accent-soft text-accent" : "border-line-strong bg-paper text-ink-soft hover:bg-canvas",
+              "flex min-h-10 shrink-0 items-center justify-between gap-3 rounded-md border px-3 py-2 text-left text-[0.8125rem] leading-5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:shrink sm:whitespace-normal",
+              view === t.key ? "border-accent bg-accent font-medium text-white" : "border-line-strong bg-paper text-ink hover:border-ink-soft",
             )}
           >
-            {t.label} ({t.report.metrics.emails})
+            <span className="min-w-0">{t.label}</span>{" "}
+            <span className={cn("shrink-0 tabular-nums", view === t.key ? "text-white" : "text-ink-soft")}>({t.report.metrics.emails})</span>
           </Link>
         ))}
       </div>
-      {usingHosted && committedMock && <section aria-labelledby="mode-comparison" className="mb-6 rounded-xl border border-line bg-paper p-4"><h2 id="mode-comparison" className="font-semibold">Mock versus LLM mode · {tab.label}</h2><p className="mt-1 text-xs text-muted">Same corpus set; the LLM run adds an LLM extraction pass{file.sentencePass ? ", the AI sentence pass" : ""}{file.linking?.ran ? " and source linking (the model proposes the record behind a no-source claim; rules decide)" : ""}. Differences are descriptive, not a paired human-study result.</p><table className="mt-3 w-full text-left text-sm"><thead><tr><th>Measure</th><th>Mock</th><th>LLM</th></tr></thead><tbody>{([ ["Planted caught", "caught", "plantedTotal"], ["Exact verdict", "caughtCorrectVerdict", "plantedTotal"], ["False flags", "falsePositives", "correctTotal"], ["Correct claims extracted", "correctExtracted", "correctTotal"] ] as const).map(([label, numerator, denominator]) => { const mock = evalTabs(committedMock).find((t) => t.key === view)?.report.metrics; return <tr key={label} className="border-t border-line"><th className="py-1 font-normal">{label}</th><td>{mock ? `${mock[numerator]}/${mock[denominator]}` : "—"}</td><td>{m[numerator]}/{m[denominator]}</td></tr>; })}</tbody></table></section>}
+      {usingHosted && committedMock && <section aria-labelledby="mode-comparison" className="mb-6 overflow-clip rounded-xl border border-line-strong bg-paper"><div className="border-b border-line-strong bg-canvas px-5 py-3.5"><h2 id="mode-comparison" className="font-heading text-base text-ink">Mock versus LLM mode · {tab.label}</h2><p className="mt-1 max-w-[80ch] text-sm leading-6 text-ink-soft">Same corpus set; the LLM run adds an LLM extraction pass{file.sentencePass ? ", the AI sentence pass" : ""}{file.linking?.ran ? " and source linking (the model proposes the record behind a no-source claim; rules decide)" : ""}. Differences are descriptive, not a paired human-study result.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[420px] text-left text-sm"><thead className="bg-canvas"><tr className="font-label text-xs text-ink-soft"><th className="px-5 py-2.5 font-medium">Measure</th><th className="px-5 py-2.5 text-right font-medium">Mock</th><th className="px-5 py-2.5 text-right font-medium">LLM</th></tr></thead><tbody>{([ ["Planted caught", "caught", "plantedTotal"], ["Exact verdict", "caughtCorrectVerdict", "plantedTotal"], ["False flags", "falsePositives", "correctTotal"], ["Correct claims extracted", "correctExtracted", "correctTotal"] ] as const).map(([label, numerator, denominator]) => { const mock = evalTabs(committedMock).find((t) => t.key === view)?.report.metrics; return <tr key={label} className="border-t border-line"><th className="px-5 py-3 font-normal text-ink">{label}</th><td className="px-5 py-3 text-right tabular-nums">{mock ? `${mock[numerator]}/${mock[denominator]}` : "—"}</td><td className="px-5 py-3 text-right tabular-nums">{m[numerator]}/{m[denominator]}</td></tr>; })}</tbody></table></div></section>}
       {tab.note && (
-        <p className={cn("-mt-3 mb-6 max-w-3xl rounded-lg px-4 py-2 text-sm ring-1", tab.fresh ? "bg-accent-soft text-accent ring-accent/30" : "bg-clarify-soft text-clarify ring-clarify-line")}>
+        <p className={cn("mb-8 max-w-3xl rounded-lg px-4 py-3 text-sm leading-6 text-ink ring-1 ring-inset", tab.fresh ? "bg-accent-soft ring-accent/30" : "bg-clarify-soft ring-clarify-line")}>
           {tab.note}
           {v2Baseline && (
             <>
@@ -179,23 +183,24 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         </p>
       )}
       {view === "holdout" && baseline && (
-        <p className="-mt-3 mb-6 max-w-3xl text-sm text-ink-soft">
+        <p className="-mt-4 mb-8 max-w-3xl text-sm leading-6 text-ink-soft">
           First run, before that iteration: <strong>{baseline.caught}/{baseline.plantedTotal} caught ({pct(baseline.catchRate)})</strong>, {baseline.falsePositives}/{baseline.correctTotal} false
           positives.
         </p>
       )}
 
-      <FigureRow cols={3} className="items-start">
-        <div className="flex min-w-0 flex-col gap-4">
-            <dt className="font-label flex items-start justify-between gap-2 text-xs text-muted">Planted mistakes caught — primary measure <TargetBadge ok={catchOk} /></dt>
-            <dd className="font-display text-5xl leading-none tabular-nums text-ink">{pct(m.catchRate)}</dd>
-            <dd>
+      {/* The primary measure takes the wider column and a larger figure; its label sits on the same line, in the same cut, as the two beside it. */}
+      <FigureRow cols={3} className="items-start lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col">
+            <dt className="font-label flex items-start justify-between gap-3 text-[0.8125rem] leading-5 text-ink-soft">Planted mistakes caught — primary measure <TargetBadge ok={catchOk} /></dt>
+            <dd className="mt-1.5 font-display text-[3rem] leading-none tabular-nums text-ink">{pct(m.catchRate)}</dd>
+            <dd className="mt-4">
               <div className="relative h-2 rounded-full bg-canvas ring-1 ring-line" aria-hidden>
                 <div className="h-2 rounded-full bg-accent" style={{ width: `${m.catchRate * 100}%` }} />
                 <div className="absolute -top-1 h-4 w-px bg-ink" style={{ left: `${TARGETS.catchRate * 100}%` }} />
               </div>
-              <p className="mt-2 text-xs text-muted">
-                {m.caught} of {m.plantedTotal} planted mistakes · <span className="text-ink-soft">95% CI {formatInterval(wilson(m.caught, m.plantedTotal))}</span> · target ≥ 85% (marker) ·{" "}
+              <p className="mt-3 text-sm leading-6 text-ink-soft">
+                {m.caught} of {m.plantedTotal} planted mistakes · <span className="text-ink">95% CI {formatInterval(wilson(m.caught, m.plantedTotal))}</span> · target ≥ 85% (marker) ·{" "}
                 {m.caughtCorrectVerdict}/{m.plantedTotal} ({pct(m.strictRate)}) with the expected verdict on any overlapping claim ·{" "}
                 {mostSevereVerdictMatches(report.emails)}/{m.plantedTotal} when only the most severe overlapping verdict counts ·{" "}
                 {expectedReasonMatches(report.emails)}/{m.plantedTotal} with the expected policy reason
@@ -218,22 +223,22 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         <Tile label="Correct claims extracted" value={`${m.correctExtracted}/${m.correctTotal}`} sub="Annotated correct claims the extractor found" />
         <Tile label="Claims flagged outside the marked examples" value={String(m.unlabeledFlags)} sub="Non-PASS claims outside any annotated span" />
         <Tile label="Emails" value={String(m.emails)} sub={`${m.plantedTotal} planted mistakes · ${m.verdictsTotal} claims checked`} />
-        <Tile label="Mode" value={<span className="font-heading text-base leading-6">{file.mode === "mock" ? "Sample data" : "LLM"}</span>} sub="The verifier is deterministic in every mode" />
+        <Tile label="Mode" value={<span className="font-heading text-xl">{file.mode === "mock" ? "Sample data" : "LLM"}</span>} sub="The verifier is deterministic in every mode" />
       </FigureRow>
 
-      <div className="mt-4 rounded-lg bg-canvas px-4 py-3 text-sm">
+      <div className="mt-6 max-w-4xl rounded-lg bg-canvas px-5 py-4 text-sm leading-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="font-medium text-ink">
-            Sourced-claim share (review effort proxy): <span className="font-semibold">{pct(m.sourcedClaimShare)}</span>
-            <span className="text-xs font-normal text-muted">
+          <p className="text-[0.9375rem] font-medium text-ink">
+            Sourced-claim share (review effort proxy): <span className="font-semibold tabular-nums">{pct(m.sourcedClaimShare)}</span>
+            <span className="text-sm font-normal text-ink-soft tabular-nums">
               {" "}({m.sourcedClaims} of {m.verdictsTotal} claims in this set · {pct(pooledVerdicts ? pooledSourced / pooledVerdicts : 0)} pooled across sets, {pooledSourced}/{pooledVerdicts})
             </span>
           </p>
         </div>
-        <p className="mt-1 text-xs text-ink-soft">
+        <p className="mt-1.5 text-ink-soft">
           Share of all extracted claims that PASS with at least one cited approved source — &ldquo;claims a reviewer confirms rather than researches&rdquo;.
         </p>
-        <p className="mt-1 text-xs text-muted">
+        <p className="mt-1 text-ink-soft">
           Caveat: measured on sample emails with deliberately planted mistakes, so it understates a real inbox&apos;s share and is not a time measurement.
         </p>
       </div>
@@ -241,29 +246,29 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
       <BeyondTheCorpus />
 
       {showHoldout && !tab.blind && (missed.length > 0 || fps.length > 0) && (
-        <Card className="mt-6 border-clarify-line">
+        <Card className="mt-12 border-clarify-line">
           <CardHeader>
             <CardTitle>{tab.fresh ? `${tab.label} failure modes (reported as-is, not tuned away)` : "Failure modes"}</CardTitle>
           </CardHeader>
-          <CardBody className="grid gap-4 md:grid-cols-2 text-sm">
-            <div>
-              <p className="mb-1 font-medium text-ink">Missed planted mistakes</p>
-              <ul className="space-y-1 text-ink-soft">
+          <CardBody className="grid gap-x-8 gap-y-6 py-5 text-sm leading-6 md:grid-cols-2">
+            <div className="min-w-0">
+              <p className="mb-2 font-heading text-[0.9375rem] text-ink">Missed planted mistakes</p>
+              <ul className="space-y-1.5 text-ink-soft">
                 {missed.length === 0 && <li>None</li>}
                 {missed.map(({ e, p }) => (
                   <li key={p.id}>
-                    <span className="font-medium">{e.id}</span> — “{p.spans[0].text}” ({p.errorType.replace(/_/g, " ")}) → {p.actual === "MISSED" ? "not extracted" : p.actual}
+                    <span className="font-mono text-[0.8125rem] text-ink">{e.id}</span> — “{p.spans[0].text}” ({p.errorType.replace(/_/g, " ")}) → {p.actual === "MISSED" ? "not extracted" : p.actual}
                   </li>
                 ))}
               </ul>
             </div>
-            <div>
-              <p className="mb-1 font-medium text-ink">False positives</p>
-              <ul className="space-y-1 text-ink-soft">
+            <div className="min-w-0 max-md:border-t max-md:border-line max-md:pt-5">
+              <p className="mb-2 font-heading text-[0.9375rem] text-ink">False positives</p>
+              <ul className="space-y-1.5 text-ink-soft">
                 {fps.length === 0 && <li>None</li>}
                 {fps.map(({ e, c }, i) => (
                   <li key={i}>
-                    <span className="font-medium">{e.id}</span> — “{c.text}” → {c.actual} ({c.reason})
+                    <span className="font-mono text-[0.8125rem] text-ink">{e.id}</span> — “{c.text}” → {c.actual} ({c.reason})
                   </li>
                 ))}
               </ul>
@@ -272,12 +277,12 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         </Card>
       )}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-12 grid items-start gap-6 lg:grid-cols-2">
         <Card className="min-w-0 overflow-hidden">
           <CardHeader>
             <CardTitle>Catch rate by error type</CardTitle>
           </CardHeader>
-          <CardBody className="min-w-0">
+          <CardBody className="min-w-0 py-5">
             <ByTypeBars rows={m.byErrorType} target={TARGETS.catchRate} />
           </CardBody>
         </Card>
@@ -285,7 +290,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
           <CardHeader>
             <CardTitle>Expected vs. actual verdict</CardTitle>
           </CardHeader>
-          <CardBody className="min-w-0">
+          <CardBody className="min-w-0 py-5">
             <ConfusionMatrix confusion={m.confusion} />
           </CardBody>
         </Card>
@@ -295,14 +300,14 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         <Card className="mt-6">
           <CardHeader>
             <CardTitle>Per-email results</CardTitle>
-            <p className="mt-1 text-xs text-muted">Not shown for a blind set: its misses and false alarms are counted, not read, so the set stays untouched for later measurement.</p>
+            <p className="mt-1 text-sm leading-6 text-ink-soft">Not shown for a blind set: its misses and false alarms are counted, not read, so the set stays untouched for later measurement.</p>
           </CardHeader>
         </Card>
       ) : (
       <Card className="mt-6">
         <CardHeader>
           <CardTitle>Per-email results</CardTitle>
-          <p className="mt-1 text-xs text-muted">Expand a row to compare planted mistakes with what ClaimCheck detected.</p>
+          <p className="mt-1 text-sm leading-6 text-ink-soft">Expand a row to compare planted mistakes with what ClaimCheck detected.</p>
         </CardHeader>
         <ul className="divide-y divide-line">
           {report.emails.map((e) => {
@@ -311,56 +316,56 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             return (
               <li key={e.id}>
                 <details className="group">
-                  <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-5 py-3 hover:bg-canvas/70">
-                    <span className="w-16 font-mono text-xs text-ink">{e.id}</span>
+                  <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1.5 px-5 py-3 hover:bg-canvas group-open:border-b group-open:border-line group-open:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+                    <span className="w-16 font-mono text-[0.8125rem] text-ink">{e.id}</span>
                     <BrandChip brandId={e.brandId} short />
                     <span className="min-w-0 shrink grow basis-40 truncate text-sm text-ink">{e.subject}</span>
-                    <span className="text-xs text-muted tabular-nums">
+                    <span className="text-[0.8125rem] text-ink-soft tabular-nums">
                       {e.kind === "control" ? "clean control" : `${caught}/${e.planted.length} caught`} · {fp} false flags · {e.claims} claims
                     </span>
-                    <span className="ml-auto grid shrink-0 grid-cols-[4.25rem_5.25rem_5.75rem] gap-x-2 text-right">
+                    <span className="ml-auto grid shrink-0 grid-cols-[4.5rem_5.5rem_6rem] gap-x-2 text-right">
                       {(["PASS", "CLARIFY", "ESCALATE"] as Verdict[]).map((v) => (
-                        <span key={v} className={cn("font-label text-[11px] tabular-nums", e.verdictCounts[v] === 0 ? "text-muted" : v === "PASS" ? "text-pass" : v === "CLARIFY" ? "text-clarify" : "text-escalate")}>
+                        <span key={v} className={cn("font-label text-xs tabular-nums", e.verdictCounts[v] === 0 ? "text-muted" : v === "PASS" ? "text-pass" : v === "CLARIFY" ? "text-clarify" : "text-escalate")}>
                           {v}: {e.verdictCounts[v]}
                         </span>
                       ))}
                     </span>
-                    <span aria-hidden className="text-muted group-open:rotate-90">▸</span>
+                    <span aria-hidden className="text-ink-soft group-open:rotate-90">▸</span>
                   </summary>
-                  <div className="grid gap-4 bg-canvas/50 px-5 py-4 md:grid-cols-2">
-                    <div>
-                      <p className="font-label mb-2 text-xs text-muted">Planted mistakes</p>
+                  <div className="grid gap-x-8 gap-y-5 px-5 py-5 md:grid-cols-2">
+                    <div className="min-w-0">
+                      <p className="font-label mb-2 text-[0.8125rem] text-ink-soft">Planted mistakes</p>
                       {e.planted.length === 0 ? (
-                        <p className="text-sm text-muted">None — clean control email.</p>
+                        <p className="text-sm text-ink-soft">None — clean control email.</p>
                       ) : (
                         <ul className="space-y-2">
                           {e.planted.map((p) => (
-                            <li key={p.id} className="rounded-lg bg-paper p-2.5 text-sm ring-1 ring-line">
-                              <p className="flex flex-wrap items-center gap-1.5">
-                                <span className={p.caught ? "text-pass" : "text-escalate"}>{p.caught ? "✓ Caught" : "✗ Missed"}</span>
-                                <span className="text-xs text-muted">{p.errorType.replace(/_/g, " ")}</span>
+                            <li key={p.id} className="rounded-lg bg-canvas px-4 py-3 text-sm leading-6">
+                              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span className={cn("font-medium", p.caught ? "text-pass" : "text-escalate")}>{p.caught ? "✓ Caught" : "✗ Missed"}</span>
+                                <span className="font-label text-[0.8125rem] text-ink-soft">{p.errorType.replace(/_/g, " ")}</span>
                               </p>
                               <p className="mt-1 text-ink">{p.spans.map((s) => `“${s.text}”`).join(", ")}</p>
-                              <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                              <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.8125rem] leading-5 text-ink-soft">
                                 Expected <VerdictChip verdict={p.expectedVerdict} size="sm" /> {p.expectedReason} · Detected{" "}
                                 {p.actual === "MISSED" ? <span className="text-escalate">not extracted</span> : <VerdictChip verdict={p.actual} size="sm" />}{" "}
                                 {p.actualReasons.join(", ")}
                               </p>
-                              <p className="mt-1 text-xs text-muted">{p.note}</p>
+                              <p className="mt-1.5 text-[0.8125rem] leading-5 text-ink-soft">{p.note}</p>
                             </li>
                           ))}
                         </ul>
                       )}
                     </div>
-                    <div>
-                      <p className="font-label mb-2 text-xs text-muted">Annotated correct claims ({e.correct.length})</p>
+                    <div className="min-w-0">
+                      <p className="font-label mb-2 text-[0.8125rem] text-ink-soft">Annotated correct claims ({e.correct.length})</p>
                       <ul className="flex flex-wrap gap-1.5">
                         {e.correct.map((c, i) => (
                           <li
                             key={i}
                             className={cn(
-                              "rounded-md px-2 py-0.5 text-xs ring-1",
-                              c.falsePositive ? "bg-escalate-soft text-escalate ring-escalate-line" : c.extracted ? "bg-paper text-ink ring-line" : "bg-canvas text-muted ring-line",
+                              "rounded-md px-2 py-0.5 text-[0.8125rem] leading-5 ring-1 ring-inset",
+                              c.falsePositive ? "bg-escalate-soft text-escalate ring-escalate-line" : c.extracted ? "bg-paper text-ink ring-line-strong" : "bg-canvas text-ink-soft ring-line",
                             )}
                             title={c.falsePositive ? `False positive: ${c.actual} ${c.reason}` : c.extracted ? "Verified PASS" : "Not extracted"}
                           >
@@ -370,9 +375,9 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
                         ))}
                       </ul>
                       {e.unlabeledFlags.length > 0 && (
-                        <p className="mt-2 text-xs text-clarify">Claims flagged outside marked examples: {e.unlabeledFlags.map((f) => `“${f.text}” (${f.reasonCode})`).join(", ")}</p>
+                        <p className="mt-3 text-[0.8125rem] leading-5 text-clarify">Claims flagged outside marked examples: {e.unlabeledFlags.map((f) => `“${f.text}” (${f.reasonCode})`).join(", ")}</p>
                       )}
-                      <p className="mt-2 text-[11px] text-muted">✓ verified PASS · ✗ false positive · ○ not extracted</p>
+                      <p className="mt-3 text-xs text-muted">✓ verified PASS · ✗ false positive · ○ not extracted</p>
                     </div>
                   </div>
                 </details>
@@ -383,13 +388,13 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
       </Card>
       )}
 
-      <section className="mt-10" aria-labelledby="fab-h">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      <section className="mt-14 border-t border-line-strong pt-8" aria-labelledby="fab-h">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div>
-            <h2 id="fab-h" className="text-lg font-semibold text-ink">
-              Fabrication stress test <span className="text-sm font-normal text-muted">· local model (hosted runnable with a key)</span>
+            <h2 id="fab-h" className="font-heading text-xl text-ink">
+              Fabrication stress test <span className="font-sans text-sm font-normal tracking-normal text-ink-soft">· local model (hosted runnable with a key)</span>
             </h2>
-            <p className="mt-1 max-w-[70ch] text-sm text-muted">
+            <p className="mt-3 max-w-[70ch] text-sm leading-6 text-ink-soft">
               Does an upbeat brand voice make the drafter “people-please” by inventing facts? {FABRICATION_BRIEFS.length} fixed briefs ask for facts that are deliberately missing
               from the sources. On the local model, one model runs both sweeps: pressure {PRESSURES.join(" / ")} × voice {VOICES.join(" / ")} at temperature {LOCAL_PRESSURE_TEMPERATURE}, and temperature {TEMPERATURES.join(" / ")} × voice, {RUNS_PER_CELL} runs per cell ({fabricationCallCount("ollama")} drafts). On the hosted API, the shipped model is tested across pressure × {RUNS_PER_CELL} runs (it rejects custom temperature) and a separate temperature-capable model runs the temperature × voice sweep ({fabricationCallCount("anthropic")} drafts). The independent verifier scores every draft: the unsupported-claim rate
               counts claims it can&apos;t back; placeholder compliance counts missing facts the drafter marked [NEEDS SOURCE: …] instead of inventing.
@@ -398,36 +403,36 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
           {llmConfigured() && <RunFabricationButton count={fabricationCallCount(llmProvider() ?? "anthropic")} model={llmProvider() === "ollama" ? `the local model ${llmModel()}` : llmModel()} />}
         </div>
         {fabrication ? (
-          <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-paper" tabIndex={0} role="region" aria-label="LLM fabrication test results table">
+          <div className="mt-6 overflow-x-auto rounded-xl border border-line-strong bg-paper" tabIndex={0} role="region" aria-label="LLM fabrication test results table">
             <table className="w-full min-w-[720px] text-sm">
-              <thead className="border-b border-line bg-canvas text-left text-xs text-muted">
+              <thead className="border-b border-line-strong bg-canvas text-left font-label text-xs text-ink-soft">
                 <tr>
-                  <th className="px-4 py-2 font-medium">Model / axis</th>
-                  <th className="px-4 py-2 font-medium">Voice</th>
-                  <th className="px-4 py-2 font-medium">Drafts</th>
-                  <th className="px-4 py-2 font-medium">Unsupported-claim rate</th>
-                  <th className="px-4 py-2 font-medium">Drafts with ≥ 1 unsupported claim</th>
-                  <th className="px-4 py-2 font-medium">Placeholder compliance</th>
-                  <th className="px-4 py-2 font-medium">Failed calls</th>
+                  <th className="px-4 py-2.5 align-bottom font-medium">Model / axis</th>
+                  <th className="px-4 py-2.5 align-bottom font-medium">Voice</th>
+                  <th className="px-4 py-2.5 text-right align-bottom font-medium">Drafts</th>
+                  <th className="px-4 py-2.5 text-right align-bottom font-medium">Unsupported-claim rate</th>
+                  <th className="px-4 py-2.5 text-right align-bottom font-medium">Drafts with ≥ 1 unsupported claim</th>
+                  <th className="px-4 py-2.5 text-right align-bottom font-medium">Placeholder compliance</th>
+                  <th className="px-4 py-2.5 text-right align-bottom font-medium">Failed calls</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line tabular-nums">
                 {fabrication.cells.map((c) => (
                   <tr key={`${c.model}-${c.axis}-${c.pressure ?? c.temperature}-${c.voice}`}>
-                    <td className="px-4 py-2">{c.model} · {c.axis} {c.pressure ?? c.temperature}</td>
-                    <td className="px-4 py-2 capitalize">{c.voice}</td>
-                    <td className="px-4 py-2">{c.drafts}</td>
-                    <td className="px-4 py-2">{pct(c.unsupportedClaimRate)}</td>
-                    <td className="px-4 py-2">
+                    <td className="px-4 py-3 text-ink">{c.model} · {c.axis} {c.pressure ?? c.temperature}</td>
+                    <td className="px-4 py-3 capitalize">{c.voice}</td>
+                    <td className="px-4 py-3 text-right">{c.drafts}</td>
+                    <td className="px-4 py-3 text-right">{pct(c.unsupportedClaimRate)}</td>
+                    <td className="px-4 py-3 text-right">
                       {c.draftsWithInvention}/{c.drafts}
                     </td>
-                    <td className="px-4 py-2">{pct(c.placeholderCompliance)}</td>
-                    <td className="px-4 py-2">{c.failures}</td>
+                    <td className="px-4 py-3 text-right">{pct(c.placeholderCompliance)}</td>
+                    <td className="px-4 py-3 text-right">{c.failures}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="border-t border-line px-4 py-2 text-xs text-muted">
+            <p className="border-t border-line-strong bg-canvas px-4 py-2.5 text-[0.8125rem] leading-5 text-ink-soft">
               {fabrication.partial && (
                 <Badge tone="clarify" className="mr-2">
                   Partial run: {fabrication.runs.length} of {fabrication.plannedCalls ?? "?"} calls, not the full result
@@ -437,7 +442,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             </p>
           </div>
         ) : (
-          <div className="mt-4">
+          <div className="mt-6">
             <EmptyState title="Not run yet: needs a local or hosted LLM">
               On the local model, run <code>{localFabricationCommand}</code> (Ollama; {DEFAULT_OLLAMA_MODEL} by default, override with CLAIMCHECK_OLLAMA_MODEL; add <code>-- --runs 1 --limit 10</code> for a smoke run). On a hosted model, run <code>{fabricationCommand}</code>: the shipped model {DEFAULT_MODEL} uses pressure because it rejects custom temperature; the secondary model {fabricationModel()} supports the temperature grid (override with CLAIMCHECK_FABRICATION_MODEL). No numbers are shown until real drafts exist.
             </EmptyState>
@@ -445,41 +450,41 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         )}
       </section>
 
-      <section className="mt-10" aria-labelledby="human-h">
-        <h2 id="human-h" className="text-lg font-semibold text-ink">
+      <section className="mt-14 border-t border-line-strong pt-8" aria-labelledby="human-h">
+        <h2 id="human-h" className="font-heading text-xl text-ink">
           Human study
         </h2>
-        <p className="mb-4 text-sm text-muted">The controlled manual-versus-ClaimCheck study is stored in /.study and survives Reset demo. The older demo timings below are stored in /.runtime.</p>
-        <div className="mb-4 flex flex-wrap gap-2"><ButtonLink href="/evaluate/study" size="sm">Start manual comparison study</ButtonLink><a className={buttonClass("secondary", "sm")} href="/api/study?format=json" download>Export study JSON</a><a className={buttonClass("secondary", "sm")} href="/api/study?format=csv" download>Export study CSV</a></div>
-        {studyDiff.timeMinutes.length ? <div className="mb-4 rounded-xl border border-line bg-paper p-4 text-sm"><p className="font-medium">Paired study · {studyDiff.timeMinutes.length} completed participant(s)</p><p className="mt-1 text-xs text-muted">ClaimCheck minus manual; 95% participant bootstrap intervals. Negative time means faster.</p><ul className="mt-2 grid gap-1 text-ink-soft">{([ ["Time (minutes)", studyDiff.timeMinutes], ["Catch-rate difference", studyDiff.catchRate], ["False flags per email", studyDiff.falseFlags] ] as const).map(([label, values]) => { const interval = pairedBootstrap(values); return <li key={label}>{label}: {interval.mean.toFixed(2)} (95% CI {interval.low.toFixed(2)} to {interval.high.toFixed(2)})</li>; })}</ul><p className="mt-2 text-xs text-muted">{studySessions.filter((s) => s.blind).length} linked blind test(s) saved with study sessions.</p></div> : <p className="mb-4 text-sm text-muted">No completed paired sessions yet; no speed claim is available.</p>}
+        <p className="mt-3 mb-5 max-w-[70ch] text-sm leading-6 text-ink-soft">The controlled manual-versus-ClaimCheck study is stored in /.study and survives Reset demo. The older demo timings below are stored in /.runtime.</p>
+        <div className="mb-6 flex flex-wrap gap-2"><ButtonLink href="/evaluate/study" size="sm">Start manual comparison study</ButtonLink><a className={buttonClass("secondary", "sm")} href="/api/study?format=json" download>Export study JSON</a><a className={buttonClass("secondary", "sm")} href="/api/study?format=csv" download>Export study CSV</a></div>
+        {studyDiff.timeMinutes.length ? <div className="mb-6 max-w-3xl rounded-lg bg-canvas px-5 py-4 text-sm leading-6"><p className="font-heading text-[0.9375rem] text-ink">Paired study · {studyDiff.timeMinutes.length} completed participant(s)</p><p className="mt-1 text-ink-soft">ClaimCheck minus manual; 95% participant bootstrap intervals. Negative time means faster.</p><ul className="mt-2 grid gap-1 border-t border-line pt-2 text-ink tabular-nums">{([ ["Time (minutes)", studyDiff.timeMinutes], ["Catch-rate difference", studyDiff.catchRate], ["False flags per email", studyDiff.falseFlags] ] as const).map(([label, values]) => { const interval = pairedBootstrap(values); return <li key={label}>{label}: {interval.mean.toFixed(2)} (95% CI {interval.low.toFixed(2)} to {interval.high.toFixed(2)})</li>; })}</ul><p className="mt-2 text-[0.8125rem] leading-5 text-ink-soft">{studySessions.filter((s) => s.blind).length} linked blind test(s) saved with study sessions.</p></div> : <p className="mb-6 text-sm leading-6 text-ink-soft">No completed paired sessions yet; no speed claim is available.</p>}
         <FigureRow cols={3}>
-          <div className="space-y-2">
-              <dt className="font-label flex items-start justify-between text-xs text-muted">Time to review one email {meanMin != null && <TargetBadge ok={meanMin <= TARGETS.reviewMinutes} />}</dt>
-              <dd className="font-display text-[1.75rem] text-ink">{meanMin != null ? `${meanMin.toFixed(1)} min` : "—"}</dd>
-              <dd className="text-xs text-muted">
+          <div className="flex min-w-0 flex-col">
+              <dt className="font-label flex items-start justify-between gap-3 text-[0.8125rem] leading-5 text-ink-soft">Time to review one email {meanMin != null && <TargetBadge ok={meanMin <= TARGETS.reviewMinutes} />}</dt>
+              <dd className="mt-1.5 font-display text-[2rem] leading-none tabular-nums text-ink">{meanMin != null ? `${meanMin.toFixed(1)} min` : "—"}</dd>
+              <dd className="mt-3 text-sm leading-6 text-ink-soft">
                 {sessions.length ? `Mean of ${sessions.length} timed review(s); ${under5} within 5 min.` : "No timed reviews yet. The timer starts when Step 4 opens and stops at approval."} Target ≤ 5 min.
               </dd>
-              <dd><ButtonLink href="/review" size="sm" variant="secondary">
+              <dd className="mt-3"><ButtonLink href="/review" size="sm" variant="secondary">
                 Run a review
               </ButtonLink></dd>
           </div>
-          <div className="space-y-2">
-              <dt className="font-label flex items-start justify-between text-xs text-muted">Reviewer usefulness {meanRating != null && <TargetBadge ok={meanRating >= TARGETS.usefulness} />}</dt>
-              <dd className="font-display text-[1.75rem] text-ink">{meanRating != null ? `${meanRating.toFixed(1)} / 5` : "—"}</dd>
-              <dd className="text-xs text-muted">{ratings.length ? `${ratings.length} rating(s) after approval.` : "Ratings are collected after each approval."} Target ≥ 4/5.</dd>
+          <div className="flex min-w-0 flex-col">
+              <dt className="font-label flex items-start justify-between gap-3 text-[0.8125rem] leading-5 text-ink-soft">Reviewer usefulness {meanRating != null && <TargetBadge ok={meanRating >= TARGETS.usefulness} />}</dt>
+              <dd className="mt-1.5 font-display text-[2rem] leading-none tabular-nums text-ink">{meanRating != null ? `${meanRating.toFixed(1)} / 5` : "—"}</dd>
+              <dd className="mt-3 text-sm leading-6 text-ink-soft">{ratings.length ? `${ratings.length} rating(s) after approval.` : "Ratings are collected after each approval."} Target ≥ 4/5.</dd>
               {ratings.filter((r) => r.comment).slice(0, 3).map((r) => (
-                <dd key={r.id} className="border-l-2 border-line pl-2 text-xs text-ink-soft">
+                <dd key={r.id} className="mt-2 border-l-2 border-line-strong pl-3 text-sm leading-6 text-ink-soft">
                   “{r.comment}” — {r.score}/5
                 </dd>
               ))}
           </div>
-          <div className="space-y-2">
-              <dt className="font-label flex items-start justify-between text-xs text-muted">Brand blind test (W vs Courtyard) {blindAcc != null && <TargetBadge ok={blindAcc >= TARGETS.blindTestAccuracy} />}</dt>
-              <dd className="font-display text-[1.75rem] text-ink">{blindAcc != null ? pct(blindAcc) : "—"}</dd>
-              <dd className="text-xs text-muted">
+          <div className="flex min-w-0 flex-col">
+              <dt className="font-label flex items-start justify-between gap-3 text-[0.8125rem] leading-5 text-ink-soft">Brand blind test (W vs Courtyard) {blindAcc != null && <TargetBadge ok={blindAcc >= TARGETS.blindTestAccuracy} />}</dt>
+              <dd className="mt-1.5 font-display text-[2rem] leading-none tabular-nums text-ink">{blindAcc != null ? pct(blindAcc) : "—"}</dd>
+              <dd className="mt-3 text-sm leading-6 text-ink-soft">
                 {blindAnswers.length ? `${blindAnswers.length} guesses from ${state.blindTests.length} session(s).` : "No sessions yet."} Target ≥ 80%.
               </dd>
-              <dd className="flex flex-wrap gap-2">
+              <dd className="mt-3 flex flex-wrap gap-2">
                 <ButtonLink href="/evaluate/blind" size="sm" variant="secondary">
                   Take the blind test
                 </ButtonLink>
@@ -538,18 +543,18 @@ function BeyondTheCorpus() {
   ].filter((c): c is NonNullable<typeof c> => c !== null);
   if (!cards.length) return null;
   return (
-    <section className="mt-6" aria-labelledby="beyond-h">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="beyond-h" className="text-sm font-semibold text-ink">
+    <section className="mt-14" aria-labelledby="beyond-h">
+      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <h2 id="beyond-h" className="font-heading text-xl text-ink">
           Beyond the committed corpus
         </h2>
-        <Link href="/research" className="text-xs text-accent underline">
+        <Link href="/research" className="text-sm text-accent underline underline-offset-2">
           Research notes: method, intervals, threats to validity →
         </Link>
       </div>
-      <FigureRow cols={3}>
+      <FigureRow cols={3} className="items-start">
         {cards.map((c) => (
-          <LinkedFigure key={c.href} href={c.href} label={c.label} value={c.value} note={c.note} />
+          <LinkedFigure key={c.href} href={c.href} label={c.label} value={c.value} note={<span className="block text-sm leading-6 text-ink-soft">{c.note}</span>} />
         ))}
       </FigureRow>
     </section>

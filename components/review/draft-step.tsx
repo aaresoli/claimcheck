@@ -171,11 +171,11 @@ export function DraftStep({
     // One grid, four cards. DOM (and phone) order: controls → editor → Pre-flight → library.
     // On lg+ the editor spans the right two columns and the left column reads
     // controls → Pre-flight → library, so Pre-flight sits in the first viewport.
-    <div className="grid gap-6 lg:grid-cols-3 lg:grid-rows-[auto_auto_1fr] lg:items-start">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start xl:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] xl:gap-x-8">
         <Card className="lg:col-start-1 lg:row-start-1">
         <CardHeader>
           <CardTitle>Step 3 · Draft</CardTitle>
-          <p className="mt-1 text-sm text-muted">Generate a starting draft from approved sources, or paste copy written by property staff.</p>
+          <p className="mt-1 text-sm leading-6 text-ink-soft">Generate a starting draft from approved sources, or paste copy written by property staff.</p>
         </CardHeader>
         <CardBody className="space-y-4">
           <div role="tablist" aria-label="Draft source" className="grid grid-cols-2 overflow-hidden rounded-md border border-control">
@@ -189,7 +189,7 @@ export function DraftStep({
                   setTab(t);
                   if (t === "paste") onPasteMode();
                 }}
-                className={cn("px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent first:border-r first:border-control", tab === t ? "bg-accent-soft font-medium text-accent" : "text-ink-soft hover:bg-canvas")}
+                className={cn("min-h-10 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent first:border-r first:border-control", tab === t ? "bg-accent-soft font-medium text-accent" : "text-ink-soft hover:bg-canvas")}
               >
                 {t === "generate" ? "Generate draft" : "Paste my own"}
               </button>
@@ -197,14 +197,14 @@ export function DraftStep({
           </div>
           {tab === "generate" ? (
             <div className="space-y-3">
-              <p className="text-sm text-ink-soft">
+              <p className="text-sm leading-6 text-ink-soft">
                 {llm ? "LLM drafting constrained to in-scope approved sources (falls back to templates on error)." : "Template generator (sample-data mode): fills brand templates only with values from in-scope approved sources."}
               </p>
               {/* A ruled disclosure, not a box inside the Draft panel. */}
               <details className="border-y border-line">
-                <summary className="cursor-pointer py-2.5 text-xs font-medium text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Try a review scenario: add a mistake</summary>
+                <summary className="cursor-pointer py-2.5 text-sm font-medium text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Try a review scenario: add a mistake</summary>
                 <div className="pb-3">
-                  <label htmlFor="risk" className="mb-1 block text-xs font-medium text-ink-soft">Mistake to add</label>
+                  <label htmlFor="risk" className="mb-1.5 block font-label text-[0.8125rem] text-ink-soft">Mistake to add</label>
                   <select id="risk" value={risk} onChange={(e) => setRisk(e.target.value as RiskKind | "")} className={cn(field, "h-10 py-0")}>
                     <option value="">None — clean draft</option>
                     {Object.entries(RISKS).map(([k, v]) => (
@@ -217,7 +217,7 @@ export function DraftStep({
                 {generating ? "Generating…" : origin === "generated" ? "Regenerate draft" : "Generate draft"}
               </Button>
               {generator && (
-                <div className="rounded-lg bg-canvas px-4 py-3 text-xs leading-5 text-ink-soft">
+                <div className="rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
                   <p className="font-semibold text-ink">Generator tags (not trusted)</p>
                   <p>
                     The {generator.generator === "llm" ? "LLM" : "template"} generator says it used {generator.usedSourceIds.length} source(s). The verifier ignores these tags
@@ -230,18 +230,18 @@ export function DraftStep({
                   ))}
                 </div>
               )}
-              {modeNote && <p className="text-xs text-clarify">{modeNote}</p>}
+              {modeNote && <p className="text-sm leading-6 text-clarify">{modeNote}</p>}
             </div>
           ) : (
             <div className="space-y-3">
-              <p className="text-sm text-ink-soft">
+              <p className="text-sm leading-6 text-ink-soft">
                 Paste the subject, preheader and body exactly as the property team wrote them. Franchise staff often write their own promos — ClaimCheck checks them the same way.
               </p>
               <Button
                 type="button"
                 variant="secondary"
                 onClick={() => setShowPasteHtml((prev) => !prev)}
-                className="w-full text-xs"
+                className="w-full"
               >
                 {showPasteHtml ? "Hide HTML" : "Paste HTML"}
               </Button>
@@ -251,9 +251,8 @@ export function DraftStep({
       </Card>
 
 
-    <Card className="lg:col-span-2 lg:col-start-2 lg:row-span-3 lg:row-start-1">
-        <CardBody className="space-y-4">
-          <div className="flex items-center justify-between border-b border-line pb-4">
+    <Card className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
+        <CardHeader className="flex items-center justify-between gap-3 py-3">
             <h3 className="font-heading text-lg text-ink">Draft copy</h3>
             <Button
               type="button"
@@ -261,16 +260,17 @@ export function DraftStep({
               aria-expanded={showPasteHtml}
               aria-controls="paste-html-panel"
               onClick={() => setShowPasteHtml((prev) => !prev)}
-              className="text-xs"
+              size="sm"
             >
               {showPasteHtml ? "Hide HTML" : "Paste HTML"}
             </Button>
-          </div>
+        </CardHeader>
+        <CardBody className="space-y-5 px-5 py-5 sm:px-6">
 
           {showPasteHtml && (
-            <div id="paste-html-panel" className="space-y-3 rounded-lg bg-canvas p-4">
+            <div id="paste-html-panel" className="space-y-3 rounded-lg bg-canvas px-4 py-4">
               <div>
-                <label htmlFor="paste-html" className="mb-1 block text-xs font-medium text-ink-soft">
+                <label htmlFor="paste-html" className="mb-1.5 block font-label text-[0.8125rem] text-ink-soft">
                   Paste HTML email
                 </label>
                 <textarea
@@ -295,14 +295,14 @@ export function DraftStep({
                   role="status"
                   aria-live="polite"
                   aria-label="HTML conversion summary"
-                  className="rounded-md border border-line bg-paper p-3 text-xs text-ink"
+                  className="rounded-lg bg-paper px-4 py-3 text-sm leading-6 text-ink ring-1 ring-line ring-inset"
                 >
                   <p className="font-semibold text-ink">HTML converted to checkable text:</p>
                   <p className="mt-1 text-ink-soft">{convertNote}</p>
                 </div>
               )}
               {convertError && (
-                <p role="alert" className="text-xs font-medium text-clarify">
+                <p role="alert" className="text-sm font-medium text-clarify">
                   {convertError}
                 </p>
               )}
@@ -310,39 +310,39 @@ export function DraftStep({
           )}
 
           <div>
-            <label htmlFor="subject" className="font-label mb-1.5 block text-xs text-muted">
+            <label htmlFor="subject" className="font-label mb-1.5 block text-[0.8125rem] text-ink-soft">
               Subject
             </label>
             <input id="subject" ref={subjectRef} className={field} value={draft.subject} onChange={(e) => onDraft({ ...draft, subject: e.target.value })} />
           </div>
           <div>
-            <label htmlFor="preheader" className="font-label mb-1.5 block text-xs text-muted">
+            <label htmlFor="preheader" className="font-label mb-1.5 block text-[0.8125rem] text-ink-soft">
               Preheader
             </label>
             <input id="preheader" ref={preheaderRef} className={field} value={draft.preheader} onChange={(e) => onDraft({ ...draft, preheader: e.target.value })} />
           </div>
           <div>
-            <label htmlFor="body" className="font-label mb-1.5 block text-xs text-muted">
+            <label htmlFor="body" className="font-label mb-1.5 block text-[0.8125rem] text-ink-soft">
               Body
             </label>
             <textarea
               id="body"
               ref={bodyRef}
               rows={16}
-              className={cn(field, "font-sans leading-6")}
+              className={cn(field, "font-sans text-[0.9375rem] leading-7")}
               value={draft.body}
               onChange={(e) => onDraft({ ...draft, body: e.target.value })}
             />
           </div>
-          <div className="flex justify-between">
+        </CardBody>
+        <div className="flex justify-between gap-3 border-t border-line-strong bg-canvas px-5 py-3 sm:px-6">
             <Button variant="secondary" onClick={onBack}>
               ← Sources
             </Button>
             <Button onClick={onNext} disabled={empty}>
               Check every claim →
             </Button>
-          </div>
-        </CardBody>
+        </div>
       </Card>
 
       <PreflightPanel campaign={campaign} draft={draft} llm={llm} onShow={showInDraft} className="lg:col-start-1 lg:row-start-2" />
@@ -350,7 +350,7 @@ export function DraftStep({
       <Card aria-label="Approved claim library" className="lg:col-start-1 lg:row-start-3">
         <CardHeader>
           <CardTitle>Approved claim library</CardTitle>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm leading-6 text-ink-soft">
             Verified blocks built from approved, in-scope sources for this campaign.
           </p>
         </CardHeader>
@@ -365,16 +365,16 @@ export function DraftStep({
               placeholder="Search approved claims…"
               value={librarySearch}
               onChange={(e) => setLibrarySearch(e.target.value)}
-              className={cn(field, "text-xs py-1.5")}
+              className={cn(field, "h-10 py-0")}
             />
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1.5">
               {(["all", "rates", "offers", "loyalty", "amenities", "fees", "links"] as const).map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
                   className={cn(
-                    "rounded-full border px-3 py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                    "rounded-full border px-3 py-1 text-[0.8125rem] max-sm:min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                     selectedCategory === cat
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line-strong text-ink-soft hover:bg-canvas",
@@ -387,38 +387,38 @@ export function DraftStep({
           </div>
 
           {libraryLoading ? (
-            <p className="text-xs text-muted">Loading approved blocks…</p>
+            <p className="text-sm text-ink-soft">Loading approved blocks…</p>
           ) : filteredBlocks.length === 0 ? (
-            <p className="text-xs text-muted">No matching approved claims found.</p>
+            <p className="text-sm text-ink-soft">No matching approved claims found.</p>
           ) : (
-            <div className="max-h-96 space-y-4 overflow-y-auto pr-1">
+            <div className="max-h-[32rem] space-y-5 overflow-y-auto pr-1">
               {Object.entries(groupedBlocks).map(([category, blocks]) => {
                 if (blocks.length === 0) return null;
                 return (
                   <div key={category} className="space-y-2">
-                    <h4 className="font-label text-xs text-muted">
+                    <h4 className="font-label text-[0.8125rem] text-ink-soft">
                       {CATEGORY_LABELS[category] ?? category} ({blocks.length})
                     </h4>
                     <div className="divide-y divide-line border-t border-line">
                       {blocks.map((block) => (
                         <div
                           key={block.id}
-                          className="space-y-1.5 py-3 text-xs"
+                          className="space-y-1.5 py-3.5 text-sm"
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="font-medium text-ink">{block.label}</span>
+                          <div className="flex items-start justify-between gap-3">
+                            <span className="pt-1 font-medium leading-6 text-ink">{block.label}</span>
                             <Button
                               type="button"
                               size="sm"
                               variant="secondary"
                               onClick={() => insertBlock(block.text)}
-                              className="h-6 px-2 text-[11px] shrink-0"
+                              className="shrink-0"
                             >
                               Insert
                             </Button>
                           </div>
-                          <p className="text-ink-soft leading-relaxed">{block.text}</p>
-                          <p className="text-[10px] text-muted">
+                          <p className="leading-6 text-ink-soft">{block.text}</p>
+                          <p className="font-label text-xs leading-5 text-muted">
                             Source: {block.sourceIds.join(", ")} · {block.ownerRole}
                           </p>
                         </div>

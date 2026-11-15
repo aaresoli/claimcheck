@@ -46,9 +46,9 @@ function Segments({ segments }: { segments: TextSegment[] }) {
 /** One email presented as a quiet sheet of paper: sender line, subject, preheader, body with its line breaks. */
 export function EmailPaper({ analysis, sender, label, className }: { analysis: DraftAnalysis; sender: string; label?: ReactNode; className?: string }) {
   return (
-    <article aria-label={`Email from ${sender}`} className={cn("min-w-0 overflow-hidden rounded-xl border border-line-strong bg-paper shadow-md", className)}>
-      <header className="space-y-1.5 border-b border-line px-5 py-4 sm:px-7">
-        <p className="flex flex-wrap items-baseline justify-between gap-x-3 font-label text-xs text-muted">
+    <article aria-label={`Email from ${sender}`} className={cn("sheet min-w-0 overflow-hidden", className)}>
+      <header className="space-y-1.5 border-b border-line px-5 py-4 sm:px-8 sm:py-5">
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3 font-label text-[0.8125rem] text-ink-soft">
           <span>From: {sender}</span>
           {label}
         </p>
@@ -61,7 +61,7 @@ export function EmailPaper({ analysis, sender, label, className }: { analysis: D
           <Segments segments={analysis.parts.preheader} />
         </p>
       </header>
-      <div className="px-5 py-5 text-base leading-7 break-words whitespace-pre-wrap text-ink sm:px-7 sm:py-6 sm:text-[1.0625rem] sm:leading-[1.8]">
+      <div className="px-5 py-5 text-[0.9375rem] leading-7 break-words whitespace-pre-wrap text-ink sm:px-8 sm:py-6 sm:text-base sm:leading-[1.8]">
         <Segments segments={analysis.parts.body} />
       </div>
     </article>

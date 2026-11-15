@@ -56,15 +56,15 @@ function MoreMenu({ pathname }: { pathname: string }) {
         aria-haspopup="true"
         onClick={() => setOpen(!open)}
         className={cn(
-          "relative min-h-10 rounded-sm px-2.5 py-1.5 text-sm whitespace-nowrap sm:min-h-0 transition-colors after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:bg-accent xl:rounded-none xl:py-0",
-          active ? "text-accent after:block" : "text-ink-soft after:hidden hover:text-ink",
-          open && "bg-canvas text-ink",
+          "relative min-h-10 rounded-sm px-2.5 py-1.5 text-sm whitespace-nowrap sm:min-h-0 transition-colors after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:bg-accent-bright xl:rounded-none xl:py-0",
+          active ? "font-medium text-white after:block" : "text-on-ink-soft after:hidden hover:text-white",
+          open && "bg-white/10 text-white",
         )}
       >
         More <span aria-hidden>▾</span>
       </button>
       {open && (
-        <ul className="absolute top-full right-0 z-40 mt-1 w-72 rounded-xl border border-line-strong bg-paper p-1 shadow-lg">
+        <ul className="on-paper absolute top-full right-0 z-40 mt-1 w-80 rounded-xl border border-line-strong bg-paper p-1 shadow-xl">
           {more.map((m) => (
             <li key={m.href}>
               <Link
@@ -92,6 +92,14 @@ const KIND_DOT: Record<PersonaKind, string> = {
   reviewer: "bg-brand-w",
   owner: "bg-clarify",
   admin: "bg-escalate",
+};
+
+/** The same four kinds on the ink masthead, lightened so each dot still reads against it. */
+const KIND_DOT_ON_INK: Record<PersonaKind, string> = {
+  marketer: "bg-accent-bright",
+  reviewer: "bg-[#e879f9]",
+  owner: "bg-[#fbbf24]",
+  admin: "bg-[#fb7185]",
 };
 
 function ActingAsMenu({ persona }: { persona?: Persona }) {
@@ -148,19 +156,19 @@ function ActingAsMenu({ persona }: { persona?: Persona }) {
         disabled={pending}
         title={`Acting as: ${current.label} (${current.kind})`}
         className={cn(
-          "flex min-h-10 items-center gap-1.5 rounded-md border border-line-strong bg-paper px-2.5 py-1 text-xs transition-colors hover:bg-canvas sm:min-h-0",
-          open && "bg-canvas",
+          "flex min-h-10 items-center gap-2 rounded-md border border-on-ink-line bg-white/5 px-2.5 py-1.5 text-xs transition-colors hover:border-on-ink-soft hover:bg-white/10 sm:min-h-0",
+          open && "border-on-ink-soft bg-white/10",
         )}
       >
         <span className="sr-only">Acting as:</span>
-        <span aria-hidden className={cn("size-2 shrink-0 rounded-full", KIND_DOT[current.kind])} />
-        <span className="max-w-[92px] truncate font-medium text-ink sm:max-w-[200px] xl:max-w-[196px]">{current.label}</span>
+        <span aria-hidden className={cn("size-2 shrink-0 rounded-full ring-2 ring-white/25", KIND_DOT_ON_INK[current.kind])} />
+        <span className="max-w-[92px] truncate font-medium text-white sm:max-w-[200px] xl:max-w-[196px]">{current.label}</span>
         <span className="sr-only">({current.kind})</span>
-        <span aria-hidden className="text-muted">▾</span>
+        <span aria-hidden className="text-on-ink-soft">▾</span>
       </button>
 
       {open && (
-        <div className="absolute right-0 z-40 mt-2 max-h-[85vh] w-80 overflow-y-auto rounded-xl border border-line-strong bg-paper shadow-xl">
+        <div className="on-paper absolute right-0 z-40 mt-2 max-h-[85vh] w-80 overflow-y-auto rounded-xl border border-line-strong bg-paper shadow-xl">
           <div className="p-1">
             {groups.map((g) => (
               <div key={g.heading} className="mb-2 last:mb-0">
@@ -246,8 +254,8 @@ function PrimaryLinks({ pathname }: { pathname: string }) {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative flex h-10 items-center px-2 text-sm whitespace-nowrap transition-colors focus-visible:-outline-offset-2 xl:h-full",
-                "after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-accent",
-                active ? "text-accent after:block" : "text-ink-soft after:hidden hover:text-ink hover:after:block hover:after:bg-line-strong",
+                "after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:bg-accent-bright",
+                active ? "font-medium text-white after:block" : "text-on-ink-soft after:hidden hover:text-white hover:after:block hover:after:bg-on-ink-line",
               )}
             >
               {l.label}
@@ -258,7 +266,7 @@ function PrimaryLinks({ pathname }: { pathname: string }) {
       <span
         aria-hidden
         className={cn(
-          "pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-paper to-transparent transition-opacity xl:hidden",
+          "pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-ink to-transparent transition-opacity xl:hidden",
           moreRight ? "opacity-100" : "opacity-0",
         )}
       />
@@ -271,11 +279,15 @@ export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Per
   // Before sign-in there is nowhere to go and no one to act as: show the wordmark and the mode only.
   const signIn = pathname === "/login";
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-line bg-paper">
+    <header className="on-ink no-print sticky top-0 z-30 bg-ink">
       <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-x-3 px-4 pt-2 sm:px-6 xl:flex-nowrap xl:gap-x-2 xl:pt-0">
-        <Link href="/" className="flex shrink-0 items-baseline gap-2 xl:mr-3" aria-label="ClaimCheck home">
-          <span className="font-display text-xl text-ink">
-            Claim<span className="text-accent">Check</span>
+        <Link href="/" className="flex shrink-0 items-center gap-2 xl:mr-4" aria-label="ClaimCheck home">
+          {/* The mark is the product's own PASS stamp: a ruled box with a tick. Dropped on the narrowest phones so the persona switcher stays on the first row. */}
+          <span aria-hidden className="hidden size-[22px] items-center min-[420px]:flex justify-center rounded-[3px] text-[13px] leading-none font-bold text-accent-bright ring-[1.5px] ring-accent-bright ring-inset">
+            ✓
+          </span>
+          <span className="font-display text-xl text-white">
+            Claim<span className="text-accent-bright">Check</span>
           </span>
         </Link>
         {!signIn && (
@@ -294,7 +306,7 @@ export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Per
           className={cn(
             "hidden shrink-0 rounded-sm px-2 py-0.5 font-label text-xs ring-1 ring-inset sm:inline-flex",
             signIn && "ml-auto",
-            mode === "mock" ? "bg-canvas text-ink-soft ring-line-strong" : "bg-accent-soft text-accent ring-accent/30",
+            mode === "mock" ? "text-on-ink-soft ring-on-ink-line" : "text-accent-bright ring-accent-bright/60",
           )}
         >
           {mode === "mock" ? "Sample data" : "LLM mode"}

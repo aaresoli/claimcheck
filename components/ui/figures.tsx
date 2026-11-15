@@ -21,7 +21,7 @@ const layouts = {
 
 /** A ruled row of figures: one band between two rules, the figures divided by vertical rules once they share a line. */
 export function FigureRow({ cols, className, ...props }: ComponentProps<"dl"> & { cols: keyof typeof layouts }) {
-  return <dl className={cn("grid gap-x-6 gap-y-5 divide-line border-y border-line py-5", layouts[cols], className)} {...props} />;
+  return <dl className={cn("grid gap-x-6 gap-y-6 divide-line border-y border-line-strong py-6", layouts[cols], className)} {...props} />;
 }
 
 /** One figure in a FigureRow: a label in the label cut, the value in the display cut, an optional note. Extra children must be `dd` elements. */
@@ -42,9 +42,9 @@ export function Figure({
 }) {
   return (
     <div className={cn("flex min-w-0 flex-col", className)}>
-      <dt className="font-label text-xs text-muted">{label}</dt>
-      <dd className={cn("mt-1 font-display text-[1.75rem] leading-none tabular-nums", toneClass[tone])}>{value}</dd>
-      {note != null && <dd className="mt-1.5 text-xs leading-5 text-muted">{note}</dd>}
+      <dt className="font-label text-[0.8125rem] leading-5 text-ink-soft">{label}</dt>
+      <dd className={cn("mt-1.5 font-display text-[2rem] leading-none tabular-nums", toneClass[tone])}>{value}</dd>
+      {note != null && <dd className="mt-2 text-[0.8125rem] leading-5 text-muted">{note}</dd>}
       {children}
     </div>
   );

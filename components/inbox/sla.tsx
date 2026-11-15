@@ -20,10 +20,10 @@ export function SlaCountdown({ ticket, offsetMs, slaHours }: { ticket: Ticket; o
   if (ticket.status === "resolved") {
     const at = ticket.resolution ? Date.parse(ticket.resolution.at) : now;
     const within = at <= s.dueAt;
-    return <span className={cn("text-xs", within ? "text-pass" : "text-clarify")}>{within ? "Answered within SLA" : "Answered after the SLA"}</span>;
+    return <span className={cn("text-sm font-medium", within ? "text-pass" : "text-clarify")}>{within ? "Answered within SLA" : "Answered after the SLA"}</span>;
   }
   return (
-    <span suppressHydrationWarning className={cn("inline-flex flex-wrap items-center gap-1 text-xs", s.breached ? "font-medium text-escalate" : "text-ink-soft")}>
+    <span suppressHydrationWarning className={cn("inline-flex flex-wrap items-center gap-x-1 text-sm", s.breached ? "font-medium text-escalate" : "text-ink")}>
       {s.breached ? (Math.abs(s.remainingMs) < 60_000 ? "SLA just passed" : `SLA passed ${formatSpan(s.remainingMs)} ago`) : `Due in ${formatSpan(s.remainingMs)}`}
       <span className="font-normal text-ink-soft">· {slaHours} business-hour SLA</span>
     </span>
@@ -52,7 +52,7 @@ export function SimulateTimeButton() {
         {pending ? "Moving the clock…" : "Simulate 24 business hours passing"}
       </Button>
       {msg && (
-        <span className="text-xs text-ink-soft" role="status">
+        <span className="text-sm text-ink-soft" role="status">
           {msg}
         </span>
       )}
@@ -71,10 +71,10 @@ export function DemoClock({ offsetMs, simulatedMs, anchorLabel }: { offsetMs: nu
     return () => clearInterval(t);
   }, [offsetMs]);
   return (
-    <span className="text-ink-soft">
-      Demo clock: <strong className="text-ink" suppressHydrationWarning>{new Date(now).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</strong>
-      {simulatedMs > 0 && <span className="text-muted"> (moved forward {Math.round(simulatedMs / 3_600_000)} h)</span>}
-      {anchorLabel && <span className="text-xs text-muted"> · Sample-data clock: starts on {anchorLabel} when the app starts or the demo is reset</span>}
+    <span className="min-w-0 text-ink-soft">
+      Demo clock: <strong className="font-semibold text-ink tabular-nums" suppressHydrationWarning>{new Date(now).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</strong>
+      {simulatedMs > 0 && <span className="text-ink-soft"> (moved forward {Math.round(simulatedMs / 3_600_000)} h)</span>}
+      {anchorLabel && <span className="text-[0.8125rem] text-muted"> · Sample-data clock: starts on {anchorLabel} when the app starts or the demo is reset</span>}
     </span>
   );
 }

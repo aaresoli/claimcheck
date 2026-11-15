@@ -9,10 +9,10 @@ const STEPS: Array<{ n: Step; label: string; hint: string }> = [
   { n: 5, label: "Approve", hint: "Make decision" },
 ];
 
-/** A connected progress rail: numbered nodes joined by a rule, the current step in accent, done steps ticked. */
+/** A connected progress rail, set in the page band: numbered nodes joined by a rule, the current step in accent, done steps ticked. */
 export function Stepper({ step, reachable, onGo }: { step: Step; reachable: (s: Step) => boolean; onGo: (s: Step) => void }) {
   return (
-    <nav aria-label="Review steps" className="mb-8 border-b border-line pb-5">
+    <nav aria-label="Review steps" className="mt-6 sm:mt-7">
       <ol className="grid grid-cols-5">
         {STEPS.map((s, i) => {
           const active = s.n === step;
@@ -23,7 +23,7 @@ export function Stepper({ step, reachable, onGo }: { step: Step; reachable: (s: 
               {i < STEPS.length - 1 && (
                 <span
                   aria-hidden
-                  className={cn("absolute top-[19px] right-0 left-10 h-0.5", done ? "bg-accent" : "bg-line")}
+                  className={cn("absolute top-[21px] right-0 left-11 h-0.5", done ? "bg-accent" : "bg-line-strong")}
                 />
               )}
               <button
@@ -34,17 +34,17 @@ export function Stepper({ step, reachable, onGo }: { step: Step; reachable: (s: 
                 className={cn(
                   // Colors transition, the focus outline does not. An unreachable step is muted, never faded with opacity.
                   "group flex w-full flex-col items-start gap-2 rounded-md p-1.5 text-left transition-[color,background-color,border-color] sm:max-w-[calc(100%-1rem)]",
-                  can && !active && "hover:bg-canvas",
+                  can && !active && "hover:bg-paper",
                   !can && "cursor-not-allowed",
                 )}
               >
                 <span
                   className={cn(
-                    "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-[color,background-color,box-shadow]",
+                    "flex size-8 shrink-0 items-center justify-center rounded-full text-[0.8125rem] font-semibold tabular-nums transition-[color,background-color,box-shadow]",
                     active
-                      ? "bg-accent text-white ring-4 ring-accent-soft"
+                      ? "bg-accent text-white ring-4 ring-accent/20"
                       : done
-                        ? "bg-accent-soft text-accent ring-[1.5px] ring-accent ring-inset"
+                        ? "bg-paper text-accent ring-[1.5px] ring-accent ring-inset"
                         : can
                           ? "bg-paper text-ink-soft ring-[1.5px] ring-line-strong ring-inset group-hover:ring-ink-soft"
                           : "bg-paper text-muted ring-[1.5px] ring-line ring-inset",
@@ -62,7 +62,7 @@ export function Stepper({ step, reachable, onGo }: { step: Step; reachable: (s: 
                   >
                     {s.label}
                   </span>
-                  <span className="hidden font-label text-xs text-muted md:block">{s.hint}</span>
+                  <span className="hidden font-label text-xs text-ink-soft md:block">{s.hint}</span>
                 </span>
               </button>
             </li>

@@ -25,10 +25,10 @@ export function Switcher({
   const [selected, setSelected] = useState(0);
   return (
     <div className={className}>
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-line-strong pb-4">
         {header && <div className="min-w-[min(100%,20rem)] flex-1">{header}</div>}
         <fieldset className="min-w-0">
-          <legend className="mb-1.5 font-label text-xs text-muted">{legend}</legend>
+          <legend className="mb-1.5 font-label text-[0.8125rem] text-ink-soft">{legend}</legend>
           <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-md border border-control bg-paper p-0.5">
             {options.map((o, i) => {
               const checked = i === selected;

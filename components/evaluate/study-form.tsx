@@ -29,20 +29,21 @@ export function StudyStart() {
           }
         });
       }}
-      className="space-y-4 rounded-xl border border-line bg-paper p-5"
+      className="space-y-5 rounded-xl border border-line-strong bg-paper px-6 py-6"
     >
-      <label className="block text-sm font-medium text-ink">
+      <label className="block font-label text-[0.8125rem] text-ink">
         Participant code (initials or assigned code)
         <input
           required
           maxLength={40}
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          className="mt-1 block w-full rounded border border-control p-2"
+          className="mt-1.5 block h-10 w-full rounded-md border border-control bg-paper px-3 text-sm font-normal tracking-normal text-ink [font-stretch:100%]"
         />
       </label>
-      <label className="flex gap-2 text-sm text-ink-soft">
+      <label className="flex items-start gap-3 text-sm leading-6 text-ink">
         <input
+          className="mt-1 size-4 shrink-0 accent-accent"
           type="checkbox"
           required
           checked={consent}
@@ -50,7 +51,7 @@ export function StudyStart() {
         />{" "}
         I consent to my timed, deidentified review responses being used for this capstone study. I may stop at any time.
       </label>
-      <p className="text-sm text-muted">
+      <p className="border-t border-line pt-4 text-sm leading-6 text-ink-soft">
         You will review eight different emails: four with a source packet and four with ClaimCheck. Please take the brand blind test separately.
       </p>
       <Button type="submit" disabled={pending || !consent}>
@@ -310,35 +311,35 @@ export function StudyDecisionForm({
           }
         });
       }}
-      className="space-y-4 rounded-xl border border-line bg-paper p-5"
+      className="space-y-5 overflow-clip rounded-xl border border-line-strong bg-paper px-5 pb-5"
     >
-      <div className="flex items-center justify-between border-b border-line pb-3">
-        <p className="font-medium text-ink">
+      <div className="-mx-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line-strong bg-canvas px-5 py-3.5">
+        <p className="font-heading text-base text-ink">
           Decision for this email ·{" "}
-          <span role="timer" aria-label="Review timer" className="tabular-nums font-mono font-semibold">
+          <span role="timer" aria-label="Review timer" className="font-mono font-semibold tabular-nums">
             {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
           </span>
         </p>
-        <span className="text-xs text-muted">Answers auto-save in this browser</span>
+        <span className="text-[0.8125rem] text-ink-soft">Answers auto-save in this browser</span>
       </div>
 
       <div className="space-y-2">
-        <label className="block text-sm font-medium text-ink">Mark problem phrases</label>
-        <p className="text-xs text-muted">
+        <label className="block font-heading text-[0.9375rem] text-ink">Mark problem phrases</label>
+        <p className="max-w-[70ch] text-sm leading-6 text-ink-soft">
           Select words in the email and click <strong>Add selected text</strong>, or type/paste the exact phrase below.
           Mark specific words (short phrases like prices or perks), not the whole email.
         </p>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button type="button" variant="secondary" size="sm" onClick={handleCaptureSelection}>
             Add selected text
           </Button>
-          <span className="text-xs text-muted">or</span>
+          <span className="text-sm text-ink-soft">or</span>
           <select
             aria-label="Email section"
             value={selectedPart}
             onChange={(e) => setSelectedPart(e.target.value as EmailPart)}
-            className="rounded border border-control bg-paper px-2 py-1 text-xs text-ink"
+            className="h-8 rounded-md border border-control bg-paper px-2 text-sm text-ink max-sm:h-10"
           >
             <option value="body">Body</option>
             <option value="subject">Subject</option>
@@ -356,7 +357,7 @@ export function StudyDecisionForm({
                 handleAddPhrase();
               }
             }}
-            className="flex-1 min-w-[180px] rounded border border-control px-2.5 py-1 text-xs text-ink"
+            className="h-8 min-w-[180px] flex-1 rounded-md border border-control bg-paper px-3 text-sm text-ink max-sm:h-10"
           />
           <Button type="button" variant="secondary" size="sm" onClick={handleAddPhrase}>
             Add mark
@@ -364,32 +365,32 @@ export function StudyDecisionForm({
         </div>
 
         {markError && (
-          <p role="alert" className="text-xs font-medium text-escalate">
+          <p role="alert" className="text-sm font-medium text-escalate">
             {markError}
           </p>
         )}
 
         {marks.length > 0 ? (
           <div className="mt-3 space-y-1.5">
-            <p className="font-label text-xs text-muted">Active marks ({marks.length})</p>
-            <ul className="space-y-1" aria-label="Problem phrases">
+            <p className="font-label text-[0.8125rem] text-ink-soft">Active marks ({marks.length})</p>
+            <ul className="border-t border-line" aria-label="Problem phrases">
               {marks.map((m, idx) => (
                 <li
                   key={`${m.part}-${m.start}-${m.end}-${idx}`}
-                  className="flex items-center justify-between gap-2 border-b border-line py-1.5 text-xs text-ink"
+                  className="flex items-center justify-between gap-3 border-b border-line py-2 text-sm text-ink"
                 >
-                  <span className="font-label text-xs text-clarify">[{m.part === "subject" ? "Subject" : "Body"}]</span>
-                  <span className="flex-1 font-medium truncate">
+                  <span className="font-label text-[0.8125rem] text-clarify">[{m.part === "subject" ? "Subject" : "Body"}]</span>
+                  <span className="min-w-0 flex-1 truncate font-medium">
                     &ldquo;{m.text ?? (draft ? draft[m.part].slice(m.start, m.end) : `${m.start}-${m.end}`)}&rdquo;
                   </span>
-                  <span className="font-label text-xs text-muted">
+                  <span className="font-label text-xs text-ink-soft tabular-nums max-sm:hidden">
                     chars {m.start}–{m.end}
                   </span>
                   <button
                     type="button"
                     aria-label={`Remove mark ${idx + 1}`}
                     onClick={() => removeMark(idx)}
-                    className="text-escalate hover:underline text-xs font-semibold ml-2"
+                    className="ml-1 text-sm font-semibold text-escalate hover:underline max-sm:min-h-10"
                   >
                     Remove
                   </button>
@@ -398,11 +399,11 @@ export function StudyDecisionForm({
             </ul>
           </div>
         ) : (
-          <p className="text-xs italic text-muted">No problem phrases marked yet (leave blank if no issues found).</p>
+          <p className="text-sm text-ink-soft">No problem phrases marked yet (leave blank if no issues found).</p>
         )}
       </div>
 
-      <label className="block text-sm font-medium text-ink">
+      <label className="block font-heading text-[0.9375rem] text-ink">
         Decision note
         <textarea
           aria-label="Decision note"
@@ -410,19 +411,19 @@ export function StudyDecisionForm({
           onChange={(e) => setNote(e.target.value)}
           rows={2}
           placeholder="Explain your decision (what you found and why)…"
-          className="mt-1 block w-full rounded border border-control p-2 text-sm"
+          className="mt-1.5 block w-full rounded-md border border-control bg-paper px-3 py-2 text-sm leading-6 font-normal tracking-normal text-ink [font-stretch:100%]"
         />
       </label>
 
       {condition === "tool" && (
-        <label className="block text-sm font-medium text-ink">
+        <label className="block font-heading text-[0.9375rem] text-ink">
           ClaimCheck usefulness (1–5)
           <select
             aria-label="ClaimCheck usefulness"
             required
             value={rating}
             onChange={(e) => setRating(e.target.value)}
-            className="ml-2 rounded border border-control p-2 text-sm"
+            className="ml-2 h-10 rounded-md border border-control bg-paper px-2 text-sm font-normal tracking-normal text-ink [font-stretch:100%]"
           >
             <option value="">Choose</option>
             {[1, 2, 3, 4, 5].map((n) => (
@@ -438,7 +439,7 @@ export function StudyDecisionForm({
         {pending ? "Saving…" : "Record decision"}
       </Button>
 
-      {!ready && <p className="text-xs text-muted">Run ClaimCheck on this email before recording your decision.</p>}
+      {!ready && <p className="text-sm text-ink-soft">Run ClaimCheck on this email before recording your decision.</p>}
       {error && <p role="alert" className="text-sm text-escalate">{error}</p>}
     </form>
   );
@@ -479,45 +480,47 @@ export function ManualStudyTaskView({
         aria-labelledby="email-heading"
         tabIndex={0}
         aria-label="Email to review text container"
-        className="rounded-xl border border-line bg-paper p-5 focus:outline-none focus:ring-1 focus:ring-accent"
+        className="sheet max-w-3xl px-6 py-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:px-10 sm:py-8"
       >
-        <h2 id="email-heading" className="text-lg font-semibold text-ink">
+        <h2 id="email-heading" className="font-heading text-base text-ink">
           Email to review
         </h2>
-        <p className="mt-3 text-sm">
+        <p className="mt-4 border-t border-line pt-4 text-[0.9375rem] leading-7 text-ink">
           <strong>Subject:</strong> <HighlightedText text={draft.subject} part="subject" marks={marks} />
         </p>
-        <p className="mt-2 text-sm">
-          <strong>Preheader:</strong> <HighlightedText text={draft.preheader} part="preheader" marks={marks} />
+        <p className="mt-1 text-[0.9375rem] leading-7 text-ink-soft">
+          <strong className="text-ink">Preheader:</strong> <HighlightedText text={draft.preheader} part="preheader" marks={marks} />
         </p>
-        <div className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-ink">
+        <div className="mt-4 border-t border-line pt-5 text-[0.9375rem] leading-7 whitespace-pre-wrap text-ink">
           <HighlightedText text={draft.body} part="body" marks={marks} />
         </div>
       </section>
 
       <section
         aria-labelledby="packet-heading"
-        className="break-before-page rounded-xl border border-line bg-paper p-5"
+        className="break-before-page overflow-clip rounded-xl border border-line-strong bg-paper"
       >
-        <h2 id="packet-heading" className="text-lg font-semibold text-ink">
+        <div className="border-b border-line-strong bg-canvas px-5 py-4">
+        <h2 id="packet-heading" className="font-heading text-lg text-ink">
           Source packet
         </h2>
-        <p className="mt-2 text-sm text-ink-soft">
+        <p className="mt-1.5 text-sm leading-6 text-ink-soft">
           Brand {campaign.brandId} · Hotel {campaign.propertyId} · Region {campaign.region} · Send {campaign.sendDate} ·
           Booking {campaign.bookingWindow.start} to {campaign.bookingWindow.end} · Stay {campaign.stayWindow.start} to{" "}
           {campaign.stayWindow.end}
         </p>
-        <p className="mt-2 text-xs text-muted">
+        <p className="mt-1 text-sm leading-6 text-ink-soft">
           Spatially relevant registry records, including records that may be draft, retired, or outside a date window.
           Check each status, value and window yourself.
         </p>
-        <div className="mt-4 space-y-3">
+        </div>
+        <div className="divide-y divide-line px-5">
           {packet.map((source) => (
-            <article key={source.id} className="break-inside-avoid rounded border border-line p-3 text-sm">
-              <h3 className="font-medium text-ink">
+            <article key={source.id} className="break-inside-avoid py-4 text-sm leading-6">
+              <h3 className="font-heading text-[0.9375rem] text-ink">
                 {source.title} · {source.id}
               </h3>
-              <p className="text-ink-soft">
+              <p className="mt-0.5 text-ink-soft">
                 {source.claimType} · {source.status} · owner {source.ownerId} · {source.provenance.kind} record
               </p>
               {source.enterpriseCampaignId && (
@@ -528,15 +531,15 @@ export function ManualStudyTaskView({
                     : "not opted in"}
                 </p>
               )}
-              <p className="text-xs text-muted">
+              <p className="text-[0.8125rem] leading-5 text-ink-soft">
                 Published {source.publishWindow.start} to {source.publishWindow.end} · Booking{" "}
                 {source.bookingWindow ? `${source.bookingWindow.start} to ${source.bookingWindow.end}` : "unrestricted"} ·
                 Stay {source.stayWindow ? `${source.stayWindow.start} to ${source.stayWindow.end}` : "unrestricted"}
               </p>
-              <pre className="mt-1 whitespace-pre-wrap rounded bg-canvas p-2 text-xs font-mono text-ink">
+              <pre className="mt-2 rounded-lg bg-canvas px-3 py-2 font-mono text-xs leading-5 whitespace-pre-wrap text-ink">
                 {JSON.stringify(source.value, null, 2)}
               </pre>
-              {source.notes && <p className="mt-1 text-xs text-muted">Note: {source.notes}</p>}
+              {source.notes && <p className="mt-2 text-[0.8125rem] leading-5 text-ink-soft">Note: {source.notes}</p>}
             </article>
           ))}
         </div>

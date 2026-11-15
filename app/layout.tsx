@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </a>
         <div
           role="note"
-          className="no-print border-b border-line bg-canvas px-4 py-1 text-center font-label text-xs text-ink"
+          className="no-print bg-ink-deep px-4 py-1.5 text-center font-label text-xs text-on-ink-soft"
         >
           Sample data for a university capstone — not Marriott data or systems.
         </div>
@@ -34,13 +34,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
           {children}
         </main>
-        <footer className="no-print border-t border-line bg-canvas">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-5 font-label text-xs text-muted sm:px-6">
-            <span>
+        <footer className="no-print mt-8 bg-ink text-on-ink-soft">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-baseline justify-between gap-x-10 gap-y-3 px-4 py-7 text-[0.8125rem] leading-6 sm:px-6">
+            <span className="max-w-[62ch]">
               ClaimCheck — Temporal authority checks for brand marketing emails (university prototype). MSIS Capstone, Indiana
               University Kelley · Sponsor: Accenture.
             </span>
-            <span>ClaimCheck never sends email. A human makes every send decision.</span>
+            <span className="font-medium text-white">ClaimCheck never sends email. A human makes every send decision.</span>
           </div>
         </footer>
       </body>
