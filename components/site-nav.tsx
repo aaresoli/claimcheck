@@ -282,8 +282,8 @@ export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Per
     <header className="on-ink no-print sticky top-0 z-30 bg-ink">
       <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-x-3 px-4 pt-2 sm:px-6 xl:flex-nowrap xl:gap-x-2 xl:pt-0">
         <Link href="/" className="flex shrink-0 items-center gap-2 xl:mr-4" aria-label="ClaimCheck home">
-          {/* The mark is the product's own PASS stamp: a ruled box with a tick. */}
-          <span aria-hidden className="flex size-[22px] items-center justify-center rounded-[3px] text-[13px] leading-none font-bold text-accent-bright ring-[1.5px] ring-accent-bright ring-inset">
+          {/* The mark is the product's own PASS stamp: a ruled box with a tick. Dropped on the narrowest phones so the persona switcher stays on the first row. */}
+          <span aria-hidden className="hidden size-[22px] items-center min-[420px]:flex justify-center rounded-[3px] text-[13px] leading-none font-bold text-accent-bright ring-[1.5px] ring-accent-bright ring-inset">
             ✓
           </span>
           <span className="font-display text-xl text-white">
