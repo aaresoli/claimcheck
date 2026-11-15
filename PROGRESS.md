@@ -456,6 +456,6 @@ materials. Decisions: DECISIONS.md "UI pass 2: the form's materials". No user-vi
   (the accessibility sweep included). Every route loaded at 1440 and 390 px with no console error and no sideways
   scroll. The first Playwright run on the foundation was 68/69: the page band had made the data-sources pack preview
   open under the masthead; fixed in `b3596ed`.
-- [ ] Not merged to `main`: the branch waits for a look at the result.
+- [x] Merged to `main` and pushed (Nov 15, merge fa6da92; tree identical to the checked commit 4a6cb13).
 - [ ] The printable audit record was not restyled in this pass, and the error page was read, not seen.
 
