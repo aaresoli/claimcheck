@@ -86,9 +86,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const approve = (checkedHash: string, overrideJustification: string | null) =>
-  approveAction({ campaign: holiday.campaign, draft, reviewer: "Test reviewer", overrideJustification, startedAt: null, checkedHash,
-    submissionId: mem.state?.submissions.find((s) => s.textHash === checkedHash)?.id });
+const approve = (check: { textHash: string; resultDigest: string }, overrideJustification: string | null) =>
+  approveAction({ campaign: holiday.campaign, draft, reviewer: "Test reviewer", overrideJustification, startedAt: null, checkedHash: check.textHash, checkedDigest: check.resultDigest,
+    submissionId: mem.state?.submissions.find((s) => s.textHash === check.textHash)?.id });
 
 describe("sentence-pass claims in the review check", () => {
   it("are returned, stored with the check record, and re-verified at approval without calling the model", async () => {
@@ -111,8 +111,8 @@ describe("sentence-pass claims in the review check", () => {
     expect(fetchCalls).toContain("triage");
     // The model would now say nothing is checkable, or fail: approval must not ask it.
     triageMode = "fail";
-    expect(await approve(check.textHash, null)).toMatchObject({ ok: false, error: expect.stringMatching(/need clarification/) });
-    const res = await approve(check.textHash, "Room dining hours confirmed with the property, ticket CLR-12");
+    expect(await approve(check, null)).toMatchObject({ ok: false, error: expect.stringMatching(/need clarification/) });
+    const res = await approve(check, "Room dining hours confirmed with the property, ticket CLR-12");
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(fetchCalls.length).toBe(callsAtCheck);
@@ -134,7 +134,7 @@ describe("sentence-pass claims in the review check", () => {
     const callsAtCheck = fetchCalls.length;
     linkKeys = [];
     // Other sentence-pass claims still need a person, so approval takes an override; the linked claim is replayed.
-    const res = await approve(check.textHash, "Remaining sentences confirmed with the property, ticket CLR-14");
+    const res = await approve(check, "Remaining sentences confirmed with the property, ticket CLR-14");
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(fetchCalls.length).toBe(callsAtCheck);

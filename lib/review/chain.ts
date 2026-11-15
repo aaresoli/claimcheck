@@ -8,8 +8,14 @@ import { runtimeDir } from "@/lib/runtime/paths";
  * Tamper-evident audit trail with keyed authentication (HMAC-SHA-256).
  * Each approval record is sealed with a SHA-256 over its own content plus the previous
  * record's hash, and signed with HMAC-SHA-256 using an audit key.
- * Editing, deleting or reordering past records breaks hash links or digest checks;
- * recomputing all hashes without the key is caught by the MAC check.
+ * Editing, deleting or reordering past records breaks hash links or digest checks; recomputing the hashes of a
+ * signed record without the key is caught by the MAC check, and once a signed record has been seen a later record
+ * with no MAC breaks the chain (so MACs can't be stripped from the edited record onwards).
+ *
+ * What it does not catch: an editor who strips every MAC (or every seal) and rehashes gets a chain that is `ok` but not
+ * `verified` (shown as "not fully verified", never as HMAC verified). Deleting the newest records (truncating the
+ * head) is not detected at all, because nothing outside the records remembers the head; that needs an anchor kept
+ * apart from the state file (in production, an append-only store).
  */
 
 export const GENESIS = "0".repeat(64);
@@ -93,6 +99,8 @@ export interface ChainCheck {
   unkeyed: number;
   /** Hash of the newest record (the chain head). */
   head: string | null;
+  /** True only when the chain is ok, an audit key was available, and every record is sealed and carries a valid MAC. */
+  verified: boolean;
   brokenAt?: {
     id: string;
     reason: "content_changed" | "link_broken" | "unsealed_in_chain" | "signature_mismatch";
@@ -107,28 +115,40 @@ export function verifyChain(audits: AuditRecord[], key: string = getAuditKey()):
   let legacy = 0;
   let unkeyed = 0;
   let started = false;
+  let keyedSeen = false;
+  const broken = (id: string, reason: NonNullable<ChainCheck["brokenAt"]>["reason"]): ChainCheck => ({
+    ok: false,
+    length,
+    legacy,
+    unkeyed,
+    head: prev,
+    verified: false,
+    brokenAt: { id, reason },
+  });
   for (const a of oldestFirst) {
     if (!a.recordHash) {
-      if (started) return { ok: false, length, legacy, unkeyed, head: prev, brokenAt: { id: a.id, reason: "unsealed_in_chain" } };
+      if (started) return broken(a.id, "unsealed_in_chain");
       legacy += 1;
       continue;
     }
     started = true;
-    if (a.prevHash !== prev) return { ok: false, length, legacy, unkeyed, head: prev, brokenAt: { id: a.id, reason: "link_broken" } };
-    if (recordDigest(a) !== a.recordHash) return { ok: false, length, legacy, unkeyed, head: prev, brokenAt: { id: a.id, reason: "content_changed" } };
+    if (a.prevHash !== prev) return broken(a.id, "link_broken");
+    if (recordDigest(a) !== a.recordHash) return broken(a.id, "content_changed");
     if (a.recordMac) {
+      keyedSeen = true;
       const expected = recordMac(a, key);
       const bufExpected = Buffer.from(expected, "hex");
       const bufActual = Buffer.from(a.recordMac, "hex");
       const matches = bufExpected.length === bufActual.length && timingSafeEqual(bufExpected, bufActual);
-      if (!matches) {
-        return { ok: false, length, legacy, unkeyed, head: prev, brokenAt: { id: a.id, reason: "signature_mismatch" } };
-      }
+      if (!matches) return broken(a.id, "signature_mismatch");
     } else {
+      // Signing never switches off: an unsigned record after a signed one means a MAC was removed.
+      if (keyedSeen) return broken(a.id, "signature_mismatch");
       unkeyed += 1;
     }
     prev = a.recordHash;
     length += 1;
   }
-  return { ok: true, length, legacy, unkeyed, head: length ? prev : null };
+  const verified = Boolean(key) && length > 0 && unkeyed === 0 && legacy === 0;
+  return { ok: true, length, legacy, unkeyed, head: length ? prev : null, verified };
 }

@@ -19,6 +19,7 @@ export type AuthAction =
   | "reverify"
   | "tamperDemo"
   | "demoControls"
+  | "runEvaluation"
   | "rate"
   | "runMonitoring"
   | "acknowledgeAlert";
@@ -219,6 +220,19 @@ export function can(
         reason: `Only ${ownerRole} can change this record.`,
         requiredRole: ownerRole,
         suggestPersonaId: ownerId ? `owner-${ownerId}` : undefined,
+      };
+    }
+
+    case "runEvaluation": {
+      // Model-backed evaluation runs (the fabrication stress test, the LLM-mode evaluation) make many model calls.
+      if (persona.kind === "admin") {
+        return { ok: true };
+      }
+      return {
+        ok: false,
+        reason: "Only a demo administrator can start a model-backed evaluation run.",
+        requiredRole: "Demo administrator",
+        suggestPersonaId: "admin-demo",
       };
     }
 

@@ -18,7 +18,7 @@ export function RunFabricationButton({ count, model }: { count: number; model: s
         onClick={() =>
           start(async () => {
             const r = await runFabricationAction();
-            setNote(r.ok ? "Saved to eval-results/fabrication.json." : r.error);
+            setNote(r.ok ? "Saved to this app's runtime folder." : r.error);
             router.refresh();
           })
         }

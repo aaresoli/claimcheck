@@ -285,6 +285,7 @@ export function ReviewWorkspace({
           overrideJustification: justification,
           startedAt: s.timer.startedAt,
           checkedHash: s.check?.textHash ?? null,
+          checkedDigest: s.check?.resultDigest ?? null,
           submissionId: s.submissionId ?? undefined,
         });
         if (res.ok) {
@@ -316,6 +317,7 @@ export function ReviewWorkspace({
           campaign: s.campaign,
           draft: s.draft,
           checkedHash: s.check!.textHash,
+          checkedDigest: s.check!.resultDigest,
         });
         if (res.ok) {
           patch({ submissionId: res.submission.id });
@@ -342,6 +344,7 @@ export function ReviewWorkspace({
           campaign: s.campaign,
           draft: s.draft,
           checkedHash: s.check!.textHash,
+          checkedDigest: s.check!.resultDigest,
         });
         if (res.ok) {
           setSubmissionRecord(res.submission);

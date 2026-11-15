@@ -22,7 +22,7 @@ describe("escalation override co-signing (R6.12)", () => {
     const res = await approveAction({
       campaign: s.campaign,
       draft: s.draft,
-      checkedHash: check.textHash,
+      checkedHash: check.textHash, checkedDigest: check.resultDigest,
       overrideJustification: "Approved per marketing VP exception for promotional audience test.",
       startedAt: Date.now() - 5000,
     });
@@ -54,7 +54,7 @@ describe("escalation override co-signing (R6.12)", () => {
     const res = await approveAction({
       campaign: s.campaign,
       draft: s.draft,
-      checkedHash: check.textHash,
+      checkedHash: check.textHash, checkedDigest: check.resultDigest,
       overrideJustification: "Approved per marketing VP exception for promotional audience test.",
       startedAt: null,
     });
@@ -86,7 +86,7 @@ describe("escalation override co-signing (R6.12)", () => {
     const res = await approveAction({
       campaign: s.campaign,
       draft: s.draft,
-      checkedHash: check.textHash,
+      checkedHash: check.textHash, checkedDigest: check.resultDigest,
       overrideJustification: "Approved per marketing VP exception for promotional audience test.",
       startedAt: Date.now() - 3000,
     });
@@ -135,7 +135,7 @@ describe("escalation override co-signing (R6.12)", () => {
     const res = await approveAction({
       campaign: s.campaign,
       draft: s.draft,
-      checkedHash: check.textHash,
+      checkedHash: check.textHash, checkedDigest: check.resultDigest,
       overrideJustification: "Approved per marketing VP exception for promotional audience test.",
       startedAt: null,
     });
@@ -175,7 +175,7 @@ describe("escalation override co-signing (R6.12)", () => {
     const res = await approveAction({
       campaign: s.campaign,
       draft: s.draft,
-      checkedHash: check.textHash,
+      checkedHash: check.textHash, checkedDigest: check.resultDigest,
       overrideJustification: "Approved per marketing VP exception for promotional audience test.",
       startedAt: null,
     });
@@ -236,7 +236,7 @@ describe("escalation override co-signing (R6.12)", () => {
     const res = await approveAction({
       campaign: cy.campaign,
       draft: cy.draft,
-      checkedHash: check.textHash,
+      checkedHash: check.textHash, checkedDigest: check.resultDigest,
       overrideJustification: "December rate confirmed by revenue manager by phone.",
       startedAt: Date.now() - 2000,
       submissionId: "SUB-cy-december-rates",
@@ -262,7 +262,7 @@ describe("escalation override co-signing (R6.12)", () => {
     const res = await approveAction({
       campaign: s.campaign,
       draft: s.draft,
-      checkedHash: check.textHash,
+      checkedHash: check.textHash, checkedDigest: check.resultDigest,
       overrideJustification: "VP signed off on green claims legal exception.",
       startedAt: null,
     });
@@ -286,7 +286,7 @@ describe("escalation override requests — review additions", () => {
   it("a second approve click returns the open request instead of creating another one", async () => {
     const s = scenarios.find((x) => x.id === "w-upgrade-wrong-audience")!;
     const check = await checkAction({ campaign: s.campaign, draft: s.draft, useLlm: false });
-    const input = { campaign: s.campaign, draft: s.draft, checkedHash: check.textHash, overrideJustification: "Approved per marketing VP exception for this audience test.", startedAt: Date.now() - 5000 };
+    const input = { campaign: s.campaign, draft: s.draft, checkedHash: check.textHash, checkedDigest: check.resultDigest, overrideJustification: "Approved per marketing VP exception for this audience test.", startedAt: Date.now() - 5000 };
     const first = await approveAction(input);
     const second = await approveAction(input);
     expect(first.ok === false && "pending" in first && first.pending).toBe(true);

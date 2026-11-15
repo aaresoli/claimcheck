@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getOwner, type Registry } from "@/lib/domain/registry";
 import { ClaimType } from "@/lib/domain/schemas";
-import { API_VERSION, apiCheck, apiScope, approvalStatus, CheckRequest, ScopeRequest, SendIntent, unknownReferences, invalidRequest, type ApiError } from "@/lib/api/v1";
+import { API_VERSION, apiCheck, apiScope, bodyTooLarge, draftToCheck, approvalStatus, CheckRequest, ScopeRequest, SendIntent, unknownReferences, invalidRequest, type ApiError } from "@/lib/api/v1";
 import { effectiveRegistry, readState } from "@/lib/runtime/store";
 import { demoNow, demoToday } from "@/lib/runtime/clock";
 import { selectSources } from "@/lib/scope/assess";
@@ -62,7 +62,9 @@ export function checkDraftTool(input: unknown, registry: Registry = registryNow(
   const request = parsed(CheckRequest, input);
   if ("error" in request) return jsonResult(request.error, true);
   const unknown = unknownReferences(request.data.campaign, registry);
-  return unknown ? jsonResult(unknown, true) : jsonResult(apiCheck(request.data, registry, now));
+  if (unknown) return jsonResult(unknown, true);
+  const tooLarge = bodyTooLarge(draftToCheck(request.data));
+  return tooLarge ? jsonResult(tooLarge, true) : jsonResult(apiCheck(request.data, registry, now));
 }
 
 /** Same hash, campaign and send-date semantics as GET /api/v1/approvals/{textSha256}. */

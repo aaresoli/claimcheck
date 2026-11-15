@@ -5,6 +5,7 @@ import type { AblationFile } from "./ablation";
 import type { EvalReport } from "./harness";
 import type { LinkTotals } from "@/lib/link";
 import type { MutationFile } from "./mutation";
+import { ALL_CORPUS_SETS, BLIND_CORPUS_SET, type CorpusSet } from "./corpus";
 
 export interface EvalFile {
   generatedAt: string;
@@ -43,6 +44,45 @@ export interface EvalFile {
   holdoutQ?: EvalReport | null;
   /** Holdout R: blind, written after source linking and the stated-period date fix. */
   holdoutR?: EvalReport | null;
+}
+
+/** The EvalFile key that holds each corpus set's report (the combined report is not a corpus set). */
+export const EVAL_SET_KEY = {
+  main: "main",
+  v2: "v2",
+  holdout: "holdout",
+  "holdout-b": "holdoutB",
+  "holdout-c": "holdoutC",
+  "holdout-v2": "holdoutV2",
+  "holdout-e": "holdoutE",
+  "holdout-f": "holdoutF",
+  "holdout-d": "holdoutD",
+  "holdout-i": "holdoutI",
+  "holdout-j": "holdoutJ",
+  "holdout-k": "holdoutK",
+  "holdout-l": "holdoutL",
+  "holdout-m": "holdoutM",
+  "holdout-n": "holdoutN",
+  "holdout-o": "holdoutO",
+  "holdout-p": "holdoutP",
+  "holdout-q": "holdoutQ",
+  "holdout-r": "holdoutR",
+} as const satisfies Record<CorpusSet, keyof EvalFile>;
+export type EvalSetKey = (typeof EVAL_SET_KEY)[CorpusSet];
+
+/** Every corpus set's report in the file, in ALL_CORPUS_SETS order (sets the file lacks are skipped). */
+export function corpusReports(file: EvalFile): EvalReport[] {
+  return ALL_CORPUS_SETS.map((set) => file[EVAL_SET_KEY[set]]).filter((r): r is EvalReport => Boolean(r));
+}
+
+/**
+ * The file as it may leave the server: the blind set keeps its totals (metrics) but loses its per-email results, the
+ * same as the /evaluate page shows it. Used by every /api/eval export, JSON and CSV. The input is not changed.
+ */
+export function stripBlind(file: EvalFile): EvalFile {
+  const key = EVAL_SET_KEY[BLIND_CORPUS_SET];
+  const blind = file[key];
+  return blind ? { ...file, [key]: { ...blind, emails: [] } } : file;
 }
 
 /** Latest evaluation: a run triggered from the UI (/.runtime) if present, else the committed eval-results/latest.json. */
@@ -98,8 +138,6 @@ export interface FrozenFirstRun {
   linking?: { ran: boolean; totals: LinkTotals };
   report: EvalReport;
 }
-
-export type HoldoutJFirstRun = FrozenFirstRun;
 
 function readResult<T>(file: string): T | null {
   try {

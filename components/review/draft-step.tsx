@@ -94,6 +94,10 @@ export function DraftStep({
         html: rawHtml,
         subject: draft.subject,
       });
+      if (!res.ok) {
+        setConvertError(res.error);
+        return;
+      }
       onDraft({
         subject: res.draft.subject || draft.subject,
         preheader: res.draft.preheader || draft.preheader,

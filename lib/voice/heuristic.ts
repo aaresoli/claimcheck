@@ -19,6 +19,8 @@ export const isAssessed = (d: VoiceDimension) => d.assessed !== false;
 const clamp = (n: number) => Math.max(1, Math.min(5, Math.round(n)));
 const round = (n: number) => Math.round(n * 10) / 10;
 const mean = (ds: VoiceDimension[]) => ds.reduce((n, d) => n + d.score, 0) / ds.length;
+/** Below this many words of prose, rhythm, exclamation density and second person have too little text to measure. */
+export const MIN_PROSE_WORDS = 15;
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function phraseMatches(draft: EmailDraft, phrase: string): VoiceEvidence[] {
   const re = new RegExp(`(?<![\\w])${escape(phrase)}(?![\\w])`, "gi");
@@ -48,6 +50,13 @@ export function scoreMechanics(draft: EmailDraft, brand: Brand, registry: Regist
   const longest = [...body].sort((a, b) => wordCount(b.text) - wordCount(a.text))[0];
   const dims: VoiceDimension[] = [];
   const push = (d: Omit<VoiceDimension, "layer">) => dims.push({ ...d, layer: "mechanics" });
+  // With almost no prose these three scales would read an empty email as perfect (B10), so they are not assessed. Counted
+  // on the whole body, so a short email whose last lines are its footer is still measured as before.
+  const tooShort = wordCount(draft.body) < MIN_PROSE_WORDS;
+  const pushProse = (d: Omit<VoiceDimension, "layer">) =>
+    tooShort
+      ? push({ id: d.id, label: d.label, score: 0, assessed: false, evidence: [], explanation: `Not assessed: fewer than ${MIN_PROSE_WORDS} words of prose to measure.` })
+      : push(d);
   const otherTerms = others.flatMap((o) => o.exclusiveTerms).filter((t) => countPhrase(text, t) > 0);
   const otherNames = others.filter((o) => o.exclusiveTerms.some((t) => otherTerms.includes(t))).map((o) => o.shortName);
   const ownTerms = brand.exclusiveTerms.filter((t) => countPhrase(text, t) > 0);
@@ -64,19 +73,19 @@ export function scoreMechanics(draft: EmailDraft, brand: Brand, registry: Regist
     ...(banned.length ? { suggestion: `Replace ${banned.map((b) => '"' + b + '"').join(", ")}; ${banned.length === 1 ? "it is" : "they are"} on ${brand.shortName}'s banned list.` } : {}) });
   const ratio = avg / brand.style.maxAvgSentenceWords;
   const rhythmScore = ratio <= 1 ? 5 : ratio <= 1.3 ? 4 : ratio <= 1.6 ? 3 : 2;
-  push({ id: "rhythm", label: "Sentence rhythm", score: rhythmScore,
+  pushProse({ id: "rhythm", label: "Sentence rhythm", score: rhythmScore,
     explanation: `Average ${avg.toFixed(1)} words per sentence (target ≤ ${brand.style.maxAvgSentenceWords} for ${brand.shortName}).`,
     evidence: longest ? [longest] : [],
     ...(rhythmScore < 5 ? { suggestion: `Sentences average ${avg.toFixed(1)} words; ${brand.shortName}'s ceiling is ${brand.style.maxAvgSentenceWords} — split the longest sentence.` } : {}) });
   const exclaims = (prose.match(/!/g) ?? []).length, per100 = exclaims / words * 100;
   const energyScore = per100 <= brand.style.maxExclamationsPer100Words ? 5 : per100 <= brand.style.maxExclamationsPer100Words * 2 ? 3 : 1;
-  push({ id: "energy", label: "Exclamation density", score: energyScore,
+  pushProse({ id: "energy", label: "Exclamation density", score: energyScore,
     explanation: `${exclaims} exclamation mark(s), ${per100.toFixed(1)} per 100 words (max ${brand.style.maxExclamationsPer100Words}).`,
     evidence: body.filter((s) => s.text.includes("!")),
     ...(energyScore < 5 ? { suggestion: `Reduce exclamation marks to ${brand.shortName}'s ceiling of ${brand.style.maxExclamationsPer100Words} per 100 words.` } : {}) });
   const you = (prose.match(/\byou(r|rs|'re|'ll)?\b/gi) ?? []).length, youPer100 = you / words * 100;
   const secondScore = youPer100 >= 2 ? 5 : youPer100 >= 1 ? 4 : you > 0 ? 3 : 2;
-  push({ id: "second_person", label: "Talks to the reader", score: secondScore,
+  pushProse({ id: "second_person", label: "Talks to the reader", score: secondScore,
     explanation: `${you} second-person reference(s) ("you/your").`,
     evidence: regexMatches(draft, /\byou(?:r|rs|'re|'ll)?\b/gi),
     ...(secondScore < 5 ? { suggestion: "Address the reader directly where natural, without adding a new claim." } : {}) });
@@ -137,7 +146,7 @@ export function scoreToneHeuristic(draft: EmailDraft, brand: Brand): VoiceDimens
 }
 export function assembleVoice(brandId: BrandId, mechanics: VoiceDimension[], tone: VoiceDimension[], scorer: "heuristic" | "llm"): VoiceScore {
   const dimensions = [...mechanics, ...tone], scoredTone = tone.filter(isAssessed);
-  return { brandId, mechanics: round(mean(mechanics)), tone: scoredTone.length ? round(mean(scoredTone)) : null,
+  return { brandId, mechanics: round(mean(mechanics.filter(isAssessed))), tone: scoredTone.length ? round(mean(scoredTone)) : null,
     overall: round(mean(dimensions.filter(isAssessed))), dimensions, scorer };
 }
 export function scoreVoice(draft: EmailDraft, brandId: BrandId, registry: Registry = staticRegistry): VoiceScore {

@@ -15,7 +15,7 @@ import { ByTypeBars, ConfusionMatrix } from "@/components/evaluate/charts";
 import { loadAblation, loadBaseline, loadBaselineBeforeM10, loadFirstRuns, loadHoldoutPFirstRun, loadHoldoutPLlmFirstRun, loadHoldoutPSecondRun, loadHoldoutRFirstRun, loadHoldoutRLlmFirstRun, loadHostedEval, loadLatestEval, loadMutation, type EvalFile } from "@/lib/eval/load";
 import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
 import { mutationIntervals } from "@/lib/eval/mutation";
-import { fabricationCallCount, fabricationModel, fabricationModelLabel, FABRICATION_BRIEFS, loadFabrication, LOCAL_PRESSURE_TEMPERATURE, PRESSURES, RUNS_PER_CELL, TEMPERATURES, VOICES } from "@/lib/eval/fabrication";
+import { fabricationCallCount, fabricationModel, fabricationModelLabel, FABRICATION_BRIEFS, loadLatestFabrication, LOCAL_PRESSURE_TEMPERATURE, PRESSURES, RUNS_PER_CELL, TEMPERATURES, VOICES } from "@/lib/eval/fabrication";
 import { hostedEvalCommand, localEvalCommand, fabricationCommand, localFabricationCommand } from "@/lib/eval/commands";
 import { DEFAULT_MODEL, DEFAULT_OLLAMA_MODEL, llmModel, llmProvider } from "@/lib/llm/config";
 import { RunFabricationButton } from "@/components/evaluate/fabrication";
@@ -117,7 +117,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const pooledVerdicts = allReports.reduce((s, r) => s + r.metrics.verdictsTotal, 0);
   const baseline = view === "holdout" ? loadBaselineBeforeM10()?.holdout?.metrics : null;
   const v2Baseline = view === "v2" ? loadBaseline("baseline-v2-before-detectors.json")?.v2?.metrics : null;
-  const fabrication = loadFabrication();
+  const fabrication = loadLatestFabrication();
   const m = report.metrics;
   const catchOk = m.catchRate >= TARGETS.catchRate;
   const missed = report.emails.flatMap((e) => e.planted.filter((p) => !p.caught).map((p) => ({ e, p })));
@@ -438,7 +438,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
                   Partial run: {fabrication.runs.length} of {fabrication.plannedCalls ?? "?"} calls, not the full result
                 </Badge>
               )}
-              {fabricationModelLabel(fabrication)} · {fabrication.grid.runsPerCell} run{fabrication.grid.runsPerCell === 1 ? "" : "s"} per cell · run {new Date(fabrication.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · saved in eval-results/fabrication.json
+              {fabricationModelLabel(fabrication)} · {fabrication.grid.runsPerCell} run{fabrication.grid.runsPerCell === 1 ? "" : "s"} per cell · run {new Date(fabrication.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · {fabrication.origin === "runtime" ? "run from this app" : "saved in eval-results/fabrication.json"}
             </p>
           </div>
         ) : (

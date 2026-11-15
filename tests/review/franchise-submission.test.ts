@@ -26,7 +26,7 @@ describe("R5.8 franchise review submissions", () => {
     it("shows a submission only to its submitter and brand reviewers", async () => {
       asPersona("mkt-courtyard-riverton-downtown");
       const check = await checkAction({ campaign: downtownScenario.campaign, draft: downtownScenario.draft, useLlm: false });
-      const submitted = await submitDraftAction({ campaign: downtownScenario.campaign, draft: downtownScenario.draft, checkedHash: check.textHash });
+      const submitted = await submitDraftAction({ campaign: downtownScenario.campaign, draft: downtownScenario.draft, checkedHash: check.textHash, checkedDigest: check.resultDigest });
       expect(submitted.ok).toBe(true);
       if (!submitted.ok) return;
       expect(canViewSubmission(getPersona("mkt-courtyard-riverton-downtown"), submitted.submission)).toBe(true);
@@ -38,7 +38,7 @@ describe("R5.8 franchise review submissions", () => {
     it("rejects duplicate pending submissions of the same checked email", async () => {
       asPersona("mkt-courtyard-riverton-downtown");
       const check = await checkAction({ campaign: downtownScenario.campaign, draft: downtownScenario.draft, useLlm: false });
-      const input = { campaign: downtownScenario.campaign, draft: downtownScenario.draft, checkedHash: check.textHash };
+      const input = { campaign: downtownScenario.campaign, draft: downtownScenario.draft, checkedHash: check.textHash, checkedDigest: check.resultDigest };
       expect((await submitDraftAction(input)).ok).toBe(true);
       expect(await submitDraftAction(input)).toMatchObject({ ok: false, error: expect.stringMatching(/already pending/) });
       expect(readState().submissions).toHaveLength(1);
@@ -56,7 +56,7 @@ describe("R5.8 franchise review submissions", () => {
       const res = await submitDraftAction({
         campaign: downtownScenario.campaign,
         draft: downtownScenario.draft,
-        checkedHash: check.textHash,
+        checkedHash: check.textHash, checkedDigest: check.resultDigest,
       });
       expect(res.ok).toBe(true);
 
@@ -75,7 +75,7 @@ describe("R5.8 franchise review submissions", () => {
       const wrongSub = await submitDraftAction({
         campaign: lisbonScenario.campaign,
         draft: lisbonScenario.draft,
-        checkedHash: check.textHash,
+        checkedHash: check.textHash, checkedDigest: check.resultDigest,
       });
       expect(wrongSub.ok).toBe(false);
       if (!wrongSub.ok) {
@@ -96,7 +96,7 @@ describe("R5.8 franchise review submissions", () => {
       const reviewerSub = await submitDraftAction({
         campaign: downtownScenario.campaign,
         draft: downtownScenario.draft,
-        checkedHash: check.textHash,
+        checkedHash: check.textHash, checkedDigest: check.resultDigest,
       });
       expect(reviewerSub.ok).toBe(false);
       if (!reviewerSub.ok) {
@@ -114,7 +114,7 @@ describe("R5.8 franchise review submissions", () => {
       const sub = await submitDraftAction({
         campaign: downtownScenario.campaign,
         draft: downtownScenario.draft,
-        checkedHash: check.textHash,
+        checkedHash: check.textHash, checkedDigest: check.resultDigest,
       });
       expect(sub.ok).toBe(true);
       const subId = (sub as { ok: true; submission: { id: string } }).submission.id;
@@ -168,7 +168,7 @@ describe("R5.8 franchise review submissions", () => {
       const approveRes = await approveAction({
         campaign: downtownScenario.campaign,
         draft: downtownScenario.draft,
-        checkedHash: check.textHash,
+        checkedHash: check.textHash, checkedDigest: check.resultDigest,
         submissionId: "SUB-self-review",
         overrideJustification: null,
         startedAt: null,
@@ -189,7 +189,7 @@ describe("R5.8 franchise review submissions", () => {
       const sub = await submitDraftAction({
         campaign: downtownScenario.campaign,
         draft: downtownScenario.draft,
-        checkedHash: check.textHash,
+        checkedHash: check.textHash, checkedDigest: check.resultDigest,
       });
       expect(sub.ok).toBe(true);
 
@@ -197,7 +197,7 @@ describe("R5.8 franchise review submissions", () => {
       const approveRes = await approveAction({
         campaign: downtownScenario.campaign,
         draft: downtownScenario.draft,
-        checkedHash: check.textHash,
+        checkedHash: check.textHash, checkedDigest: check.resultDigest,
         submissionId: "SUB-fake-id-9999",
         overrideJustification: null,
         startedAt: null,
@@ -213,7 +213,7 @@ describe("R5.8 franchise review submissions", () => {
     it("rejects resubmission by a marketer who is not the original submitter", async () => {
       asPersona("mkt-courtyard-riverton-downtown");
       const check = await checkAction({ campaign: downtownScenario.campaign, draft: downtownScenario.draft, useLlm: false });
-      const submitted = await submitDraftAction({ campaign: downtownScenario.campaign, draft: downtownScenario.draft, checkedHash: check.textHash });
+      const submitted = await submitDraftAction({ campaign: downtownScenario.campaign, draft: downtownScenario.draft, checkedHash: check.textHash, checkedDigest: check.resultDigest });
       expect(submitted.ok).toBe(true);
       if (!submitted.ok) return;
       asPersona("rev-brand");
@@ -221,19 +221,19 @@ describe("R5.8 franchise review submissions", () => {
       // Model a second marketer for the same hotel: hotel scope alone cannot grant ownership of the returned item.
       await updateState((state) => { state.submissions[0].submitterId = "mkt-second-downtown"; });
       asPersona("mkt-courtyard-riverton-downtown");
-      expect(await resubmitDraftAction({ submissionId: submitted.submission.id, campaign: downtownScenario.campaign, draft: downtownScenario.draft, checkedHash: check.textHash })).toMatchObject({ ok: false, error: expect.stringMatching(/original submitter/) });
+      expect(await resubmitDraftAction({ submissionId: submitted.submission.id, campaign: downtownScenario.campaign, draft: downtownScenario.draft, checkedHash: check.textHash, checkedDigest: check.resultDigest })).toMatchObject({ ok: false, error: expect.stringMatching(/original submitter/) });
       expect(readState().submissions[0].status).toBe("returned");
     });
 
     it("does not seal an audit when return and approval race on one pending submission", async () => {
       asPersona("mkt-courtyard-riverton-downtown");
       const check = await checkAction({ campaign: downtownScenario.campaign, draft: downtownScenario.draft, useLlm: false });
-      const submitted = await submitDraftAction({ campaign: downtownScenario.campaign, draft: downtownScenario.draft, checkedHash: check.textHash });
+      const submitted = await submitDraftAction({ campaign: downtownScenario.campaign, draft: downtownScenario.draft, checkedHash: check.textHash, checkedDigest: check.resultDigest });
       expect(submitted.ok).toBe(true);
       if (!submitted.ok) return;
       asPersona("rev-brand");
       const [approval, returned] = await Promise.all([
-        approveAction({ campaign: downtownScenario.campaign, draft: downtownScenario.draft, checkedHash: check.textHash, submissionId: submitted.submission.id, overrideJustification: "Revenue manager confirmed the December rate for this exact campaign.", startedAt: null }),
+        approveAction({ campaign: downtownScenario.campaign, draft: downtownScenario.draft, checkedHash: check.textHash, checkedDigest: check.resultDigest, submissionId: submitted.submission.id, overrideJustification: "Revenue manager confirmed the December rate for this exact campaign.", startedAt: null }),
         returnSubmissionAction({ submissionId: submitted.submission.id, comment: "Please revise the rate wording." }),
       ]);
       expect(Number(approval.ok) + Number(returned.ok)).toBe(1);
@@ -254,7 +254,7 @@ describe("R5.8 franchise review submissions", () => {
       const res = await approveAction({
         campaign: downtownScenario.campaign,
         draft: downtownScenario.draft,
-        checkedHash: check.textHash,
+        checkedHash: check.textHash, checkedDigest: check.resultDigest,
         overrideJustification: null,
         startedAt: null,
       });
@@ -276,7 +276,7 @@ describe("R5.8 franchise review submissions", () => {
       const res = await approveAction({
         campaign: managedScenario.campaign,
         draft: managedScenario.draft,
-        checkedHash: check.textHash,
+        checkedHash: check.textHash, checkedDigest: check.resultDigest,
         overrideJustification: "Manual verification for managed hotel",
         startedAt: null,
       });
@@ -298,7 +298,7 @@ describe("R5.8 franchise review submissions", () => {
       const submitRes = await submitDraftAction({
         campaign: downtownScenario.campaign,
         draft: downtownScenario.draft,
-        checkedHash: check1.textHash,
+        checkedHash: check1.textHash, checkedDigest: check1.resultDigest,
       });
       expect(submitRes.ok).toBe(true);
       const sub = (submitRes as { ok: true; submission: { id: string } }).submission;
@@ -340,7 +340,7 @@ describe("R5.8 franchise review submissions", () => {
         submissionId: sub.id,
         campaign: downtownScenario.campaign,
         draft: revisedDraft,
-        checkedHash: check2.textHash,
+        checkedHash: check2.textHash, checkedDigest: check2.resultDigest,
       });
       expect(resubmitRes.ok).toBe(true);
 
@@ -359,7 +359,7 @@ describe("R5.8 franchise review submissions", () => {
       const approveRes = await approveAction({
         campaign: downtownScenario.campaign,
         draft: revisedDraft,
-        checkedHash: check2.textHash,
+        checkedHash: check2.textHash, checkedDigest: check2.resultDigest,
         submissionId: sub.id,
         overrideJustification: "Approved revised copy after phone confirmation",
         startedAt: null,
@@ -391,7 +391,7 @@ describe("R5.8 franchise review submissions", () => {
       const res = await submitDraftAction({
         campaign: downtownScenario.campaign,
         draft: tamperedDraft,
-        checkedHash: check.textHash,
+        checkedHash: check.textHash, checkedDigest: check.resultDigest,
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
@@ -461,5 +461,36 @@ describe("R5.8 franchise review submissions", () => {
       expect(items[0].riskScore).toBeGreaterThan(items[1].riskScore);
       expect(items[1].submission.status).toBe("approved");
     });
+  });
+});
+
+describe("B8: the queue shows the submitted check, not a newer check of the same text", () => {
+  beforeEach(() => resetState());
+
+  it("uses the check whose digest the submission recorded", async () => {
+    const scenario = scenarios.find((s) => s.campaign.propertyId === "courtyard-riverton-downtown")!;
+    asPersona("mkt-courtyard-riverton-downtown");
+    const check = await checkAction({ campaign: scenario.campaign, draft: scenario.draft, useLlm: false });
+    const submitted = await submitDraftAction({ campaign: scenario.campaign, draft: scenario.draft, checkedHash: check.textHash, checkedDigest: check.resultDigest });
+    expect(submitted.ok).toBe(true);
+    // A newer check of the same text with an extra model-found claim (as an LLM-mode check by someone else would have).
+    const sentence = scenario.draft.body.split(/(?<=[.!?])\s+/)[0];
+    const start = scenario.draft.body.indexOf(sentence);
+    await updateState((st) => {
+      st.checks.unshift({
+        ...st.checks[0],
+        at: "2026-11-10T12:00:00Z",
+        mode: "llm",
+        resultDigest: "e".repeat(64),
+        llmClaims: [{
+          id: "llm-q1", part: "body", start, end: start + sentence.length, text: sentence, sentenceId: "body:llm-q1", claimType: "property_fact",
+          value: { kind: "feature", featureId: "rooftop_pool", name: "rooftop pool", complimentary: false }, subjectRefs: [], confidence: 0.8, extractor: "llm",
+        }],
+      });
+    });
+    const state = readState();
+    const [item] = buildQueueItems(state.submissions, effectiveRegistry(state), state.checks);
+    expect(item.checkMissing).toBe(false);
+    expect(item.drift).toBe(false);
   });
 });

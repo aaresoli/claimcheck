@@ -11,10 +11,6 @@ export function setTestPersona(id: string | null) {
   testPersonaId = id;
 }
 
-export function getTestPersona(): string | null {
-  return testPersonaId;
-}
-
 /**
  * Returns the currently signed-in persona from the `cc_persona` cookie.
  * Falls back to DEFAULT_PERSONA_ID when the cookie is missing, unknown,

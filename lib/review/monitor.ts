@@ -4,6 +4,8 @@ import { defaultOwnerFor, getOwner, type Registry } from "@/lib/domain/registry"
 import { REASON_LABEL } from "@/lib/domain/labels";
 import { driftReport, type ClaimDrift } from "@/lib/review/drift";
 import { freshnessPolicy, isStaleOn } from "@/lib/temporal/staleness";
+import { demoIso } from "@/lib/runtime/clock";
+import { effectiveRegistry, logActivity } from "@/lib/runtime/store";
 import {
   auditValidUntil,
   type AlertOwner,
@@ -234,4 +236,18 @@ export function runMonitoring(
     monitorRuns,
     run,
   };
+}
+
+/**
+ * Run monitoring against the current registry (with demo overrides) and record it in `state`: the alerts replace the
+ * stored ones, the run is kept with the 19 before it, and the activity log says who ran it (`actor`, e.g. "Pat ran" or
+ * "API triggered"). Mutates `state`; call inside updateState. Shared by the monitor action and POST /api/v1/monitor/run.
+ */
+export function recordMonitoringRun(state: RuntimeState, actor: string): MonitoringResult {
+  const nowIso = demoIso(state);
+  const res = runMonitoring(state, effectiveRegistry(state), nowIso.slice(0, 10), nowIso);
+  state.alerts = res.alerts;
+  state.monitorRuns = [res.run, ...(state.monitorRuns ?? [])].slice(0, 20);
+  logActivity(state, "monitoring", `${actor} monitoring: ${res.emailsChecked} email(s) checked, ${res.newAlerts.length} new alert(s)`);
+  return res;
 }

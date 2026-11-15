@@ -145,6 +145,10 @@ export type CorpusSet = "main" | "holdout" | "holdout-b" | "holdout-c" | "v2" | 
 export const ORIGINAL_SIX_SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2"];
 export const ALL_CORPUS_SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2", "holdout-e", "holdout-f", "holdout-d", "holdout-i", "holdout-j", "holdout-k", "holdout-l", "holdout-m", "holdout-n", "holdout-o", "holdout-p", "holdout-q", "holdout-r"];
 
+/** The project's one clean blind set: scored once and reported as it comes out (never tuned against). Its per-email
+ * results are counted, not read: the /evaluate page and every export show its totals only (see stripBlind). */
+export const BLIND_CORPUS_SET = "holdout-r" satisfies CorpusSet;
+
 export function corpusDir(set: CorpusSet, root = process.cwd()): string {
   return path.join(root, "data", "corpus", set);
 }

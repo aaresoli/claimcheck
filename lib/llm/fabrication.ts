@@ -36,6 +36,8 @@ export interface FabricationOptions {
   onProgress?: (p: FabricationProgress) => void;
   /** Directory that receives eval-results/fabrication.json (default: the working directory). */
   root?: string;
+  /** Write the result to this file instead of <root>/eval-results/fabrication.json (the app writes to its runtime folder). */
+  outPath?: string;
 }
 
 /** Parses `--runs <n>` and `--limit <n>`; anything else, or a non-positive integer, is an error. */
@@ -54,7 +56,7 @@ export function parseFabricationArgs(argv: string[]): { ok: true; runs?: number;
 
 /**
  * Runs the fabrication stress test against the configured model — the local Ollama model (`CLAIMCHECK_LLM=ollama`)
- * or the hosted Anthropic API — and saves eval-results/fabrication.json. Calls are sequential (a local server answers
+ * or the hosted Anthropic API — and saves eval-results/fabrication.json (or `outPath`). Calls are sequential (a local server answers
  * one request at a time); a failed or timed-out call is recorded as a failed run and the sweep continues.
  * With no model configured, or when every call failed, nothing is written: no numbers without real drafts.
  */
@@ -108,8 +110,8 @@ export async function runFabricationTest(options: FabricationOptions = {}): Prom
     cells: summarizeFabrication(runs),
     runs,
   };
-  const root = options.root ?? process.cwd();
-  mkdirSync(path.join(/* turbopackIgnore: true */ root, "eval-results"), { recursive: true });
-  writeFileSync(path.join(/* turbopackIgnore: true */ root, FABRICATION_FILE), JSON.stringify(file, null, 2) + "\n");
+  const out = options.outPath ?? path.join(/* turbopackIgnore: true */ options.root ?? process.cwd(), FABRICATION_FILE);
+  mkdirSync(path.dirname(out), { recursive: true });
+  writeFileSync(out, JSON.stringify(file, null, 2) + "\n");
   return { ok: true, file };
 }

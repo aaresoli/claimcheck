@@ -205,6 +205,14 @@ describe("Permissions Matrix (can)", () => {
     });
   });
 
+  describe("runEvaluation action (B13)", () => {
+    it("allows only the demo administrator", () => {
+      for (const p of PERSONAS) {
+        expect(can(p, "runEvaluation").ok, p.id).toBe(p.kind === "admin");
+      }
+    });
+  });
+
   describe("runMonitoring action", () => {
     it("allows reviewer, admin, and owner", () => {
       expect(can(reviewer, "runMonitoring")).toEqual({ ok: true });

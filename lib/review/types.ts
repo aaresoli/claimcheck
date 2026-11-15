@@ -31,6 +31,8 @@ export interface CheckResponse {
   campaign: Campaign;
   /** SHA-256 of the checked text; approval must present it and the server re-verifies it. */
   textHash: string;
+  /** Fingerprint of these results (lib/review/hash.ts); approval sends it back so it binds to this check. */
+  resultDigest: string;
   /** Verdicts across send dates (booking and stay held fixed); absent on checks saved before it existed. */
   sendWindow?: SendWindowReport;
   /** Audience sweep across segments (R6.11). */

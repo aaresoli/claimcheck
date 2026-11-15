@@ -6,6 +6,7 @@ import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { EmailDraft } from "@/lib/domain/schemas";
 import { checkEmail } from "@/lib/pipeline";
 import { DEFAULT_MODEL, type LlmProvider } from "@/lib/llm/config";
+import { runtimeDir } from "@/lib/runtime/paths";
 
 export { FABRICATION_BRIEFS, type FabricationBrief };
 export const TEMPERATURES = [0.2, 0.7, 1.0] as const;
@@ -140,4 +141,17 @@ export function fabricationModelLabel(file: FabricationFile): string {
 
 export function loadFabrication(root = process.cwd()): FabricationFile | null {
   try { return FabricationFile.parse(JSON.parse(readFileSync(path.join(root, FABRICATION_FILE), "utf8"))); } catch { return null; }
+}
+
+/** Where a run started from the app is saved: the runtime folder, so the committed file is written only by the CLI script. */
+export const fabricationRuntimePath = () => path.join(runtimeDir(), "fabrication-latest.json");
+
+/** The /evaluate view: a run started from this app (runtime folder) if there is one, else the committed file. */
+export function loadLatestFabrication(root = process.cwd()): (FabricationFile & { origin: "runtime" | "committed" }) | null {
+  try {
+    return { ...FabricationFile.parse(JSON.parse(readFileSync(fabricationRuntimePath(), "utf8"))), origin: "runtime" };
+  } catch {
+    const committed = loadFabrication(root);
+    return committed ? { ...committed, origin: "committed" } : null;
+  }
 }

@@ -61,9 +61,9 @@ const llmClaim: Claim = {
   id: "llm-1", part: "body", start, end: start + LINE.length, text: LINE, sentenceId: "body:llm", claimType: "property_fact",
   value: { kind: "feature", featureId: "rooftop_pool", name: "rooftop pool", complimentary: false }, subjectRefs: [], confidence: 0.8, extractor: "llm",
 };
-const approve = (campaign: unknown, d: unknown, checkedHash: string, overrideJustification: string | null = null) =>
-  approveAction({ campaign, draft: d, reviewer: "Test reviewer", overrideJustification, startedAt: null, checkedHash,
-    submissionId: mem.state?.submissions.find((s) => s.textHash === checkedHash)?.id,
+const approve = (campaign: unknown, d: unknown, check: { textHash: string; resultDigest: string }, overrideJustification: string | null = null) =>
+  approveAction({ campaign, draft: d, reviewer: "Test reviewer", overrideJustification, startedAt: null, checkedHash: check.textHash, checkedDigest: check.resultDigest,
+    submissionId: mem.state?.submissions.find((s) => s.textHash === check.textHash)?.id,
   });
 
 beforeEach(() => {
@@ -74,6 +74,30 @@ beforeEach(() => {
 });
 
 describe("approval approves exactly the results the reviewer checked", () => {
+  it("B8: binds to the reviewer's own check, not a newer check of the same text", async () => {
+    const mine = await checkAction({ campaign: holiday.campaign, draft, useLlm: true });
+    expect(mine.mode).toBe("llm");
+    // A later check of the same text while the model is down falls back to rules, with different results.
+    mem.extract.next = () => ({ ok: false, error: "model unavailable" });
+    const later = await checkAction({ campaign: holiday.campaign, draft, useLlm: true });
+    expect(later.mode).toBe("mock");
+    expect(later.resultDigest).not.toBe(mine.resultDigest);
+
+    const res = await approve(holiday.campaign, draft, mine);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.audit.mode).toBe("llm");
+    expect(res.audit.claims.map((c) => c.text)).toContain(LINE);
+  });
+
+  it("B8: refuses with a re-check message when no stored check has the digest the reviewer saw", async () => {
+    const check = await checkAction({ campaign: holiday.campaign, draft, useLlm: true });
+    const res = await approve(holiday.campaign, draft, { textHash: check.textHash, resultDigest: "f".repeat(64) });
+    expect(res).toMatchObject({ ok: false, error: expect.stringMatching(/Re-check before approving/) });
+    const noDigest = await approveAction({ campaign: holiday.campaign, draft, overrideJustification: null, startedAt: null, checkedHash: check.textHash });
+    expect(noDigest).toMatchObject({ ok: false, error: expect.stringMatching(/Re-check before approving/) });
+  });
+
   it("keeps an LLM-found claim even when the model fails at approval time, without calling it again", async () => {
     const check = await checkAction({ campaign: holiday.campaign, draft, useLlm: true });
     expect(check.mode).toBe("llm");
@@ -81,7 +105,7 @@ describe("approval approves exactly the results the reviewer checked", () => {
     expect(mem.extract.calls).toBe(1);
 
     mem.extract.next = () => ({ ok: false, error: "model unavailable" });
-    const res = await approve(holiday.campaign, draft, check.textHash);
+    const res = await approve(holiday.campaign, draft, check);
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(mem.extract.calls).toBe(1);
@@ -97,7 +121,7 @@ describe("approval approves exactly the results the reviewer checked", () => {
   it("a reviewer who checked with the LLM off approves the rules-only results (approval doesn't switch the LLM on)", async () => {
     const check = await checkAction({ campaign: holiday.campaign, draft, useLlm: false });
     expect(check.mode).toBe("mock");
-    const res = await approve(holiday.campaign, draft, check.textHash);
+    const res = await approve(holiday.campaign, draft, check);
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(mem.extract.calls).toBe(0);
@@ -108,20 +132,20 @@ describe("approval approves exactly the results the reviewer checked", () => {
   it("refuses when the registry changed between the check and the approval, then works after a re-check", async () => {
     const check = await checkAction({ campaign: holiday.campaign, draft, useLlm: true });
     mem.state!.overrides["SRC-FACT-WRV"] = { status: "retired", note: "Fact sheet withdrawn", updatedAt: "2026-11-02T00:00:00Z", by: "Owner" };
-    const res = await approve(holiday.campaign, draft, check.textHash);
+    const res = await approve(holiday.campaign, draft, check);
     expect(res).toEqual({ ok: false, error: expect.stringMatching(/results changed since your last check/) });
 
     const recheck = await checkAction({ campaign: holiday.campaign, draft, useLlm: true });
     expect(recheck.verdicts.find((_, i) => recheck.claims[i].text === LINE)?.result).toBe("CLARIFY");
-    expect(await approve(holiday.campaign, draft, recheck.textHash)).toMatchObject({ ok: false, error: expect.stringMatching(/need clarification/) });
-    const overridden = await approve(holiday.campaign, draft, recheck.textHash, "Fact sheet re-issue confirmed by the property, ticket CLR-9");
+    expect(await approve(holiday.campaign, draft, recheck)).toMatchObject({ ok: false, error: expect.stringMatching(/need clarification/) });
+    const overridden = await approve(holiday.campaign, draft, recheck, "Fact sheet re-issue confirmed by the property, ticket CLR-9");
     expect(overridden).toMatchObject({ ok: true, audit: { overrideJustification: "Fact sheet re-issue confirmed by the property, ticket CLR-9" } });
   });
 
   it("refuses a check recorded before results were fingerprinted", async () => {
     const check = await checkAction({ campaign: holiday.campaign, draft, useLlm: true });
     delete mem.state!.checks[0].resultDigest;
-    expect(await approve(holiday.campaign, draft, check.textHash)).toMatchObject({ ok: false, error: expect.stringMatching(/Re-check before approving/) });
+    expect(await approve(holiday.campaign, draft, check)).toMatchObject({ ok: false, error: expect.stringMatching(/Re-check before approving/) });
   });
 
   it("refuses a campaign without an audience segment", async () => {
@@ -129,7 +153,7 @@ describe("approval approves exactly the results the reviewer checked", () => {
     expect(edge.campaign.audienceSegment).toBeUndefined();
     const check = await checkAction({ campaign: edge.campaign, draft: edge.draft, useLlm: false });
     expect(check.verdicts.every((v) => v.result === "PASS")).toBe(true);
-    expect(await approve(edge.campaign, edge.draft, check.textHash)).toMatchObject({ ok: false, error: expect.stringMatching(/audience segment/) });
+    expect(await approve(edge.campaign, edge.draft, check)).toMatchObject({ ok: false, error: expect.stringMatching(/audience segment/) });
   });
 
   it("won't let a written justification override a legal rule or a legally required element", async () => {
@@ -155,7 +179,7 @@ describe("approval approves exactly the results the reviewer checked", () => {
           },
         ];
       }
-      expect(await approve(s.campaign, s.draft, check.textHash, justification), id).toMatchObject({ ok: false, error: expect.stringMatching(/can't be overridden/) });
+      expect(await approve(s.campaign, s.draft, check, justification), id).toMatchObject({ ok: false, error: expect.stringMatching(/can't be overridden/) });
     }
     // An information gap stays overridable, and the override is logged.
     const cy = byId("cy-december-rates");
@@ -175,6 +199,6 @@ describe("approval approves exactly the results the reviewer checked", () => {
         history: [],
       },
     ];
-    expect(await approve(cy.campaign, cy.draft, check.textHash, "December rate confirmed by the revenue manager by phone.")).toMatchObject({ ok: true, audit: { overrideJustification: expect.any(String) } });
+    expect(await approve(cy.campaign, cy.draft, check, "December rate confirmed by the revenue manager by phone.")).toMatchObject({ ok: true, audit: { overrideJustification: expect.any(String) } });
   });
 });

@@ -15,6 +15,40 @@ function fallbackSessionSecret(): string {
   return process.env[slot]!;
 }
 
+/** Credentials a request carries: the API key (Bearer or X-API-Key) and the raw cc_access / cc_session cookie values. */
+export interface RequestCredentials {
+  key: string | null;
+  accessCookie: string | null;
+  sessionCookie: string | null;
+}
+
+function cookieValue(cookieHeader: string | null, name: string): string | null {
+  const match = cookieHeader?.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1].trim());
+  } catch {
+    return match[1].trim();
+  }
+}
+
+/** Read the API key and the two signed cookies from request headers. The proxy and the route guard both use this. */
+export function readCredentials(headers: { get(name: string): string | null }): RequestCredentials {
+  const bearer = headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+  const xApiKey = headers.get("x-api-key")?.trim();
+  const cookieHeader = headers.get("cookie");
+  return {
+    key: bearer || xApiKey || null,
+    accessCookie: cookieValue(cookieHeader, "cc_access"),
+    sessionCookie: cookieValue(cookieHeader, "cc_session"),
+  };
+}
+
+/** The configured API key, trimmed, or null when none is set. */
+export function configuredApiKey(): string | null {
+  return process.env.CLAIMCHECK_API_KEY?.trim() || null;
+}
+
 /** Check if access code protection is enabled. */
 export function isAccessCodeConfigured(): boolean {
   const code = process.env.CLAIMCHECK_ACCESS_CODE;
@@ -103,7 +137,7 @@ export type ProxyDecision =
 export interface ProxyRequestLike {
   pathname: string;
   search?: string;
-  cookies: { get(name: string): { value: string } | undefined };
+  /** Request headers; the API key and the cc_access / cc_session cookies are read from these (see readCredentials). */
   headers: { get(name: string): string | null };
 }
 
@@ -114,6 +148,7 @@ export interface ProxyRequestLike {
  */
 export function getProxyDecision(req: ProxyRequestLike): ProxyDecision {
   const { pathname, search = "" } = req;
+  const credentials = readCredentials(req.headers);
 
   // 1. If access code is configured
   if (isAccessCodeConfigured()) {
@@ -127,18 +162,15 @@ export function getProxyDecision(req: ProxyRequestLike): ProxyDecision {
       return { type: "allow" };
     }
 
-    const accessCookie = req.cookies.get("cc_access")?.value;
-    if (isValidAccessCookie(accessCookie)) {
+    if (isValidAccessCookie(credentials.accessCookie)) {
       return { type: "allow" };
     }
 
     // Missing or invalid cc_access cookie
     if (pathname.startsWith("/api/")) {
-      // Check for API key header bypass to route guard
-      const authHeader = req.headers.get("authorization");
-      const bearer = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
-      const xApiKey = req.headers.get("x-api-key")?.trim();
-      if (bearer || xApiKey) {
+      // A request carrying an API key goes on to the route, which checks the key, but only when a key is configured:
+      // with none set the route has nothing to compare against, so any header would otherwise open the API.
+      if (credentials.key && configuredApiKey()) {
         return { type: "allow" };
       }
       return {
@@ -171,8 +203,7 @@ export function getProxyDecision(req: ProxyRequestLike): ProxyDecision {
     pathname !== "/favicon.ico";
 
   if (isPageRequest) {
-    const sessionCookie = req.cookies.get("cc_session")?.value;
-    if (!isValidSessionCookie(sessionCookie)) {
+    if (!isValidSessionCookie(credentials.sessionCookie)) {
       return { type: "allow", setSessionCookie: computeSessionCookie() };
     }
   }

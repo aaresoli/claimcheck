@@ -3,9 +3,9 @@
 import { z } from "zod";
 import { currentPersona } from "@/lib/auth/session";
 import { can, PermissionDeniedError } from "@/lib/auth/permissions";
-import { effectiveRegistry, logActivity, updateState } from "@/lib/runtime/store";
+import { logActivity, updateState } from "@/lib/runtime/store";
 import { demoNow } from "@/lib/runtime/sla";
-import { runMonitoring } from "@/lib/review/monitor";
+import { recordMonitoringRun } from "@/lib/review/monitor";
 import type { MonitoringAlert, MonitorRun } from "@/lib/runtime/types";
 
 const RunMonitoringInput = z.object({}).optional();
@@ -23,21 +23,7 @@ export async function runMonitoringAction(input?: unknown): Promise<{
   }
 
   return updateState((state) => {
-    const now = demoNow(state);
-    const today = new Date(now).toISOString().slice(0, 10);
-    const nowIso = new Date(now).toISOString();
-    const registry = effectiveRegistry(state);
-    const res = runMonitoring(state, registry, today, nowIso);
-
-    state.alerts = res.alerts;
-    state.monitorRuns = [res.run, ...(state.monitorRuns ?? [])].slice(0, 20);
-
-    logActivity(
-      state,
-      "monitoring",
-      `${persona.label} ran monitoring: ${res.emailsChecked} email(s) checked, ${res.newAlerts.length} new alert(s)`,
-    );
-
+    const res = recordMonitoringRun(state, `${persona.label} ran`);
     return {
       ok: true,
       run: res.run,

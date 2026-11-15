@@ -139,11 +139,20 @@ async function ollamaStructured<S extends z.ZodType>(schema: S, system: string, 
   }
 }
 
+/**
+ * Hosted calls get at least this output budget whatever the caller asked for: on the hosted models the model's reasoning
+ * comes out of the same `max_tokens` cap, so a small cap truncates the answer. Unused budget costs nothing. The local
+ * (Ollama) path keeps the caller's value (thinking is off there).
+ */
+export const HOSTED_MIN_MAX_TOKENS = 16_000;
+
 async function anthropicStructured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens: number, opts: CallOptions): Promise<LlmResult<z.infer<S>>> {
   try {
-    const response = await getClient().messages.parse({
+    // create(), not parse(): parse() validates inside the SDK and throws one generic error for truncated, refused and
+    // invalid output alike. Here the stop reason is checked first, then the text is parsed and validated, as for Ollama.
+    const response = await getClient().messages.create({
       model: opts.model ?? llmModel(),
-      max_tokens: maxTokens,
+      max_tokens: Math.max(maxTokens, HOSTED_MIN_MAX_TOKENS),
       system,
       messages: [{ role: "user", content: user }],
       output_config: { format: zodOutputFormat(schema), effort: "low" },
@@ -151,8 +160,15 @@ async function anthropicStructured<S extends z.ZodType>(schema: S, system: strin
     });
     if (response.stop_reason === "refusal") return { ok: false, error: "model declined" };
     if (response.stop_reason === "max_tokens") return { ok: false, error: "output truncated" };
-    if (response.parsed_output == null) return { ok: false, error: "unparseable output" };
-    const checked = schema.safeParse(response.parsed_output);
+    const text = response.content.find((block) => block.type === "text")?.text;
+    if (text === undefined) return { ok: false, error: "unparseable output" };
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return { ok: false, error: "unparseable output" };
+    }
+    const checked = schema.safeParse(parsed);
     return checked.success ? { ok: true, value: checked.data } : { ok: false, error: "output failed validation" };
   } catch (error) {
     if (error instanceof Anthropic.AuthenticationError) return { ok: false, error: "invalid API key" };
@@ -263,26 +279,74 @@ const restrictedCue = new RegExp(
   "i",
 );
 
-/** Second extraction pass. Claims are located verbatim in the text; anything unlocatable or invalid is dropped. */
-export async function llmExtractClaims(draft: EmailDraft, campaign: Campaign, _registry: Registry = staticRegistry): Promise<LlmResult<Claim[]>> {
+/** Bodies longer than this go to the extraction pass in paragraph-aligned pieces of at most about this many characters. */
+export const EXTRACT_PIECE_CHARS = 2000;
+
+/**
+ * The body's pieces for the extraction pass, as [start, end) offsets into the body: the whole body when it is at most
+ * `max` characters; otherwise paragraphs (split at blank lines) packed in order into pieces of at most `max` characters.
+ * A paragraph longer than `max` is split at sentence ends; a single sentence longer than `max` stays whole.
+ */
+export function extractionPieces(body: string, max = EXTRACT_PIECE_CHARS): Array<{ start: number; end: number }> {
+  if (body.length <= max) return [{ start: 0, end: body.length }];
+  const paragraphs: Array<{ start: number; end: number }> = [];
+  let last = 0;
+  for (const m of body.matchAll(/\n[ \t]*\n\s*/g)) {
+    paragraphs.push({ start: last, end: m.index });
+    last = m.index + m[0].length;
+  }
+  paragraphs.push({ start: last, end: body.length });
+  const units = paragraphs.flatMap((p) =>
+    p.end - p.start <= max ? [p] : splitSentences(body.slice(p.start, p.end)).map((x) => ({ start: p.start + x.start, end: p.start + x.end })),
+  );
+  const pieces: Array<{ start: number; end: number }> = [];
+  for (const u of units) {
+    if (!body.slice(u.start, u.end).trim()) continue;
+    const cur = pieces.at(-1);
+    if (cur && u.end - cur.start <= max) cur.end = u.end;
+    else pieces.push({ ...u });
+  }
+  return pieces.length ? pieces : [{ start: 0, end: body.length }];
+}
+
+/**
+ * Second extraction pass. Claims are located verbatim in the text; anything unlocatable or invalid is dropped. A body
+ * longer than EXTRACT_PIECE_CHARS is sent in pieces (one call each, in order; the subject and preheader go with the first
+ * piece only), so the answer for a long email is not cut off by the output budget. A quote is located inside the range
+ * of the piece it came from. If any call fails, the whole pass fails.
+ */
+export async function llmExtractClaims(draft: EmailDraft, campaign: Campaign, registry: Registry = staticRegistry): Promise<LlmResult<Claim[]>> {
   const system =
     "You extract factual marketing claims from hotel emails: prices, fees, 'no fee' statements, discounts, points multipliers, bonus points, perks and amenities, date ranges, and superlative/guarantee/comparison language (wording such as 'best', 'lowest', 'guaranteed', 'cheaper than'; slogans and taglines without such wording are not claims). Quote each claim exactly as written (a short span, verbatim). Do not judge truth. Dates as YYYY-MM-DD; infer years relative to the send date.";
-  const user = `Send date: ${campaign.sendDate}.\n\nSUBJECT: ${draft.subject}\nPREHEADER: ${draft.preheader}\nBODY:\n${draft.body}`;
-  const r = await structured(ExtractOut, system, user);
-  if (!r.ok) return r;
+  const answers: Array<{ claim: z.infer<typeof LlmClaim>; range: { start: number; end: number } | null }> = [];
+  for (const [i, piece] of extractionPieces(draft.body).entries()) {
+    const body = draft.body.slice(piece.start, piece.end);
+    const user =
+      i === 0
+        ? `Send date: ${campaign.sendDate}.\n\nSUBJECT: ${draft.subject}\nPREHEADER: ${draft.preheader}\nBODY:\n${body}`
+        : `Send date: ${campaign.sendDate}.\n\nBODY:\n${body}`;
+    const r = await structured(ExtractOut, system, user);
+    if (!r.ok) return r;
+    for (const claim of r.value.claims) {
+      if (claim.part === "body") answers.push({ claim, range: piece });
+      // A later piece was not shown the subject or preheader, so a claim it places there is not trusted.
+      else if (i === 0) answers.push({ claim, range: null });
+    }
+  }
 
-  const ruleClaims = extractClaims(draft, { registry: _registry, campaign });
+  const ruleClaims = extractClaims(draft, { registry, campaign });
   const out: Claim[] = [];
 
-  for (const c of r.value.claims) {
+  for (const { claim: c, range } of answers) {
     const text: string = draft[c.part as EmailPart];
     if (!text || !c.quote.trim()) continue;
 
     const occurrences: number[] = [];
-    let idx = 0;
+    let idx = range?.start ?? 0;
+    const limit = range?.end ?? text.length;
     while (true) {
       const pos = text.indexOf(c.quote, idx);
-      if (pos === -1) break;
+      if (pos === -1 || pos + c.quote.length > limit) break;
       occurrences.push(pos);
       idx = pos + 1;
     }
