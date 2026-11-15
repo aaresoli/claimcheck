@@ -102,8 +102,8 @@ export function EmailPreview({
   const of = (p: EmailPart) => claims.filter((c) => c.part === p);
   const ne = (p: EmailPart) => unexamined?.[p] ?? [];
   return (
-    <article aria-label="Email preview with highlighted claims" className="overflow-hidden rounded-xl border border-line-strong bg-paper shadow-md">
-      <div className="space-y-2 border-b border-line px-5 py-5 sm:px-8">
+    <article aria-label="Email preview with highlighted claims" className="sheet min-w-0">
+      <div className="space-y-2 border-b border-line px-6 py-6 sm:px-10 sm:pt-8 sm:pb-7">
         <p className="font-label text-xs text-muted">{propertyName}</p>
         <p className="font-heading max-w-[65ch] text-xl leading-snug text-ink">
           <span className="sr-only">Subject: </span>
@@ -114,7 +114,7 @@ export function EmailPreview({
           <Highlighted text={draft.preheader} claims={of("preheader")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} unexamined={ne("preheader")} />
         </p>
       </div>
-      <div className="max-w-[76ch] px-5 py-6 text-[15px] leading-7 whitespace-pre-wrap text-ink sm:px-8 sm:py-8">
+      <div className="max-w-[76ch] px-6 py-7 text-[15px] leading-7 whitespace-pre-wrap text-ink sm:px-10 sm:py-9">
         <Highlighted text={draft.body} claims={of("body")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} unexamined={ne("body")} />
       </div>
     </article>
@@ -146,19 +146,19 @@ function Diff({ before, after }: { before: string; after: string }) {
 /** The current draft with text added or changed since the last check highlighted (edit-after-check, F14). */
 export function DiffPreview({ checked, current, propertyName }: { checked: EmailDraft; current: EmailDraft; propertyName: string }) {
   return (
-    <article aria-label="Email changed since the last check" className="overflow-hidden rounded-xl border-2 border-dashed border-clarify-line bg-paper shadow-md">
-      <div className="space-y-2 border-b border-line px-5 py-5 sm:px-8">
+    <article aria-label="Email changed since the last check" className="sheet min-w-0 outline-2 outline-offset-4 outline-clarify-line outline-dashed">
+      <div className="space-y-2 border-b border-line px-6 py-6 sm:px-10 sm:pt-8 sm:pb-7">
         <p className="font-label text-xs text-muted">{propertyName} · changed since the last check</p>
         <p className="font-heading max-w-[65ch] text-xl leading-snug text-ink">
           <span className="sr-only">Subject: </span>
           <Diff before={checked.subject} after={current.subject} />
         </p>
-        <p className="text-sm text-muted">
+        <p className="max-w-[68ch] text-sm leading-6 text-ink-soft">
           <span className="sr-only">Preheader: </span>
           <Diff before={checked.preheader} after={current.preheader} />
         </p>
       </div>
-      <div className="max-w-[76ch] px-5 py-6 text-[15px] leading-7 whitespace-pre-wrap text-ink sm:px-8 sm:py-8">
+      <div className="max-w-[76ch] px-6 py-7 text-[15px] leading-7 whitespace-pre-wrap text-ink sm:px-10 sm:py-9">
         <Diff before={checked.body} after={current.body} />
       </div>
     </article>

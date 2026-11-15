@@ -18,7 +18,7 @@ const variants: Record<Variant, string> = {
 };
 // Small buttons keep their desktop height; below `sm` they grow to a 40px tap target.
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-sm max-sm:h-auto max-sm:min-h-10",
+  sm: "h-8 px-3 text-sm max-sm:h-auto max-sm:min-h-10 max-sm:py-1.5 max-sm:whitespace-normal",
   md: "h-10 px-4 text-[0.9375rem]",
 };
 

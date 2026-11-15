@@ -95,7 +95,7 @@ export function PreflightPanel({
         <CardHeader className="flex items-start justify-between gap-3">
           <div>
             <CardTitle id="preflight-h">Pre-flight</CardTitle>
-            <p className="mt-1 text-xs text-muted">Checks the draft whenever you pause typing, with the same rules as Step 4.</p>
+            <p className="mt-1 text-sm leading-6 text-ink-soft">Checks the draft whenever you pause typing, with the same rules as Step 4.</p>
           </div>
           <Badge>Live · rules</Badge>
         </CardHeader>
@@ -104,14 +104,14 @@ export function PreflightPanel({
             <p role="status" className={cn("font-medium", result && "error" in result && !empty ? "text-clarify" : "text-ink")}>
               {status}
             </p>
-            {!empty && result && !fresh && <span className="shrink-0 text-xs text-muted">Updating…</span>}
+            {!empty && result && !fresh && <span className="shrink-0 font-label text-xs text-ink-soft">Updating…</span>}
           </div>
           {empty ? (
-            <p className="text-ink-soft">Generate or paste a draft to see, while you write, which claims would need a source or an owner before the full check.</p>
+            <p className="leading-6 text-ink-soft">Generate or paste a draft to see, while you write, which claims would need a source or an owner before the full check.</p>
           ) : (
             result && "view" in result && <Findings view={result.view} fresh={fresh} onShow={onShow} />
           )}
-          <p className="border-t border-line pt-3 text-xs leading-5 text-muted">
+          <p className="border-t border-line pt-3 text-[0.8125rem] leading-5 text-ink-soft">
             Nothing is recorded and nothing can be approved from here. The check in Step 4 is the one that counts
             {llm ? "; with the LLM on, it can also find claims these rules miss" : ""}.
           </p>
@@ -128,19 +128,19 @@ function Findings({ view, fresh, onShow }: { view: Preflight; fresh: boolean; on
     <div className="space-y-3" aria-busy={!fresh || undefined}>
       <VerdictCounts size="sm" counts={{ PASS: summary.pass, CLARIFY: summary.clarify, ESCALATE: summary.escalate }} />
       {issues.length > 0 && (
-        <ul className="space-y-1.5" aria-label="Claims that need attention">
+        <ul className="border-t border-line" aria-label="Claims that need attention">
           {issues.map((issue) => (
             <li key={issue.id}>
               <button
                 type="button"
                 onClick={() => onShow(issue)}
-                className="w-full border-b border-line px-1 py-3 text-left hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="w-full border-b border-line px-2 py-3 text-left hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
               >
                 <span className="flex items-start gap-2">
                   <VerdictChip verdict={issue.verdict} size="sm" className="mt-0.5 shrink-0" />
                   <span className="min-w-0">
                     <span className="line-clamp-2 font-medium text-ink">“{issue.text}”</span>
-                    <span className="block text-xs text-muted">
+                    <span className="mt-0.5 block text-[0.8125rem] leading-5 text-ink-soft">
                       {[REASON_LABEL[issue.reason], issue.ownerRole && `Owner: ${issue.ownerRole}`, PART_LABEL[issue.part]].filter(Boolean).join(" · ")}
                     </span>
                   </span>
@@ -151,10 +151,10 @@ function Findings({ view, fresh, onShow }: { view: Preflight; fresh: boolean; on
           ))}
         </ul>
       )}
-      {more > 0 && <p className="text-xs text-muted">+ {more} more in the full check.</p>}
+      {more > 0 && <p className="text-[0.8125rem] text-ink-soft">+ {more} more in the full check.</p>}
       {missing.length > 0 && (
-        <p className="rounded-lg bg-escalate-soft px-2.5 py-2 text-xs text-escalate ring-1 ring-escalate-line">
-          <strong>Missing · blocks approval:</strong> {missing.join(" · ")}
+        <p className="rounded-lg bg-escalate-soft px-4 py-3 text-sm leading-6 text-ink ring-1 ring-escalate-line ring-inset">
+          <strong className="font-semibold text-escalate">Missing · blocks approval:</strong> {missing.join(" · ")}
         </p>
       )}
     </div>

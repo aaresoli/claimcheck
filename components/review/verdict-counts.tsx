@@ -35,7 +35,7 @@ export function VerdictCounts({
           >
             {counts[v]}
           </span>{" "}
-          <span className="font-label text-xs text-muted">{v.toLowerCase()}</span>
+          <span className="font-label text-xs text-ink-soft">{v.toLowerCase()}</span>
         </span>
       ))}
     </div>
