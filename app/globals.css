@@ -212,8 +212,9 @@ body {
  * its right-hand side, fading out before it reaches the text. One per page, and only at the top.
  */
 @utility page-band {
+  /* No stacking context here (no isolation, no z-index): a dialog opened from the band's actions must still cover the
+     sticky masthead. The two layers sit at z-index -1 in the root context, above the page background. */
   position: relative;
-  isolation: isolate;
   margin-top: -2rem;
   padding-top: 2.25rem;
   padding-bottom: 2rem;
