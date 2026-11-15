@@ -28,8 +28,8 @@ export const metadata: Metadata = { title: "Same facts, different voice" };
 const registry = staticRegistry;
 const MODEL_LABEL: Record<OperatingModel, string> = { managed: "Managed", franchised: "Franchised" };
 
-const sectionHeading = "font-heading text-2xl leading-tight text-ink sm:text-[1.75rem]";
-const sectionIntro = "mt-2 max-w-[72ch] text-[0.9375rem] leading-6 text-ink-soft";
+const sectionHeading = "font-heading text-xl text-ink";
+const sectionIntro = "mt-3 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft";
 
 /** Every number on this page comes from here: the real checker and voice scorer, run on the static sample registry. */
 function buildBrandPairs() {
@@ -95,9 +95,9 @@ export default function VoicePage() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <BrandChip brandId={p.brand.id} />
-                <h3 className="font-heading text-xl text-ink">{p.property.name}</h3>
+                <h3 className="font-heading text-lg text-ink">{p.property.name}</h3>
               </div>
-              <p className="mt-1.5 text-sm font-medium text-ink-soft" data-voice-label>
+              <p className="mt-1 text-sm leading-6 font-medium text-ink-soft" data-voice-label>
                 {swapped
                   ? `${possessive(p.property.name)} facts, written in ${possessive(voiceName)} voice`
                   : `${possessive(p.property.name)} facts, in ${possessive(voiceName)} own voice`}
@@ -122,10 +122,10 @@ export default function VoicePage() {
               </StripItem>
             </dl>
             <details className="group min-w-0 border-b border-line pb-3">
-              <summary className="cursor-pointer rounded-sm py-1 text-sm font-semibold text-accent hover:underline">
+              <summary className="flex min-h-10 cursor-pointer items-center rounded-sm text-sm font-semibold text-accent hover:underline">
                 See the {a.facts.length} locked facts and their sources
               </summary>
-              <p className="mt-2 text-sm text-ink-soft">This list is the same for both versions of {possessive(p.property.name)} email: the wording changed, these did not.</p>
+              <p className="mt-2 text-sm leading-6 text-ink-soft">This list is the same for both versions of {possessive(p.property.name)} email: the wording changed, these did not.</p>
               <FactsTable a={a} caption={`Locked facts in ${possessive(p.property.name)} email`} />
             </details>
           </div>
@@ -135,7 +135,7 @@ export default function VoicePage() {
   );
 
   return (
-    <div className="space-y-16">
+    <div className="space-y-14">
       <PageHeader
         title="The voice can change. The facts cannot."
         description="Wording and tone change with the brand and the reader; prices, fees, offers, perks, dates, links and required disclosures do not. Every email on this page was run through the checker when the page loaded, against the sample registry."
@@ -160,13 +160,13 @@ export default function VoicePage() {
           header={<HighlightLegend />}
           panels={[brandColumns(false), brandColumns(true)]}
         />
-        <p className="mt-6 max-w-[72ch] text-sm text-muted">
+        <p className="mt-6 max-w-[70ch] text-sm leading-6 text-muted">
           These four emails were written by the team as sample data and are checked live when this page loads; the claim counts and scores are not typed in.
         </p>
       </section>
 
       {/* 2 · One hotel, different readers */}
-      <section aria-labelledby="readers-h" className="border-t border-line pt-10">
+      <section aria-labelledby="readers-h" className="border-t border-line-strong pt-8">
         <h2 id="readers-h" className={sectionHeading}>
           One hotel, different readers
         </h2>
@@ -174,7 +174,7 @@ export default function VoicePage() {
           The drafter writes the same campaign for a business traveler or a leisure traveler. The opener, subject and emphasis change; every claim stays the
           same.
         </p>
-        <div className="mt-4">
+        <div className="mt-5">
           <HighlightLegend changed />
         </div>
         <div className="mt-8 space-y-14">
@@ -186,14 +186,14 @@ export default function VoicePage() {
               header={
                 <div className="flex flex-wrap items-center gap-2">
                   <BrandChip brandId={pp.brand.id} />
-                  <h3 className="font-heading text-xl text-ink">{pp.property.name}</h3>
+                  <h3 className="font-heading text-lg text-ink">{pp.property.name}</h3>
                 </div>
               }
               panels={pp.profiles.map((p) => (
                 <div key={p.id} className="mt-5">
                   <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
                     <div className="min-w-0">
-                      <p className="mb-2 font-label text-sm text-muted">Standard wording</p>
+                      <p className="mb-2 font-label text-sm text-ink-soft">Standard wording</p>
                       <EmailPaper analysis={pp.standard} sender={pp.property.name} />
                     </div>
                     <div className="min-w-0" data-profile-draft={p.id}>
@@ -201,7 +201,7 @@ export default function VoicePage() {
                       <EmailPaper analysis={p.analysis} sender={pp.property.name} label={<span>{p.label}</span>} />
                     </div>
                   </div>
-                  <dl aria-label={`Comparison for ${pp.property.name}, ${p.label}`} className="mt-5 grid gap-x-8 border-b border-line sm:grid-cols-3">
+                  <dl aria-label={`Comparison for ${pp.property.name}, ${p.label}`} className="mt-6 grid divide-y divide-line border-y border-line-strong sm:grid-cols-3 sm:divide-x sm:divide-y-0 [&>div]:border-t-0 sm:[&>div]:px-6 sm:[&>div:first-child]:pl-0 sm:[&>div:last-child]:pr-0">
                     <StripItem
                       label="Claims"
                       value={
@@ -246,7 +246,7 @@ export default function VoicePage() {
             />
           ))}
         </div>
-        <p className="mt-8 max-w-[72ch] text-sm text-muted">
+        <p className="mt-8 max-w-[70ch] text-sm leading-6 text-muted">
           These drafts are written by the template drafter when the page loads. In{" "}
           <Link className="text-accent underline" href="/review">
             Review
@@ -256,7 +256,7 @@ export default function VoicePage() {
       </section>
 
       {/* 3 · One brand, three hotels, two regions */}
-      <section aria-labelledby="places-h" className="border-t border-line pt-10">
+      <section aria-labelledby="places-h" className="border-t border-line-strong pt-8">
         <h2 id="places-h" className={sectionHeading}>
           One brand, three hotels, two regions
         </h2>
@@ -264,13 +264,13 @@ export default function VoicePage() {
           The same brand drafted in its standard wording at three hotels. The sentences follow one pattern; the numbers in them come from each hotel&apos;s own
           records, and the rules from each region&apos;s rule set.
         </p>
-        <div className="mt-6 overflow-x-auto" tabIndex={0} role="region" aria-label="One brand at three hotels: drafted facts and rules">
-          <table className="w-full min-w-[68rem] text-left text-sm leading-5">
+        <div className="mt-6 overflow-x-auto rounded-xl border border-line-strong bg-paper" tabIndex={0} role="region" aria-label="One brand at three hotels: drafted facts and rules">
+          <table className="w-full min-w-[68rem] text-left text-sm leading-6">
             <caption className="sr-only">Rate, fee and offer sentences as drafted at each hotel, with the region&apos;s legal rules and the check results</caption>
             <thead>
-              <tr className="border-y border-line bg-canvas font-label text-xs text-muted">
+              <tr className="border-b border-line-strong bg-canvas font-label text-xs text-ink-soft">
                 {["Hotel", "Region", "Operating model", "Rate, as drafted", "Fee, as drafted", "Offer, as drafted", "Legal rules in region", "Claims", "Voice"].map((h) => (
-                  <th key={h} scope="col" className="px-3 py-2 font-medium">
+                  <th key={h} scope="col" className="px-4 py-2.5 align-bottom font-medium">
                     {h}
                   </th>
                 ))}
@@ -278,22 +278,22 @@ export default function VoicePage() {
             </thead>
             <tbody>
               {places.map(({ key, campaign, property, a, rules }) => (
-                <tr key={key} className="border-b border-line align-top">
-                  <th scope="row" className="min-w-40 px-3 py-3 font-medium text-ink">
+                <tr key={key} className="border-t border-line align-top first:border-t-0">
+                  <th scope="row" className="min-w-40 px-4 py-3 font-medium text-ink">
                     <span className="mb-1 block">
                       <BrandChip brandId={campaign.brandId} short />
                     </span>
                     {property.name}
                   </th>
-                  <td className="px-3 py-3 text-ink-soft">
+                  <td className="px-4 py-3 text-ink-soft">
                     {campaign.region}
                     <span className="block text-xs text-muted">{property.city}</span>
                   </td>
-                  <td className="px-3 py-3 text-ink-soft">{MODEL_LABEL[property.operatingModel]}</td>
-                  <td className="px-3 py-3 text-ink">{claimSentence(a, "rate") ?? <span className="text-muted">No rate stated</span>}</td>
-                  <td className="px-3 py-3 whitespace-nowrap text-ink">{claimSentence(a, "fee", true) ?? <span className="text-muted">No fee stated</span>}</td>
+                  <td className="px-4 py-3 text-ink-soft">{MODEL_LABEL[property.operatingModel]}</td>
+                  <td className="px-4 py-3 text-ink">{claimSentence(a, "rate") ?? <span className="text-muted">No rate stated</span>}</td>
+                  <td className="px-4 py-3 whitespace-nowrap text-ink">{claimSentence(a, "fee", true) ?? <span className="text-muted">No fee stated</span>}</td>
                   <td className="min-w-64 px-3 py-3 text-ink">{claimSentence(a, "offer") ?? <span className="text-muted">No offer stated</span>}</td>
-                  <td className="px-3 py-3 text-ink-soft">
+                  <td className="px-4 py-3 text-ink-soft">
                     <details>
                       <summary className="cursor-pointer rounded-sm text-accent hover:underline">
                         {rules.length} {campaign.region} rule{rules.length === 1 ? "" : "s"}
@@ -305,13 +305,13 @@ export default function VoicePage() {
                       </ul>
                     </details>
                   </td>
-                  <td className="px-3 py-3 whitespace-nowrap text-ink">
+                  <td className="px-4 py-3 whitespace-nowrap text-ink">
                     <ClaimsValue a={a} />
                     <span className="block text-xs text-muted">
                       Email checks {a.emailChecks.filter((k) => k.status === "pass").length} of {a.emailChecks.length}
                     </span>
                   </td>
-                  <td className="px-3 py-3 whitespace-nowrap text-ink">
+                  <td className="px-4 py-3 whitespace-nowrap text-ink">
                     {a.voice.overall.toFixed(1)} / 5
                     <span className="block text-xs text-muted">{a.voice.aboveFloor ? "at or above the floor" : "below the floor"}</span>
                   </td>
@@ -320,15 +320,15 @@ export default function VoicePage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-4 max-w-[72ch] text-sm leading-6 text-ink-soft">
+        <p className="mt-4 max-w-[70ch] text-sm leading-6 text-ink-soft">
           In this build the voice is set by the brand and the traveler profile. A different hotel or region changes which facts and rules apply, not the tone.
           Region-specific wording conventions, such as date formats and spelling, are not built.
         </p>
         <div className="mt-6 space-y-3">
           {places.map(({ key, property, a }) => (
             <details key={key} className="border-b border-line pb-3">
-              <summary className="cursor-pointer rounded-sm py-1 text-sm font-semibold text-accent hover:underline">Full email: {property.name}</summary>
-              <div className="mt-3 max-w-3xl">
+              <summary className="flex min-h-10 cursor-pointer items-center rounded-sm text-sm font-semibold text-accent hover:underline">Full email: {property.name}</summary>
+              <div className="mt-3 mb-4 max-w-3xl">
                 <EmailPaper analysis={a} sender={property.name} />
               </div>
             </details>
@@ -337,16 +337,16 @@ export default function VoicePage() {
       </section>
 
       {/* 4 · What may change, and what may not */}
-      <section aria-labelledby="rules-h" className="border-t border-line pt-10">
+      <section aria-labelledby="rules-h" className="border-t border-line-strong pt-8">
         <h2 id="rules-h" className={sectionHeading}>
           What may change, and what may not
         </h2>
-        <div className="mt-6 overflow-x-auto" tabIndex={0} role="region" aria-label="What may change, and what may not">
+        <div className="mt-6 overflow-x-auto rounded-xl border border-line-strong bg-paper" tabIndex={0} role="region" aria-label="What may change, and what may not">
           <table className="w-full min-w-[48rem] text-left text-[0.9375rem] leading-6">
             <thead>
-              <tr className="border-y border-line bg-canvas font-label text-xs text-muted">
+              <tr className="border-b border-line-strong bg-canvas font-label text-xs text-ink-soft">
                 {["When you change…", "Wording and tone", "Facts", "Compliance"].map((h) => (
-                  <th key={h} scope="col" className="px-3 py-2 font-medium">
+                  <th key={h} scope="col" className="px-4 py-2.5 align-bottom font-medium">
                     {h}
                   </th>
                 ))}
@@ -360,12 +360,12 @@ export default function VoicePage() {
                 ["Hotel", "Same brand voice", "That hotel’s rates, fees, offers and amenities", "Same rule set"],
                 ["Region", "Same brand voice", "That hotel’s records", "That region’s legal rule set"],
               ].map(([what, ...cells]) => (
-                <tr key={what} className="border-b border-line align-top">
-                  <th scope="row" className="px-3 py-3 font-heading text-base text-ink">
+                <tr key={what} className="border-t border-line align-top first:border-t-0">
+                  <th scope="row" className="px-4 py-3 font-heading text-base text-ink">
                     {what}
                   </th>
                   {cells.map((c, i) => (
-                    <td key={i} className="px-3 py-3 text-ink-soft">
+                    <td key={i} className="px-4 py-3 text-ink-soft">
                       {c}
                     </td>
                   ))}
@@ -374,7 +374,7 @@ export default function VoicePage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-6 text-sm text-ink-soft">
+        <p className="mt-6 text-sm leading-6 text-ink-soft">
           See{" "}
           <Link className="text-accent underline" href="/brand">
             Brand voice &amp; fidelity

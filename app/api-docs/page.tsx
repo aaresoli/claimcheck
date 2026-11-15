@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { ApiConsole } from "@/components/api/console";
 import { ButtonLink } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { scenarios } from "@/data/scenarios";
 import { MAX_BODY_BYTES } from "@/lib/api/http";
 
@@ -86,24 +87,24 @@ export default function ApiDocsPage() {
       />
 
       {!apiKeyConfigured && (
-        <aside aria-label="Demo notice" className="mb-6 rounded-xl border border-line bg-paper px-4 py-3 text-sm text-ink-soft">
+        <aside aria-label="Demo notice" className="mb-10 rounded-lg bg-canvas px-4 py-3 text-sm text-ink ring-1 ring-line ring-inset">
           <p className="font-semibold text-ink">No API key configured — the integration API is open on this local demo.</p>
         </aside>
       )}
 
-      <section aria-labelledby="flow-h" className="mb-8">
-        <h2 id="flow-h" className="mb-3 text-lg font-semibold text-ink">
+      <section aria-labelledby="flow-h" className="mb-14">
+        <h2 id="flow-h" className="mb-5 font-heading text-xl text-ink">
           The integration pattern
         </h2>
-        <ol className="grid gap-3 md:grid-cols-4">
+        <ol className="grid divide-y divide-line border-y border-line-strong md:grid-cols-2 md:divide-y-0 lg:grid-cols-4 lg:divide-x">
           {[
             ["Draft", "The platform calls POST /api/v1/check as the marketer writes, and shows the claims that can't be backed — before a reviewer ever sees them."],
             ["Review", "A person checks the email in ClaimCheck, resolves or escalates, and approves. Approval is locked to the text's SHA-256 and sealed into the audit chain."],
             ["Wait", "Until the send date, ClaimCheck re-checks the approved email against the registry and flags drift (a rate revised, an offer withdrawn)."],
             ["Send", "The platform calls GET /api/v1/approvals/{textSha256} with the send date, hotel and audience segment, and sends only if sendable is true. The platform sends; ClaimCheck never does."],
           ].map(([t, b], i) => (
-            <li key={t} className="border-t border-line pt-4">
-              <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <li key={t} className="py-5 md:pr-6 lg:px-6 lg:first:pl-0 lg:last:pr-0">
+              <p className="flex items-center gap-2.5 font-heading text-base text-ink">
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-[1.5px] border-accent text-xs font-semibold text-accent tabular-nums">{i + 1}</span>
                 {t}
               </p>
@@ -113,39 +114,39 @@ export default function ApiDocsPage() {
         </ol>
       </section>
 
-      <section aria-labelledby="ref-h" className="mb-8">
-        <h2 id="ref-h" className="mb-3 text-lg font-semibold text-ink">
+      <section aria-labelledby="ref-h" className="mb-14 border-t border-line-strong pt-8">
+        <h2 id="ref-h" className="mb-5 font-heading text-xl text-ink">
           Endpoints
         </h2>
-        <div className="border-t border-line">
-          <div className="hidden gap-4 border-b border-line bg-canvas px-3 py-2 font-label text-xs text-muted md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1.7fr)_minmax(0,0.9fr)]">
+        <div className="overflow-clip rounded-xl border border-line-strong bg-paper">
+          <div className="hidden gap-4 border-b border-line-strong bg-canvas px-5 py-2.5 font-label text-xs text-ink-soft md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1.7fr)_minmax(0,0.9fr)]">
             <span>Endpoint</span><span>When</span><span>Returns</span><span>Errors</span>
           </div>
           {ENDPOINTS.map((e) => (
-            <article key={e.path} className="grid min-w-0 gap-4 border-b border-line py-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1.7fr)_minmax(0,0.9fr)] md:px-3">
-              <div className="min-w-0"><p className="font-label text-xs text-muted md:hidden">Endpoint</p><p className="mt-1 flex min-w-0 flex-wrap items-start gap-2 md:mt-0"><span className="rounded-sm px-1.5 py-0.5 font-mono text-xs font-medium text-ink-soft ring-1 ring-inset ring-line-strong">{e.method}</span><code className="min-w-0 break-all rounded-lg bg-canvas px-2 py-1 font-mono text-xs text-ink">{e.path}</code></p></div>
-              <div><p className="font-label text-xs text-muted md:hidden">When</p><p className="mt-1 text-sm leading-6 text-ink-soft md:mt-0">{e.when}</p></div>
-              <div><p className="font-label text-xs text-muted md:hidden">Returns</p><p className="mt-1 text-sm leading-6 text-ink-soft md:mt-0">{e.what}</p></div>
-              <div><p className="font-label text-xs text-muted md:hidden">Errors</p><p className="mt-1 text-xs leading-5 text-muted md:mt-0">{e.errors}</p></div>
+            <article key={e.path} className="grid min-w-0 gap-4 border-t border-line px-4 py-5 first-of-type:border-t-0 md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1.7fr)_minmax(0,0.9fr)] md:px-5">
+              <div className="min-w-0"><p className="font-label text-xs text-ink-soft md:hidden">Endpoint</p><p className="mt-1 flex min-w-0 flex-wrap items-start gap-2 md:mt-0"><Badge className="mt-0.5 font-mono font-medium">{e.method}</Badge><code className="min-w-0 break-all font-mono text-[0.8125rem] leading-6 text-ink">{e.path}</code></p></div>
+              <div><p className="font-label text-xs text-ink-soft md:hidden">When</p><p className="mt-1 text-sm leading-6 text-ink-soft md:mt-0">{e.when}</p></div>
+              <div><p className="font-label text-xs text-ink-soft md:hidden">Returns</p><p className="mt-1 text-sm leading-6 text-ink-soft md:mt-0">{e.what}</p></div>
+              <div><p className="font-label text-xs text-ink-soft md:hidden">Errors</p><p className="mt-1 text-[0.8125rem] leading-6 text-ink-soft md:mt-0">{e.errors}</p></div>
             </article>
           ))}
         </div>
       </section>
 
-      <section aria-labelledby="try-h" className="mb-8">
-        <h2 id="try-h" className="mb-1 text-lg font-semibold text-ink">
+      <section aria-labelledby="try-h" className="mb-14 border-t border-line-strong pt-8">
+        <h2 id="try-h" className="font-heading text-xl text-ink">
           Try it
         </h2>
-        <p className="mb-3 text-sm text-muted">Live calls against this server, using the same registry (and demo overrides) as the review workspace.</p>
+        <p className="mt-3 mb-6 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">Live calls against this server, using the same registry (and demo overrides) as the review workspace.</p>
         <ApiConsole examples={examples} />
       </section>
 
-      <section aria-labelledby="curl-h" className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div>
-          <h2 id="curl-h" className="mb-2 text-sm font-semibold text-ink">
+      <section aria-labelledby="curl-h" className="grid grid-cols-1 gap-x-12 gap-y-10 border-t border-line-strong pt-8 lg:grid-cols-2">
+        <div className="min-w-0">
+          <h2 id="curl-h" className="mb-4 font-heading text-xl text-ink">
             From a terminal
           </h2>
-          <pre tabIndex={0} aria-label="Example terminal commands" className="overflow-x-auto rounded-lg bg-canvas p-4 font-mono text-[12px] leading-5 text-ink-soft">
+          <pre tabIndex={0} aria-label="Example terminal commands" className="overflow-x-auto rounded-lg bg-ink px-4 py-3 font-mono text-[0.8125rem] leading-6 text-on-ink-soft">
             {`curl -s localhost:3000/api/v1/check \\
   -H 'content-type: application/json' \\
   -d @draft.json | jq '.summary, .sendWindow'
@@ -156,9 +157,9 @@ curl -s -G "localhost:3000/api/v1/approvals/$SHA" \\
   | jq '{sendable, blockers}'`}
           </pre>
         </div>
-        <div className="border-t border-line pt-4 text-sm leading-6 text-ink-soft">
-          <p className="font-semibold text-ink">What production would add</p>
-          <ul className="mt-1 list-disc space-y-1 pl-5">
+        <div className="min-w-0 text-sm leading-6 text-ink-soft">
+          <p className="font-heading text-xl text-ink">What production would add</p>
+          <ul className="mt-4 list-disc space-y-2 pl-5 marker:text-muted">
             <li>Service credentials (or SSO-issued tokens) and per-client rate limits — this demo has no authentication.</li>
             <li>A campaign identifier shared with the email platform, so the pre-send check names the campaign instead of its hotel and segment.</li>
             <li>The registry fed by connectors to the systems of record instead of sample files.</li>
