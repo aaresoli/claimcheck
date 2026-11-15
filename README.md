@@ -362,7 +362,7 @@ reserved `.example` domains. Brand voice is the team's interpretation of public 
 - Link and contact checks match registered pages and records offline; they do not fetch pages or ping external servers.
 - Text inside images cannot be checked; HTML canonicalization flags images without alt text for human review.
 - SLAs, helplines and FAQ pages are sample values; business hours ignore holidays and time zones (UTC weekdays).
-- LLM mode has been evaluated with the local model only (Ollama; `eval-results/latest-llm.json`, all seventeen sets),
+- LLM mode has been evaluated with the local model only (Ollama; `eval-results/latest-llm.json`, all eighteen sets),
   which is the shipped LLM; no hosted model has been evaluated. The fabrication test has run on the local model only.
   Voice calibration has zero human scores and the manual/tool study is on hold with no participants. Holdout D awaits
   a teammate.

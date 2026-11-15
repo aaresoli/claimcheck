@@ -191,7 +191,7 @@ The dry-run pre-send status answers whether the **exact text** is approved and c
 | `/rollout` | Check the same email across selected hotels; compare claim and whole-email outcomes by property. |
 | `/brand` | Enterprise-to-brand inheritance, creative zones, tone profiles and proposal-only voice extraction. |
 | `/voice` | The same message in two brand voices with the facts held fixed, the drafter's wording per traveler profile, and one brand across hotels and regions; results are computed on load. |
-| `/evaluate`, `/evaluate/blind`, `/evaluate/rubric`, `/evaluate/study` | Results for sixteen sets in rules and local-model mode, intervals, fabrication results, blind voice test, rubric and human-study workflow (study on hold). |
+| `/evaluate`, `/evaluate/blind`, `/evaluate/rubric`, `/evaluate/study` | Results for eighteen sets in rules and local-model mode, intervals, fabrication results, blind voice test, rubric and human-study workflow (study on hold). |
 | `/research` | Research definition, first runs, ablation, mutation results, threats to validity and AI risk mapping. |
 | `/api-docs` | OpenAPI-backed integration explanation and live dry-run console. |
 | `/how-it-works` | Architecture, decision table, proposed control matrix and review roadmap. |

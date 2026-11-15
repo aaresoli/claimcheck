@@ -72,12 +72,15 @@ Only the following approved, in-scope source values may supply facts for this ca
 - [SRC-BR-ASSETS] brand_rule: Logo and IP usage rules — Use text wordmarks only; AI must not generate or recreate brand logos.
 - [SRC-LEG-US-FTC-FEES] legal_rule: US FTC Rule on Unfair or Deceptive Fees — total price for short-term lodging — An ad for short-term lodging that shows a price must show the total price, including all mandatory fees (e.g., destination or resort fees).
 - [SRC-LEG-US-SUBST] legal_rule: US — superlative, guarantee and comparison claims need substantiation — Objective superlative, guarantee or price-comparison claims need an approved substantiating source.
+- [SRC-LEG-US-REVIEWS] legal_rule: US — consumer reviews and ratings need substantiation — Consumer reviews and star ratings need substantiation under FTC 16 CFR Part 465.
+- [SRC-LEG-US-URGENCY] legal_rule: US — scarcity claims need live inventory substantiation — Scarcity and limited-inventory claims need live inventory substantiation under FTC Act § 5.
 - [SRC-LEG-FROM-PRICE] legal_rule: 'From' prices must be genuinely available for the advertised dates — A 'from' price must be an approved rate that is actually available for the advertised booking and stay dates.
 - [SRC-LEG-SUBST-BRG] legal_rule: Approved substantiation — 'Best Rate Guarantee' (book direct, US) — The phrase 'Best Rate Guarantee' is substantiated by the book-direct program terms (US only).
 - [SRC-LEG-US-CANSPAM] legal_rule: US CAN-SPAM Act — opt-out and postal address in every commercial email — Every commercial email must tell recipients how to opt out and include the sender's valid physical postal address; headers and subject lines must not mislead.
 - [SRC-LEG-US-GREEN] legal_rule: US — environmental claims need substantiation (FTC Green Guides) — 'Eco-friendly', 'carbon neutral', 'sustainable' and similar claims need a specific, approved substantiation (e.g., a certification on file).
 - [SRC-LEG-SUBST-WRV-RENEW] legal_rule: Substantiation — W Riverton 100% renewable electricity contract — Utility contract on file: the hotel buys 100% renewable electricity through Dec 31, 2026 (sample). Backs that wording only.
 - [SRC-LEG-US-MARKS] legal_rule: US — third-party marks and implied endorsement need a license on file — An approved, in-scope, date-valid partner agreement covering the party or mark substantiates the mention; otherwise Legal reviews it.
+- [SRC-LEG-US-REFPRICE] legal_rule: US — former price comparisons (FTC Guides Against Deceptive Pricing) — Former price comparisons must be based on a genuine recent regular price and substantiated.
 - [SRC-LNK-WRV-HOME] link: Link — W Riverton home page — https://w-hotels.example/riverton · W Riverton home page
 - [SRC-LNK-WRV-BOOK] link: Link — W Riverton booking page — https://w-hotels.example/riverton/book · W Riverton booking page
 - [SRC-LNK-WRV-WETDECK] link: Link — Winter WET Deck Sessions offer page — https://w-hotels.example/riverton/offers/winter-wet-deck-sessions · Winter WET Deck Sessions offer page
@@ -98,6 +101,8 @@ Only the following approved, in-scope source values may supply facts for this ca
 - [SRC-LNK-FAQ-LEGAL] link: Link — FAQ — legal review of marketing claims — https://brandhub.example/help/legal-review · FAQ — legal review of marketing claims
 - [SRC-LNK-FAQ-LINKS] link: Link — FAQ — approved links — https://brandhub.example/help/approved-links · FAQ — approved links
 - [SRC-LNK-FAQ-IP] link: Link — FAQ — partner marks and IP rights — https://brandhub.example/help/partner-marks-and-ip · FAQ — partner marks and IP rights
+- [SRC-LNK-WRV-PHONE] link: Link — W Riverton phone — tel:+13125550141 · W Riverton phone
+- [SRC-LNK-WRV-EMAIL] link: Link — W Riverton reservations email — mailto:riverton.reservations@w-hotels.example · W Riverton reservations email
 - [SRC-RGT-WRV-MAISON-VERDE] partner_mark: Partner agreement — Maison Verde bath amenities (W Riverton) — bath amenities by Maison Verde (stays Jun 1, 2026 – May 31, 2027)
 - [SRC-RGT-WRV-STUDIO-NOIR] partner_mark: Partner agreement — Studio Noir DJ residency (W Riverton) — DJ residency by Studio Noir (stays Nov 1 – Dec 31, 2026)
 

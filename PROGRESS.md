@@ -432,7 +432,8 @@ the sample emails.
   people.
 - [ ] The floor in LLM mode: the model assesses all four tone scales; no separation run exists for it.
 - [ ] Tone by hotel or region is not built (a hotel or region changes facts and rules only).
-- [ ] `docs/DRAFTER_PROMPT.md` was already out of date before this work (five registry source lines missing);
-  `npm run export:drafter-prompt` regenerates it.
+- [x] `docs/DRAFTER_PROMPT.md` was out of date (five registry source lines missing); regenerated with
+  `npm run export:drafter-prompt` on Nov 14 after the full audit. The same pass corrected two stale set counts
+  (README limitations, handoff page table: eighteen sets).
 - [ ] The handoff PDF is still the Nov 6 version (old floor, no `/voice`).
 
