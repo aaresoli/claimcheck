@@ -36,7 +36,8 @@ export function VerdictChip({ verdict, size = "md", className }: { verdict: Verd
         "inline-flex items-center rounded-[3px] font-stamp leading-none whitespace-nowrap ring-[1.5px] ring-inset",
         size === "sm" && "gap-1 px-1.5 py-[3px] text-[10.5px]",
         size === "md" && "gap-1 px-2 py-1 text-[11.5px]",
-        size === "lg" && "gap-1.5 px-2.5 py-1.5 text-sm tracking-[0.09em] ring-2",
+        // The large stamp has the double rule of a rubber stamp: an outer line, a gap of paper, an inner hairline.
+        size === "lg" && "gap-1.5 px-3 py-2 text-sm tracking-[0.09em] ring-2 outline-1 -outline-offset-[5px] outline-current/55",
         VERDICT_STYLE[verdict].chip,
         className,
       )}

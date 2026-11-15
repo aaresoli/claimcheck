@@ -14,14 +14,14 @@ export function ProofSheet({ proof }: { proof: SampleProof }) {
   return (
     <figure className="min-w-0">
       <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
-        <div className="min-w-0 border border-line-strong bg-paper shadow-md">
-          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-3 font-label text-xs text-muted">
+        <div className="sheet min-w-0">
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-3 font-label text-xs text-ink-soft">
             <span>Checked email · {proof.propertyName}</span><span>Send {proof.sendDate}</span>
           </div>
-          <div className="min-w-0 px-4 py-4">
+          <div className="min-w-0 px-5 pt-4 pb-6">
             <p className="font-label text-xs text-muted">Subject</p>
-            <p className="mt-1 font-heading text-base leading-6 text-ink">{proof.subject}</p>
-            <div className="mt-4 space-y-3 border-t border-line pt-4 text-sm leading-6 text-ink-soft">
+            <p className="mt-1 font-heading text-lg leading-6 text-ink">{proof.subject}</p>
+            <div className="mt-4 space-y-3 border-t border-line pt-4 text-[0.9375rem] leading-7 text-ink-soft">
               {proof.paragraphs.map((paragraph, i) => (
                 <p key={i} className="whitespace-pre-line">{paragraph.map((run, j) => run.note ? (
                   <span key={j} className={`underline decoration-2 underline-offset-[3px] ${mark[run.note.verdict].underline}`}>
@@ -32,15 +32,15 @@ export function ProofSheet({ proof }: { proof: SampleProof }) {
             </div>
           </div>
         </div>
-        <ol className="min-w-0 divide-y divide-line border-b border-line">
+        <ol className="min-w-0 divide-y divide-line-strong">
           {proof.notes.map((note) => (
-            <li key={note.n} className="min-w-0 py-3 first:pt-0">
+            <li key={note.n} className="min-w-0 py-4 first:pt-0 last:pb-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-label text-xs text-muted">{note.n}</span>
                 <VerdictChip verdict={note.verdict} size="sm" className="text-xs!" />
                 <span className="font-label text-xs text-muted">{note.typeLabel}</span>
               </div>
-              <p className="mt-2 text-sm leading-5 text-ink">“{note.claimText}”</p>
+              <p className="mt-2 font-heading text-[0.9375rem] leading-5 text-ink">“{note.claimText}”</p>
               {note.reason && <p className={`mt-1 text-xs leading-5 ${mark[note.verdict].reason}`}>{note.reason}</p>}
               <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs leading-5">
                 <div className="col-span-2 grid grid-cols-subgrid">
@@ -60,7 +60,7 @@ export function ProofSheet({ proof }: { proof: SampleProof }) {
           ))}
         </ol>
       </div>
-      <figcaption className="mt-3 font-label text-xs text-muted">A check of this sample email against the sample registry. {proof.notes.length} of its {totalClaims} claims are shown.</figcaption>
+      <figcaption className="mt-4 font-label text-xs text-ink-soft">A check of this sample email against the sample registry. {proof.notes.length} of its {totalClaims} claims are shown.</figcaption>
     </figure>
   );
 }

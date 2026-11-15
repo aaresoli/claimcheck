@@ -1,9 +1,11 @@
 @import "tailwindcss";
 
 /*
- * ClaimCheck design tokens: "the official form". A white page, ruled panels, tinted wells, one blue-black ink and one
- * carbon-copy blue. The only bold element is the verdict stamp. Brand colors are for chips/badges only; the three
- * verdict colors are validated for color-blind safety, so leave them alone.
+ * ClaimCheck design tokens: "the official form". Three materials: ink (the masthead and the colophon, reversed type),
+ * security tint (the band every page opens with, printed with the fine line pattern of a cheque or a security
+ * envelope) and paper (the white page, its ruled panels, and the email sheet, the one thing that casts a shadow).
+ * One blue-black ink and one carbon-copy blue. The only bold mark on the page is the verdict stamp. Brand colors are
+ * for chips/badges only; the three verdict colors are validated for color-blind safety, so leave them alone.
  */
 @theme {
   /* One family (Archivo, self-hosted in app/fonts.ts) in three widths; see the type roles below. */
@@ -26,6 +28,17 @@
 
   --color-accent: #27348b; /* carbon-copy blue: links, primary actions, focus, active navigation */
   --color-accent-soft: #eceffa;
+
+  /*
+   * Type and rules on ink (the masthead, the notice strip above it, the footer). Contrast on `ink`: on-ink-soft 10:1,
+   * accent-bright 7:1; on `ink-deep` both are higher. Never use `accent` or `muted` on ink.
+   */
+  --color-ink-deep: #0e1226;
+  --color-on-ink-soft: #c3cae6;
+  --color-on-ink-line: #3b4470;
+  --color-accent-bright: #9aa7f5;
+  /* The stroke of the security pattern in the page band; decoration only, never text or a control edge. */
+  --color-tint-line: #d3daef;
 
   --color-brand-w: #a21caf;
   --color-brand-w-soft: #fdf4ff;
@@ -89,7 +102,7 @@
 @utility font-display {
   font-stretch: 112%;
   font-weight: 650;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.022em;
 }
 
 @utility font-heading {
@@ -99,11 +112,11 @@
 }
 
 @utility font-label {
-  font-stretch: 88%;
+  /* Narrower than body so a label reads as a label, but not so narrow that 12px turns to hairlines on a projector. */
+  font-stretch: 92%;
   font-weight: 500;
-  /* The narrow cut closes up its word gaps at small sizes; open them slightly. */
   letter-spacing: 0;
-  word-spacing: 0.05em;
+  word-spacing: 0.04em;
   text-transform: none;
 }
 
@@ -124,11 +137,14 @@
   h3 {
     font-stretch: 104%;
   }
+  h2 {
+    letter-spacing: -0.012em;
+  }
   th,
   dt,
   legend,
   caption {
-    font-stretch: 88%;
+    font-stretch: 92%;
   }
   table {
     font-variant-numeric: tabular-nums;
@@ -184,6 +200,86 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   font-optical-sizing: auto;
+  /* Fractional glyph advances: without this, Chrome on Linux rounds each advance and the narrow label cut closes its word gaps. */
+  text-rendering: geometricPrecision;
+  /* The page band is drawn 100vw wide from inside the centered column; clip (not hidden) keeps the sticky masthead working. */
+  overflow-x: clip;
+}
+
+/*
+ * The page band: the tinted strip under the masthead that carries a page's title. Put `page-band` on the first block
+ * inside <main>; it cancels main's top padding, runs the full width of the window and prints the security pattern on
+ * its right-hand side, fading out before it reaches the text. One per page, and only at the top.
+ */
+@utility page-band {
+  position: relative;
+  isolation: isolate;
+  margin-top: -2rem;
+  padding-top: 2.25rem;
+  padding-bottom: 2rem;
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  &::before {
+    left: 50%;
+    width: 100vw;
+    translate: -50% 0;
+    background: var(--color-canvas);
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+  &::after {
+    right: calc(50% - 50vw);
+    width: min(62vw, 60rem);
+    bottom: 1px;
+    background-image: var(--security-pattern);
+    background-size: 40px 20px;
+    mask-image: linear-gradient(to right, transparent, #000 85%);
+  }
+  @media (min-width: 40rem) {
+    margin-top: -2.5rem;
+    padding-top: 3rem;
+    padding-bottom: 2.5rem;
+  }
+  @media print {
+    margin-top: 0;
+    padding-top: 0;
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+}
+
+:root {
+  /* Two rows of interlaced waves, the second shifted half a period: the guilloche of a cheque, at 1px in tint-line. */
+  --security-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 40 20' fill='none' stroke='%23d3daef' stroke-width='1'%3E%3Cpath d='M0 10Q10 0 20 10T40 10M0 10Q10 20 20 10T40 10M-10 0Q0 -10 10 0T30 0T50 0M-10 0Q0 10 10 0T30 0T50 0M-10 20Q0 10 10 20T30 20T50 20M-10 20Q0 30 10 20T30 20T50 20'/%3E%3C/svg%3E");
+}
+
+/*
+ * The email sheet: the document under review is the one object drawn as paper lying on the desk. Use `sheet` on the
+ * element that shows the email as the reader will see it (the proof sheet, the checked email, the voice comparison).
+ */
+@utility sheet {
+  background: var(--color-paper);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  box-shadow:
+    0 1px 0 rgb(23 28 51 / 0.04),
+    0 2px 4px -1px rgb(23 28 51 / 0.07),
+    0 14px 30px -12px rgb(23 28 51 / 0.2);
+}
+
+/* On ink the focus ring is white; menus that open from the masthead are paper again and take the accent back. */
+.on-ink :focus-visible {
+  outline-color: #fff;
+}
+.on-ink .on-paper :focus-visible {
+  outline-color: var(--color-accent);
 }
 
 /* Motion only answers an action: no hover lifts anywhere (cards used hover:-translate-y-0.5). */

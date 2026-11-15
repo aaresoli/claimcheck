@@ -417,22 +417,26 @@ export function ReviewWorkspace({
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          {/* Smaller than PageHeader's title: the workspace is dense, and the navigation already says where you are. */}
-          <h1 className="font-display text-[1.625rem] leading-tight text-ink sm:text-[1.875rem]">Check a promotional email before it goes out</h1>
+      {/* The page band holds what stays put through the five steps: the title, the campaign and the progress rail. */}
+      <div className="page-band mb-8 pb-5! sm:pb-6!">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0">
+            {/* Smaller than PageHeader's title: the workspace is dense, and the navigation already says where you are. */}
+            <h1 className="font-display text-[1.625rem] leading-tight text-ink sm:text-[2rem]">Check a promotional email before it goes out</h1>
+            {state.step > 1 && (
+              <div className="mt-3">
+                <CampaignSummary campaign={state.campaign} />
+              </div>
+            )}
+          </div>
           {state.step > 1 && (
-            <div className="mt-3">
-              <CampaignSummary campaign={state.campaign} />
-            </div>
+            // The ghost button's padding is pulled back so its text lines up with the content's right edge.
+            <Button variant="ghost" size="sm" onClick={onNew} className="ml-auto -mr-3 not-disabled:hover:bg-paper">
+              Start over
+            </Button>
           )}
         </div>
-        {state.step > 1 && (
-          // The ghost button's padding is pulled back so its text lines up with the content's right edge.
-          <Button variant="ghost" size="sm" onClick={onNew} className="ml-auto -mr-3">
-            Start over
-          </Button>
-        )}
+        <Stepper step={state.step} reachable={reachable} onGo={go} />
       </div>
 
       {!hotelAccess.ok && (
@@ -529,8 +533,6 @@ export function ReviewWorkspace({
           )}
         </div>
       )}
-
-      <Stepper step={state.step} reachable={reachable} onGo={go} />
 
       {study && <div className="mb-6"><p className="mb-2 text-sm text-muted">Human study: inspect this email with ClaimCheck, then record your decision.</p><StudyDecisionForm sessionId={study.sessionId} emailId={study.emailId} condition="tool" participantCode={study.participantCode} draft={study.draft} ready={Boolean(state.check && state.checkedKey === keyOf(study.campaign, study.draft))} /></div>}
 
