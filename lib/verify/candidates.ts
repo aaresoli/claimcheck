@@ -178,23 +178,29 @@ function placeKey(place: string): string {
 /**
  * The campaign as a price tied to one month sees it: its stay window cut to that month (of whichever year the window
  * reaches it in), and its booking window ending no later than the day before that stay window ends (a stay must start
- * before the month is over). A month outside the stay window changes nothing, so the usual date checks still apply.
+ * before the month is over). A month the stay window does not reach is still the price's month: the stay window becomes
+ * that whole month in the first year it has not ended by the send date, so only that month's records can back the price
+ * (or none, or a record with a date gap), never the campaign month's. The exception is the send date's own month
+ * ("This month: Kings at $159" in a campaign for next month's stays), which reads as the month to book in, so it
+ * changes nothing and the usual date checks apply.
  */
 function monthCampaign(month: number | undefined, campaign: Campaign): Campaign {
   if (!month) return campaign;
   const { start, end } = campaign.stayWindow;
   const mm = String(month).padStart(2, "0");
+  const lastOf = (y: number) => addDays(month === 12 ? `${y + 1}-01-01` : `${y}-${String(month + 1).padStart(2, "0")}-01`, -1);
+  const narrowed = (stayWindow: DateWindow): Campaign => ({ ...campaign, stayWindow, bookingWindow: clip(campaign.bookingWindow, undefined, addDays(stayWindow.end, -1)) });
   for (let y = Number(start.slice(0, 4)); y <= Number(end.slice(0, 4)); y++) {
     const first = `${y}-${mm}-01`;
-    const last = addDays(month === 12 ? `${y + 1}-01-01` : `${y}-${String(month + 1).padStart(2, "0")}-01`, -1);
+    const last = lastOf(y);
     const s = first > start ? first : start;
     const e = last < end ? last : end;
-    if (s <= e) {
-      const stayWindow = { start: s, end: e };
-      return { ...campaign, stayWindow, bookingWindow: clip(campaign.bookingWindow, undefined, addDays(e, -1)) };
-    }
+    if (s <= e) return narrowed({ start: s, end: e });
   }
-  return campaign;
+  if (Number(campaign.sendDate.slice(5, 7)) === month) return campaign;
+  let y = Number(campaign.sendDate.slice(0, 4));
+  if (lastOf(y) < campaign.sendDate) y++;
+  return narrowed({ start: `${y}-${mm}-01`, end: lastOf(y) });
 }
 
 /** `w` cut to start no earlier than `from` and end no later than `to`; never widened, and unchanged if it would be empty. */
