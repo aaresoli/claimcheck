@@ -2,6 +2,21 @@ import type { ReasonCode, Verdict } from "@/lib/domain/schemas";
 import type { EmailCheck } from "@/lib/verify/email-checks";
 import { DECISION_TABLE } from "@/lib/verify/decision-table";
 
+/**
+ * The stored check a person acts on (B8): the one with this exact text hash and campaign key whose result digest is the
+ * one that person's own check returned. Not simply the newest check of the text: another tab or persona may have checked
+ * the same text since, in another mode, with different results. No digest, or no such check stored, finds nothing.
+ */
+export function findCheck<T extends { hash: string; campaignKey: string; resultDigest?: string }>(
+  checks: readonly T[],
+  hash: string,
+  campaignKey: string,
+  digest: string | null | undefined,
+): T | undefined {
+  if (!digest) return undefined;
+  return checks.find((c) => c.hash === hash && c.campaignKey === campaignKey && c.resultDigest === digest);
+}
+
 /** Minimum length of a written override justification. */
 export const MIN_JUSTIFICATION = 20;
 

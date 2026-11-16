@@ -1,7 +1,6 @@
 import { apiOk, guardApi } from "@/lib/api/http";
-import { effectiveRegistry, logActivity, updateState } from "@/lib/runtime/store";
-import { runMonitoring } from "@/lib/review/monitor";
-import { demoIso } from "@/lib/runtime/clock";
+import { updateState } from "@/lib/runtime/store";
+import { recordMonitoringRun } from "@/lib/review/monitor";
 
 export const dynamic = "force-dynamic";
 
@@ -15,17 +14,7 @@ export async function POST(req: Request) {
   if (!guard.ok) return guard.response;
 
   const summary = await updateState((state) => {
-    const nowIso = demoIso(state);
-    const today = nowIso.slice(0, 10);
-    const registry = effectiveRegistry(state);
-    const res = runMonitoring(state, registry, today, nowIso);
-    state.alerts = res.alerts;
-    state.monitorRuns = [res.run, ...(state.monitorRuns ?? [])].slice(0, 20);
-    logActivity(
-      state,
-      "monitoring",
-      `API triggered monitoring: ${res.emailsChecked} email(s) checked, ${res.newAlerts.length} new alert(s)`,
-    );
+    const res = recordMonitoringRun(state, "API triggered");
     return {
       ok: true,
       run: res.run,

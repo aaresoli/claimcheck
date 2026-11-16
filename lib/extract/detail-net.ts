@@ -1,15 +1,13 @@
 import type { ClaimType } from "@/lib/domain/schemas";
 import type { RawClaim } from "./families";
 import { findDetails } from "./details";
-import type { Sentence } from "./text";
+import { CLAUSE_BREAK, EDGE_WORDS, type Sentence } from "./text";
 
 /** Name of the unreviewed claim the detail net produces; the verifier keys its wording on `value.detail`. */
 export const UNVERIFIED_DETAIL = "unverified detail";
 
-const CLAUSE_BREAK = /[,;:()|–—]/;
 /** A sentence that only continues the one before it ("It leaves …", "They open …"). */
 const CONTINUES = /^(?:it|they|this|these|both)\b/i;
-const EDGE_WORDS = new Set(["and", "or", "but", "plus", "so", "also", "then", "with", "at", "the", "a", "an", "of", "for", "to", "in", "on", "is", "are", "be", "it", "that", "which"]);
 /** What "X comes with" refers back to: the offer or stay already named, not a new inclusion. */
 const INCLUDED_IN_REFERENT = /^\s*(?:it|this|that|them|the\s+(?:package|offer|deal|rate|stay|booking))\b/i;
 const SUBJECT_TYPES = new Set<ClaimType>(["property_fact", "offer", "loyalty_perk", "rate"]);

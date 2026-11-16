@@ -1,6 +1,5 @@
 import type { CSSProperties } from "react";
-import type { BrandId, ClaimType, Provenance, SourceStatus } from "@/lib/domain/schemas";
-import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
+import type { BrandId, Provenance, SourceStatus } from "@/lib/domain/schemas";
 import { Badge } from "@/components/ui/badge";
 import { brands } from "@/data/brands";
 
@@ -34,8 +33,4 @@ export function ProvenanceBadge({ provenance }: { provenance: Provenance }) {
       <Badge tone="neutral">SAMPLE</Badge>
     </span>
   );
-}
-
-export function ClaimTypeBadge({ type }: { type: ClaimType }) {
-  return <Badge tone="neutral">{CLAIM_TYPE_LABEL[type]}</Badge>;
 }

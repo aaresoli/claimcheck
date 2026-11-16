@@ -49,6 +49,8 @@ export default async function ApprovedPage() {
   const today = new Date(demoNow(state)).toISOString().slice(0, 10);
   const rows = state.audits.map((audit) => ({ audit, drift: driftReport(audit, registry) }));
   const chain = verifyChain(state.audits);
+  // Unkeyed or pre-sealing records can't be checked against the audit key, so an intact chain with them is amber, not green.
+  const partlyVerified = chain.ok && (chain.unkeyed > 0 || chain.legacy > 0);
   const count = (s: DriftStatus) => rows.filter((r) => r.drift.status === s).length;
   const overrides = Object.keys(state.overrides).length;
   const lastRun = state.monitorRuns?.[0];
@@ -104,9 +106,9 @@ export default async function ApprovedPage() {
         <Figure label="Drifted" value={count("drifted")} note="A claim no longer passes — re-check" tone={count("drifted") ? "escalate" : undefined} />
         <div className="min-w-0">
           <dt className="font-label text-[0.8125rem] leading-5 text-ink-soft">Audit trail (HMAC-keyed)</dt>
-          <dd className={cn("mt-1.5 font-heading text-base leading-6", chain.ok ? "text-pass" : "text-escalate")}>
-            <span aria-hidden>{chain.ok ? "✓ " : "✗ "}</span>
-            {chain.ok ? (chain.length ? "Chain intact (HMAC verified)" : "No sealed records yet") : "Chain broken"}
+          <dd className={cn("mt-1.5 font-heading text-base leading-6", !chain.ok ? "text-escalate" : partlyVerified ? "text-clarify" : "text-pass")}>
+            <span aria-hidden>{!chain.ok ? "✗ " : partlyVerified ? "! " : "✓ "}</span>
+            {!chain.ok ? "Chain broken" : partlyVerified ? "Chain intact, not fully verified" : chain.length ? "Chain intact (HMAC verified)" : "No sealed records yet"}
           </dd>
           <dd className="mt-2 text-[0.8125rem] leading-5 text-muted">
             {chain.length} sealed record(s){chain.legacy ? ` · ${chain.legacy} older unsealed` : ""}{chain.unkeyed ? ` · ${chain.unkeyed} unkeyed (written before keyed signing)` : ""}

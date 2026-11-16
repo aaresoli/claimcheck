@@ -4,6 +4,7 @@ import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
 import { mandatoryFee, priceComparables, type PriceComparable, type VerifyContext } from "./candidates";
 import { roomTypeKey } from "@/lib/extract/rules";
 import { formatMoney } from "@/lib/format";
+import { claimsInSentence } from "./claim-index";
 
 /**
  * Regional legal rules (sponsor feedback F11). The campaign's region tag selects a legal rule set, and the verifier
@@ -80,7 +81,7 @@ export function nightsFor(claim: Claim, ctx: VerifyContext): number {
  * both the price before it and the price with it, so each of the two prices is shown with its total.
  */
 function addsFeeInSentence(claim: Claim, money: Extract<Claim["value"], { kind: "money" }>, ctx: VerifyContext, feePerNight: number): boolean {
-  const near = ctx.claims.filter((c) => c.id !== claim.id && c.extractor !== "llm" && c.sentenceId === claim.sentenceId && c.value.kind === "money" && c.value.currency === money.currency);
+  const near = claimsInSentence(ctx.claims, claim.sentenceId).filter((c) => c.id !== claim.id && c.extractor !== "llm" && c.sentenceId === claim.sentenceId && c.value.kind === "money" && c.value.currency === money.currency);
   if (!near.some((c) => c.value.kind === "money" && c.value.role === "fee" && Math.abs(c.value.amount - feePerNight) < 0.005)) return false;
   const fee = feePerNight * nightsFor(claim, ctx);
   return near.some(

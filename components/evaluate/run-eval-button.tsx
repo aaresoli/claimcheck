@@ -18,7 +18,7 @@ export function RunEvalButton({ llm = false }: { llm?: boolean }) {
         onClick={() =>
           start(async () => {
             const r = await runEvalAction({ llm });
-            setNote([r.note, r.overridesIgnored ? "Ran against the committed registry (demo overrides ignored)." : null].filter(Boolean).join(" ") || null);
+            setNote(r.ok ? [r.note, r.overridesIgnored ? "Ran against the committed registry (demo overrides ignored)." : null].filter(Boolean).join(" ") || null : r.error);
             router.refresh();
           })
         }

@@ -4,42 +4,59 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { ALL_CORPUS_SETS, loadCorpus } from "@/lib/eval/corpus";
-import { runEvaluation, runEvaluationWithExtra } from "@/lib/eval/harness";
+import { ALL_CORPUS_SETS, loadCorpus, type CorpusItem, type CorpusSet } from "@/lib/eval/corpus";
+import { runEvaluation, runEvaluationWithExtra, type EvalReport } from "@/lib/eval/harness";
 import { llmConfigured, llmModel, llmProvider } from "@/lib/llm/config";
 import { addLinkSummary, linkingEnabled, llmCheckAndLink, NO_LINK_TOTALS, type LinkTotals } from "@/lib/link";
 import { runFabricationTest } from "@/lib/llm/fabrication";
-import type { EvalFile } from "@/lib/eval/load";
+import { EVAL_SET_KEY, type EvalFile, type EvalSetKey } from "@/lib/eval/load";
 import { effectiveRegistry, logActivity, newId, updateState } from "@/lib/runtime/store";
 import { staticRegistry } from "@/lib/domain/registry";
 import { brands } from "@/data/brands";
 import { saveStudyBlind } from "@/lib/eval/study-store";
 import { runtimeDir } from "@/lib/runtime/paths";
+import { fabricationRuntimePath } from "@/lib/eval/fabrication";
+import { currentPersona } from "@/lib/auth/session";
+import { can } from "@/lib/auth/permissions";
+
+/**
+ * One evaluation run of each kind at a time, per server process (a second tab or visitor is refused, not queued). Kept on
+ * globalThis so every module copy in the process shares it; cleared in `finally`, so a failed run never leaves it set.
+ */
+const inFlight = globalThis as typeof globalThis & { __claimcheckEvalRun?: boolean; __claimcheckFabricationRun?: boolean };
 
 /**
  * Re-run the evaluation over the committed corpus. Uses the committed registry (not demo overrides), so the
  * numbers are comparable run to run; a note is added if overrides exist.
  */
-export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; generatedAt: string; overridesIgnored: boolean; note?: string }> {
+export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; generatedAt: string; overridesIgnored: boolean; note?: string } | { ok: false; error: string }> {
   const { llm } = z.object({ llm: z.boolean().default(false) }).parse(input ?? {});
-  const hItems = loadCorpus("holdout");
-  const bItems = loadCorpus("holdout-b");
-  const cItems = loadCorpus("holdout-c");
-  const v2Items = loadCorpus("v2");
-  const hv2Items = loadCorpus("holdout-v2");
-  const eItems = loadCorpus("holdout-e");
-  const fItems = loadCorpus("holdout-f");
-  const dItems = loadCorpus("holdout-d");
-  const iItems = loadCorpus("holdout-i");
-  const jItems = loadCorpus("holdout-j");
-  const kItems = loadCorpus("holdout-k");
-  const lItems = loadCorpus("holdout-l");
-  const mItems = loadCorpus("holdout-m");
-  const nItems = loadCorpus("holdout-n");
-  const oItems = loadCorpus("holdout-o");
-  const pItems = loadCorpus("holdout-p");
-  const qItems = loadCorpus("holdout-q");
-  const rItems = loadCorpus("holdout-r");
+  // Rules mode is open to every persona (it is run live in demos); the model run makes a model call per email.
+  if (llm) {
+    const perm = can(await currentPersona(), "runEvaluation");
+    if (!perm.ok) return { ok: false, error: perm.reason };
+  }
+  if (inFlight.__claimcheckEvalRun) return { ok: false, error: "An evaluation is already running. Wait for it to finish, then refresh." };
+  inFlight.__claimcheckEvalRun = true;
+  try {
+    return await runEvaluationNow(llm);
+  } finally {
+    inFlight.__claimcheckEvalRun = false;
+  }
+}
+
+async function runEvaluationNow(llm: boolean): Promise<{ ok: true; generatedAt: string; overridesIgnored: boolean; note?: string }> {
+  const items = Object.fromEntries(ALL_CORPUS_SETS.map((set) => [set, loadCorpus(set)])) as Record<CorpusSet, CorpusItem[]>;
+  // The sets other than main and v2, in ALL_CORPUS_SETS order (main and v2 come first in the file, then combined).
+  const holdoutSets = ALL_CORPUS_SETS.filter((set) => set !== "main" && set !== "v2");
+  /** The file's report keys, in the committed order: main, v2, combined, then the holdouts. */
+  const setReports = (reports: Record<CorpusSet, EvalReport | null>, combined: EvalReport | null) =>
+    ({
+      main: reports.main!,
+      v2: reports.v2,
+      combined,
+      ...Object.fromEntries(holdoutSets.map((set) => [EVAL_SET_KEY[set], reports[set]])),
+    }) as Pick<EvalFile, "main" | "v2" | "combined" | EvalSetKey>;
   let file: EvalFile;
   let note: string | undefined;
   if (llm && llmConfigured()) {
@@ -47,63 +64,41 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
     // linking as the review check runs it (off with CLAIMCHECK_LINK=off).
     let partial = 0;
     let linkTotals: LinkTotals = NO_LINK_TOTALS;
-    const extract = async (item: (typeof hItems)[number]) => {
+    const extract = async (item: CorpusItem) => {
       const r = await llmCheckAndLink(item.email.email, item.email.campaign, staticRegistry);
       if (!r.ok) return null;
       if (!r.value.check.extraction.ok || !r.value.check.sentencePass.ok) partial += 1;
       linkTotals = addLinkSummary(linkTotals, r.value.summary);
       return { claims: r.value.check.claims, links: r.value.links };
     };
-    const main = await runEvaluationWithExtra(loadCorpus("main"), "main", extract);
-    const holdout = hItems.length ? await runEvaluationWithExtra(hItems, "holdout", extract) : null;
-    const holdoutB = bItems.length ? await runEvaluationWithExtra(bItems, "holdout-b", extract) : null;
-    const holdoutC = cItems.length ? await runEvaluationWithExtra(cItems, "holdout-c", extract) : null;
-    const v2 = v2Items.length ? await runEvaluationWithExtra(v2Items, "v2", extract) : null;
-    const holdoutV2 = hv2Items.length ? await runEvaluationWithExtra(hv2Items, "holdout-v2", extract) : null;
-    const holdoutE = eItems.length ? await runEvaluationWithExtra(eItems, "holdout-e", extract) : null;
-    const holdoutF = fItems.length ? await runEvaluationWithExtra(fItems, "holdout-f", extract) : null;
-    const holdoutD = dItems.length ? await runEvaluationWithExtra(dItems, "holdout-d", extract) : null;
-    const holdoutI = iItems.length ? await runEvaluationWithExtra(iItems, "holdout-i", extract) : null;
-    const holdoutJ = jItems.length ? await runEvaluationWithExtra(jItems, "holdout-j", extract) : null;
-    const holdoutK = kItems.length ? await runEvaluationWithExtra(kItems, "holdout-k", extract) : null;
-    const holdoutL = lItems.length ? await runEvaluationWithExtra(lItems, "holdout-l", extract) : null;
-    const holdoutM = mItems.length ? await runEvaluationWithExtra(mItems, "holdout-m", extract) : null;
-    const holdoutN = nItems.length ? await runEvaluationWithExtra(nItems, "holdout-n", extract) : null;
-    const holdoutO = oItems.length ? await runEvaluationWithExtra(oItems, "holdout-o", extract) : null;
-    const holdoutP = pItems.length ? await runEvaluationWithExtra(pItems, "holdout-p", extract) : null;
-    const holdoutQ = qItems.length ? await runEvaluationWithExtra(qItems, "holdout-q", extract) : null;
-    const holdoutR = rItems.length ? await runEvaluationWithExtra(rItems, "holdout-r", extract) : null;
-    const combined = v2 ? await runEvaluationWithExtra([...loadCorpus("main"), ...v2Items], "combined", extract) : null;
-    const failures = [main, holdout, holdoutB, holdoutC, v2, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL, holdoutM, holdoutN, holdoutO, holdoutP, holdoutQ, holdoutR].reduce((n, r) => n + (r?.llmFailures ?? 0), 0);
+    const reports = {} as Record<CorpusSet, Awaited<ReturnType<typeof runEvaluationWithExtra>> | null>;
+    for (const set of ALL_CORPUS_SETS) {
+      reports[set] = set === "main" || items[set].length ? await runEvaluationWithExtra(items[set], set, extract) : null;
+    }
+    const combined = reports.v2 ? await runEvaluationWithExtra([...items.main, ...items.v2], "combined", extract) : null;
+    const failures = ALL_CORPUS_SETS.reduce((n, set) => n + (reports[set]?.llmFailures ?? 0), 0);
     const notes = [
       ...(failures ? [`Both LLM passes failed for ${failures} email(s); those were scored rules-only.`] : []),
       ...(partial ? [`One of the two LLM passes failed for ${partial} email run(s); those were scored with the other pass and rules.`] : []),
       ...(linkTotals.failed ? [`AI source linking failed for ${linkTotals.failed} email run(s); those kept their unlinked results.`] : []),
     ];
     if (notes.length) note = notes.join(" ");
-    file = { generatedAt: main.generatedAt, mode: "llm", provider: llmProvider() ?? undefined, model: llmModel(), sentencePass: true, linking: { ran: linkingEnabled(), bySet: { all: linkTotals } }, main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL, holdoutM, holdoutN, holdoutO, holdoutP, holdoutQ, holdoutR };
+    file = {
+      generatedAt: reports.main!.generatedAt,
+      mode: "llm",
+      provider: llmProvider() ?? undefined,
+      model: llmModel(),
+      sentencePass: true,
+      linking: { ran: linkingEnabled(), bySet: { all: linkTotals } },
+      ...setReports(reports, combined),
+    };
   } else {
-    const main = runEvaluation(loadCorpus("main"), "main", staticRegistry);
-    const holdout = hItems.length ? runEvaluation(hItems, "holdout", staticRegistry) : null;
-    const holdoutB = bItems.length ? runEvaluation(bItems, "holdout-b", staticRegistry) : null;
-    const holdoutC = cItems.length ? runEvaluation(cItems, "holdout-c", staticRegistry) : null;
-    const v2 = v2Items.length ? runEvaluation(v2Items, "v2", staticRegistry) : null;
-    const combined = v2Items.length ? runEvaluation([...loadCorpus("main"), ...v2Items], "combined", staticRegistry) : null;
-    const holdoutV2 = hv2Items.length ? runEvaluation(hv2Items, "holdout-v2", staticRegistry) : null;
-    const holdoutE = eItems.length ? runEvaluation(eItems, "holdout-e", staticRegistry) : null;
-    const holdoutF = fItems.length ? runEvaluation(fItems, "holdout-f", staticRegistry) : null;
-    const holdoutD = dItems.length ? runEvaluation(dItems, "holdout-d", staticRegistry) : null;
-    const holdoutI = iItems.length ? runEvaluation(iItems, "holdout-i", staticRegistry) : null;
-    const holdoutJ = jItems.length ? runEvaluation(jItems, "holdout-j", staticRegistry) : null;
-    const holdoutK = kItems.length ? runEvaluation(kItems, "holdout-k", staticRegistry) : null;
-    const holdoutL = lItems.length ? runEvaluation(lItems, "holdout-l", staticRegistry) : null;
-    const holdoutM = mItems.length ? runEvaluation(mItems, "holdout-m", staticRegistry) : null;
-    const holdoutN = nItems.length ? runEvaluation(nItems, "holdout-n", staticRegistry) : null;
-    const holdoutO = oItems.length ? runEvaluation(oItems, "holdout-o", staticRegistry) : null;
-    const holdoutP = pItems.length ? runEvaluation(pItems, "holdout-p", staticRegistry) : null;
-    const holdoutQ = qItems.length ? runEvaluation(qItems, "holdout-q", staticRegistry) : null;
-    const holdoutR = rItems.length ? runEvaluation(rItems, "holdout-r", staticRegistry) : null;
-    file = { generatedAt: main.generatedAt, mode: "mock", main, v2, combined, holdout, holdoutB, holdoutC, holdoutV2, holdoutE, holdoutF, holdoutD, holdoutI, holdoutJ, holdoutK, holdoutL, holdoutM, holdoutN, holdoutO, holdoutP, holdoutQ, holdoutR };
+    const reports = {} as Record<CorpusSet, EvalReport | null>;
+    for (const set of ALL_CORPUS_SETS) {
+      reports[set] = set === "main" || items[set].length ? runEvaluation(items[set], set, staticRegistry) : null;
+    }
+    const combined = items.v2.length ? runEvaluation([...items.main, ...items.v2], "combined", staticRegistry) : null;
+    file = { generatedAt: reports.main!.generatedAt, mode: "mock", ...setReports(reports, combined) };
   }
   const main = file.main;
   const dir = runtimeDir();
@@ -116,15 +111,7 @@ export async function runEvalAction(input: unknown = {}): Promise<{ ok: true; ge
   return { ok: true, generatedAt: file.generatedAt, overridesIgnored, note };
 }
 
-import { createBlindSession, readBlindSession, completeBlindSession } from "@/lib/eval/blind-store";
-
-export async function createBlindSessionAction(input: { itemIds: string[]; studySessionId?: string }) {
-  const parsed = z.object({
-    itemIds: z.array(z.string().min(1)).min(1),
-    studySessionId: z.string().uuid().optional(),
-  }).parse(input);
-  return (await createBlindSession(parsed)).id;
-}
+import { readBlindSession, completeBlindSession } from "@/lib/eval/blind-store";
 
 const BlindAnswerSchema = z.object({
   itemId: z.string().min(1, "Item ID is required"),
@@ -177,9 +164,22 @@ export async function submitBlindAction(input: unknown): Promise<{ correct: numb
   return { correct, total: answers.length, answers };
 }
 
-/** Fabrication stress test (F6c): local or hosted model; saves eval-results/fabrication.json so results display without a model later. */
+/**
+ * Fabrication stress test (F6c): local or hosted model, demo administrator only. Saves the result in the runtime folder
+ * (which /evaluate prefers), so results display without a model later; the committed eval-results/fabrication.json is
+ * written only by the CLI script (npm run eval:fabrication).
+ */
 export async function runFabricationAction(): Promise<{ ok: true } | { ok: false; error: string }> {
-  const r = await runFabricationTest();
+  const perm = can(await currentPersona(), "runEvaluation");
+  if (!perm.ok) return { ok: false, error: perm.reason };
+  if (inFlight.__claimcheckFabricationRun) return { ok: false, error: "A fabrication stress test is already running. Wait for it to finish, then refresh." };
+  inFlight.__claimcheckFabricationRun = true;
+  let r: Awaited<ReturnType<typeof runFabricationTest>>;
+  try {
+    r = await runFabricationTest({ outPath: fabricationRuntimePath() });
+  } finally {
+    inFlight.__claimcheckFabricationRun = false;
+  }
   if (!r.ok) return r;
   await updateState((state) => logActivity(state, "evaluation", `Fabrication stress test: ${r.file.runs.length} drafts with ${r.file.shippedModel === r.file.secondaryModel ? r.file.shippedModel : `${r.file.shippedModel} and ${r.file.secondaryModel}`} (${r.file.provider === "ollama" ? "local" : "hosted"})`));
   revalidatePath("/evaluate");

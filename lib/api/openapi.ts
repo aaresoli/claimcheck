@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { API_VERSION, ApiError, ApprovalLookupRequest, ApprovalStatus, CheckRequest, CheckResponse, ScopeRequest, ScopeResponse } from "./v1";
+import { API_VERSION, ApiError, MAX_BODY_CHARS, ApprovalLookupRequest, ApprovalStatus, CheckRequest, CheckResponse, ScopeRequest, ScopeResponse } from "./v1";
 
 /**
  * OpenAPI 3.1 description of the v1 API, generated from the same Zod schemas that validate requests and type responses,
@@ -49,7 +49,7 @@ export function openApiDocument(exampleRequest?: unknown) {
             "200": { description: "Verdicts", content: json("CheckResponse") },
             "400": error("Invalid JSON, schema violation (including a missing audienceSegment), unknown brand/hotel, or a region that isn't the hotel's"),
             "401": error("Unauthorized: missing or invalid API key (when CLAIMCHECK_API_KEY is configured)"),
-            "413": error("Payload too large: request bodies are limited to 64 KB"),
+            "413": error(`Payload too large: request bodies are limited to 64 KB, and the email body to ${MAX_BODY_CHARS.toLocaleString("en-US")} characters (for HTML, after it is canonicalized to text)`),
             "429": error("Rate limited: client exceeded requests per minute limit"),
           },
         },

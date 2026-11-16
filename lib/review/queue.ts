@@ -1,5 +1,6 @@
 import { checkEmail } from "@/lib/pipeline";
 import { campaignKey, resultDigest } from "./hash";
+import { findCheck } from "./gate";
 import { getBrand, getProperty, type Registry } from "@/lib/domain/registry";
 import type { Property } from "@/lib/domain/schemas";
 import type { CheckRecord, SubmissionRecord } from "@/lib/runtime/types";
@@ -47,8 +48,12 @@ export function buildQueueItems(submissions: SubmissionRecord[], registry: Regis
     }
     const brandName = prop ? getBrand(prop.brandId, registry).name : sub.campaign.brandId;
 
-    // Reuse the submitted check's LLM-found claims when present; the verifier itself remains deterministic.
-    const issued = checks.find((c) => c.hash === sub.textHash && c.campaignKey === campaignKey(sub.campaign));
+    // Reuse the submitted check's LLM-found claims when present; the verifier itself remains deterministic. The submitted
+    // check is the one whose digest the submission recorded (B8); a newer check of the same text (another mode, another
+    // persona) would show other results. If that check has been evicted, fall back to the newest one, so the item still
+    // shows results and the digest comparison below flags any difference as drift.
+    const key = campaignKey(sub.campaign);
+    const issued = findCheck(checks, sub.textHash, key, sub.checkDigest) ?? checks.find((c) => c.hash === sub.textHash && c.campaignKey === key);
     const checkMissing = !issued;
     const checkResult = checkEmail(sub.draft, sub.campaign, registry, issued?.llmClaims ?? [], { links: issued?.links });
     const passCount = checkResult.verdicts.filter((v) => v.result === "PASS").length;

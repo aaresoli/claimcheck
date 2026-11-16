@@ -140,7 +140,7 @@ describe("Server Action Permission Guards", () => {
         draft: cleanScenario.draft,
         overrideJustification: null,
         startedAt: Date.now(),
-        checkedHash: check.textHash,
+        checkedHash: check.textHash, checkedDigest: check.resultDigest,
       });
 
       expect(res.ok).toBe(false);
@@ -163,7 +163,7 @@ describe("Server Action Permission Guards", () => {
         draft: cleanScenario.draft,
         overrideJustification: null,
         startedAt: Date.now(),
-        checkedHash: check.textHash,
+        checkedHash: check.textHash, checkedDigest: check.resultDigest,
       });
       expect(resOwner.ok).toBe(false);
 
@@ -173,7 +173,7 @@ describe("Server Action Permission Guards", () => {
         draft: cleanScenario.draft,
         overrideJustification: null,
         startedAt: Date.now(),
-        checkedHash: check.textHash,
+        checkedHash: check.textHash, checkedDigest: check.resultDigest,
       });
       expect(resAdmin.ok).toBe(false);
     });
@@ -187,7 +187,7 @@ describe("Server Action Permission Guards", () => {
         draft: cleanScenario.draft,
         overrideJustification: null,
         startedAt: Date.now(),
-        checkedHash: check.textHash,
+        checkedHash: check.textHash, checkedDigest: check.resultDigest,
       });
 
       expect(res.ok).toBe(true);
@@ -369,7 +369,7 @@ describe("Server Action Permission Guards", () => {
         draft: cleanScenario.draft,
         overrideJustification: null,
         startedAt: Date.now(),
-        checkedHash: check.textHash,
+        checkedHash: check.textHash, checkedDigest: check.resultDigest,
       });
       expect(res.ok).toBe(true);
     });

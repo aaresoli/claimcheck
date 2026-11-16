@@ -13,12 +13,14 @@ import { freshnessPolicy, staleFrom } from "./staleness";
  * being publishable, a substantiation may lapse. Holding the campaign's booking and stay windows fixed, this re-runs
  * the deterministic verifier for every candidate send date and reports the runs of dates with identical verdicts.
  *
- * Exactness: the send date reaches a verdict only through a source's publish window (`assessSource`) and the age of a
- * person-attested record (`lastVerified + maxAgeDays`, E12), so verdicts can change only on a date where some publish
- * window opens (its start), has just closed (its end + 1), or a record first becomes too old. Evaluating the
- * start of the range plus every such breakpoint gives the same answer as a day-by-day sweep (a test checks this on
- * every demo scenario) with a fraction of the verifier runs. Claims are extracted once: the text doesn't change with
- * the send date, only the date it is judged on.
+ * Breakpoints: the send date reaches a verdict through a source's publish window (`assessSource`), the age of a
+ * person-attested record (`lastVerified + maxAgeDays`, E12), and a deadline stated in the copy (a date claim whose end
+ * is before the send date has passed, `isPastDeadline` in lib/verify/verify.ts). So the report evaluates the start of
+ * the range plus every date where a publish window opens (its start) or has just closed (its end + 1), a record first
+ * becomes too old, or the day after a stated date range ends. These are the send-date dependencies known today; a
+ * test compares the result with a day-by-day sweep on several scenarios and an email with an early deadline, but a new
+ * send-date rule in the verifier must add its own breakpoint here. Claims are extracted once: the text doesn't change
+ * with the send date, only the date it is judged on.
  *
  * Some problems don't depend on the send date at all (a missing fee disclosure, restricted wording, a contradicted
  * price): a claim that fails on every date in the range is reported as `persistent`, and the send window is computed
@@ -56,7 +58,7 @@ export interface SendWindowReport {
   rangeEnd: "booking_window" | "horizon";
   claims: Array<{ id: string; text: string; part: EmailPart }>;
   segments: SendWindowSegment[];
-  /** Verifier runs used (the range start plus every publish-window breakpoint inside it). */
+  /** Verifier runs used (the range start plus every breakpoint inside it). */
   evaluations: number;
   /** Every claim passes on the planned send date. */
   cleanOnPlanned: boolean;
@@ -77,15 +79,20 @@ export interface SendWindowReport {
 export { worstOf } from "@/lib/domain/severity";
 
 /**
- * Dates on which verdicts can change, inside (start, end]: a publish window opening, the day after one closes, or the
- * first day a person-attested record is too old to rely on (`lastVerified + maxAgeDays + 1`, E12).
+ * Dates on which verdicts can change, inside (start, end]: a publish window opening, the day after one closes, the
+ * first day a person-attested record is too old to rely on (`lastVerified + maxAgeDays + 1`, E12), or the day after a
+ * date range stated in the copy ends (its deadline has passed).
  */
-export function sendDateBreakpoints(registry: Registry, start: string, end: string): string[] {
+export function sendDateBreakpoints(registry: Registry, start: string, end: string, claims: readonly Claim[] = []): string[] {
   const points = new Set<string>([start]);
+  const add = (d: string) => {
+    if (d > start && d <= end) points.add(d);
+  };
   for (const s of registry.sources) {
     const stale = freshnessPolicy(s)?.maintainedBy === "person" ? staleFrom(s) : null;
-    for (const d of [s.publishWindow.start, addDays(s.publishWindow.end, 1), ...(stale ? [stale] : [])]) if (d > start && d <= end) points.add(d);
+    for (const d of [s.publishWindow.start, addDays(s.publishWindow.end, 1), ...(stale ? [stale] : [])]) add(d);
   }
+  for (const c of claims) if (c.value.kind === "date_range" && !c.value.invalid) add(addDays(c.value.end, 1));
   return [...points].sort();
 }
 
@@ -124,7 +131,7 @@ export function sendWindowReport(
   const horizonEnd = addDays(campaign.sendDate, horizon.after);
   const bookingEnd = campaign.bookingWindow.end;
   const end = bookingEnd <= horizonEnd ? bookingEnd : horizonEnd;
-  const dates = sendDateBreakpoints(registry, start, end);
+  const dates = sendDateBreakpoints(registry, start, end, claims);
   const runs = dates.map((sendDate) => {
     const dated = { ...campaign, sendDate };
     const verdicts = verifyClaims(claims, dated, registry);

@@ -53,7 +53,7 @@ describe("Bug 1: Text normalization and offset fidelity", () => {
 
   it("normalizes full-width characters and preserves exact original text offsets", () => {
     const text = "Spacious King accommodations are ＄１２９ per night.";
-    const claims = extractPart(text, "body", { registry: staticRegistry });
+    const claims = extractPart(text, "body", { registry: staticRegistry, referenceDate: "2026-11-10" });
     const claim = claims.find((c) => c.value.kind === "money");
     expect(claim).toBeDefined();
     expect(claim!.text).toBe("＄１２９ per night");
@@ -63,7 +63,7 @@ describe("Bug 1: Text normalization and offset fidelity", () => {
 
   it("handles zero-width characters inside price amounts and ensures replacement drops zero-width chars", () => {
     const text = "Deluxe King rooms start at $1\u200b29 per night.";
-    const claims = extractPart(text, "body", { registry: staticRegistry });
+    const claims = extractPart(text, "body", { registry: staticRegistry, referenceDate: "2026-11-10" });
     const claim = claims.find((c) => c.value.kind === "money");
     expect(claim).toBeDefined();
     expect(claim!.text).toBe("$1\u200b29 per night");
@@ -85,7 +85,7 @@ describe("Bug 1: Text normalization and offset fidelity", () => {
 
   it("handles full-width placeholders correctly", () => {
     const text = "A premier amenity is included: [ＮＥＥＤＳ ＳＯＵＲＣＥ].";
-    const claims = extractPart(text, "body", { registry: staticRegistry });
+    const claims = extractPart(text, "body", { registry: staticRegistry, referenceDate: "2026-11-10" });
     const claim = claims.find((c) => c.value.kind === "placeholder");
     expect(claim).toBeDefined();
     expect(claim!.text).toBe("[ＮＥＥＤＳ ＳＯＵＲＣＥ]");
@@ -102,7 +102,7 @@ describe("Bug 1: Text normalization and offset fidelity", () => {
       "Executive suites range $159\u2013$169 per night.",
     ];
     for (const s of sentences) {
-      const claims = extractPart(s, "body", { registry: staticRegistry });
+      const claims = extractPart(s, "body", { registry: staticRegistry, referenceDate: "2026-11-10" });
       for (const c of claims) {
         expect(s.slice(c.start, c.end)).toBe(c.text);
       }
@@ -113,7 +113,7 @@ describe("Bug 1: Text normalization and offset fidelity", () => {
 describe("Bug 2: Prices written in words", () => {
   it("keeps a numeric ISO currency amount when preceded by an article", () => {
     const text = "Platinum Elite members get a USD 20 food and beverage credit per night.";
-    const claims = extractPart(text, "body", { registry: staticRegistry });
+    const claims = extractPart(text, "body", { registry: staticRegistry, referenceDate: "2026-11-10" });
     const credit = claims.find((c) => c.value.kind === "money" && c.value.role === "credit");
     expect(credit?.value).toMatchObject({ kind: "money", amount: 20, currency: "USD" });
     expect(claims.some((c) => c.value.kind === "money" && c.value.amount === 1)).toBe(false);
@@ -121,7 +121,7 @@ describe("Bug 2: Prices written in words", () => {
 
   it("extracts prices written in words with currency suffix", () => {
     const text = "Standard King rooms cost one hundred twenty-nine dollars each night.";
-    const claims = extractPart(text, "body", { registry: staticRegistry });
+    const claims = extractPart(text, "body", { registry: staticRegistry, referenceDate: "2026-11-10" });
     const claim = claims.find((c) => c.value.kind === "money");
     expect(claim).toBeDefined();
     expect(claim!.value).toMatchObject({ kind: "money", amount: 129, currency: "USD", per: "night" });
@@ -129,15 +129,15 @@ describe("Bug 2: Prices written in words", () => {
 
   it("extracts compound and variant number words up to thousands", () => {
     const text1 = "A weekend getaway runs a hundred and twenty-nine dollars.";
-    const c1 = extractPart(text1, "body", { registry: staticRegistry }).find((c) => c.value.kind === "money");
+    const c1 = extractPart(text1, "body", { registry: staticRegistry, referenceDate: "2026-11-10" }).find((c) => c.value.kind === "money");
     expect(c1?.value).toMatchObject({ kind: "money", amount: 129, currency: "USD" });
 
     const text2 = "The package rate is two hundred dollars.";
-    const c2 = extractPart(text2, "body", { registry: staticRegistry }).find((c) => c.value.kind === "money");
+    const c2 = extractPart(text2, "body", { registry: staticRegistry, referenceDate: "2026-11-10" }).find((c) => c.value.kind === "money");
     expect(c2?.value).toMatchObject({ kind: "money", amount: 200, currency: "USD" });
 
     const text3 = "Selected European suites cost ninety-nine euros.";
-    const c3 = extractPart(text3, "body", { registry: staticRegistry }).find((c) => c.value.kind === "money");
+    const c3 = extractPart(text3, "body", { registry: staticRegistry, referenceDate: "2026-11-10" }).find((c) => c.value.kind === "money");
     expect(c3?.value).toMatchObject({ kind: "money", amount: 99, currency: "EUR" });
   });
 });
@@ -273,7 +273,7 @@ describe("Bug 5: Negation of amenities and directly negated prices", () => {
 
   it("does not extract a directly negated price as an asserted price claim", () => {
     const text = "King guestrooms are not $129 per night; the current approved rate is $159 per night.";
-    const claims = extractPart(text, "body", { registry: staticRegistry });
+    const claims = extractPart(text, "body", { registry: staticRegistry, referenceDate: "2026-11-10" });
     const moneyClaims = claims.filter((c) => c.value.kind === "money");
     expect(moneyClaims).toHaveLength(1);
     if (moneyClaims[0]?.value.kind === "money") {
@@ -285,22 +285,22 @@ describe("Bug 5: Negation of amenities and directly negated prices", () => {
 describe("Bug 6: Missed claim vocabulary", () => {
   it("recognizes pool intent synonyms like 'take a dip' and maps to pool feature", () => {
     const text = "After check-in, take a dip before dinner.";
-    const claims = extractPart(text, "body", { registry: staticRegistry });
+    const claims = extractPart(text, "body", { registry: staticRegistry, referenceDate: "2026-11-10" });
     const poolClaim = claims.find((c) => c.value.kind === "feature" && c.value.featureId === "pool");
     expect(poolClaim).toBeDefined();
   });
 
   it("recognizes comparison and superlative restricted patterns", () => {
     const text1 = "You cannot beat our rates for a downtown stay.";
-    const c1 = extractPart(text1, "body", { registry: staticRegistry }).find((c) => c.claimType === "legal_rule");
+    const c1 = extractPart(text1, "body", { registry: staticRegistry, referenceDate: "2026-11-10" }).find((c) => c.claimType === "legal_rule");
     expect(c1).toBeDefined();
 
     const text2 = "Our hotel offers unbeatable nightly rates this season.";
-    const c2 = extractPart(text2, "body", { registry: staticRegistry }).find((c) => c.claimType === "legal_rule");
+    const c2 = extractPart(text2, "body", { registry: staticRegistry, referenceDate: "2026-11-10" }).find((c) => c.claimType === "legal_rule");
     expect(c2).toBeDefined();
 
     const text3 = "Book the cheapest in town for your weekend getaway.";
-    const c3 = extractPart(text3, "body", { registry: staticRegistry }).find((c) => c.claimType === "legal_rule");
+    const c3 = extractPart(text3, "body", { registry: staticRegistry, referenceDate: "2026-11-10" }).find((c) => c.claimType === "legal_rule");
     expect(c3).toBeDefined();
   });
 });

@@ -30,18 +30,22 @@ import {
   extractUrgency,
 } from "./new-families";
 import { unverifiedDetails } from "./detail-net";
-import { escapeRegExp, findPhrase, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
+import { CLAUSE_BREAK, EDGE_WORDS, escapeRegExp, findPhrase, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
 
-export interface ExtractOptions {
+interface ExtractOptionsBase {
   registry?: Registry;
-  campaign?: Campaign;
-  /** Reference date for inferring years in "Dec 18 – Jan 3"; defaults to the campaign send date. */
-  referenceDate?: string;
   /** The unreviewed-sentence safety net (default on). Off only for the ablation study (lib/eval/ablation.ts). */
   safetyNet?: boolean;
   /** Offer IDs named anywhere in the email draft, used for fallback linking (R6.5). */
   emailOfferIds?: string[];
 }
+
+/**
+ * Extraction needs a reference date for inferring years in "Dec 18 – Jan 3": `referenceDate`, else the campaign's send
+ * date. One of the two is required, so extraction never depends on the real clock.
+ */
+export type ExtractOptions = ExtractOptionsBase &
+  ({ campaign: Campaign; referenceDate?: string } | { campaign?: Campaign; referenceDate: string });
 
 export const PARTS: EmailPart[] = ["subject", "preheader", "body"];
 
@@ -101,10 +105,6 @@ const RISK_WORDING = [
   { re: new RegExp(NET_GUARANTEE.source, "gi"), kind: "guarantee" },
   { re: new RegExp(NET_PRICE.source, "gi"), kind: "price" },
 ] as const;
-/** Clause breaks inside a sentence. */
-const CLAUSE_BREAK = /[,;:()|–—]/;
-/** Words trimmed from the ends of a flagged phrase (never from the risk wording itself). */
-const EDGE_WORDS = new Set(["and", "or", "but", "plus", "so", "also", "then", "with", "at", "the", "a", "an", "of", "for", "to", "in", "on", "is", "are", "be", "it", "that", "which"]);
 
 /**
  * Which claims account for promise wording in their clause: for free wording, a claim that already says what is free
@@ -375,9 +375,9 @@ function sentenceIndex(sentences: Sentence[], offset: number): number {
 }
 
 /** Rule-based claim extraction for one email part. */
-export function extractPart(text: string, part: EmailPart, opts: ExtractOptions = {}): Claim[] {
+export function extractPart(text: string, part: EmailPart, opts: ExtractOptions): Claim[] {
   const registry = opts.registry ?? staticRegistry;
-  const reference = opts.referenceDate ?? opts.campaign?.sendDate ?? new Date().toISOString().slice(0, 10);
+  const reference = opts.referenceDate ?? opts.campaign!.sendDate;
   const { normalized, toOriginalSpan } = normalizeTextWithOffsets(text);
   const sentences = splitSentences(normalized);
 
@@ -564,7 +564,7 @@ function findEmailOfferIds(draftOrText: EmailDraft | string, sources: Source[]):
 }
 
 /** Extract every claim from subject, preheader and body. Deterministic. */
-export function extractClaims(draft: EmailDraft, opts: ExtractOptions = {}): Claim[] {
+export function extractClaims(draft: EmailDraft, opts: ExtractOptions): Claim[] {
   const registry = opts.registry ?? staticRegistry;
   const emailOfferIds = opts.emailOfferIds ?? findEmailOfferIds(draft, registry.sources);
   const partOpts = { ...opts, emailOfferIds };

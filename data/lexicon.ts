@@ -118,27 +118,6 @@ export const restrictedLanguageCues = [
   "rated", "stars", "star", "award", "voted", "winner",
 ];
 
-/** Names of fees that hotels charge (used to classify money amounts and "no fee" statements). */
-export const feeTerms = [
-  "destination fee",
-  "resort fee",
-  "amenity fee",
-  "facility fee",
-  "urban fee",
-  "service fee",
-  "hidden fees",
-  "hidden fee",
-  "booking fee",
-  "parking fee",
-  "pet fee",
-];
-
-/** Words that mark an amount as an all-in total. */
-export const totalCues = ["total", "including", "includes", "incl.", "incl", "all-in", "inclusive of", "taxes and fees included"];
-
-/** Words that mark something as free / included. */
-export const complimentaryCues = ["complimentary", "free", "included", "includes", "including", "on us", "at no extra charge", "at no charge", "no extra cost"];
-
 /** Marriott Bonvoy member tiers, lowest to highest (public program structure). */
 export const MEMBER_TIERS = ["Member", "Silver", "Gold", "Platinum", "Titanium", "Ambassador"] as const;
 

@@ -21,7 +21,7 @@ describe("Merge fields (R6.8.2)", () => {
         body: `Visit us at %%${mixed}%% for great rates.`,
       };
 
-      const claims = extractClaims(draft);
+      const claims = extractClaims(draft, { referenceDate: "2026-11-10" });
       const mergeClaims = claims.filter((c) => c.value.kind === "merge_field");
       expect(mergeClaims, `safe-listed field '${field}' should be ignored`).toHaveLength(0);
     }

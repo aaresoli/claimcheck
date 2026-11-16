@@ -34,6 +34,25 @@ export function isParticipating(source: Source, propertyId: string, participatio
   return participation.some((p) => p.campaignId === source.enterpriseCampaignId && p.propertyId === propertyId && p.status === "opted_in");
 }
 
+/** Brand, property and region in scope. Opt-in is judged separately: NOT_PARTICIPATING is more specific than OUT_OF_SCOPE. */
+export function scopeOk(a: Pick<SourceAssessment, "brandInScope" | "propertyInScope" | "regionInScope">): boolean {
+  return a.brandInScope && a.propertyInScope && a.regionInScope;
+}
+
+/** Decision-table flags (rows 7–11) for the most relevant source that is not valid for this campaign. */
+export interface GapFlags {
+  expired: boolean;
+  notYetValid: boolean;
+  notParticipating: boolean;
+  outOfScope: boolean;
+  partialCoverage: boolean;
+}
+
+export function gapFlags(a: SourceAssessment): GapFlags {
+  const inScope = scopeOk(a);
+  return { expired: a.expired, notYetValid: a.notYetValid, notParticipating: inScope && !a.participating, outOfScope: !inScope, partialCoverage: a.partial };
+}
+
 export function assessSource(source: Source, campaign: Campaign, participation: CampaignParticipation[] = staticParticipation): SourceAssessment {
   const { scope } = source;
   const brandInScope = scope.brandIds.length === 0 || scope.brandIds.includes(campaign.brandId);
@@ -91,7 +110,7 @@ export function exclusionReasons(a: SourceAssessment, source: Source): Exclusion
   // A protected or third-party mark is a restriction, not a fact a draft may use: it is always listed as excluded, with
   // its own reason (it applies everywhere, so "out of scope" would be wrong).
   if (source.claimType === "partner_mark" && source.value.kind === "protected_mark") reasons.push("restricted_mark");
-  if (!(a.brandInScope && a.propertyInScope && a.regionInScope)) reasons.push("out_of_scope");
+  if (!scopeOk(a)) reasons.push("out_of_scope");
   else if (!a.participating) reasons.push("not_participating");
   if (source.status === "retired") reasons.push("retired");
   if ([a.publish, a.booking, a.stay].includes("ended")) reasons.push("expired");
@@ -119,9 +138,4 @@ export function selectSources(campaign: Campaign, sources: Source[], participati
     else out.excluded.push({ source, assessment, reasons: exclusionReasons(assessment, source) });
   }
   return out;
-}
-
-/** Excluded sources that are at least about this brand (others are noise in the UI). */
-export function isRelevantExclusion(a: SourceAssessment): boolean {
-  return a.brandInScope;
 }

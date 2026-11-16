@@ -5,6 +5,7 @@ import { rolloutAction } from "@/app/actions/rollout";
 import * as runtimeStore from "@/lib/runtime/store";
 import { scenarios } from "@/data/scenarios";
 import type { EmailDraft } from "@/lib/domain/schemas";
+import { checkEmail } from "@/lib/pipeline";
 
 describe("Rollout check (multi-hotel email verification)", () => {
   it("aligns claims across hotels so the same sentence lines up into a single row", () => {
@@ -340,5 +341,38 @@ describe("Rollout check (multi-hotel email verification)", () => {
 
     updateSpy.mockRestore();
     logSpy.mockRestore();
+  });
+});
+
+describe("rollout uses the registry with demo overrides (B7)", () => {
+  const scenario = scenarios.find((s) => s.campaign.audienceSegment && s.campaign.propertyId === "w-riverton")!;
+  const base = {
+    sendDate: scenario.campaign.sendDate,
+    bookingWindow: scenario.campaign.bookingWindow,
+    stayWindow: scenario.campaign.stayWindow,
+    audience: scenario.campaign.audience,
+    audienceSegment: scenario.campaign.audienceSegment,
+    offerIntent: scenario.campaign.offerIntent,
+  };
+
+  it("after a source is retired, rollout agrees with a check against the effective registry", async () => {
+    runtimeStore.resetState();
+    const before = checkEmail(scenario.draft, scenario.campaign, staticRegistry);
+    const cited = before.verdicts.find((v) => v.result === "PASS" && v.matchedSourceIds.length)!.matchedSourceIds[0];
+    await runtimeStore.updateState((st) => {
+      st.overrides[cited] = { status: "retired", note: "Withdrawn for a test", updatedAt: "2026-11-01T00:00:00Z", by: "Test owner" };
+    });
+    const expected = checkEmail(scenario.draft, scenario.campaign, runtimeStore.effectiveRegistry());
+    const count = (r: string) => expected.verdicts.filter((v) => v.result === r).length;
+    expect(count("PASS")).toBeLessThan(before.verdicts.filter((v) => v.result === "PASS").length);
+
+    const res = await rolloutAction({ template: scenario.draft, base, propertyIds: [scenario.campaign.propertyId] });
+    expect(res.hotels[0].counts).toEqual({ pass: count("PASS"), clarify: count("CLARIFY"), escalate: count("ESCALATE") });
+    runtimeStore.resetState();
+  });
+
+  it("de-duplicates property ids", async () => {
+    const res = await rolloutAction({ template: scenario.draft, base, propertyIds: Array.from({ length: 5 }, () => scenario.campaign.propertyId) });
+    expect(res.hotels).toHaveLength(1);
   });
 });

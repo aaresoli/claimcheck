@@ -70,7 +70,8 @@ export async function llmLinkClaims(items: LinkItem[], catalog: CatalogEntry[], 
     const batch = items.slice(i, i + LINK_BATCH);
     const lines = batch.map((it, j) => `${i + j + 1}. Statement: ${quote(it.text)}\n   Sentence: ${quote(it.sentence)}`);
     const user = `${header}\n\nStatements ${i + 1} to ${i + batch.length}:\n${lines.join("\n")}`;
-    const maxTokens = 200 + 80 * batch.length;
+    // At least 1,000: a one-statement batch used to get 280, too little once a hosted model's reasoning shares the budget.
+    const maxTokens = Math.max(1000, 200 + 80 * batch.length);
     const r = await structured(LinkOut, LINK_SYSTEM_PROMPT, user, maxTokens, { contextTokens: contextFor(LINK_SYSTEM_PROMPT, user, maxTokens) });
     if (!r.ok) return r;
     for (const a of r.value.links) {

@@ -145,12 +145,12 @@ describe("lib/auth/access.ts - access decision module", () => {
       search = "",
       cookies: Record<string, string> = {},
       headers: Record<string, string> = {},
-    ) => ({
-      pathname,
-      search,
-      cookies: { get: (name: string) => (cookies[name] ? { value: cookies[name] } : undefined) },
-      headers: { get: (name: string) => headers[name.toLowerCase()] ?? null },
-    });
+    ) => {
+      const all: Record<string, string> = { ...headers };
+      const cookie = Object.entries(cookies).map(([k, v]) => `${k}=${v}`).join("; ");
+      if (cookie) all.cookie = cookie;
+      return { pathname, search, headers: { get: (name: string) => all[name.toLowerCase()] ?? null } };
+    };
 
     it("allows exempt routes unconditionally: /login, /api/health, /_next/*, /favicon.ico", () => {
       expect(getProxyDecision(createReq("/login"))).toEqual({ type: "allow" });
@@ -198,14 +198,35 @@ describe("lib/auth/access.ts - access decision module", () => {
       });
     });
 
-    it("allows /api/* requests with Authorization: Bearer to reach route guard", () => {
-      const reqApi = createReq("/api/v1/check", "", {}, { authorization: "Bearer some-key" });
-      expect(getProxyDecision(reqApi)).toEqual({ type: "allow" });
+    it("allows /api/* requests with Authorization: Bearer to reach route guard when an API key is configured", () => {
+      process.env.CLAIMCHECK_API_KEY = "configured-key";
+      try {
+        const reqApi = createReq("/api/v1/check", "", {}, { authorization: "Bearer some-key" });
+        expect(getProxyDecision(reqApi)).toEqual({ type: "allow" });
+      } finally {
+        delete process.env.CLAIMCHECK_API_KEY;
+      }
     });
 
-    it("allows /api/* requests with X-API-Key to reach route guard", () => {
-      const reqApi = createReq("/api/v1/check", "", {}, { "x-api-key": "some-key" });
-      expect(getProxyDecision(reqApi)).toEqual({ type: "allow" });
+    it("allows /api/* requests with X-API-Key to reach route guard when an API key is configured", () => {
+      process.env.CLAIMCHECK_API_KEY = "configured-key";
+      try {
+        const reqApi = createReq("/api/v1/check", "", {}, { "x-api-key": "some-key" });
+        expect(getProxyDecision(reqApi)).toEqual({ type: "allow" });
+      } finally {
+        delete process.env.CLAIMCHECK_API_KEY;
+      }
+    });
+
+    it("B1: with no API key configured, a junk Bearer or X-API-Key header does not get past the access-code gate", () => {
+      delete process.env.CLAIMCHECK_API_KEY;
+      const junk: Record<string, string>[] = [{ authorization: "Bearer anything-at-all" }, { "x-api-key": "anything-at-all" }];
+      for (const headers of junk) {
+        for (const path of ["/api/audit/AUD-1", "/api/eval", "/api/sme-pack", "/api/v1/monitor/run"]) {
+          const decision = getProxyDecision(createReq(path, "", {}, headers));
+          expect(decision.type).toBe("unauthorized");
+        }
+      }
     });
   });
 
@@ -213,11 +234,10 @@ describe("lib/auth/access.ts - access decision module", () => {
     const createReq = (
       pathname: string,
       cookies: Record<string, string> = {},
-    ) => ({
-      pathname,
-      cookies: { get: (name: string) => (cookies[name] ? { value: cookies[name] } : undefined) },
-      headers: { get: () => null },
-    });
+    ) => {
+      const cookie = Object.entries(cookies).map(([k, v]) => `${k}=${v}`).join("; ");
+      return { pathname, headers: { get: (name: string) => (name.toLowerCase() === "cookie" && cookie ? cookie : null) } };
+    };
 
     it("redirects /login to / when access code is not set", () => {
       expect(getProxyDecision(createReq("/login"))).toEqual({ type: "redirect", url: "/" });

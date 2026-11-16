@@ -33,12 +33,26 @@ describe("send-window analysis (verdicts across send dates)", () => {
         expect(vs.map((v) => `${v.result}/${v.reasonCode}`), `${id} on ${d}`).toEqual(seg.results.map((x, i) => `${x}/${seg.reasons[i]}`));
       }
     }
+    // …and an invented email whose own deadline falls well before the booking window closes: on the day after "Book by
+    // November 16" the deadline has passed, so the report must not call the email sendable after that day.
+    const s = byId("w-holiday-clean");
+    const early = { ...s.draft, body: s.draft.body.replace("Book by December 15.", "Book by November 16.") };
+    expect(early.body).not.toBe(s.draft.body);
+    const { claims, r } = report(early, s.campaign);
+    expect(claims.some((c) => c.value.kind === "date_range" && c.value.end === "2026-11-16")).toBe(true);
+    for (const d of days(r.range.start, r.range.end)) {
+      const seg = r.segments.find((x) => x.start <= d && d <= x.end)!;
+      const vs = verifyClaims(claims, { ...s.campaign, sendDate: d }, staticRegistry);
+      expect(vs.map((v) => `${v.result}/${v.reasonCode}`), `early deadline on ${d}`).toEqual(seg.results.map((x, i) => `${x}/${seg.reasons[i]}`));
+    }
+    expect(r.window?.end).toBe("2026-11-16");
+    expect(r.closes.some((c) => c.date === "2026-11-17" && c.to.reasonCode === "CONTRADICTS_SOURCE")).toBe(true);
   }, 60_000);
 
   it("is exact around every breakpoint of every demo scenario (the day before and the day of each change)", () => {
     for (const s of scenarios) {
       const { claims, r } = report(s.draft, s.campaign);
-      const probes = sendDateBreakpoints(staticRegistry, r.range.start, r.range.end).flatMap((d) => [addDays(d, -1), d]).filter((d) => d >= r.range.start);
+      const probes = sendDateBreakpoints(staticRegistry, r.range.start, r.range.end, claims).flatMap((d) => [addDays(d, -1), d]).filter((d) => d >= r.range.start);
       for (const d of probes) {
         const seg = r.segments.find((x) => x.start <= d && d <= x.end)!;
         const vs = verifyClaims(claims, { ...s.campaign, sendDate: d }, staticRegistry);

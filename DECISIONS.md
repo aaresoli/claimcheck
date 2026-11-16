@@ -2069,3 +2069,64 @@ user-visible words changed, and nothing under `/lib`, `/data`, `/app/actions`, `
   document and was not restyled in this pass.
 - The error page could still not be triggered for a screenshot; its markup was read, not seen.
 
+## Back-end audit (Nov 15, 2026)
+
+Branch `improvements/audit-nov15` holds the fixes that change no verdict; branch
+`improvements/audit-nov15-checker-fixes` (on top of it) holds the ones that do, one commit each.
+
+### Split by whether a verdict can change
+- Fixes were sorted before any was written: those that cannot change a verdict on an existing email went in first and
+  were proven with the verdict snapshot (0 differences) and, for the checker, a hash of `checkEmail`'s whole output per
+  email (0 of 254 differ). Fixes that change verdicts are separate commits so each can be adopted or dropped.
+- Holdout R: no row was read. The snapshot diff's `holdout-r/` lines were counted with `grep -c` and never printed.
+
+### Access and integrity
+- **API key hand-off (B1).** A `Bearer` or `X-API-Key` header gets past the access-code gate only when
+  `CLAIMCHECK_API_KEY` is configured; before, any header value opened every `/api` route on a demo protected by the
+  access code alone. `/api/sme-pack` has the same guard as the other exports. One `readCredentials` helper serves the
+  proxy and the route guard.
+- **Audit chain (B6).** Signing never switches off: an unsigned record after a signed one breaks the chain. A chain
+  with unkeyed or legacy records shows amber "Chain intact, not fully verified", never the green HMAC tick. Deleting
+  the newest records is not detected (nothing outside `state.json` remembers the head); stated in `SECURITY.md`. No
+  anchor file was added.
+- **Approval binds to the actor's own check (B8).** Approve, submit, resubmit and co-sign find the stored check by text
+  hash, campaign key and the result digest that actor's check returned, not the newest check of the text. The queue
+  shows the submitted check and falls back to the newest only if that one was evicted.
+- **Blind set exports (B11).** `/api/eval` exports the blind set as totals only, in CSV and JSON. `BLIND_CORPUS_SET`
+  lives in `lib/eval/corpus.ts`.
+- **Evaluation runs (B13).** Model-backed runs (the fabrication test, the model-mode evaluation) need a new admin-only
+  `runEvaluation` permission; `demoControls` was not usable for this because it allows every persona. The rules-mode
+  evaluation stays open to everyone. One run at a time per process. App runs write to the runtime folder; only the CLI
+  writes `eval-results/fabrication.json`.
+- **Size cap (B14).** The canonical body is capped at 20,000 characters in the API, the MCP tool and HTML paste.
+- **Rollout (B7).** Rollout checks against the registry with demo overrides, as the review workspace does.
+
+### Model calls
+- **Hosted errors (B3).** `messages.create()` in place of `messages.parse()`, so a truncated, refused or invalid answer
+  is reported as such; `parse()` threw one generic error for all three before the stop reason could be read.
+- **Output budgets (B4).** Hosted calls send at least 16,000 `max_tokens` (the model's reasoning shares the cap);
+  linking at least 1,000; extraction sends bodies over 2,000 characters in paragraph pieces. For a shorter body the
+  request is byte-for-byte unchanged (pinned by a test). No prompt wording changed. The hosted path has still never
+  been run against the live API.
+
+### Voice
+- **Empty copy (B10).** Under 15 words in the body, rhythm, exclamation density and second person are not assessed. An
+  email with no claims reads "Nothing to verify" and is not labelled on brand. `voice-separation.json` regenerates
+  with no difference.
+
+### Checker, no output change
+- **Speed (C9).** A per-email claim index, regexes compiled once, and fix verification that computes a re-check's
+  verdicts on demand. `verifyPass` is a wrapper over the one lazy pass. What remains is one full extraction per
+  suggested fix; a cap on verified fixes was described, not built.
+- **Send window (C10).** The report also evaluates the day after each deadline stated in the copy. A new send-date
+  rule in the verifier must add its own breakpoint.
+- **Invisible characters (C6).** Normalisation strips every Unicode format character and U+034F. A replacement fix
+  next to a digit in the original text is never offered.
+- **Reference date required.** Extraction never falls back to the real clock.
+- **`/voice` data is computed once per process**, because all its inputs are static. If the page ever reads runtime
+  overrides or the demo clock, the cache must go.
+
+### Left as is
+- B9, B12, C16, the rules-only half of C8, prompt delimiting and state growth: see the open items in `PROGRESS.md`.
+- About 100 `export` keywords on symbols used only inside their own file: churn with no effect.
+

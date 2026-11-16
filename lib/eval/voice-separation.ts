@@ -6,7 +6,7 @@ import { generateDraft } from "@/lib/generate/template";
 import { pastEmails } from "@/data/past-emails";
 import { scenarios } from "@/data/scenarios";
 import { voiceExamples } from "@/data/voice-examples";
-import { ALL_CORPUS_SETS, type CorpusItem, type CorpusSet } from "./corpus";
+import { ALL_CORPUS_SETS, BLIND_CORPUS_SET, type CorpusItem, type CorpusSet } from "./corpus";
 
 /**
  * Voice separation: does the voice score tell a brand's own drafts apart from the same drafts scored against another
@@ -94,8 +94,6 @@ export function voiceSeparation(
   return { scorer: "heuristic", floor, brands: [...brandIds], groups: out };
 }
 
-/** The project's one clean blind set: scored here once and reported as it comes out (never tuned against). */
-export const BLIND_CORPUS_SET = "holdout-r" satisfies CorpusSet;
 
 /**
  * The four groups the separation is reported for: `demo` (demo scenarios, their template drafts, the approved past

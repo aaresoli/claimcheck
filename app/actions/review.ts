@@ -18,7 +18,7 @@ import { llmConfigured } from "@/lib/llm/config";
 import { llmGenerateDraft, llmScoreVoice } from "@/lib/llm/client";
 import { llmCheckClaims, llmModeNote } from "@/lib/llm/triage";
 import { linkingEnabled, linkModeNote, linkNoSourceClaims } from "@/lib/link";
-import { approvalGate, hashLock, resultsLock } from "@/lib/review/gate";
+import { approvalGate, findCheck, hashLock, resultsLock } from "@/lib/review/gate";
 import { addBusinessHours, autoEscalate } from "@/lib/runtime/sla";
 import { demoIso, demoNow } from "@/lib/runtime/clock";
 import { campaignKey, resultDigest, textHash } from "@/lib/review/hash";
@@ -32,6 +32,7 @@ import { currentPersona } from "@/lib/auth/session";
 import { can, checkApproverNotSubmitter, PermissionDeniedError } from "@/lib/auth/permissions";
 import { canonicalizeHtmlEmailWithSummary, type HtmlSummary } from "@/lib/extract/html";
 import { buildClaimLibrary, type ClaimBlock } from "@/lib/generate/claim-library";
+import { bodyTooLarge } from "@/lib/api/v1";
 
 /**
  * Server actions for the review workspace. Every input is validated; verdicts are always recomputed on the
@@ -89,16 +90,19 @@ const CanonicalizeHtmlInput = z.object({
   preheader: z.string().optional(),
 });
 
-export async function canonicalizeHtmlAction(input: unknown): Promise<{
-  draft: EmailDraft;
-  summary: HtmlSummary;
-}> {
+export async function canonicalizeHtmlAction(input: unknown): Promise<
+  { ok: true; draft: EmailDraft; summary: HtmlSummary } | { ok: false; error: string }
+> {
   const { campaign, html, subject, preheader } = CanonicalizeHtmlInput.parse(input);
   const persona = await currentPersona();
   const perm = can(persona, "draft", { propertyId: campaign.propertyId, campaign });
   if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
 
-  return canonicalizeHtmlEmailWithSummary({ subject, preheader, html });
+  const res = canonicalizeHtmlEmailWithSummary({ subject, preheader, html });
+  // The canonical text is what gets checked, so it is held to the same body limit as the API (B14).
+  const tooLarge = bodyTooLarge(res.draft);
+  if (tooLarge) return { ok: false, error: tooLarge.message };
+  return { ok: true, ...res };
 }
 
 const ClaimLibraryInput = z.object({
@@ -198,6 +202,7 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     draft,
     campaign,
     textHash: hash,
+    resultDigest: digest,
     // The same claims (rules + any LLM-found ones), judged on every candidate send date.
     sendWindow: sendWindowReport(claims, campaign, registry, { draft, links }),
     audiences: audienceSweep(draft, campaign, registry, extra, links),
@@ -273,7 +278,7 @@ export async function applyAllSafeFixesAction(input: unknown): Promise<ApplyAllS
   const key = campaignKey(campaign);
   const latestCheck = state.checks.find((c) => c.hash === hash && c.campaignKey === key);
   const extra = extraClaims ?? latestCheck?.llmClaims ?? [];
-  const registry = effectiveRegistry();
+  const registry = effectiveRegistry(state);
   return applyAllSafeFixes(draft, campaign, registry, extra, latestCheck?.links ?? []);
 }
 
@@ -294,7 +299,7 @@ export async function requestAllFromOwnersAction(input: unknown): Promise<Ticket
   const key = campaignKey(campaign);
   const latestCheck = state.checks.find((c) => c.hash === hash && c.campaignKey === key);
   const extra = latestCheck?.llmClaims ?? [];
-  const registry = effectiveRegistry();
+  const registry = effectiveRegistry(state);
   const { claims, verdicts } = checkEmail(draft, campaign, registry, extra, { links: latestCheck?.links });
 
   const openTickets = state.tickets.filter((t) => t.status === "open");
@@ -386,6 +391,8 @@ const ApproveInput = z.object({
   startedAt: z.number().int().positive().nullable(),
   /** The hash the reviewer's last check returned; approval is refused unless it matches the text being approved. */
   checkedHash: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
+  /** The result digest the reviewer's own check returned: approval binds to that check, not the newest one of the text. */
+  checkedDigest: z.string().regex(/^[0-9a-f]{64}$/).nullable().optional(),
   submissionId: z.string().optional(),
 });
 
@@ -524,7 +531,7 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
   // Read the check, current authority registry and submission inside one serialized state update. A return, source edit
   // or another approval arriving between requests must not leave an orphan audit or approve a stale submission.
   return updateState((state): ApproveResult => {
-    const issued = state.checks.find((c) => c.hash === currentHash && c.campaignKey === key);
+    const issued = findCheck(state.checks, currentHash, key, a.checkedDigest);
     const lock = hashLock({ checkedHash: a.checkedHash, currentHash, issued: Boolean(issued) });
     if (!lock.ok || !issued) return { ok: false, error: lock.ok ? "There is no check on record for this exact text and campaign. Re-check before approving." : lock.error };
 
@@ -664,7 +671,8 @@ export async function cosignOverrideAction(input: unknown): Promise<CosignOverri
       };
     }
 
-    const issued = state.checks.find((c) => c.hash === req.textHash && c.campaignKey === req.campaignKey);
+    // The requester's check: the one whose results the override request recorded (B8).
+    const issued = findCheck(state.checks, req.textHash, req.campaignKey, req.resultDigest);
     if (!issued) {
       return { ok: false, error: "There is no check on record for this exact text and campaign. Re-check before approving." };
     }
@@ -786,6 +794,8 @@ const SubmitDraftInput = z.object({
   campaign: Campaign,
   draft: EmailDraft,
   checkedHash: z.string().regex(/^[0-9a-f]{64}$/),
+  /** The result digest the marketer's own check returned; the submission binds to that check (B8). */
+  checkedDigest: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 
 export type SubmitDraftResult =
@@ -811,7 +821,7 @@ export async function submitDraftAction(input: unknown): Promise<SubmitDraftResu
   const currentHash = textHash(a.draft);
   const key = campaignKey(a.campaign);
   return updateState((st): SubmitDraftResult => {
-    const issued = st.checks.find((c) => c.hash === currentHash && c.campaignKey === key);
+    const issued = findCheck(st.checks, currentHash, key, a.checkedDigest);
     const lock = hashLock({ checkedHash: a.checkedHash, currentHash, issued: Boolean(issued) });
     if (!lock.ok || !issued) return { ok: false, error: lock.ok ? "There is no check on record for this exact text and campaign. Re-check before submitting." : lock.error };
     const registry = effectiveRegistry(st);
@@ -851,6 +861,8 @@ const ResubmitDraftInput = z.object({
   campaign: Campaign,
   draft: EmailDraft,
   checkedHash: z.string().regex(/^[0-9a-f]{64}$/),
+  /** The result digest the marketer's own check returned; the revision binds to that check (B8). */
+  checkedDigest: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 
 export type ResubmitDraftResult =
@@ -879,7 +891,7 @@ export async function resubmitDraftAction(input: unknown): Promise<ResubmitDraft
     if (sub.campaign.propertyId !== a.campaign.propertyId) return { ok: false, error: "Resubmission must be for the same hotel." };
     if (sub.submitterId !== persona.id) return { ok: false, error: "Only the original submitter can revise this returned submission." };
 
-    const issued = st.checks.find((c) => c.hash === currentHash && c.campaignKey === key);
+    const issued = findCheck(st.checks, currentHash, key, a.checkedDigest);
     const lock = hashLock({ checkedHash: a.checkedHash, currentHash, issued: Boolean(issued) });
     if (!lock.ok || !issued) return { ok: false, error: lock.ok ? "There is no check on record for this exact text and campaign. Re-check before resubmitting." : lock.error };
     const registry = effectiveRegistry(st);

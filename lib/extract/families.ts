@@ -102,11 +102,13 @@ export function extractLinks(text: string): RawClaim[] {
 /* Restricted phrases (superlatives, guarantees, comparisons)          */
 /* ------------------------------------------------------------------ */
 
+/** The restricted-phrase patterns, compiled once (matchAll copies the regex, so sharing one is safe). */
+const RESTRICTED_RES = restrictedPhrasePatterns.map(({ category, pattern }) => ({ category, re: new RegExp(`(?<![\\w])(?:${pattern})`, "gi") }));
+
 export function extractRestricted(text: string, sentences: Sentence[]): RawClaim[] {
   const out: RawClaim[] = [];
   for (const s of sentences) {
-    for (const { category, pattern } of restrictedPhrasePatterns) {
-      const re = new RegExp(`(?<![\\w])(?:${pattern})`, "gi");
+    for (const { category, re } of RESTRICTED_RES) {
       for (const m of s.text.matchAll(re)) {
         const raw = m[0].replace(/[\s.,;:!?'-]+$/, "");
         const start = s.start + m.index!;

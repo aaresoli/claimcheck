@@ -23,11 +23,17 @@ import { demoNow } from "@/lib/runtime/clock";
 
 export const API_VERSION = "1";
 
+/**
+ * Largest email body checked, in characters. A plain-text body is capped by the schema; an HTML draft (whose field may
+ * hold up to 65,536 characters) is capped after it is canonicalized to text, since that text is what gets checked.
+ */
+export const MAX_BODY_CHARS = 20_000;
+
 /** Plain text promotional email draft. */
 export const TextDraftIn = z.object({
   subject: z.string().max(500),
   preheader: z.string().max(500),
-  body: z.string().max(20_000),
+  body: z.string().max(MAX_BODY_CHARS),
 });
 
 /** HTML promotional email draft. */
@@ -368,6 +374,20 @@ const ref = (registry: Registry, id: string) => {
   const s = registry.sources.find((x) => x.id === id);
   return s ? { id: s.id, title: s.title, version: s.version, status: s.status } : null;
 };
+
+/** The `too_large` error for a body over MAX_BODY_CHARS once canonicalized, or null when it fits (B14). */
+export function bodyTooLarge(draft: EmailDraft): ApiError | null {
+  if (draft.body.length <= MAX_BODY_CHARS) return null;
+  return {
+    error: "too_large",
+    message: `The email body is limited to ${MAX_BODY_CHARS.toLocaleString("en-US")} characters once HTML is converted to text; this one is ${draft.body.length.toLocaleString("en-US")}.`,
+  };
+}
+
+/** The draft a check request checks: the canonical text of an HTML draft, or the plain-text draft as sent. */
+export function draftToCheck(req: CheckRequest): EmailDraft {
+  return "html" in req.draft ? canonicalizeHtmlEmail(req.draft) : req.draft;
+}
 
 /** Run the deterministic check and shape it as the v1 response. Pure given the registry (no state is read or written). */
 export function apiCheck(req: CheckRequest, registry: Registry, now: Date = new Date(demoNow({ clockOffsetMs: 0 }))): CheckResponse {

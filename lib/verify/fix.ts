@@ -10,6 +10,7 @@ import { splitSentences } from "@/lib/extract/text";
 import { LLM_SENTENCE_VALUE } from "@/lib/extract/rules";
 import { applyFix } from "./apply-fix";
 import { assessSource } from "@/lib/scope/assess";
+import { claimsInSentence } from "./claim-index";
 
 /**
  * Suggested fixes only ever use values taken from approved, in-scope, date-valid sources.
@@ -185,7 +186,7 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
       const s = fp.lowest.source;
       const fee = analysis.feeSource;
       // A total stated in the same sentence is a claim of its own with its own fix; correct only the base price here.
-      const totalNearby = ctx.claims.some((c) => c.id !== claim.id && c.extractor !== "llm" && c.sentenceId === claim.sentenceId && c.value.kind === "money" && c.value.qualifier === "total");
+      const totalNearby = claimsInSentence(ctx.claims, claim.sentenceId).some((c) => c.id !== claim.id && c.extractor !== "llm" && c.sentenceId === claim.sentenceId && c.value.kind === "money" && c.value.qualifier === "total");
       const roomTypeStr = s.claimType === "rate" && s.value.roomType ? `${s.value.roomType} ` : "";
       if (!fee || totalNearby) {
         return { kind: "replace", replacement: replaceMoney(claim.text, formatMoney(fp.amount, v.currency)), sourceIds: fee ? [s.id, fee.id] : [s.id], description: `Use the lowest approved price valid for the whole stay (${roomTypeStr}from "${s.title}").` };
@@ -292,7 +293,7 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
 
           // Discounted second price check
           if (v.role === "rate") {
-            const sentenceClaims = ctx.claims.filter((c) => c.id !== claim.id && c.extractor !== "llm" && c.sentenceId === claim.sentenceId);
+            const sentenceClaims = claimsInSentence(ctx.claims, claim.sentenceId).filter((c) => c.id !== claim.id && c.extractor !== "llm" && c.sentenceId === claim.sentenceId);
             const sentenceRefs = [...new Set([...claim.subjectRefs, ...sentenceClaims.flatMap((c) => c.subjectRefs)])];
             const validOffers = ofType(ctx, "offer").filter(
               (s) =>
@@ -650,11 +651,12 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
   }
 }
 
+const DIGIT = /^\p{Nd}$/u;
+
 export function verifyCandidateFix(
   claim: Claim,
   cand: SuggestedFix,
   ctx: VerifyContext,
-  _reason?: ReasonCode,
 ): SuggestedFix {
   if (cand.kind === "none" || ctx.skipFixVerification || !ctx.draft || !ctx.recheck) {
     return cand;
@@ -670,6 +672,13 @@ export function verifyCandidateFix(
     kind: "none",
     description: `Needs a manual rewrite using the approved value/copy "${approvedCopy}".`,
   };
+
+  // A replacement whose target touches a digit in the original text ("1$289", or a number split by a character the
+  // extractor stops at) would land inside a number and leave the rest of that number behind: never safe.
+  if (cand.kind === "replace") {
+    const text = ctx.draft[claim.part];
+    if (DIGIT.test(text[claim.start - 1] ?? "") || DIGIT.test(text[claim.end] ?? "")) return manual;
+  }
 
   const editedDraft = applyFix(ctx.draft, claim, cand);
   const before = ctx.draft[claim.part];
@@ -689,11 +698,10 @@ export function verifyCandidateFix(
   const regionStart = prefix;
   const regionEnd = after.length - suffix;
 
-  const { claims: editedClaims, verdicts: editedVerdicts } = ctx.recheck(editedDraft);
-  const touched = editedClaims
-    .map((c, i) => ({ c, v: editedVerdicts[i] }))
-    .filter(({ c }) => c.part === claim.part && c.start <= regionEnd && c.end >= regionStart);
-  if (touched.some(({ v }) => v?.result !== "PASS")) return manual;
+  // Verdicts of the edited email are computed only as the checks below ask for them (each `some` stops at its first hit).
+  const { claims: editedClaims, verdictAt } = ctx.recheck(editedDraft);
+  const touched = editedClaims.flatMap((c, i) => (c.part === claim.part && c.start <= regionEnd && c.end >= regionStart ? [i] : []));
+  if (touched.some((i) => verdictAt(i).result !== "PASS")) return manual;
 
   // Invariant check on replacement fixes (R6.3 item 6):
   // After applying a replacement, a claim overlapping the edited text must have the same claimType and value kind
@@ -736,9 +744,7 @@ export function verifyCandidateFix(
   const alreadyFlagged = new Set(
     ctx.claims.flatMap((c, i) => (ctx.verdicts?.[i] && ctx.verdicts[i].result !== "PASS" ? [`${c.part}:${c.text}`] : [])),
   );
-  const newProblem = editedClaims.some(
-    (c, i) => editedVerdicts[i]?.result !== "PASS" && !alreadyFlagged.has(`${c.part}:${c.text}`),
-  );
+  const newProblem = editedClaims.some((c, i) => !alreadyFlagged.has(`${c.part}:${c.text}`) && verdictAt(i).result !== "PASS");
   if (newProblem) return manual;
   return cand;
 }
@@ -784,7 +790,7 @@ function fallbackKeyFor(claim: Claim): FallbackKey {
 
 export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx: VerifyContext): SuggestedFix {
   const cand = rawSuggestFix(claim, analysis, reason, ctx);
-  const verified = verifyCandidateFix(claim, cand, ctx, reason);
+  const verified = verifyCandidateFix(claim, cand, ctx);
 
   if (
     claim.claimType === "partner_mark" ||
@@ -813,7 +819,7 @@ export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode,
         fallback: true,
         description: `Use approved fallback copy: "${fallbackText}". ${ownerRole} can still be asked for an approved value.`,
       };
-      const verifiedFallback = verifyCandidateFix(claim, fallbackFix, ctx, reason);
+      const verifiedFallback = verifyCandidateFix(claim, fallbackFix, ctx);
       if (verifiedFallback.kind === "replace_sentence") {
         return verifiedFallback;
       }

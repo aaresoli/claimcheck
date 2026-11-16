@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { ZodType } from "zod";
-import { isAccessCodeConfigured, isValidAccessCookie, isValidSessionCookie } from "../auth/access";
+import { configuredApiKey, isAccessCodeConfigured, isValidAccessCookie, isValidSessionCookie, readCredentials } from "../auth/access";
 import { invalidRequest, type ApiError } from "./v1";
 
 /** Shared request handling for the v1 routes: size limit, auth guard, rate limit, JSON parsing and schema validation. */
@@ -16,10 +16,7 @@ export const apiOk = (body: unknown, headers: HeadersInit = {}) =>
 
 /** Client key fingerprint for rate limiting: API key hash if present, else IP (if CLAIMCHECK_TRUST_PROXY=1), else cookie hash, else 'anon'. */
 export function getClientKey(req: Request): string {
-  const authHeader = req.headers.get("authorization");
-  const bearerKey = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
-  const xApiKey = req.headers.get("x-api-key")?.trim();
-  const rawKey = bearerKey || xApiKey;
+  const { key: rawKey, accessCookie: accessVal, sessionCookie: sessionVal } = readCredentials(req.headers);
 
   if (rawKey) {
     const fingerprint = createHash("sha256").update(rawKey).digest("hex").slice(0, 16);
@@ -36,18 +33,11 @@ export function getClientKey(req: Request): string {
     }
   }
 
-  const cookieHeader = req.headers.get("cookie");
-  if (cookieHeader) {
-    const accessMatch = cookieHeader.match(/(?:^|;\s*)cc_access=([^;]+)/);
-    const sessionMatch = cookieHeader.match(/(?:^|;\s*)cc_session=([^;]+)/);
-    const accessVal = accessMatch ? decodeURIComponent(accessMatch[1].trim()) : null;
-    const sessionVal = sessionMatch ? decodeURIComponent(sessionMatch[1].trim()) : null;
-    // Only a valid signed cookie earns its own bucket; otherwise a client could rotate fake cookie values to dodge limits.
-    const cookieVal = accessVal && isValidAccessCookie(accessVal) ? accessVal : sessionVal && isValidSessionCookie(sessionVal) ? sessionVal : null;
-    if (cookieVal) {
-      const fingerprint = createHash("sha256").update(cookieVal).digest("hex").slice(0, 16);
-      return `cookie:${fingerprint}`;
-    }
+  // Only a valid signed cookie earns its own bucket; otherwise a client could rotate fake cookie values to dodge limits.
+  const cookieVal = accessVal && isValidAccessCookie(accessVal) ? accessVal : sessionVal && isValidSessionCookie(sessionVal) ? sessionVal : null;
+  if (cookieVal) {
+    const fingerprint = createHash("sha256").update(cookieVal).digest("hex").slice(0, 16);
+    return `cookie:${fingerprint}`;
   }
 
   return "anon";
@@ -169,18 +159,16 @@ export function guardApi(req: Request, options: GuardOptions = {}): GuardResult 
 
   // 2. Authentication check
   if (options.auth) {
-    const apiKeyEnv = process.env.CLAIMCHECK_API_KEY;
-    if (apiKeyEnv && apiKeyEnv.trim() !== "") {
-      const authHeader = req.headers.get("authorization");
-      const bearerKey = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
-      const xApiKey = req.headers.get("x-api-key")?.trim();
-      const providedKey = bearerKey || xApiKey;
+    const apiKeyEnv = configuredApiKey();
+    if (apiKeyEnv) {
+      const credentials = readCredentials(req.headers);
+      const providedKey = credentials.key;
 
       let keyValid = false;
       if (providedKey) {
         // Compare in constant time: hash both with SHA-256, then crypto.timingSafeEqual
         const hProvided = createHash("sha256").update(providedKey).digest();
-        const hExpected = createHash("sha256").update(apiKeyEnv.trim()).digest();
+        const hExpected = createHash("sha256").update(apiKeyEnv).digest();
         keyValid = timingSafeEqual(hProvided, hExpected);
         if (!keyValid) {
           return {
@@ -199,21 +187,16 @@ export function guardApi(req: Request, options: GuardOptions = {}): GuardResult 
 
       if (!keyValid) {
         // When no valid API key is presented, verify signed cookies
-        const cookieHeader = req.headers.get("cookie");
         let cookieValid = false;
 
         if (isAccessCodeConfigured()) {
           // In hosted demos with access code configured, cc_access cookie is required
-          const match = cookieHeader?.match(/(?:^|;\s*)cc_access=([^;]+)/);
-          const accessCookie = match ? decodeURIComponent(match[1].trim()) : null;
-          if (accessCookie && isValidAccessCookie(accessCookie)) {
+          if (isValidAccessCookie(credentials.accessCookie)) {
             cookieValid = true;
           }
         } else {
           // When no access code is configured, cc_session cookie is accepted (local demo convenience)
-          const match = cookieHeader?.match(/(?:^|;\s*)cc_session=([^;]+)/);
-          const sessionCookie = match ? decodeURIComponent(match[1].trim()) : null;
-          if (sessionCookie && isValidSessionCookie(sessionCookie)) {
+          if (isValidSessionCookie(credentials.sessionCookie)) {
             cookieValid = true;
           }
         }

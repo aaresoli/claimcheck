@@ -37,9 +37,13 @@ export function brandFidelity(
   const factual = { ok: unverified === 0, unverified };
   const compliance = { ok: issues === 0, issues };
   const voice = { score: Math.round(voiceScore * 10) / 10, ok: voiceScore >= VOICE_FLOOR };
-  const onBrand = factual.ok && compliance.ok && voice.ok;
+  // With no claims there is nothing to verify, which is not the same as every claim verified (B10).
+  const nothingToVerify = verdicts.length === 0;
+  const onBrand = factual.ok && compliance.ok && voice.ok && !nothingToVerify;
   const summary = onBrand
     ? `On brand: every claim verified, no compliance issues, voice ${voice.score}/5.`
+    : nothingToVerify && compliance.ok
+      ? `Nothing to verify: no claims found, no compliance issues, voice ${voice.score}/5.`
     : !factual.ok || !compliance.ok
       ? `Not on brand yet: ${[!factual.ok && `${unverified} unverified claim(s)`, !compliance.ok && `${issues} compliance issue(s)`].filter(Boolean).join(" and ")} — however good it sounds.`
       : `Facts and compliance pass, but the voice score (${voice.score}/5) is below the ${VOICE_FLOOR.toFixed(1)}/5 floor.`;

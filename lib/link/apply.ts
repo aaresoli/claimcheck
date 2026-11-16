@@ -2,7 +2,7 @@ import { findProperty, getOwner, type Registry } from "@/lib/domain/registry";
 import { type Campaign, type LinkProposal, type Check, type Claim, type EmailDraft, type Property, type Source, type SourceOf, type VerdictRecord } from "@/lib/domain/schemas";
 import { splitSentences } from "@/lib/extract/text";
 import { formatDate, formatWindow } from "@/lib/dates";
-import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
+import { assessSource, scopeOk } from "@/lib/scope/assess";
 import { isStaleOn } from "@/lib/temporal/staleness";
 import { authorityFor, categoryOf } from "@/lib/authority/map";
 import { routeVerdictOwner } from "@/lib/authority/routing";
@@ -68,8 +68,6 @@ export function linkTargets(draft: EmailDraft, claims: Claim[], verdicts: Verdic
   });
   return out;
 }
-
-const scopeOk = (a: SourceAssessment) => a.brandInScope && a.propertyInScope && a.regionInScope;
 
 /** What a catalog entry says, as quoted in explanations (it names whose fact it is). */
 const factText = (e: CatalogEntry) => e.statement;

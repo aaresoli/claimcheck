@@ -6,6 +6,7 @@ import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
 import type { AmenityFact, Campaign, Claim, DateWindow, EmailDraft, PartnerAgreementValue, Source, SourceOf, VerdictRecord } from "@/lib/domain/schemas";
 import type { Registry } from "@/lib/domain/registry";
 import { roomTypeKey } from "@/lib/extract/rules";
+import { claimsInSentence, referencedIds } from "./claim-index";
 
 export interface VerifyContext {
   /** The campaign as the claim being verified sees it (see `withClaimCampaign`). */
@@ -23,8 +24,12 @@ export interface VerifyContext {
   skipFixVerification?: boolean;
   /** First-pass verdicts, index-aligned with `claims`, so the fix re-check can tell new problems from existing ones. */
   verdicts?: VerdictRecord[];
-  /** Re-verify an edited draft (rules extraction + verification, no fixes); injected by verifyClaims. */
-  recheck?: (draft: EmailDraft) => { claims: Claim[]; verdicts: VerdictRecord[] };
+  /**
+   * Re-verify an edited draft (rules extraction + verification, no fixes); injected by verifyClaims. `verdictAt(i)` is
+   * the verdict `verifyClaims` gives `claims[i]`, computed on first use, so a caller that needs only some verdicts pays
+   * only for those.
+   */
+  recheck?: (draft: EmailDraft) => { claims: Claim[]; verdictAt: (index: number) => VerdictRecord };
 }
 
 /** A registry source that talks about the same thing as a claim, and whether it supports or contradicts it. */
@@ -71,8 +76,8 @@ function preferRefs<T extends Source>(list: T[], refs: string[]): T[] {
 }
 
 /** Offers / loyalty perks referenced anywhere in the email (by name). */
-export function emailRefs(ctx: VerifyContext): string[] {
-  return [...new Set(ctx.claims.filter((c) => c.extractor !== "llm").flatMap((c) => c.subjectRefs))];
+export function emailRefs(ctx: VerifyContext): readonly string[] {
+  return referencedIds(ctx.claims);
 }
 
 /**
@@ -220,7 +225,7 @@ export function claimCampaign(claim: Claim, ctx: VerifyContext): Campaign {
   let c = v.kind === "money" ? monthCampaign(v.stayMonth, base) : base;
   if (!datedBySentence(claim)) return c;
   const stated = (role: "booking" | "stay") => {
-    const ds = ctx.claims.filter(
+    const ds = claimsInSentence(ctx.claims, claim.sentenceId).filter(
       (d) =>
         d.sentenceId === claim.sentenceId &&
         d.part === claim.part &&

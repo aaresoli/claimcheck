@@ -4,6 +4,8 @@ import type { Candidate, VerifyContext } from "./candidates";
 import { decide, type DecisionFlags } from "./decision-table";
 import { eligibleVia, requiredAudience } from "./audience";
 import type { Analysis } from "./verify";
+import { claimsInSentence, claimsOverlapping } from "./claim-index";
+import { gapFlags } from "@/lib/scope/assess";
 
 /*
  * Unverified detail beside a claim (lib/extract/detail-net.ts proposes the spans). The extractor cannot tell whether a
@@ -45,9 +47,10 @@ export function detailSiblings(claim: Claim, ctx: VerifyContext): Claim[] {
   const v = claim.value;
   if (v.kind !== "feature" || !v.context) return [];
   const { start, end } = v.context;
-  const others = ctx.claims.filter((c) => c !== claim && c.part === claim.part && usable(c));
-  const inContext = others.filter((c) => c.start < end && start < c.end);
-  return inContext.length ? inContext : others.filter((c) => c.sentenceId === claim.sentenceId);
+  const inContext = claimsOverlapping(ctx.claims, claim.part, start, end, usable).filter((c) => c !== claim);
+  return inContext.length
+    ? inContext
+    : claimsInSentence(ctx.claims, claim.sentenceId).filter((c) => c !== claim && c.part === claim.part && usable(c));
 }
 
 function scheduleBacked(d: Schedule, s: Schedule, detailText: string, sourceText: string): boolean {
@@ -130,14 +133,8 @@ function backs(kind: Kind, claim: Claim, text: string): boolean {
 }
 
 /** Flags for a detail backed only by a source that is not valid for this campaign (the sibling claim's own gap). */
-function gapFlags(flags: DecisionFlags, c: Candidate) {
-  const a = c.assessment;
-  const scopeOk = a.brandInScope && a.propertyInScope && a.regionInScope;
-  flags.expired = a.expired;
-  flags.notYetValid = a.notYetValid;
-  flags.notParticipating = scopeOk && !a.participating;
-  flags.outOfScope = !scopeOk;
-  flags.partialCoverage = a.partial;
+function siblingGapFlags(flags: DecisionFlags, c: Candidate) {
+  Object.assign(flags, gapFlags(c.assessment));
 }
 
 /** Sibling analyses, per verification context: several details in one sentence share their claims. */
@@ -196,7 +193,7 @@ export function analyzeDetail(claim: Claim, ctx: VerifyContext, analyze: (c: Cla
     }
   }
   if (backed.length) {
-    gapFlags(flags, backed[0]);
+    siblingGapFlags(flags, backed[0]);
     return { flags, category, matched: [backed[0]], focus: backed[0] };
   }
   flags.noSource = true;

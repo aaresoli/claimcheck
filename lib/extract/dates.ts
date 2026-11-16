@@ -154,18 +154,49 @@ function parseNumeric(
   return isoDate(year, month, day);
 }
 
-function hasOfferMention(text: string, sources?: Source[]): boolean {
-  if (sources) {
-    for (const src of sources) {
-      if (src.claimType === "offer" || src.claimType === "loyalty_perk") {
-        for (const term of src.matchTerms) {
-          if (new RegExp(`(?<![\\w])${escapeRegExp(term)}(?![\\w])`, "i").test(text)) return true;
-        }
-      }
-    }
+/** Each offer / loyalty-perk match term as a whole-word pattern, in registry order; compiled once per sources array. */
+const OFFER_TERM_RES = new WeakMap<Source[], RegExp[]>();
+function offerTermPatterns(sources: Source[]): RegExp[] {
+  let res = OFFER_TERM_RES.get(sources);
+  if (!res) {
+    res = sources
+      .filter((src) => src.claimType === "offer" || src.claimType === "loyalty_perk")
+      .flatMap((src) => src.matchTerms.map((term) => new RegExp(`(?<![\\w])${escapeRegExp(term)}(?![\\w])`, "i")));
+    OFFER_TERM_RES.set(sources, res);
   }
+  return res;
+}
+
+function hasOfferMention(text: string, sources?: Source[]): boolean {
+  // Non-global patterns: `test` keeps no state, so sharing them across calls is safe.
+  if (sources && offerTermPatterns(sources).some((re) => re.test(text))) return true;
   return PROMOTION_CUE.test(text);
 }
+
+/*
+ * findDates' patterns, compiled once. They are built from the constants above and used only through `matchAll`, which
+ * copies the regex, so no `lastIndex` state is shared between calls.
+ */
+const HOLIDAY_PREP = "(?:through|thru|until|till|by|before|ends?|ending)";
+const ELIGIBLE_STAYS = "\\s+stays?\\s+(?:are|is)\\s+(?:eligible|included|covered)\\b";
+const RE_RANGE_M_D = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${DASH}(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}(?!\\d|:\\d)`, "g");
+const RE_BETWEEN = new RegExp(`\\bbetween\\s+(${MONTH_RE})\\s+${DAY}${YEAR}\\s+and\\s+(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}(?!\\d|:\\d)`, "g");
+const RE_NUM_RANGE = new RegExp(`\\b(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?\\s*(?:–|—|-|to|through|thru|until|till)\\s*(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?!\\d|:\\d)`, "g");
+const RE_BETWEEN_NUM = new RegExp(`\\bbetween\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?\\s+and\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?!\\d|:\\d)`, "gi");
+const RE_ISO_RANGE = new RegExp(`\\b${ISO_RE}${DASH}${ISO_RE}(?!\\d|:\\d)`, "g");
+const RE_ISO_BETWEEN = new RegExp(`\\bbetween\\s+${ISO_RE}\\s+and\\s+${ISO_RE}(?!\\d|:\\d)`, "gi");
+const RE_RANGE_D_M = new RegExp(`\\b${DAY}(?:\\s+(${MONTH_RE}))?${DASH}${DAY}\\s+(${MONTH_RE})${YEAR}`, "g");
+const RE_END_ONLY = new RegExp(`\\b${BOUND_CUE}\\s+(${MONTH_RE})\\s+${DAY}${YEAR}(?!\\d|:\\d)`, "gi");
+const RE_END_ONLY_D_M = new RegExp(`\\b${BOUND_CUE}\\s+${DAY}\\s+(${MONTH_RE})${YEAR}`, "gi");
+const RE_END_ONLY_NUM = new RegExp(`\\b${BOUND_CUE}\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?!\\d|:\\d)`, "gi");
+const RE_ISO_END_ONLY = new RegExp(`\\b${BOUND_CUE}\\s+${ISO_RE}(?!\\d|:\\d)`, "gi");
+const RE_SINGLE_STAY_M_D = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${ELIGIBLE_STAYS}`, "gi");
+const RE_SINGLE_STAY_D_M = new RegExp(`\\b${DAY}\\s+(${MONTH_RE})${YEAR}${ELIGIBLE_STAYS}`, "gi");
+const RE_RANGE_STAY = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${DASH}(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}${ELIGIBLE_STAYS}`, "gi");
+const RE_MONTH_STAYS = new RegExp(`\\b(${MONTH_RE})\\s+(?:stays|getaways|nights|visits|trips)\\b`, "g");
+const RE_STAYS_IN = new RegExp(`\\b(?:stays?|staying|visits?)\\s+(?:in|during|throughout)\\s+(${MONTH_RE})(?!\\s*\\d)\\b`, "g");
+const RE_THROUGH_MONTH = new RegExp(`\\b(?:valid\\s+(?:until|through|thru|till|by|to)|through|thru|until|till)(?: the end of)?\\s+(${MONTH_RE})(?!\\s*\\d)\\b`, "gi");
+const RE_HOLIDAYS = HOLIDAY_DEFS.map((hDef) => new RegExp(`\\b(${HOLIDAY_PREP})\\s+(?:the\\s+)?(${hDef.nameRe})(?![\\w])`, "gi"));
 
 /** Find date expressions in one sentence. Offsets are relative to `text`. */
 export function findDates(
@@ -185,7 +216,7 @@ export function findDates(
   const region: Region = options?.region ?? "US";
 
   // 1. "December 18 – January 3", "Dec 18-20", "December 18, 2026 to January 3, 2027"
-  const rangeMD = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${DASH}(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}(?!\\d|:\\d)`, "g");
+  const rangeMD = RE_RANGE_M_D;
   for (const m of text.matchAll(rangeMD)) {
     const [, m1, d1, y1, m2, d2, y2] = m;
     const mo1 = monthNumber(m1);
@@ -201,7 +232,7 @@ export function findDates(
   }
 
   // 1b. "between December 18 and January 3"
-  const between = new RegExp(`\\bbetween\\s+(${MONTH_RE})\\s+${DAY}${YEAR}\\s+and\\s+(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}(?!\\d|:\\d)`, "g");
+  const between = RE_BETWEEN;
   for (const m of text.matchAll(between)) {
     const [, m1, d1, y1, m2, d2, y2] = m;
     const s = mk(y1 ? Number(y1) : undefined, monthNumber(m1), Number(d1), reference);
@@ -215,7 +246,7 @@ export function findDates(
   }
 
   // 1c. Numeric ranges: "12/18–1/3", "12/18 - 12/20"
-  const numRange = new RegExp(`\\b(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?\\s*(?:–|—|-|to|through|thru|until|till)\\s*(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?!\\d|:\\d)`, "g");
+  const numRange = RE_NUM_RANGE;
   for (const m of text.matchAll(numRange)) {
     const [, n1a, n2a, ya, n1b, n2b, yb] = m;
     const s = parseNumeric(n1a, n2a, ya, region, reference);
@@ -227,7 +258,7 @@ export function findDates(
   }
 
   // 1d. "between 12/18 and 1/3"
-  const betweenNum = new RegExp(`\\bbetween\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?\\s+and\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?!\\d|:\\d)`, "gi");
+  const betweenNum = RE_BETWEEN_NUM;
   for (const m of text.matchAll(betweenNum)) {
     const [, n1a, n2a, ya, n1b, n2b, yb] = m;
     const s = parseNumeric(n1a, n2a, ya, region, reference);
@@ -239,7 +270,7 @@ export function findDates(
   }
 
   // 1e. ISO date range: "2026-12-18 to 2027-01-03", "2026-12-18 – 2027-01-03"
-  const isoRange = new RegExp(`\\b${ISO_RE}${DASH}${ISO_RE}(?!\\d|:\\d)`, "g");
+  const isoRange = RE_ISO_RANGE;
   for (const m of text.matchAll(isoRange)) {
     const [, y1, mo1, d1, y2, mo2, d2] = m;
     const s = parseIso(y1, mo1, d1);
@@ -252,7 +283,7 @@ export function findDates(
   }
 
   // 1f. ISO between: "between 2026-12-18 and 2027-01-03"
-  const isoBetween = new RegExp(`\\bbetween\\s+${ISO_RE}\\s+and\\s+${ISO_RE}(?!\\d|:\\d)`, "gi");
+  const isoBetween = RE_ISO_BETWEEN;
   for (const m of text.matchAll(isoBetween)) {
     const [, y1, mo1, d1, y2, mo2, d2] = m;
     const s = parseIso(y1, mo1, d1);
@@ -265,7 +296,7 @@ export function findDates(
   }
 
   // 2. "18–20 December", "18 December – 3 January"
-  const rangeDM = new RegExp(`\\b${DAY}(?:\\s+(${MONTH_RE}))?${DASH}${DAY}\\s+(${MONTH_RE})${YEAR}`, "g");
+  const rangeDM = RE_RANGE_D_M;
   for (const m of text.matchAll(rangeDM)) {
     const [, d1, m1, d2, m2, y] = m;
     const mo2 = monthNumber(m2);
@@ -281,7 +312,7 @@ export function findDates(
   }
 
   // 3. Bound phrases with month names: "by December 15", "valid until January 3", "ends Dec 1"
-  const endOnly = new RegExp(`\\b${BOUND_CUE}\\s+(${MONTH_RE})\\s+${DAY}${YEAR}(?!\\d|:\\d)`, "gi");
+  const endOnly = RE_END_ONLY;
   for (const m of text.matchAll(endOnly)) {
     const [, mo, d, y] = m;
     const end = mk(y ? Number(y) : undefined, monthNumber(mo), Number(d), reference);
@@ -295,7 +326,7 @@ export function findDates(
   }
 
   // 3b. EU order: "by 15 December", "valid until 15 December"
-  const endOnlyDM = new RegExp(`\\b${BOUND_CUE}\\s+${DAY}\\s+(${MONTH_RE})${YEAR}`, "gi");
+  const endOnlyDM = RE_END_ONLY_D_M;
   for (const m of text.matchAll(endOnlyDM)) {
     const [, d, mo, y] = m;
     const end = mk(y ? Number(y) : undefined, monthNumber(mo), Number(d), reference);
@@ -309,7 +340,7 @@ export function findDates(
   }
 
   // 3c. Bound phrases with numeric dates: "valid until 12/31", "ends 12/31", "by 12/1"
-  const endOnlyNum = new RegExp(`\\b${BOUND_CUE}\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?!\\d|:\\d)`, "gi");
+  const endOnlyNum = RE_END_ONLY_NUM;
   for (const m of text.matchAll(endOnlyNum)) {
     const [, n1, n2, y] = m;
     const endDate = parseNumeric(n1, n2, y, region, reference);
@@ -317,7 +348,7 @@ export function findDates(
   }
 
   // 3d. ISO bound: "by 2026-11-25", "through 2026-11-25", "valid until 2026-12-28"
-  const isoEndOnly = new RegExp(`\\b${BOUND_CUE}\\s+${ISO_RE}(?!\\d|:\\d)`, "gi");
+  const isoEndOnly = RE_ISO_END_ONLY;
   for (const m of text.matchAll(isoEndOnly)) {
     const [, y, mo, d] = m;
     const end = parseIso(y, mo, d);
@@ -338,9 +369,8 @@ export function findDates(
       s.claimType === "offer" || s.claimType === "loyalty_perk" ? s.matchTerms : [],
     ) ?? [];
 
-  const HOLIDAY_PREP = "(?:through|thru|until|till|by|before|ends?|ending)";
-  for (const hDef of HOLIDAY_DEFS) {
-    const holidayRegex = new RegExp(`\\b(${HOLIDAY_PREP})\\s+(?:the\\s+)?(${hDef.nameRe})(?![\\w])`, "gi");
+  for (const [holidayIdx, hDef] of HOLIDAY_DEFS.entries()) {
+    const holidayRegex = RE_HOLIDAYS[holidayIdx];
     for (const m of text.matchAll(holidayRegex)) {
       const matchStart = m.index!;
       const matchEnd = matchStart + m[0].length;
@@ -377,8 +407,7 @@ export function findDates(
   }
 
   // 3f. Date-based stay eligibility: "<date> stays are eligible / included / covered"
-  const ELIGIBLE_STAYS = "\\s+stays?\\s+(?:are|is)\\s+(?:eligible|included|covered)\\b";
-  const singleStayMD = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${ELIGIBLE_STAYS}`, "gi");
+  const singleStayMD = RE_SINGLE_STAY_M_D;
   for (const m of text.matchAll(singleStayMD)) {
     const [, mo, d, y] = m;
     const date = mk(y ? Number(y) : undefined, monthNumber(mo), Number(d), reference);
@@ -393,7 +422,7 @@ export function findDates(
     }
   }
 
-  const singleStayDM = new RegExp(`\\b${DAY}\\s+(${MONTH_RE})${YEAR}${ELIGIBLE_STAYS}`, "gi");
+  const singleStayDM = RE_SINGLE_STAY_D_M;
   for (const m of text.matchAll(singleStayDM)) {
     const [, d, mo, y] = m;
     const date = mk(y ? Number(y) : undefined, monthNumber(mo), Number(d), reference);
@@ -408,7 +437,7 @@ export function findDates(
     }
   }
 
-  const rangeStay = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${DASH}(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}${ELIGIBLE_STAYS}`, "gi");
+  const rangeStay = RE_RANGE_STAY;
   for (const m of text.matchAll(rangeStay)) {
     const [, m1, d1, y1, m2, d2, y2] = m;
     const mo1 = monthNumber(m1);
@@ -433,17 +462,17 @@ export function findDates(
     const y = Number(s.slice(0, 4));
     return [s, isoDate(y, mo, lastDayOfMonth(y, mo))];
   };
-  const monthStays = new RegExp(`\\b(${MONTH_RE})\\s+(?:stays|getaways|nights|visits|trips)\\b`, "g");
+  const monthStays = RE_MONTH_STAYS;
   for (const m of text.matchAll(monthStays)) {
     const [s, e] = monthWindow(monthNumber(m[1]));
     add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e, inlineRole: "stay" });
   }
-  const staysIn = new RegExp(`\\b(?:stays?|staying|visits?)\\s+(?:in|during|throughout)\\s+(${MONTH_RE})(?!\\s*\\d)\\b`, "g");
+  const staysIn = RE_STAYS_IN;
   for (const m of text.matchAll(staysIn)) {
     const [s, e] = monthWindow(monthNumber(m[1]));
     add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e, inlineRole: "stay" });
   }
-  const throughMonth = new RegExp(`\\b(?:valid\\s+(?:until|through|thru|till|by|to)|through|thru|until|till)(?: the end of)?\\s+(${MONTH_RE})(?!\\s*\\d)\\b`, "gi");
+  const throughMonth = RE_THROUGH_MONTH;
   for (const m of text.matchAll(throughMonth)) {
     const [, e] = monthWindow(monthNumber(m[1]));
     add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: e });

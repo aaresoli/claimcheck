@@ -11,7 +11,6 @@ export function proxy(request: NextRequest) {
   const decision = getProxyDecision({
     pathname: request.nextUrl.pathname,
     search: request.nextUrl.search,
-    cookies: request.cookies,
     headers: request.headers,
   });
 
