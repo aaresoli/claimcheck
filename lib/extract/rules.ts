@@ -369,6 +369,19 @@ function allRoomTypes(text: string, sentence: Sentence | undefined, roomTypes: s
   return [...new Set(roomTypeHits(text, sentence, roomTypes).map((h) => h.name))];
 }
 
+/**
+ * The room type a price whose own sentence names none takes from just above it: the sentence immediately before, in
+ * the same paragraph (no blank line between; a heading line holding only "Spectacular Suites" is such a sentence), when
+ * that sentence names exactly one room type and states no price of its own (else it speaks for its own price).
+ */
+function roomTypeAbove(text: string, sentences: Sentence[], si: number, roomTypes: string[]): string | undefined {
+  if (si <= 0 || !sentences[si]) return undefined;
+  const prev = sentences[si - 1];
+  if (/\n[ \t]*\n/.test(text.slice(prev.end, sentences[si].start)) || PRICE_IN.test(prev.text)) return undefined;
+  const names = allRoomTypes(text, prev, roomTypes);
+  return names.length === 1 ? names[0] : undefined;
+}
+
 function sentenceIndex(sentences: Sentence[], offset: number): number {
   const s = sentences.find((x) => offset >= x.start && offset < x.end);
   return s ? s.index : sentences.length - 1;
@@ -503,7 +516,7 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions)
         const namedTypes = allRoomTypes(normalized, sentence, roomTypes);
         if (namedTypes.length) value = { ...value, roomTypes: namedTypes };
       }
-      const roomType = nearestRoomType(normalized, sentence, c.start, roomTypes, c.end);
+      const roomType = nearestRoomType(normalized, sentence, c.start, roomTypes, c.end) ?? (value.range ? undefined : roomTypeAbove(normalized, sentences, si, roomTypes));
       if (roomType) value = { ...value, roomType };
       if (value.role === "rate" && sentence) {
         const sendDate = opts.campaign?.sendDate ?? opts.referenceDate;
