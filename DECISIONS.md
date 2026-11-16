@@ -2148,6 +2148,16 @@ Branch `improvements/audit-nov15` holds the fixes that change no verdict; branch
 - **Model-mode figures come from a rerun, not a replay.** The Nov 16 local-model run asked the model again; its
   answers are cached in a local folder for replays, but no cache existed for the Nov 14 run.
 
+### UI declutter (Nov 16)
+- **`/evaluate` opens on the blind set.** With no `?set=` the page shows Holdout R, the result the demo quotes, not the
+  original corpus at 100%. Only Holdout R sits under "Blind first run of the final checker": the Holdout L, N and O
+  tabs show scores from after their misses were fixed, so they stay with the development sets.
+- **Removed, never reworded into a new figure.** Every number still on a page comes from the same result file as
+  before. The pooled first-run figure on `/how-it-works` now names the seven sets it pools.
+- **The review timer is hidden on `/review`, not removed.** Timings are still stored; the human study is on hold, and
+  a counter ticking during a demo reads as a time limit.
+- **Owner routing is merged on the page only.** `lib/sme/control-matrix.ts` and the SME pack keep the nine rows.
+
 ### Left as is
 - Prompt delimiting of email text, state growth and the 20,000-character timing: see the accepted limits in
   `PROGRESS.md`.

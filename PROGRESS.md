@@ -495,6 +495,21 @@ Claude Fable 5.2; audits and code by Claude Opus 5.5 (high). Findings: `AUDIT_RE
   P false alarms 38/297 to 39/297, Holdout Q expected verdict 34/50 to 35/50. A rerun asks the model again, so these
   one-claim moves mix the fixes with run-to-run variation. Ablation and mutation results rerun: unchanged. README,
   `docs/TECHNICAL_REPORT.md`, `docs/PROJECT_WRITEUP.md` and the architecture handoff updated to the new figures.
+- [x] BA.8 UI declutter (`57d4c5b`), from the read-only UI review of Nov 15 (`03-ui-review.md`, kept with the audit
+  reports). `/evaluate` opens on Holdout R, with development sets and per-email rows behind disclosures and the human
+  study block cut to one line; the Holdout story is told once, on `/research`; `/review` no longer shows the review
+  timer (timings are still recorded; `/evaluate/study` still shows it) and states one exclusion count on Step 2;
+  `/how-it-works` links to `/data-sources` for the three tables it repeated and shows owner routing as one
+  control-matrix row (the SME pack keeps nine); `/data-sources` has one role prompt above the attention table, which
+  also fixes a button that overflowed; `/brand`, `/rollout` and the home page lose repeated blocks. Rendered words:
+  home 1,296 to 975, `/research` 4,384 to 2,592, `/how-it-works` 4,667 to 2,765, `/evaluate` first screen 1,913 to
+  1,165. No number or result changed. `FEEDBACK_TRACE.md` rows F2, F7, F8, F11, F12 and one `DEMO_SCRIPT.md` aside
+  updated. Code by Claude Opus 5.5 (high), reviewed by Claude Fable 5.2.
+- [x] BA.9 Final checks on `improvements/audit-nov15-close` before the merge to `main` (Nov 16): typecheck and lint
+  clean, Vitest 1,346/1,346 (136 files), build clean, Playwright 69/69.
+- [ ] Not applied from the UI review, left for the owner: collapsing the claim library and "More checks" on
+  `/review`, one hotel pair on `/voice`, moving the Run evaluation button, removing the voice profile proposal tool,
+  folding `/why` and `/impact` into other pages.
 - [ ] Accepted limits, not fixed: the rules-only half of C8 (a verb negation beside a feature, as in "our spa does
   not take hotel guests", still passes in rules mode; a fix would change verdicts on unseen copy); C2 (above); prompt
   delimiting of email text (a prompt change, so every model-mode number would need a new run); uncapped growth of
