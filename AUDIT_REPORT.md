@@ -448,3 +448,76 @@ check and Holdout R"):
   measurement on real reviewer-labelled copy; a blind set written by a person who has not seen the checker; the human
   study (on hold); the recorded demo backup (the owner records it). The checker remains a triage aid, not an approval
   gate.
+
+## 9. Back-end audit (November 15, 2026)
+
+Two read-only reviews, each finding reproduced by a probe script with invented text before it was reported. "A" is
+branch `improvements/audit-nov15` (no verdict changes); "B" is branch `improvements/audit-nov15-checker-fixes` (one
+commit per finding). Baseline at `7a84b17`: Vitest 1,198/1,198.
+
+### Checker core
+
+| Id | Finding | Status |
+|---|---|---|
+| C1 | A quantity detail was backed by any number in the source ("stay just one night" passed a 2-night-minimum offer) | Fixed, B |
+| C2 | A count before an included item ("20 welcome cocktails") was never checked | Fixed, B (changes 1 Holdout R row) |
+| C3 | Prices in £, GBP, CAD, ¥ or a trailing US$ produced no claim; C$ was read as US$ | Fixed, B |
+| C4 | "100% off" and "half off" were never extracted | Fixed, B |
+| C5 | A price tied to a month outside the campaign was judged on the campaign's month | Fixed, B |
+| C6 | A soft hyphen or similar inside a number split it, and the fix left garbage text | Fixed, A |
+| C7 | Emoji shifted which characters the link guards blank (code points against UTF-16 offsets) | Fixed, B |
+| C8 | Link guards did not refuse a sentence that denies what the record offers | Link half fixed, B; rules half open |
+| C9 | Fix verification made a check roughly cubic in length (20,000 characters: 40 s) | Improved, A (9.2 s) |
+| C10 | The send-window report ignored deadlines stated in the copy | Fixed, A |
+| C11 | "$289 a week" passed against the nightly rate | Fixed, B |
+| C12 | Fee amounts were matched without their unit | Fixed, B |
+| C13 | A room type named on the line above the price was ignored | Fixed, B |
+| C14 | "the 10th of January" and "mid-January" were not read | Fixed, B |
+| C15 | "December 18 through 3 January" was read as ending Dec 3 of the next year | Fixed, B |
+| C16 | A wrong value against a source not valid for the dates is reported only as a date gap | Open |
+
+### Model calls, scoring, workflow, API and access
+
+| Id | Finding | Status |
+|---|---|---|
+| B1 | With only the access code set, any Bearer header opened every `/api` route | Fixed, A |
+| B2 | Model-found features were matched by substring ("spacious suites" read as a spa claim) | Fixed, B |
+| B3 | Hosted truncation, refusal and schema failure were all "LLM call failed" | Fixed, A |
+| B4 | Extraction was one call capped at 4,000 tokens; hosted reasoning shares small caps | Fixed, A |
+| B5 | Linking kept the first of two conflicting model answers | Fixed, B |
+| B6 | The audit chain stayed "HMAC verified" after its MACs were stripped and hashes recomputed | Fixed, A; deleting the newest record is a stated limit |
+| B7 | Rollout ignored registry overrides | Fixed, A |
+| B8 | Approval bound to the newest check of the text, not the reviewer's own | Fixed, A |
+| B9 | Voice mechanics drop the body's last three lines as the footer | Open (moves the voice-separation numbers) |
+| B10 | An empty email was labelled "On brand … voice 4/5" | Fixed, A |
+| B11 | `/evaluate` downloads exported the blind set's per-email rows | Fixed, A |
+| B12 | An HTML approval's hash ignores image `src` | Open |
+| B13 | Anyone could start the fabrication test and overwrite the committed result | Fixed, A |
+| B14 | HTML input got past the 20,000-character cap | Fixed, A |
+| B15 | Runtime state grows without bound and is parsed on every request | Part fixed, A (one read per request) |
+
+### Measured effect of branch B (rules only, development scores)
+
+| | Before | After |
+|---|---|---|
+| Holdout M caught | 34/67 | 35/67 |
+| Holdout Q expected verdict | 33/50 | 34/50 |
+| Caught, every other development set | unchanged | unchanged |
+| False alarms, every development set | unchanged | unchanged |
+| Claim rows changed, development sets | | 4 (two new passing date claims, one new catch, one reason corrected) |
+| Claim rows changed, Holdout R | | 0 without C2; 1 with C2 (counted, not read) |
+
+`eval-results/latest.json` and the documents that quote it were not regenerated on branch B, and the model-mode fixes
+there (C7, C8, B2, B5) have not been measured: no model was run in this audit.
+
+### Found sound
+Date arithmetic and year rollover; the decision table (its default is CLARIFY, never PASS); determinism (no random
+numbers, no real clock after this audit); HTML canonicalisation; store concurrency; the approval gate apart from B8;
+the template drafter (0 unsupported claims in 232 campaigns); the Wilson intervals, checked by hand; "the verifier
+never trusts the generator" on every path apart from B2 and B5.
+
+### Speed and size
+On a production build every page renders in under 60 ms on the server (`/voice` 95 ms before this audit, about 20 ms
+after). Development emails check in a median 12 ms. A dead-code scan found no unused file in the app and no unused
+dependency; 13 dead symbols were removed.
+

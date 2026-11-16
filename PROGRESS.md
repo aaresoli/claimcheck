@@ -459,3 +459,25 @@ materials. Decisions: DECISIONS.md "UI pass 2: the form's materials". No user-vi
 - [x] Merged to `main` and pushed (Nov 15, merge fa6da92; tree identical to the checked commit 4a6cb13).
 - [ ] The printable audit record was not restyled in this pass, and the error page was read, not seen.
 
+## Back-end audit (Nov 15, 2026, branch `improvements/audit-nov15`)
+
+A full audit of the back end at the owner's request: two read-only reviews (checker core; model calls, scoring,
+workflow, API and access), every finding reproduced by a probe with invented text, then fixes. Planned and reviewed by
+Claude Fable 5.2; audits and code by Claude Opus 5.5 (high). Findings: `AUDIT_REPORT.md` section 9. Decisions:
+`DECISIONS.md` "Back-end audit (Nov 15, 2026)". Holdout R was not read; its changed rows were counted only.
+
+- [x] BA.1 Audit of the checker core: 16 findings (C1 to C16), 7 simplifications.
+- [x] BA.2 Audit of model calls, scoring, workflow, API and access: 15 findings (B1 to B15), 5 simplifications.
+- [x] BA.3 Batch A1 (`c17673c`): access, approval integrity and model-call fixes (B1, B3, B4, B6, B7, B8, B10, B11, B13,
+  B14, part of B15). Verdict snapshot: 0 differences.
+- [x] BA.4 Batch A2 (`46b6385`): checker speed (20,000 characters of dense copy 40.6 s to 9.2 s; 5 KB 1.6 s to
+  0.76 s), send-window deadlines (C10), invisible characters (C6), duplicate and dead code, `/voice` computed once per
+  process. `checkEmail` output identical on all 254 corpus emails and scenarios.
+- [x] Checks on this branch: typecheck and lint clean, Vitest 1,257/1,257 (119 files), build clean, Playwright 69/69.
+- [ ] Not merged to `main`: the owner decides.
+- [ ] Left open from the audit: B9 (the voice scorer drops the body's last three lines as the footer; fixing it moves
+  the voice-separation numbers the 4.0 floor rests on), B12 (an HTML approval's hash ignores image `src`), C16 (a wrong
+  value against a source that is not valid for the dates is reported only as a date gap), the rules-only half of C8 (a
+  verb negation beside a feature), prompt delimiting of email text (a prompt change, so it needs a model re-run),
+  uncapped growth of runtime state (rest of B15), and a 20,000-character body still taking about 9 s.
+
