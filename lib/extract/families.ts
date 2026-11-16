@@ -140,6 +140,17 @@ const MONEY_RE =
 const SUFFIX_RE =
   /^(?:\s*(?:\/\s?(?:night|nt)\b|(?:per|a|each)\s+(?:room\s+)?(?:per\s+)?night\b|nightly\b|for\s+(?:a\s+|the\s+)?(?:\w+)[- ]nights?(?:\s+stay)?\b|for\s+\w+\s+nights\b|per\s+stay\b|for\s+the\s+weekend\b))?(?:\s*(?:total|all-in|all in)\b)?/i;
 
+/**
+ * A period other than a night or a stay written right after a price ("$289 a week", "weekly", "per hour", "for the whole
+ * week"): the price is not a nightly price, so no nightly record may back it.
+ */
+const PERIOD_AFTER =
+  /^\s*(?:(?:per|a|an|each)\s+(week|month|hour|year)\b|\/\s?(wk|week|mo|month|hr|hour)\b|(weekly|monthly|hourly|yearly|annually)\b|for\s+(?:a|an|one|the|the\s+whole|the\s+entire|a\s+whole|a\s+full)\s+(week|month)\b(?![- ]?(?:end|long))|for\s+(?:a|an|one|the)\s+(week|month)[- ]long\b)/i;
+const PERIOD_OF: Record<string, "week" | "month" | "hour" | "year"> = {
+  week: "week", wk: "week", weekly: "week", month: "month", mo: "month", monthly: "month",
+  hour: "hour", hr: "hour", hourly: "hour", year: "year", yearly: "year", annually: "year",
+};
+
 function currencyOf(symbol: string): Currency {
   const s = symbol.trim().toUpperCase();
   return s === "€" || s.startsWith("EUR") ? "EUR" : "USD";
@@ -301,6 +312,8 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
 
       let per: "night" | "stay" | "unspecified" = "unspecified";
       let nights: number | undefined;
+      const periodMatch = PERIOD_AFTER.exec(after);
+      const period = periodMatch ? PERIOD_OF[(periodMatch.slice(1).find(Boolean) ?? "").toLowerCase()] : undefined;
       const scanText = totalAfterMatch ? totalAfterMatch[0].toLowerCase() : suffixText;
       if (/night\b|\/nt|nightly/.test(scanText) && !/nights/.test(scanText) && !/-night/.test(scanText)) per = "night";
       const nightsMatch = /(\w+)[- ]nights?/.exec(scanText) ?? /for\s+(\w+)\s+nights/.exec(scanText);
@@ -439,6 +452,7 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
           feeName,
           featureId,
           ...(range ? { range } : {}),
+          ...(period ? { period } : {}),
         },
         confidence: 0.95,
         priority: PRIORITY.money,

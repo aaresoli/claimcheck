@@ -691,6 +691,8 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
      * and lower-case, when it names no room type: only rates whose room type contains the noun back the price.
      */
     roomNoun: z.string().optional(),
+    /** A period other than a night or a stay the price is stated for ("$289 a week"): no nightly record backs it. */
+    period: z.enum(["week", "month", "hour", "year"]).optional(),
   }),
   z.object({ kind: z.literal("no_fee"), feeName: z.string() }),
   z.object({
