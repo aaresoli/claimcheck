@@ -118,10 +118,20 @@ function exceptionSubstitutes(ctx: VerifyContext, featureId: string | undefined,
 
 /**
  * A fee amount matches its record per unit, or — for a per-night fee — as the total over the nights the sentence states
- * ("$70 in destination fees" for two nights of a $35 nightly fee).
+ * ("$70 in destination fees" for two nights of a $35 nightly fee). A fee the copy states for the whole stay ("per stay",
+ * "for two nights") matches a per-night fee only as that total, so with no night count it cannot match; a fee with no
+ * unit stated ("a $35 destination fee") matches the nightly amount.
  */
-function feeAmountMatches(fee: { amount: number; per: string }, amount: number, nights: number | undefined): boolean {
-  return eq(fee.amount, amount) || (fee.per === "night" && nights !== undefined && nights > 1 && eq(fee.amount * nights, amount));
+function feeAmountMatches(fee: { amount: number; per: string }, amount: number, per: string, nights: number | undefined): boolean {
+  const total = fee.per === "night" && nights !== undefined && nights >= 1 && eq(fee.amount * nights, amount);
+  if (fee.per === "night" && per === "stay") return total;
+  return eq(fee.amount, amount) || (nights !== undefined && nights > 1 && total);
+}
+
+/** The unit a fact sheet states right after an amount ("$55 per night", "$75 cleaning fee per stay"). */
+function sheetUnit(after: string): string {
+  const m = /^[^.;,]*?\b(?:per|a|each)\s+(night|stay)\b|^\s*(?:\/\s*)?(night)(?:ly)?\b/i.exec(after);
+  return (m?.[1] ?? m?.[2])?.toLowerCase() ?? "unspecified";
 }
 
 const SHEET_MONEY = /([$€])\s?(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s?(USD|EUR|€)/gi;
@@ -146,11 +156,11 @@ function factSheetCharges(claim: Claim, ctx: VerifyContext, feeName: string): Dr
       if (!words.some((w) => new RegExp(`\\b${w}`).test(about))) continue;
       const amounts = [...a.detail.matchAll(SHEET_MONEY)]
         .filter((m) => currencyOfSymbol(m[1] ?? m[4]) === v.currency)
-        .map((m) => Number(m[2] ?? m[3]));
+        .map((m) => ({ amount: Number(m[2] ?? m[3]), per: sheetUnit(a.detail.slice(m.index + m[0].length)) }));
       if (!amounts.length) continue;
       out.push({
         source: s,
-        relation: amounts.some((x) => eq(x, v.amount)) ? "match" : "mismatch",
+        relation: amounts.some((x) => feeAmountMatches(x, v.amount, v.per, v.nights)) ? "match" : "mismatch",
         sourceValue: `${label}: ${a.detail}`,
       });
     }
@@ -341,7 +351,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
         );
         const feeDrafts: Draft[] = fees.map((s) => ({
           source: s,
-          relation: s.value.kind !== "none" && s.value.currency === v.currency && feeAmountMatches(s.value, v.amount, v.nights) ? "match" : "mismatch",
+          relation: s.value.kind !== "none" && s.value.currency === v.currency && feeAmountMatches(s.value, v.amount, v.per, v.nights) ? "match" : "mismatch",
           sourceValue:
             s.value.kind === "none"
               ? `No ${s.value.feeName}`
