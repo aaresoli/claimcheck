@@ -47,13 +47,17 @@ export function DraftStep({
   llm: boolean;
   modeNote?: string;
   onDraft: (d: EmailDraft) => void;
-  onGenerate: (risk: RiskKind | null) => void;
+  /** `regenerate`: the model already drafted this campaign, so ask it for a different draft. */
+  onGenerate: (risk: RiskKind | null, regenerate: boolean) => void;
   onPasteMode: () => void;
   onBack: () => void;
   onNext: () => void;
 }) {
   const [tab, setTab] = useState<"generate" | "paste">(origin === "pasted" ? "paste" : "generate");
   const [risk, setRisk] = useState<RiskKind | "">("");
+  // The model writes the draft only with no planted mistake; a repeat is the same request as the draft on screen.
+  const byModel = llm && !risk;
+  const repeat = origin === "generated" && (generator?.injected ?? null) === (risk || null);
   const [showPasteHtml, setShowPasteHtml] = useState(false);
   const [rawHtml, setRawHtml] = useState("");
   const [converting, setConverting] = useState(false);
@@ -217,9 +221,12 @@ export function DraftStep({
                   </select>
                 </div>
               </details>
-              <Button onClick={() => onGenerate(risk || null)} disabled={generating} className="w-full">
-                {generating ? "Generating…" : origin === "generated" ? "Regenerate draft" : "Generate draft"}
+              <Button onClick={() => onGenerate(risk || null, repeat && byModel)} disabled={generating} className="w-full">
+                {generating ? "Generating…" : !repeat ? "Generate draft" : byModel ? "Regenerate draft" : "Reset to template draft"}
               </Button>
+              {repeat && !byModel && !generating && (
+                <p className="text-[0.8125rem] leading-5 text-ink-soft">The template gives the same draft every time. Resetting discards your edits.</p>
+              )}
               {generator && (
                 <div className="rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
                   <p className="font-semibold text-ink">Generator tags (not trusted)</p>

@@ -234,6 +234,28 @@ test("hand edit after a check: going back to the draft, changing the text and pr
   await expect(page.getByRole("list", { name: "Claims", exact: true })).toContainText("25%");
 });
 
+test("sample-data mode: after Generate the button resets to the template draft and says it gives the same draft", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /Edit after check/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Generate draft", exact: true }).click();
+  const reset = page.getByRole("button", { name: "Reset to template draft" });
+  await expect(reset).toBeVisible();
+  await expect(page.getByText("The template gives the same draft every time. Resetting discards your edits.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Regenerate draft" })).toHaveCount(0);
+
+  const body = page.getByLabel("Body");
+  const generated = await body.inputValue();
+  await body.fill(`${generated}\nA line typed by hand.`);
+  await reset.click();
+  await expect(body).toHaveValue(generated);
+
+  // Choosing a planted mistake is a different request, so the button offers to generate it.
+  await page.getByText("Try a review scenario: add a mistake").click();
+  await page.getByLabel("Mistake to add").selectOption("wrong_price");
+  await expect(page.getByRole("button", { name: "Generate draft", exact: true })).toBeVisible();
+});
+
 test("pre-flight while drafting: a new claim is flagged before the check, selected in the editor, and the full check agrees", async ({ page }) => {
   await page.goto("/review");
   await page.getByRole("button", { name: /Edit after check/ }).click();

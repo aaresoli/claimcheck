@@ -185,11 +185,11 @@ export function ReviewWorkspace({
     loadScope(s.campaign);
   };
 
-  const onGenerate = (risk: RiskKind | null) => {
+  const onGenerate = (risk: RiskKind | null, regenerate: boolean) => {
     setBusyWhat("generate");
     startTransition(async () => {
       try {
-        const g = await generateAction({ campaign: state.campaign, risk, useLlm: true });
+        const g = await generateAction({ campaign: state.campaign, risk, useLlm: true, regenerate });
         setModeNote(g.modeNote);
         patch({
           draft: g.draft,
