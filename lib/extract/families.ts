@@ -130,8 +130,12 @@ export function extractRestricted(text: string, sentences: Sentence[]): RawClaim
 /* Money                                                               */
 /* ------------------------------------------------------------------ */
 
+/**
+ * A US dollar or euro amount. A "$" written after letters ("C$", "A$", "HK$") is another dollar the registry does not
+ * model, so it is not read here (the safety net's ANY_PRICE_SOURCE sends it to a person); "US$" is read as US dollars.
+ */
 const MONEY_RE =
-  /(?:(US\$|\$|€|\bUSD\s?|\bEUR\s?)\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?)|(?:\b(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s?(?:(dollars|euros|USD|EUR)\b|(€)))/gi;
+  /(?:((?<![A-Za-z])US\$|(?<![A-Za-z])\$|€|\bUSD\s?|\bEUR\s?)\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?)|(?:\b(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s?(?:(dollars|euros|USD|EUR)\b|(€)))/gi;
 
 const SUFFIX_RE =
   /^(?:\s*(?:\/\s?(?:night|nt)\b|(?:per|a|each)\s+(?:room\s+)?(?:per\s+)?night\b|nightly\b|for\s+(?:a\s+|the\s+)?(?:\w+)[- ]nights?(?:\s+stay)?\b|for\s+\w+\s+nights\b|per\s+stay\b|for\s+the\s+weekend\b))?(?:\s*(?:total|all-in|all in)\b)?/i;
@@ -163,7 +167,7 @@ const NUMBER_WORDS_STR =
   "(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|a|an|and)";
 
 const WORDS_MONEY_RE = new RegExp(
-  `(?:(US\\$|\\$|€|\\bUSD\\s?|\\bEUR\\s?)\\s*(${NUMBER_WORDS_STR}(?:[\\s-]+${NUMBER_WORDS_STR})*)(?![a-z]))|(?:\\b(${NUMBER_WORDS_STR}(?:[\\s-]+${NUMBER_WORDS_STR})*)\\s+(dollars|euros|USD|EUR)\\b)`,
+  `(?:((?<![A-Za-z])US\\$|(?<![A-Za-z])\\$|€|\\bUSD\\s?|\\bEUR\\s?)\\s*(${NUMBER_WORDS_STR}(?:[\\s-]+${NUMBER_WORDS_STR})*)(?![a-z]))|(?:\\b(${NUMBER_WORDS_STR}(?:[\\s-]+${NUMBER_WORDS_STR})*)\\s+(dollars|euros|USD|EUR)\\b)`,
   "gi",
 );
 

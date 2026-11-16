@@ -193,3 +193,15 @@ export function parseNumberWords(text: string): number | undefined {
   }
   return total + current;
 }
+
+/**
+ * Currency codes copy may write beside an amount. Only USD and EUR are modelled (`Currency`); the rest must never be
+ * read as either, so the safety net sends them to a person.
+ */
+const CURRENCY_CODES = "USD|EUR|GBP|CAD|AUD|NZD|JPY|CNY|RMB|HKD|SGD|CHF|MXN|INR|AED|SEK|NOK|DKK|ZAR|BRL";
+/**
+ * An amount of money in any currency: a currency symbol before or after the digits ("$289", "£240", "240 €", "240 US$",
+ * "HK$240"), a currency code before or after them, or "dollars"/"euros" after them. The one pattern for "is there a price
+ * here", shared by the claim-free safety net and the price-counting rules in lib/extract/rules.ts.
+ */
+export const ANY_PRICE_SOURCE = String.raw`\p{Sc}\s?\d|\b\d+(?:[.,]\d+)?\s?(?:[A-Z]{0,3}\p{Sc}|(?:${CURRENCY_CODES}|dollars|euros)\b)|\b(?:${CURRENCY_CODES})\s?\d`;
