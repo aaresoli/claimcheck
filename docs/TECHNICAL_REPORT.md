@@ -224,8 +224,8 @@ interpretations of public positioning. Mock tone is a labeled lexical estimate f
 no cue words is reported as not assessed and left out of the score (cue words in required boilerplate, links and
 `[NEEDS SOURCE: …]` placeholders do not count). Configured LLM tone assesses all four scales with structured positions
 and located verbatim evidence. The advisory "on brand" label needs a voice score of 4.0/5 (`VOICE_FLOOR`); it never
-blocks approval. In `eval-results/voice-separation.json`, 236 of 257 development drafts reach 4.0 on their own
-brand's profile and 116 on the other brand's (at the earlier 3.0, 257 and 256); blind Holdout R gives 16 of 18 and
+blocks approval. In `eval-results/voice-separation.json`, 237 of 257 development drafts reach 4.0 on their own
+brand's profile and 122 on the other brand's (at the earlier 3.0, 257 and 256); blind Holdout R gives 16 of 18 and
 6 of 18. The scores are rule-based, the corpus was written to test claims, and no human voice ratings exist yet. Mechanics formulas are unchanged; required email elements
 remain in the compliance gate, outside the voice score. The suggestion filter drops a rewrite if extraction finds
 a claim with a new type and normalized value.

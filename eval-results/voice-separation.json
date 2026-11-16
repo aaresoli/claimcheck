@@ -18,8 +18,8 @@
         "ownHigher": 40,
         "tie": 0,
         "otherHigher": 4,
-        "meanOwn": 4.52,
-        "meanOther": 3.86
+        "meanOwn": 4.55,
+        "meanOther": 3.89
       },
       "byBrand": {
         "w-hotels": {
@@ -27,16 +27,16 @@
           "ownHigher": 23,
           "tie": 0,
           "otherHigher": 4,
-          "meanOwn": 4.51,
-          "meanOther": 3.86
+          "meanOwn": 4.53,
+          "meanOther": 3.88
         },
         "courtyard": {
           "n": 17,
           "ownHigher": 17,
           "tie": 0,
           "otherHigher": 0,
-          "meanOwn": 4.54,
-          "meanOther": 3.86
+          "meanOwn": 4.58,
+          "meanOther": 3.9
         }
       },
       "sweep": [
@@ -48,16 +48,16 @@
         {
           "floor": 3.5,
           "ownPass": 44,
-          "otherPass": 42
+          "otherPass": 43
         },
         {
           "floor": 4,
           "ownPass": 42,
-          "otherPass": 17
+          "otherPass": 19
         },
         {
           "floor": 4.5,
-          "ownPass": 29,
+          "ownPass": 33,
           "otherPass": 3
         }
       ]
@@ -141,8 +141,8 @@
         "ownHigher": 162,
         "tie": 20,
         "otherHigher": 31,
-        "meanOwn": 4.36,
-        "meanOther": 3.88
+        "meanOwn": 4.37,
+        "meanOther": 3.89
       },
       "byBrand": {
         "w-hotels": {
@@ -158,8 +158,8 @@
           "ownHigher": 110,
           "tie": 8,
           "otherHigher": 8,
-          "meanOwn": 4.43,
-          "meanOther": 3.81
+          "meanOwn": 4.44,
+          "meanOther": 3.82
         }
       },
       "sweep": [
@@ -170,18 +170,18 @@
         },
         {
           "floor": 3.5,
-          "ownPass": 210,
+          "ownPass": 211,
           "otherPass": 183
         },
         {
           "floor": 4,
-          "ownPass": 194,
-          "otherPass": 99
+          "ownPass": 195,
+          "otherPass": 103
         },
         {
           "floor": 4.5,
-          "ownPass": 90,
-          "otherPass": 8
+          "ownPass": 93,
+          "otherPass": 11
         }
       ]
     },
@@ -191,10 +191,10 @@
       ],
       "total": {
         "n": 18,
-        "ownHigher": 14,
-        "tie": 1,
+        "ownHigher": 15,
+        "tie": 0,
         "otherHigher": 3,
-        "meanOwn": 4.34,
+        "meanOwn": 4.35,
         "meanOther": 3.68
       },
       "byBrand": {
@@ -203,16 +203,16 @@
           "ownHigher": 5,
           "tie": 0,
           "otherHigher": 1,
-          "meanOwn": 4.25,
-          "meanOther": 3.72
+          "meanOwn": 4.28,
+          "meanOther": 3.73
         },
         "courtyard": {
           "n": 12,
-          "ownHigher": 9,
-          "tie": 1,
+          "ownHigher": 10,
+          "tie": 0,
           "otherHigher": 2,
           "meanOwn": 4.38,
-          "meanOther": 3.67
+          "meanOther": 3.66
         }
       },
       "sweep": [

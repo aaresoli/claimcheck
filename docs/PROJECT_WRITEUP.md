@@ -671,7 +671,7 @@ result?". `tests/verify/decision-table.test.ts` (27 tests) covers every row and 
   FEE_DISCLOSURE, UNAPPROVED_LINK or brand-category issue, and no missing email element) + voice score ≥ 4.0/5
   (`VOICE_FLOOR`, advisory: it decides only the label and never blocks approval). The floor comes from
   `eval-results/voice-separation.json` (`npm run eval:voice-separation`): of 257 development drafts (demo drafts and
-  every corpus set except Holdout R), 236 reach 4.0 on their own brand's profile and 116 on the other brand's; at
+  every corpus set except Holdout R), 237 reach 4.0 on their own brand's profile and 122 on the other brand's; at
   3.0, used by earlier builds, 257 and 256 do. Blind Holdout R, scored once: 16 of 18 and 6 of 18 at 4.0. These are
   rule-based scores on emails written to test claims, with no human voice ratings yet, so 4.0 is a working value to
   confirm with the sponsor. Voice never overrides a failed gate. Shown as a pill in Step 4 and defined on `/brand`.
