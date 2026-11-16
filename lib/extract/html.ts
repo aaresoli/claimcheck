@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { EmailDraft } from "@/lib/domain/schemas";
 
 /**
@@ -207,6 +208,15 @@ interface LinkContext {
 const MERGE_FIELD_RE = /\{\{[^{}]+\}\}|\*\|[^|*]+\|\*|%%[^%]+%%/g;
 
 /**
+ * A short fingerprint of an image's source, in letters only so that no extractor reads it as a number, price or link.
+ * Two different sources give different fingerprints; the same source always gives the same one.
+ */
+function imageRef(src: string): string {
+  const hex = createHash("sha256").update(src).digest("hex").slice(0, 16);
+  return [...hex].map((h) => String.fromCharCode(97 + parseInt(h, 16))).join("");
+}
+
+/**
  * Canonicalizes an HTML email to an EmailDraft with summary counts.
  * Deterministic and dependency-free.
  */
@@ -399,6 +409,10 @@ export function canonicalizeHtmlEmailWithSummary(input: {
             summary.imagesWithoutAlt++;
             appendToActive("[image without alt text]");
           }
+          // The approval hash covers this text, so the image file must be part of it: otherwise an approved banner could
+          // be swapped for another with the same alt text and the approval would still match (audit Nov 15, B12).
+          const src = attrs.src !== undefined ? decodeEntities(attrs.src).trim() : "";
+          if (src.length > 0) appendToActive(` [image ref ${imageRef(src)}]`);
         }
       } else if (tag === "br") {
         appendToActive("\n", false);
