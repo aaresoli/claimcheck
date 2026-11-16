@@ -53,8 +53,9 @@ export const FREE_WORDING =
 /** Negation, once the free wording above is removed ("no pool", "not available", "isn't offered"). */
 const NEGATION = /\b(?:no|not|never|none|without|cannot)\b|n't\b/i;
 
+/** `text` with the spans' characters as spaces. Spans are UTF-16 offsets (from `matchAll`), so is the indexing. */
 function blank(text: string, spans: Array<{ start: number; end: number }>): string {
-  const chars = [...text];
+  const chars = text.split("");
   for (const s of spans) for (let i = s.start; i < s.end && i < chars.length; i++) chars[i] = " ";
   return chars.join("");
 }

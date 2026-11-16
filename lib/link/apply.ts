@@ -58,7 +58,8 @@ export function linkTargets(draft: EmailDraft, claims: Claim[], verdicts: Verdic
     const s = splitSentences(text).find((x) => claim.start >= x.start && claim.start < x.end);
     const start = s?.start ?? claim.start;
     const end = Math.max(s?.end ?? claim.end, claim.end);
-    const chars = [...text.slice(start, end)];
+    // UTF-16 code units, as claim offsets are: spreading into code points would shift every blank after an emoji.
+    const chars = text.slice(start, end).split("");
     claims.forEach((other, j) => {
       if (j === index || other.part !== claim.part || verdicts[j]?.result !== "PASS") return;
       if (other.start < claim.end && claim.start < other.end) return;
