@@ -249,11 +249,11 @@ function nearestRoomType(text: string, sentence: Sentence | undefined, offset: n
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const MONTH_NAMES = "January|February|March|April|May|June|July|August|September|October|November|December";
 /**
- * A month named as a month, not inside a date ("29 December", "December 18" are dates) and not as the end or start of
+ * A month named as a month, not inside a date ("29 December", "the 10th of January", "December 18" are dates) and not as the end or start of
  * a longer period ("through December", "from January"); "this month" is the send date's month.
  */
 const MONTH_RE = new RegExp(
-  `(?<!\\d\\s?)(?<!\\b(?:through|thru|until|till|to|by|before|after|from|since)\\s+)\\b(${MONTH_NAMES}|this\\s+month)\\b(?!\\s?\\d)`,
+  `(?<!\\d\\s?)(?<!\\d(?:st|nd|rd|th)?\\s+(?:of\\s+)?)(?<!\\b(?:through|thru|until|till|to|by|before|after|from|since)\\s+)\\b(${MONTH_NAMES}|this\\s+month)\\b(?!\\s?\\d)`,
   "gi",
 );
 /** A date range inside the text ("December 10–15"): the price is tied to those dates, not to a month. */

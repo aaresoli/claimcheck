@@ -12,6 +12,9 @@ const MONTHS: Array<[RegExp, number]> = [
 export const MONTH_RE =
   "(?:Jan(?:uary|\\.)?|Feb(?:ruary|\\.)?|Mar(?:ch|\\.)?|Apr(?:il|\\.)?|May|June?|July?|Aug(?:ust|\\.)?|Sep(?:t(?:ember|\\.)?|\\.)?|Oct(?:ober|\\.)?|Nov(?:ember|\\.)?|Dec(?:ember|\\.)?)";
 const DAY = "(\\d{1,2})(?:st|nd|rd|th)?";
+/** A day written before its month, optionally as "the 10th of": the day group, then the words up to the month. */
+const DAY_FIRST = "(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?";
+const OF = "\\s+(?:of\\s+)?";
 const YEAR = "(?:,?\\s+(\\d{4}))?";
 const DASH = "\\s*(?:–|—|-|to|through|thru|until|till)\\s*";
 const BOUND_CUE = "(?:valid\\s+(?:until|through|thru|till|by|to)|by|before|through|thru|until|till|ends?|ending)";
@@ -185,17 +188,19 @@ const RE_NUM_RANGE = new RegExp(`\\b(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?\
 const RE_BETWEEN_NUM = new RegExp(`\\bbetween\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?\\s+and\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?!\\d|:\\d)`, "gi");
 const RE_ISO_RANGE = new RegExp(`\\b${ISO_RE}${DASH}${ISO_RE}(?!\\d|:\\d)`, "g");
 const RE_ISO_BETWEEN = new RegExp(`\\bbetween\\s+${ISO_RE}\\s+and\\s+${ISO_RE}(?!\\d|:\\d)`, "gi");
-const RE_RANGE_D_M = new RegExp(`\\b${DAY}(?:\\s+(${MONTH_RE}))?${DASH}${DAY}\\s+(${MONTH_RE})${YEAR}`, "g");
+const RE_RANGE_D_M = new RegExp(`\\b${DAY_FIRST}(?:${OF}(${MONTH_RE}))?${DASH}${DAY_FIRST}${OF}(${MONTH_RE})${YEAR}`, "g");
 const RE_END_ONLY = new RegExp(`\\b${BOUND_CUE}\\s+(${MONTH_RE})\\s+${DAY}${YEAR}(?!\\d|:\\d)`, "gi");
-const RE_END_ONLY_D_M = new RegExp(`\\b${BOUND_CUE}\\s+${DAY}\\s+(${MONTH_RE})${YEAR}`, "gi");
+const RE_END_ONLY_D_M = new RegExp(`\\b${BOUND_CUE}\\s+${DAY_FIRST}${OF}(${MONTH_RE})${YEAR}`, "gi");
 const RE_END_ONLY_NUM = new RegExp(`\\b${BOUND_CUE}\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?!\\d|:\\d)`, "gi");
 const RE_ISO_END_ONLY = new RegExp(`\\b${BOUND_CUE}\\s+${ISO_RE}(?!\\d|:\\d)`, "gi");
 const RE_SINGLE_STAY_M_D = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${ELIGIBLE_STAYS}`, "gi");
-const RE_SINGLE_STAY_D_M = new RegExp(`\\b${DAY}\\s+(${MONTH_RE})${YEAR}${ELIGIBLE_STAYS}`, "gi");
+const RE_SINGLE_STAY_D_M = new RegExp(`\\b${DAY_FIRST}${OF}(${MONTH_RE})${YEAR}${ELIGIBLE_STAYS}`, "gi");
 const RE_RANGE_STAY = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${DASH}(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}${ELIGIBLE_STAYS}`, "gi");
 const RE_MONTH_STAYS = new RegExp(`\\b(${MONTH_RE})\\s+(?:stays|getaways|nights|visits|trips)\\b`, "g");
 const RE_STAYS_IN = new RegExp(`\\b(?:stays?|staying|visits?)\\s+(?:in|during|throughout)\\s+(${MONTH_RE})(?!\\s*\\d)\\b`, "g");
 const RE_THROUGH_MONTH = new RegExp(`\\b(?:valid\\s+(?:until|through|thru|till|by|to)|through|thru|until|till)(?: the end of)?\\s+(${MONTH_RE})(?!\\s*\\d)\\b`, "gi");
+/** "early / mid / late <Month>", optionally after a bound word ("through mid-January"): a vague part of a month. */
+const RE_MONTH_PART = new RegExp(`\\b(?:(${BOUND_CUE})\\s+)?(early|mid|late)[-\\s]+(${MONTH_RE})(?!\\s*\\d)\\b`, "gi");
 const RE_HOLIDAYS = HOLIDAY_DEFS.map((hDef) => new RegExp(`\\b(${HOLIDAY_PREP})\\s+(?:the\\s+)?(${hDef.nameRe})(?![\\w])`, "gi"));
 
 /** Find date expressions in one sentence. Offsets are relative to `text`. */
@@ -521,7 +526,18 @@ export function findDates(
       add({ start: m.index!, end: m.index! + m[0].length, startDate: isoDate(refYear, 12, 15), endDate: isoDate(refYear + 1, 1, 5), inlineRole: "stay", vague: true });
     }
 
-    // 5e. Weekend calculations
+    // 5e. "mid-January", "through late December": the month's first, middle or last third.
+    for (const m of text.matchAll(RE_MONTH_PART)) {
+      const [, bound, part, mo] = m;
+      const month = monthNumber(mo.charAt(0).toUpperCase() + mo.slice(1));
+      const [first] = monthWindow(month);
+      const y = Number(first.slice(0, 4));
+      const lo = part.toLowerCase() === "early" ? 1 : part.toLowerCase() === "mid" ? 11 : 21;
+      const hi = part.toLowerCase() === "early" ? 10 : part.toLowerCase() === "mid" ? 20 : lastDayOfMonth(y, month);
+      add({ start: m.index!, end: m.index! + m[0].length, startDate: bound ? null : isoDate(y, month, lo), endDate: isoDate(y, month, hi), vague: true });
+    }
+
+    // 5f. Weekend calculations
     const refDate = new Date(`${reference}T00:00:00Z`);
     const dow = refDate.getUTCDay(); // 0 = Sun, 1 = Mon, ..., 5 = Fri, 6 = Sat
     let sat: string;
