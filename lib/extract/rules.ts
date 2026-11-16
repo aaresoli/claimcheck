@@ -30,7 +30,7 @@ import {
   extractUrgency,
 } from "./new-families";
 import { unverifiedDetails } from "./detail-net";
-import { CLAUSE_BREAK, EDGE_WORDS, escapeRegExp, findPhrase, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
+import { ANY_PRICE_SOURCE, CLAUSE_BREAK, EDGE_WORDS, escapeRegExp, findPhrase, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
 
 interface ExtractOptionsBase {
   registry?: Registry;
@@ -69,7 +69,7 @@ export function resolveOverlaps<T extends { start: number; end: number; priority
 const NET_FREE = /\b(?:(?<!\bfeel\s+|\b(?:when|if|once|whenever)\s+(?:one|it|they|some)\s+(?:is|are|becomes?)\s+)free(?!\s+time\b)|complimentary|included|on us|on the house|at no (?:extra )?(?:charge|cost))\b/i;
 const NET_SUPERLATIVE = /\b(?:best|lowest|cheapest|finest|greatest|hottest|biggest|largest|most (?:affordable|popular|luxurious|exclusive)|#1|number one|unbeatable|unmatched|unrivall?ed|world[- ]class)\b/i;
 const NET_GUARANTEE = /\bguarantee[ds]?\b|\bmoney back\b/i;
-const NET_PRICE = /[$€]\s?\d|\b\d+(?:[.,]\d+)?\s?(?:USD|EUR|dollars|euros)\b|\b(?:USD|EUR)\s?\d/i;
+const NET_PRICE = new RegExp(ANY_PRICE_SOURCE, "iu");
 /** A percentage or "half off" (C4): a discount or other figure no extractor read goes to a person. */
 const NET_PERCENT = /\d\s?(?:%|percent\b|per cent\b)|\bhalf[-\s]?(?:off|price[ds]?)\b/i;
 const NET_FACILITY = /\bour\s+(?:[\w-]+\s+){0,2}?(?:pool|spa|gym|sauna|tub|lounge|bar|rooftop|restaurant|terrace|garden|beach|marina|golf course|tennis courts?|club|cinema|library|concierge|butler|chef|deck|garage|shuttle|valet|hammam)s?\b/i;
@@ -105,7 +105,7 @@ const NET_URGENCY = /\b(?:rooms?\s+left\b|selling\s+out\b|sold\s+out\b|\d+\s+hou
 const RISK_WORDING = [
   { re: new RegExp(NET_FREE.source, "gi"), kind: "free" },
   { re: new RegExp(NET_GUARANTEE.source, "gi"), kind: "guarantee" },
-  { re: new RegExp(NET_PRICE.source, "gi"), kind: "price" },
+  { re: new RegExp(NET_PRICE.source, "giu"), kind: "price" },
 ] as const;
 
 /**
@@ -261,8 +261,8 @@ const MONTH_RE = new RegExp(
 /** A date range inside the text ("December 10–15"): the price is tied to those dates, not to a month. */
 const DATE_RANGE_IN = /\d{1,2}\s*(?:st|nd|rd|th)?\s*(?:[–-]|to|through)\s*\d/;
 /** A price in the text, so a clause can tell whether it holds one price or several. */
-const PRICE_IN = /[$€£]\s?\d|\d(?:[.,]\d+)?\s?(?:USD|EUR|GBP)\b/i;
-const PRICES_IN = new RegExp(PRICE_IN.source, "gi");
+const PRICE_IN = new RegExp(ANY_PRICE_SOURCE, "iu");
+const PRICES_IN = new RegExp(ANY_PRICE_SOURCE, "giu");
 /** Where a clause splits into conjuncts ("$124 in December and $114 in January"). */
 const CONJUNCT = /\s(?:and|but|while|whereas)\s|\s?&\s|\//i;
 
