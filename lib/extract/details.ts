@@ -212,6 +212,70 @@ export function quantityOf(detail: string): number | undefined {
   return m ? numberValue(m[0]) : undefined;
 }
 
+/** A unit word in one spelling: singular, "storeys"/"levels" as floors, guests as people, "hrs" as hour. */
+function unitKey(word: string): string {
+  const u = word.toLowerCase();
+  if (/^(?:floors?|stories|storeys?|story|levels?)$/.test(u)) return "floor";
+  if (/^(?:people|persons?|guests?)$/.test(u)) return "person";
+  if (/^(?:minutes?|mins?)$/.test(u)) return "minute";
+  if (/^(?:hours?|hrs?)$/.test(u)) return "hour";
+  if (/^(?:feet|foot|ft)$/.test(u)) return "foot";
+  if (/^(?:km|kilomet(?:er|re)s?)$/.test(u)) return "km";
+  if (/^met(?:er|re)s?$/.test(u)) return "meter";
+  return u.replace(/s$/, "");
+}
+const UNIT_WORD = new RegExp(String.raw`^(?:${UNIT})$`, "i");
+/** Words that make a count a ratio ("one per guest", "two each night"). */
+const RATIO_WORDS = new Set(["per", "each", "a", "an", "every"]);
+
+/** The words after a number up to the end of its phrase (a comma or sentence break): "-night minimum" → night, minimum. */
+function wordsAfter(text: string, from: number): string[] {
+  const rest = text.slice(from, from + 80);
+  const phrase = rest.slice(0, rest.search(/[.,;:!?()\n]|$/));
+  return phrase.split(/[\s-]+/).filter(Boolean).slice(0, 6);
+}
+
+type Count = { unit: string; ratio: boolean };
+
+/**
+ * What the `i`-th word after a number makes the number count, if it is a unit word: that unit (one spelling, see
+ * `unitKey`), and whether it is a ratio ("one per hotel guest" counts something per guest, not guests). A plain count's
+ * unit is within two words of the number; a ratio's within the phrase.
+ */
+function countAt(words: string[], i: number): Count | undefined {
+  if (!UNIT_WORD.test(words[i])) return undefined;
+  const ratio = words.slice(0, i).some((w) => RATIO_WORDS.has(w.toLowerCase()));
+  return i <= 2 || ratio ? { unit: unitKey(words[i]), ratio } : undefined;
+}
+
+/** The unit a quantity detail counts ("three floors" → floor, "a 2-night stay" → night, "one per guest" → a ratio). */
+export function quantityUnit(detail: string): Count | undefined {
+  const m = new RegExp(String.raw`(?<![\w.])${NUM}`, "i").exec(detail);
+  if (!m) return undefined;
+  const words = wordsAfter(detail, m.index + m[0].length);
+  for (let i = 0; i < words.length; i++) {
+    const c = countAt(words, i);
+    if (c) return c;
+  }
+  return undefined;
+}
+
+/**
+ * The numbers a text states counting the same thing (as `quantityUnit` reads it): "2-night minimum" and "two nights"
+ * both count nights; "60 guests" and "60 people" both count people; "one welcome cocktail per guest" counts per guest.
+ * Every unit word of the number's phrase is read, so "200 guest rooms" counts rooms as well as guests.
+ */
+export function quantitiesCounting(text: string, count: Count): number[] {
+  const out: number[] = [];
+  for (const m of text.matchAll(new RegExp(String.raw`(?<![\w.])${NUM}(?![\w%])`, "gi"))) {
+    const words = wordsAfter(text, m.index + m[0].length);
+    const n = numberValue(m[0]);
+    if (n === undefined) continue;
+    if (words.some((_, i) => { const c = countAt(words, i); return c?.unit === count.unit && c.ratio === count.ratio; })) out.push(n);
+  }
+  return out;
+}
+
 /** The same quantity in another unit a source may use ("two weeks" is 14 days). */
 export function quantityAlternatives(detail: string): number[] {
   const n = quantityOf(detail);

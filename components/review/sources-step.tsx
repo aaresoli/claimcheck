@@ -66,7 +66,10 @@ export function SourcesStep({ scope, loading, onBack, onNext }: { scope: ScopeRe
   }
   const overridden = new Set(scope.overriddenIds);
   const excluded = scope.excluded.filter((x) => showAll || x.assessment.brandInScope);
+  // Excluded for this hotel's brand: those in scope fail on dates or status alone, the rest on scope.
+  const brandExcluded = scope.excluded.filter((x) => x.assessment.brandInScope).length;
   const temporal = scope.excluded.filter((x) => x.assessment.inScope).length;
+  const scopeOnly = brandExcluded - temporal;
   return (
     <div className="grid gap-6 lg:grid-cols-5">
       <Card className="lg:col-span-3">
@@ -83,7 +86,7 @@ export function SourcesStep({ scope, loading, onBack, onNext }: { scope: ScopeRe
             return (
               <details key={t} className="border-t border-line first:border-t-0">
                 <summary className="font-heading cursor-pointer py-3.5 text-[0.9375rem] text-ink hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                  {CLAIM_TYPE_LABEL[t]} <span className="font-label text-[0.8125rem] font-normal text-ink-soft">· {list.length} sources · {ownerRole(list[0].source.ownerId)}</span>
+                  {CLAIM_TYPE_LABEL[t]} <span className="font-label text-[0.8125rem] font-normal text-ink-soft">· {list.length} source{list.length === 1 ? "" : "s"} · {ownerRole(list[0].source.ownerId)}</span>
                 </summary>
                 <ul className="mb-2 divide-y divide-line border-t border-line">
                   {list.map(({ source }) => (
@@ -108,7 +111,7 @@ export function SourcesStep({ scope, loading, onBack, onNext }: { scope: ScopeRe
             <h2 className="font-heading text-lg text-ink">Temporal authority</h2>
             <p className="mt-1.5 max-w-[70ch] text-sm leading-6 text-ink-soft">
               A source only counts if it is <strong>approved</strong>, applies to <strong>this hotel and region</strong>, and its windows cover the{" "}
-              <strong>send date, booking window and stay window</strong>. {temporal} source(s) for this hotel were excluded on dates or status alone.
+              <strong>send date, booking window and stay window</strong>. For this hotel, {brandExcluded} excluded: {temporal} on dates or status, {scopeOnly} on scope.
             </p>
           </div>
         </section>

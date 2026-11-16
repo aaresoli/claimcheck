@@ -39,14 +39,25 @@ function regexMatches(draft: EmailDraft, re: RegExp): VoiceEvidence[] {
   return (["subject", "preheader", "body"] as const).flatMap((part) =>
     [...draft[part].matchAll(re)].map((m) => ({ part, start: m.index, end: m.index + m[0].length, text: m[0] })));
 }
+/** Replaces each range with spaces (newlines kept), so the text keeps its length and line structure. */
+function blankRanges(text: string, ranges: Array<[number, number]>): string {
+  const chars = text.split("");
+  for (const [start, end] of ranges) for (let i = start; i < end; i++) if (chars[i] !== "\n") chars[i] = " ";
+  return chars.join("");
+}
 export function scoreMechanics(draft: EmailDraft, brand: Brand, registry: Registry = staticRegistry): VoiceDimension[] {
   const others = registry.brands.filter((b) => b.id !== brand.id);
   const text = `${draft.subject}\n${draft.preheader}\n${draft.body}`;
-  const prose = draft.body.split("\n").slice(0, -3).join("\n") || draft.body;
+  // Prose is the body minus the boilerplate tone also ignores (required-element lines, links, missing-source placeholders), so
+  // mechanics and tone agree on what the footer is (B9). Excluded characters are blanked, not removed, so offsets still
+  // point into the real body; a body that is nothing but boilerplate is measured whole, as before.
+  const excluded = toneExclusions(draft, brand).body;
+  const blanked = blankRanges(draft.body, excluded);
+  const prose = wordCount(blanked) ? blanked : draft.body;
   const words = Math.max(1, wordCount(prose));
   const sentenceTexts = prose.split(/(?<=[.!?])\s+|\n+/).filter((s) => /[A-Za-z]/.test(s));
   const avg = words / Math.max(1, sentenceTexts.length);
-  const body = sentences(draft).filter((s) => s.end <= prose.length);
+  const body = sentences(draft).filter((s) => prose === draft.body || !excluded.some(([start, end]) => s.start < end && s.end > start));
   const longest = [...body].sort((a, b) => wordCount(b.text) - wordCount(a.text))[0];
   const dims: VoiceDimension[] = [];
   const push = (d: Omit<VoiceDimension, "layer">) => dims.push({ ...d, layer: "mechanics" });

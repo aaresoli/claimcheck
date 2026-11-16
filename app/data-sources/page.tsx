@@ -342,7 +342,7 @@ export default async function DataSourcesPage() {
               </div>
             </details>
 
-            <details className={cn(card, "group mt-5")}>
+            <details id="legal-rules" className={cn(card, "group mt-5 scroll-mt-24")}>
               <summary className={summaryCls}>
                 <span className={summaryTitle}>
                   US and EU legal rule sets

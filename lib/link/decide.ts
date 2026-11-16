@@ -12,7 +12,8 @@ import { checkGuards, sentenceTerms, sharedTerms, unionGuard, type GuardResult }
  * - every proposed record shares at least one distinctive term with the sentence (a record that shares none is dropped
  *   before anything else, for every outcome, as if the model had not proposed it);
  * - every number, clock time, day and date written in the sentence is in the proposed record(s), "free" in the sentence
- *   is backed by a free fact and no proposed fact carries a charge, and no proposed fact says the thing is not offered;
+ *   is backed by a free fact and no proposed fact carries a charge, no proposed fact says the thing is not offered,
+ *   and the sentence does not deny what the proposed facts offer ("guests cannot use the pool");
  * - every proposed record states a fact (not a rule) and is valid for this campaign: approved, in scope, every window
  *   covering the campaign dates, and fresh;
  * - nothing else blocks it (a members-only benefit promised to a wider audience, an active exception replacing it).

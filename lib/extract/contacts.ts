@@ -18,7 +18,7 @@ const PHONE_RE =
   /(?:\+(?:1[\s.-]?(?:\(\d{3}\)|\d{3})|[2-9]\d{0,2})(?:[\s.-]?\d+){2,6}|(?<!\w)1[\s.-](?:\(\d{3}\)|\d{3})[\s.-]\d{3}[\s.-]\d{4}\b|(?<!\w)(?:\(\d{3}\)|\d{3})[\s.-]\d{3}[\s.-]\d{4}\b)/g;
 
 // Exclusions:
-const PRECEDING_PRICE = /[$€£]\s*$/;
+const PRECEDING_PRICE = /\p{Sc}\s*$/u;
 const FOLLOWING_PRICE = /^\s*(?:USD|EUR|dollars|euros)\b/i;
 const PRECEDING_ROOM = /\b(?:rooms?|suites?|ste|rm|unit|apt|#)\s*$/i;
 const FOLLOWING_POINTS = /^\s*(?:bonus\s+)?(?:points|pts)\b/i;

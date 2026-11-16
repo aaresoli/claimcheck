@@ -118,10 +118,20 @@ function exceptionSubstitutes(ctx: VerifyContext, featureId: string | undefined,
 
 /**
  * A fee amount matches its record per unit, or — for a per-night fee — as the total over the nights the sentence states
- * ("$70 in destination fees" for two nights of a $35 nightly fee).
+ * ("$70 in destination fees" for two nights of a $35 nightly fee). A fee the copy states for the whole stay ("per stay",
+ * "for two nights") matches a per-night fee only as that total, so with no night count it cannot match; a fee with no
+ * unit stated ("a $35 destination fee") matches the nightly amount.
  */
-function feeAmountMatches(fee: { amount: number; per: string }, amount: number, nights: number | undefined): boolean {
-  return eq(fee.amount, amount) || (fee.per === "night" && nights !== undefined && nights > 1 && eq(fee.amount * nights, amount));
+function feeAmountMatches(fee: { amount: number; per: string }, amount: number, per: string, nights: number | undefined): boolean {
+  const total = fee.per === "night" && nights !== undefined && nights >= 1 && eq(fee.amount * nights, amount);
+  if (fee.per === "night" && per === "stay") return total;
+  return eq(fee.amount, amount) || (nights !== undefined && nights > 1 && total);
+}
+
+/** The unit a fact sheet states right after an amount ("$55 per night", "$75 cleaning fee per stay"). */
+function sheetUnit(after: string): string {
+  const m = /^[^.;,]*?\b(?:per|a|each)\s+(night|stay)\b|^\s*(?:\/\s*)?(night)(?:ly)?\b/i.exec(after);
+  return (m?.[1] ?? m?.[2])?.toLowerCase() ?? "unspecified";
 }
 
 const SHEET_MONEY = /([$€])\s?(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s?(USD|EUR|€)/gi;
@@ -146,11 +156,11 @@ function factSheetCharges(claim: Claim, ctx: VerifyContext, feeName: string): Dr
       if (!words.some((w) => new RegExp(`\\b${w}`).test(about))) continue;
       const amounts = [...a.detail.matchAll(SHEET_MONEY)]
         .filter((m) => currencyOfSymbol(m[1] ?? m[4]) === v.currency)
-        .map((m) => Number(m[2] ?? m[3]));
+        .map((m) => ({ amount: Number(m[2] ?? m[3]), per: sheetUnit(a.detail.slice(m.index + m[0].length)) }));
       if (!amounts.length) continue;
       out.push({
         source: s,
-        relation: amounts.some((x) => eq(x, v.amount)) ? "match" : "mismatch",
+        relation: amounts.some((x) => feeAmountMatches(x, v.amount, v.per, v.nights)) ? "match" : "mismatch",
         sourceValue: `${label}: ${a.detail}`,
       });
     }
@@ -178,23 +188,29 @@ function placeKey(place: string): string {
 /**
  * The campaign as a price tied to one month sees it: its stay window cut to that month (of whichever year the window
  * reaches it in), and its booking window ending no later than the day before that stay window ends (a stay must start
- * before the month is over). A month outside the stay window changes nothing, so the usual date checks still apply.
+ * before the month is over). A month the stay window does not reach is still the price's month: the stay window becomes
+ * that whole month in the first year it has not ended by the send date, so only that month's records can back the price
+ * (or none, or a record with a date gap), never the campaign month's. The exception is the send date's own month
+ * ("This month: Kings at $159" in a campaign for next month's stays), which reads as the month to book in, so it
+ * changes nothing and the usual date checks apply.
  */
 function monthCampaign(month: number | undefined, campaign: Campaign): Campaign {
   if (!month) return campaign;
   const { start, end } = campaign.stayWindow;
   const mm = String(month).padStart(2, "0");
+  const lastOf = (y: number) => addDays(month === 12 ? `${y + 1}-01-01` : `${y}-${String(month + 1).padStart(2, "0")}-01`, -1);
+  const narrowed = (stayWindow: DateWindow): Campaign => ({ ...campaign, stayWindow, bookingWindow: clip(campaign.bookingWindow, undefined, addDays(stayWindow.end, -1)) });
   for (let y = Number(start.slice(0, 4)); y <= Number(end.slice(0, 4)); y++) {
     const first = `${y}-${mm}-01`;
-    const last = addDays(month === 12 ? `${y + 1}-01-01` : `${y}-${String(month + 1).padStart(2, "0")}-01`, -1);
+    const last = lastOf(y);
     const s = first > start ? first : start;
     const e = last < end ? last : end;
-    if (s <= e) {
-      const stayWindow = { start: s, end: e };
-      return { ...campaign, stayWindow, bookingWindow: clip(campaign.bookingWindow, undefined, addDays(e, -1)) };
-    }
+    if (s <= e) return narrowed({ start: s, end: e });
   }
-  return campaign;
+  if (Number(campaign.sendDate.slice(5, 7)) === month) return campaign;
+  let y = Number(campaign.sendDate.slice(0, 4));
+  if (lastOf(y) < campaign.sendDate) y++;
+  return narrowed({ start: `${y}-${mm}-01`, end: lastOf(y) });
 }
 
 /** `w` cut to start no earlier than `from` and end no later than `to`; never widened, and unchanged if it would be empty. */
@@ -252,6 +268,23 @@ export function withClaimCampaign(claim: Claim, ctx: VerifyContext): VerifyConte
   return campaign === ctx.campaign && ctx.emailCampaign ? ctx : { ...ctx, campaign, emailCampaign };
 }
 
+/**
+ * The rates a price's room wording selects: its room type's (every rate when none carries it); for a lodging noun the
+ * copy uses in place of a room type ("our suites"), only the rates whose room type contains that noun, possibly none;
+ * every rate when it names neither.
+ */
+function ratesForRoom<T extends SourceOf<"rate">>(v: { roomType?: string; roomNoun?: string }, rates: T[]): T[] {
+  if (v.roomType) {
+    const same = rates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!));
+    return same.length ? same : rates;
+  }
+  if (v.roomNoun) {
+    const noun = new RegExp(`\\b${v.roomNoun.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i");
+    return rates.filter((s) => noun.test(s.value.roomType));
+  }
+  return rates;
+}
+
 const currencyOfSymbol = (sym: string) => (sym === "€" || sym.toUpperCase() === "EUR" ? "EUR" : "USD");
 
 export function findCandidates(claim: Claim, outer: VerifyContext): Candidate[] {
@@ -303,8 +336,7 @@ export function priceComparables(claim: Claim, ctx: VerifyContext): PriceCompara
   }
   const linked = [...claim.subjectRefs, ...emailRefs(ctx)];
   const allRates = ofType(ctx, "rate").filter((s) => s.value.currency === v.currency);
-  const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
-  return (sameRoom.length ? sameRoom : allRates).map((s) => {
+  return ratesForRoom(v, allRates).map((s) => {
     const base = s.value.amount;
     const discounted = discountedAmounts(ctx, linked, base, true);
     return {
@@ -322,6 +354,8 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
   const refs = claim.subjectRefs;
   switch (v.kind) {
     case "money": {
+      // "$289 a week": the registry states nightly and per-stay amounts only, so no record backs a price for another period.
+      if (v.period) return [];
       if (v.role === "fee") {
         const feeName = v.feeName ?? "";
         const fees = ofType(ctx, "fee").filter((s) =>
@@ -335,7 +369,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
         );
         const feeDrafts: Draft[] = fees.map((s) => ({
           source: s,
-          relation: s.value.kind !== "none" && s.value.currency === v.currency && feeAmountMatches(s.value, v.amount, v.nights) ? "match" : "mismatch",
+          relation: s.value.kind !== "none" && s.value.currency === v.currency && feeAmountMatches(s.value, v.amount, v.per, v.nights) ? "match" : "mismatch",
           sourceValue:
             s.value.kind === "none"
               ? `No ${s.value.feeName}`
@@ -398,8 +432,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
         const allRates = ofType(ctx, "rate").filter(
           (s) => s.value.currency === v.currency && assessSource(s, ctx.campaign, ctx.registry.participation).valid,
         );
-        const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
-        const ratesToCheck = sameRoom.length ? sameRoom : allRates;
+        const ratesToCheck = ratesForRoom(v, allRates);
         if (!ratesToCheck.length) return [];
 
         interface DealSaving {
@@ -520,8 +553,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       if (v.per === "stay" && v.nights && v.nights > 0) {
         const N = v.nights;
         const allRates = ofType(ctx, "rate");
-        const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
-        const ratesToCheck = sameRoom.length ? sameRoom : allRates;
+        const ratesToCheck = ratesForRoom(v, allRates);
         return ratesToCheck.map((s) => {
           const base = s.value.amount;
           const sameCur = s.value.currency === v.currency;
@@ -632,7 +664,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       if (v.qualifier === "upper_bound") {
         const allRates = ofType(ctx, "rate").filter((s) => s.value.currency === v.currency);
         const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
-        const ratesToCheck = v.roomType ? sameRoom : allRates;
+        const ratesToCheck = v.roomType ? sameRoom : ratesForRoom(v, allRates);
         if (!ratesToCheck.length) return [];
         const validRates = ratesToCheck.filter((s) => assessSource(s, ctx.campaign, ctx.registry.participation).valid);
         const minRate = validRates.length ? Math.min(...validRates.map((s) => s.value.amount)) : undefined;
@@ -660,8 +692,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       // type, only that room type's rates count: the King price never backs a "Two Queens" claim.
       const linked = [...refs, ...emailRefs(ctx)];
       const allRates = ofType(ctx, "rate");
-      const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
-      const ratesToCheck = sameRoom.length ? sameRoom : allRates;
+      const ratesToCheck = ratesForRoom(v, allRates);
       // Value first: a nightly amount with no room type that no room rate at this hotel carries (alone or with the
       // mandatory fee), and that is exactly an optional charge on file for this hotel, is that charge. The words around
       // it ("the garage is $18 a night") need not name a fee.

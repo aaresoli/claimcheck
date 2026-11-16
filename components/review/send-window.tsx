@@ -236,7 +236,7 @@ export function SendWindowPanel({
               </span>
             ))}
           </div>
-          {hidden > 0 && <p className="mt-1 text-xs text-muted">+{hidden} more time-sensitive claim(s) in the table.</p>}
+          {hidden > 0 && <p className="mt-1 text-xs text-muted">+{hidden} more time-sensitive claim{hidden === 1 ? "" : "s"} in the table.</p>}
           {/* Legend: identity never by color alone. */}
           <ul className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft" aria-label="Legend">
             {(["PASS", "CLARIFY", "ESCALATE"] as Verdict[]).map((v) => (

@@ -53,8 +53,9 @@ export const FREE_WORDING =
 /** Negation, once the free wording above is removed ("no pool", "not available", "isn't offered"). */
 const NEGATION = /\b(?:no|not|never|none|without|cannot)\b|n't\b/i;
 
+/** `text` with the spans' characters as spaces. Spans are UTF-16 offsets (from `matchAll`), so is the indexing. */
 function blank(text: string, spans: Array<{ start: number; end: number }>): string {
-  const chars = [...text];
+  const chars = text.split("");
   for (const s of spans) for (let i = s.start; i < s.end && i < chars.length; i++) chars[i] = " ";
   return chars.join("");
 }
@@ -105,6 +106,12 @@ export function figuresIn(text: string, reference: string): Figures {
 
 export const saysFree = (text: string) => FREE_WORDING.test(text);
 export const saysNegation = (text: string) => NEGATION.test(text.replace(new RegExp(FREE_WORDING.source, "gi"), " "));
+
+/** Negative words in idioms that deny nothing ("no need to book", "without leaving the hotel", "don't miss"). */
+const NON_DENIAL =
+  /\bno\s+(?:need|wonder|matter|problem|better|more\s+than|less\s+than)\b|\bnot\s+(?:only|just|to\s+be\s+missed)\b|\bnever\s+(?:miss|been\s+easier)\b|\bwithout\s+(?:leaving|having\s+to|ever|the\s+(?:hassle|fuss|wait))\b|\b(?:don['’]t|do\s+not)\s+(?:miss|forget|wait)\b|\bcan['’]t\s+wait\b|\bwon['’]t\s+(?:need|have\s+to|find)\b/gi;
+/** The sentence says the thing is not there or not offered: negation outside free wording and harmless idioms. */
+const saysDenial = (text: string) => saysNegation(text.replace(NON_DENIAL, " ").replace(/['’]/g, "'"));
 
 /** Combine several entries' guard data: a sentence may rely on up to three records together. */
 export function unionGuard(all: GuardData[]): GuardData {
@@ -176,6 +183,10 @@ export function checkGuards(text: string, reference: string, guard: GuardData): 
   if (!guard.available && !saysNegation(text)) {
     available = false;
     mismatches.push("the sentence offers it, and the record says it is not offered");
+  } else if (guard.available && saysDenial(text)) {
+    // The converse: a sentence denying what the record offers ("guests cannot use the pool") is not backed by it.
+    available = false;
+    mismatches.push("the sentence says it is not offered, and the record says it is");
   }
   return { figures, free, available, mismatches };
 }

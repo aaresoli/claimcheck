@@ -474,10 +474,45 @@ Claude Fable 5.2; audits and code by Claude Opus 5.5 (high). Findings: `AUDIT_RE
   0.76 s), send-window deadlines (C10), invisible characters (C6), duplicate and dead code, `/voice` computed once per
   process. `checkEmail` output identical on all 254 corpus emails and scenarios.
 - [x] Checks on this branch: typecheck and lint clean, Vitest 1,257/1,257 (119 files), build clean, Playwright 69/69.
-- [ ] Not merged to `main`: the owner decides.
-- [ ] Left open from the audit: B9 (the voice scorer drops the body's last three lines as the footer; fixing it moves
-  the voice-separation numbers the 4.0 floor rests on), B12 (an HTML approval's hash ignores image `src`), C16 (a wrong
-  value against a source that is not valid for the dates is reported only as a date gap), the rules-only half of C8 (a
-  verb negation beside a feature), prompt delimiting of email text (a prompt change, so it needs a model re-run),
-  uncapped growth of runtime state (rest of B15), and a 20,000-character body still taking about 9 s.
+- [x] Merged to `main` on Nov 16 at the owner's decision ("pick your recommended set for each decision and close
+  everything").
+- [x] BA.5 Checker fixes adopted on branch `improvements/audit-nov15-close`, one commit per finding, tests with
+  invented sentences written first (`tests/verify/audit-nov15/`, `tests/link/audit-nov15-*`,
+  `tests/llm/audit-nov15-*`): C5, C12, C1, C13 (two commits), C14, C15, C4, C3, C11 in the rules; C7, C8 (link half),
+  B2, B5 in model mode. **C2 was not adopted**: it is the only fix that changes a Holdout R row (1, counted, not read),
+  and leaving it out keeps R's frozen first runs the result of the final checker with no re-run. Its commit stays on
+  `improvements/audit-nov15-checker-fixes` (`f0bc10d`).
+- [x] BA.6 Three more findings closed: B9 (`6deec37`, voice mechanics measure the body minus the boilerplate tone
+  already skips, not minus its last three lines; `voice-separation.json` regenerated, floor unchanged at 4.0), C16
+  (`8c16ff0`, a date-gap explanation also says when the value differs from the record; no verdict changes), B12
+  (`b1f03ea`, the canonical text of an HTML email carries a fingerprint of each image source, so a swapped image no
+  longer matches the approval). Verdict snapshot after each: 0 differences, 0 Holdout R rows.
+- [x] BA.7 Results regenerated at the final checker (`ca50666`). Rules: Holdout M 34/67 to 35/67 caught, Holdout Q
+  33/50 to 34/50 expected verdict and 32/50 to 33/50 expected reason, two more passing date claims (original corpus,
+  Holdout A); every other count unchanged; Holdout R unchanged at 43/51 and 30/305. Local model rerun on Nov 16
+  (`nemotron-3.5-lightning:30b`, 0 failed model calls, 0 failed link calls): caught counts unchanged in every set;
+  Holdout R unchanged at 46/51, 36/51 expected verdict and 35/305; Holdout M expected verdict 33/67 to 32/67, Holdout
+  P false alarms 38/297 to 39/297, Holdout Q expected verdict 34/50 to 35/50. A rerun asks the model again, so these
+  one-claim moves mix the fixes with run-to-run variation. Ablation and mutation results rerun: unchanged. README,
+  `docs/TECHNICAL_REPORT.md`, `docs/PROJECT_WRITEUP.md` and the architecture handoff updated to the new figures.
+- [x] BA.8 UI declutter (`57d4c5b`), from the read-only UI review of Nov 15 (`03-ui-review.md`, kept with the audit
+  reports). `/evaluate` opens on Holdout R, with development sets and per-email rows behind disclosures and the human
+  study block cut to one line; the Holdout story is told once, on `/research`; `/review` no longer shows the review
+  timer (timings are still recorded; `/evaluate/study` still shows it) and states one exclusion count on Step 2;
+  `/how-it-works` links to `/data-sources` for the three tables it repeated and shows owner routing as one
+  control-matrix row (the SME pack keeps nine); `/data-sources` has one role prompt above the attention table, which
+  also fixes a button that overflowed; `/brand`, `/rollout` and the home page lose repeated blocks. Rendered words:
+  home 1,296 to 975, `/research` 4,384 to 2,592, `/how-it-works` 4,667 to 2,765, `/evaluate` first screen 1,913 to
+  1,165. No number or result changed. `FEEDBACK_TRACE.md` rows F2, F7, F8, F11, F12 and one `DEMO_SCRIPT.md` aside
+  updated. Code by Claude Opus 5.5 (high), reviewed by Claude Fable 5.2.
+- [x] BA.9 Final checks on `improvements/audit-nov15-close` before the merge to `main` (Nov 16): typecheck and lint
+  clean, Vitest 1,346/1,346 (136 files), build clean, Playwright 69/69.
+- [ ] Not applied from the UI review, left for the owner: collapsing the claim library and "More checks" on
+  `/review`, one hotel pair on `/voice`, moving the Run evaluation button, removing the voice profile proposal tool,
+  folding `/why` and `/impact` into other pages.
+- [ ] Accepted limits, not fixed: the rules-only half of C8 (a verb negation beside a feature, as in "our spa does
+  not take hotel guests", still passes in rules mode; a fix would change verdicts on unseen copy); C2 (above); prompt
+  delimiting of email text (a prompt change, so every model-mode number would need a new run); uncapped growth of
+  runtime state (rest of B15); a 20,000-character body still takes about 9 s. HTML emails with images approved before
+  B12 no longer match their approval and need a fresh check.
 

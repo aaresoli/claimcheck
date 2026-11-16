@@ -16,7 +16,6 @@ import { cn } from "@/lib/cn";
 import { ClaimCard } from "./claim-card";
 import { brandFidelity, VOICE_FLOOR } from "@/lib/voice/fidelity";
 import { DiffPreview, EmailPreview } from "./email-preview";
-import { ReviewTimer } from "./timer";
 import { VerdictCounts } from "./verdict-counts";
 import { claimSentenceScope, coverageForCampaign, notExaminedRanges, passScopeNote } from "@/lib/review/coverage";
 import { SendWindowPanel } from "./send-window";
@@ -35,7 +34,6 @@ export function CheckStep({
   stale,
   checking,
   tickets,
-  timer,
   scenarioEdit,
   onRecheck,
   onApplyFix,
@@ -55,7 +53,6 @@ export function CheckStep({
   stale: boolean;
   checking: boolean;
   tickets: ReviewState["tickets"];
-  timer: ReviewState["timer"];
   /** Demo only: apply the scenario's scripted marketer edit after a check. */
   scenarioEdit: { label: string; onApply: () => void } | null;
   onRecheck: () => void;
@@ -237,7 +234,6 @@ export function CheckStep({
             />
           </div>
           <span className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto sm:shrink-0" title={modeTitle(check)}>
-            <ReviewTimer startedAt={timer.startedAt} stoppedAt={timer.stoppedAt} />
             <span className="font-label text-xs text-ink-soft">{modeLabel(check)}</span>
           </span>
         </div>
@@ -835,7 +831,7 @@ function AudienceSweepCard({
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
         <span>{audiences.summary}</span>
         {audiences.independent.length > 0 && (
-          <span>{audiences.independent.length} independent non-PASS claim(s) not affected by audience</span>
+          <span>{audiences.independent.length} independent non-PASS claim{audiences.independent.length === 1 ? "" : "s"} not affected by audience</span>
         )}
       </div>
     </details>

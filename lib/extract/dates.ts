@@ -12,6 +12,9 @@ const MONTHS: Array<[RegExp, number]> = [
 export const MONTH_RE =
   "(?:Jan(?:uary|\\.)?|Feb(?:ruary|\\.)?|Mar(?:ch|\\.)?|Apr(?:il|\\.)?|May|June?|July?|Aug(?:ust|\\.)?|Sep(?:t(?:ember|\\.)?|\\.)?|Oct(?:ober|\\.)?|Nov(?:ember|\\.)?|Dec(?:ember|\\.)?)";
 const DAY = "(\\d{1,2})(?:st|nd|rd|th)?";
+/** A day written before its month, optionally as "the 10th of": the day group, then the words up to the month. */
+const DAY_FIRST = "(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?";
+const OF = "\\s+(?:of\\s+)?";
 const YEAR = "(?:,?\\s+(\\d{4}))?";
 const DASH = "\\s*(?:–|—|-|to|through|thru|until|till)\\s*";
 const BOUND_CUE = "(?:valid\\s+(?:until|through|thru|till|by|to)|by|before|through|thru|until|till|ends?|ending)";
@@ -126,6 +129,14 @@ function rollEnd(start: string, end: string): string {
   return `${Number(end.slice(0, 4)) + 1}${end.slice(4)}`;
 }
 
+/**
+ * The end of a range whose second month is not written and so is the first's ("Dec 18–20"): an end earlier than the
+ * start ("Dec 18 – 3") is not a date next year but a broken range, so null.
+ */
+function sameMonthEnd(start: string, end: string): string | null {
+  return end >= start ? end : null;
+}
+
 function parseNumeric(
   num1: string,
   num2: string,
@@ -179,23 +190,27 @@ function hasOfferMention(text: string, sources?: Source[]): boolean {
  */
 const HOLIDAY_PREP = "(?:through|thru|until|till|by|before|ends?|ending)";
 const ELIGIBLE_STAYS = "\\s+stays?\\s+(?:are|is)\\s+(?:eligible|included|covered)\\b";
+/** "December 18 through 3 January": a month-first start with a day-first end. */
+const RE_RANGE_M_DM = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${DASH}${DAY_FIRST}${OF}(${MONTH_RE})${YEAR}(?!\\d|:\\d)`, "g");
 const RE_RANGE_M_D = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${DASH}(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}(?!\\d|:\\d)`, "g");
 const RE_BETWEEN = new RegExp(`\\bbetween\\s+(${MONTH_RE})\\s+${DAY}${YEAR}\\s+and\\s+(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}(?!\\d|:\\d)`, "g");
 const RE_NUM_RANGE = new RegExp(`\\b(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?\\s*(?:–|—|-|to|through|thru|until|till)\\s*(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?!\\d|:\\d)`, "g");
 const RE_BETWEEN_NUM = new RegExp(`\\bbetween\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?\\s+and\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?!\\d|:\\d)`, "gi");
 const RE_ISO_RANGE = new RegExp(`\\b${ISO_RE}${DASH}${ISO_RE}(?!\\d|:\\d)`, "g");
 const RE_ISO_BETWEEN = new RegExp(`\\bbetween\\s+${ISO_RE}\\s+and\\s+${ISO_RE}(?!\\d|:\\d)`, "gi");
-const RE_RANGE_D_M = new RegExp(`\\b${DAY}(?:\\s+(${MONTH_RE}))?${DASH}${DAY}\\s+(${MONTH_RE})${YEAR}`, "g");
+const RE_RANGE_D_M = new RegExp(`\\b${DAY_FIRST}(?:${OF}(${MONTH_RE}))?${DASH}${DAY_FIRST}${OF}(${MONTH_RE})${YEAR}`, "g");
 const RE_END_ONLY = new RegExp(`\\b${BOUND_CUE}\\s+(${MONTH_RE})\\s+${DAY}${YEAR}(?!\\d|:\\d)`, "gi");
-const RE_END_ONLY_D_M = new RegExp(`\\b${BOUND_CUE}\\s+${DAY}\\s+(${MONTH_RE})${YEAR}`, "gi");
+const RE_END_ONLY_D_M = new RegExp(`\\b${BOUND_CUE}\\s+${DAY_FIRST}${OF}(${MONTH_RE})${YEAR}`, "gi");
 const RE_END_ONLY_NUM = new RegExp(`\\b${BOUND_CUE}\\s+(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?!\\d|:\\d)`, "gi");
 const RE_ISO_END_ONLY = new RegExp(`\\b${BOUND_CUE}\\s+${ISO_RE}(?!\\d|:\\d)`, "gi");
 const RE_SINGLE_STAY_M_D = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${ELIGIBLE_STAYS}`, "gi");
-const RE_SINGLE_STAY_D_M = new RegExp(`\\b${DAY}\\s+(${MONTH_RE})${YEAR}${ELIGIBLE_STAYS}`, "gi");
+const RE_SINGLE_STAY_D_M = new RegExp(`\\b${DAY_FIRST}${OF}(${MONTH_RE})${YEAR}${ELIGIBLE_STAYS}`, "gi");
 const RE_RANGE_STAY = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${DASH}(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}${ELIGIBLE_STAYS}`, "gi");
 const RE_MONTH_STAYS = new RegExp(`\\b(${MONTH_RE})\\s+(?:stays|getaways|nights|visits|trips)\\b`, "g");
 const RE_STAYS_IN = new RegExp(`\\b(?:stays?|staying|visits?)\\s+(?:in|during|throughout)\\s+(${MONTH_RE})(?!\\s*\\d)\\b`, "g");
 const RE_THROUGH_MONTH = new RegExp(`\\b(?:valid\\s+(?:until|through|thru|till|by|to)|through|thru|until|till)(?: the end of)?\\s+(${MONTH_RE})(?!\\s*\\d)\\b`, "gi");
+/** "early / mid / late <Month>", optionally after a bound word ("through mid-January"): a vague part of a month. */
+const RE_MONTH_PART = new RegExp(`\\b(?:(${BOUND_CUE})\\s+)?(early|mid|late)[-\\s]+(${MONTH_RE})(?!\\s*\\d)\\b`, "gi");
 const RE_HOLIDAYS = HOLIDAY_DEFS.map((hDef) => new RegExp(`\\b(${HOLIDAY_PREP})\\s+(?:the\\s+)?(${hDef.nameRe})(?![\\w])`, "gi"));
 
 /** Find date expressions in one sentence. Offsets are relative to `text`. */
@@ -215,7 +230,16 @@ export function findDates(
 
   const region: Region = options?.region ?? "US";
 
-  // 1. "December 18 – January 3", "Dec 18-20", "December 18, 2026 to January 3, 2027"
+  // 1. "December 18 through 3 January" (a day-first end), read before the month-first form takes "December 18 through 3".
+  for (const m of text.matchAll(RE_RANGE_M_DM)) {
+    const [, m1, d1, y1, d2, m2, y2] = m;
+    const s = mk(y1 ? Number(y1) : undefined, monthNumber(m1), Number(d1), reference);
+    const endCand = mk(y2 ? Number(y2) : y1 ? Number(y1) : undefined, monthNumber(m2), Number(d2), reference);
+    if (s && endCand) add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: rollEnd(s, endCand) });
+    else add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: reference, invalid: true });
+  }
+
+  // 1a. "December 18 – January 3", "Dec 18-20", "December 18, 2026 to January 3, 2027"
   const rangeMD = RE_RANGE_M_D;
   for (const m of text.matchAll(rangeMD)) {
     const [, m1, d1, y1, m2, d2, y2] = m;
@@ -223,8 +247,8 @@ export function findDates(
     const mo2 = m2 ? monthNumber(m2) : mo1;
     const s = mk(y1 ? Number(y1) : undefined, mo1, Number(d1), reference);
     const endCand = mk(y2 ? Number(y2) : y1 ? Number(y1) : undefined, mo2, Number(d2), reference);
-    if (s && endCand) {
-      const e = rollEnd(s, endCand);
+    const e = s && endCand ? (m2 ? rollEnd(s, endCand) : sameMonthEnd(s, endCand)) : null;
+    if (s && e) {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e });
     } else {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: reference, invalid: true });
@@ -237,8 +261,8 @@ export function findDates(
     const [, m1, d1, y1, m2, d2, y2] = m;
     const s = mk(y1 ? Number(y1) : undefined, monthNumber(m1), Number(d1), reference);
     const endCand = mk(y2 ? Number(y2) : undefined, m2 ? monthNumber(m2) : monthNumber(m1), Number(d2), reference);
-    if (s && endCand) {
-      const e = rollEnd(s, endCand);
+    const e = s && endCand ? (m2 ? rollEnd(s, endCand) : sameMonthEnd(s, endCand)) : null;
+    if (s && e) {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e });
     } else {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: reference, invalid: true });
@@ -303,8 +327,8 @@ export function findDates(
     const mo1 = m1 ? monthNumber(m1) : mo2;
     const s = mk(y ? Number(y) : undefined, mo1, Number(d1), reference);
     const endCand = mk(y ? Number(y) : undefined, mo2, Number(d2), reference);
-    if (s && endCand) {
-      const e = rollEnd(s, endCand);
+    const e = s && endCand ? (m1 ? rollEnd(s, endCand) : sameMonthEnd(s, endCand)) : null;
+    if (s && e) {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e });
     } else {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: reference, invalid: true });
@@ -444,8 +468,8 @@ export function findDates(
     const mo2 = m2 ? monthNumber(m2) : mo1;
     const s = mk(y1 ? Number(y1) : undefined, mo1, Number(d1), reference);
     const endCand = mk(y2 ? Number(y2) : y1 ? Number(y1) : undefined, mo2, Number(d2), reference);
-    if (s && endCand) {
-      const e = rollEnd(s, endCand);
+    const e = s && endCand ? (m2 ? rollEnd(s, endCand) : sameMonthEnd(s, endCand)) : null;
+    if (s && e) {
       add({
         start: m.index!,
         end: m.index! + m[0].length,
@@ -521,7 +545,18 @@ export function findDates(
       add({ start: m.index!, end: m.index! + m[0].length, startDate: isoDate(refYear, 12, 15), endDate: isoDate(refYear + 1, 1, 5), inlineRole: "stay", vague: true });
     }
 
-    // 5e. Weekend calculations
+    // 5e. "mid-January", "through late December": the month's first, middle or last third.
+    for (const m of text.matchAll(RE_MONTH_PART)) {
+      const [, bound, part, mo] = m;
+      const month = monthNumber(mo.charAt(0).toUpperCase() + mo.slice(1));
+      const [first] = monthWindow(month);
+      const y = Number(first.slice(0, 4));
+      const lo = part.toLowerCase() === "early" ? 1 : part.toLowerCase() === "mid" ? 11 : 21;
+      const hi = part.toLowerCase() === "early" ? 10 : part.toLowerCase() === "mid" ? 20 : lastDayOfMonth(y, month);
+      add({ start: m.index!, end: m.index! + m[0].length, startDate: bound ? null : isoDate(y, month, lo), endDate: isoDate(y, month, hi), vague: true });
+    }
+
+    // 5f. Weekend calculations
     const refDate = new Date(`${reference}T00:00:00Z`);
     const dow = refDate.getUTCDay(); // 0 = Sun, 1 = Mon, ..., 5 = Fri, 6 = Sat
     let sat: string;

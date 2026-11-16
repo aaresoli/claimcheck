@@ -30,7 +30,7 @@ import {
   extractUrgency,
 } from "./new-families";
 import { unverifiedDetails } from "./detail-net";
-import { CLAUSE_BREAK, EDGE_WORDS, escapeRegExp, findPhrase, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
+import { ANY_PRICE_SOURCE, CLAUSE_BREAK, EDGE_WORDS, escapeRegExp, findPhrase, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
 
 interface ExtractOptionsBase {
   registry?: Registry;
@@ -69,7 +69,9 @@ export function resolveOverlaps<T extends { start: number; end: number; priority
 const NET_FREE = /\b(?:(?<!\bfeel\s+|\b(?:when|if|once|whenever)\s+(?:one|it|they|some)\s+(?:is|are|becomes?)\s+)free(?!\s+time\b)|complimentary|included|on us|on the house|at no (?:extra )?(?:charge|cost))\b/i;
 const NET_SUPERLATIVE = /\b(?:best|lowest|cheapest|finest|greatest|hottest|biggest|largest|most (?:affordable|popular|luxurious|exclusive)|#1|number one|unbeatable|unmatched|unrivall?ed|world[- ]class)\b/i;
 const NET_GUARANTEE = /\bguarantee[ds]?\b|\bmoney back\b/i;
-const NET_PRICE = /[$€]\s?\d|\b\d+(?:[.,]\d+)?\s?(?:USD|EUR|dollars|euros)\b|\b(?:USD|EUR)\s?\d/i;
+const NET_PRICE = new RegExp(ANY_PRICE_SOURCE, "iu");
+/** A percentage or "half off" (C4): a discount or other figure no extractor read goes to a person. */
+const NET_PERCENT = /\d\s?(?:%|percent\b|per cent\b)|\bhalf[-\s]?(?:off|price[ds]?)\b/i;
 const NET_FACILITY = /\bour\s+(?:[\w-]+\s+){0,2}?(?:pool|spa|gym|sauna|tub|lounge|bar|rooftop|restaurant|terrace|garden|beach|marina|golf course|tennis courts?|club|cinema|library|concierge|butler|chef|deck|garage|shuttle|valet|hammam)s?\b/i;
 /**
  * The noun list above is closed, so "access to our helipad" passed silently. A sentence that offers guests access to
@@ -103,7 +105,7 @@ const NET_URGENCY = /\b(?:rooms?\s+left\b|selling\s+out\b|sold\s+out\b|\d+\s+hou
 const RISK_WORDING = [
   { re: new RegExp(NET_FREE.source, "gi"), kind: "free" },
   { re: new RegExp(NET_GUARANTEE.source, "gi"), kind: "guarantee" },
-  { re: new RegExp(NET_PRICE.source, "gi"), kind: "price" },
+  { re: new RegExp(NET_PRICE.source, "giu"), kind: "price" },
 ] as const;
 
 /**
@@ -209,7 +211,7 @@ export function unreviewedSentences(sentences: Sentence[], claims: RawClaim[], r
       NET_TAX.test(text) ||
       NET_OFFER_CONDITIONS.test(text) ||
       NET_URGENCY.test(text);
-    if (!(free || facility || NET_SUPERLATIVE.test(text) || NET_GUARANTEE.test(text) || hasAffirmativePrice || isNewFamilyNet)) continue;
+    if (!(free || facility || NET_SUPERLATIVE.test(text) || NET_GUARANTEE.test(text) || hasAffirmativePrice || isNewFamilyNet || NET_PERCENT.test(text))) continue;
     const isPropFact = facility || NET_LOCATION.test(text) || NET_NEWNESS.test(text) || NET_TAX.test(text);
     out.push(unreviewed(s.start, s.end, free, isPropFact, "unreviewed sentence"));
   }
@@ -249,18 +251,18 @@ function nearestRoomType(text: string, sentence: Sentence | undefined, offset: n
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const MONTH_NAMES = "January|February|March|April|May|June|July|August|September|October|November|December";
 /**
- * A month named as a month, not inside a date ("29 December", "December 18" are dates) and not as the end or start of
+ * A month named as a month, not inside a date ("29 December", "the 10th of January", "December 18" are dates) and not as the end or start of
  * a longer period ("through December", "from January"); "this month" is the send date's month.
  */
 const MONTH_RE = new RegExp(
-  `(?<!\\d\\s?)(?<!\\b(?:through|thru|until|till|to|by|before|after|from|since)\\s+)\\b(${MONTH_NAMES}|this\\s+month)\\b(?!\\s?\\d)`,
+  `(?<!\\d\\s?)(?<!\\d(?:st|nd|rd|th)?\\s+(?:of\\s+)?)(?<!\\b(?:through|thru|until|till|to|by|before|after|from|since)\\s+)\\b(${MONTH_NAMES}|this\\s+month)\\b(?!\\s?\\d)`,
   "gi",
 );
 /** A date range inside the text ("December 10–15"): the price is tied to those dates, not to a month. */
 const DATE_RANGE_IN = /\d{1,2}\s*(?:st|nd|rd|th)?\s*(?:[–-]|to|through)\s*\d/;
 /** A price in the text, so a clause can tell whether it holds one price or several. */
-const PRICE_IN = /[$€£]\s?\d|\d(?:[.,]\d+)?\s?(?:USD|EUR|GBP)\b/i;
-const PRICES_IN = new RegExp(PRICE_IN.source, "gi");
+const PRICE_IN = new RegExp(ANY_PRICE_SOURCE, "iu");
+const PRICES_IN = new RegExp(ANY_PRICE_SOURCE, "giu");
 /** Where a clause splits into conjuncts ("$124 in December and $114 in January"). */
 const CONJUNCT = /\s(?:and|but|while|whereas)\s|\s?&\s|\//i;
 
@@ -363,10 +365,38 @@ function listLeadIn(text: string, sentences: Sentence[], si: number): string | u
   return undefined;
 }
 
+/**
+ * Generic lodging nouns a price's sentence may use instead of a room type's name ("our suites", "the penthouse"); not a
+ * studio for fitness or the arts.
+ */
+const LODGING_NOUN = /(?<!\b(?:fitness|yoga|pilates|spin|cycling|dance|art|design|recording|photo|wellness)\s)\b(suite|penthouse|villa|studio|loft|apartment|cabana|bungalow|cottage|chalet)s?\b(?![-\u2010-\u2014]\w)/gi;
+/** Words that make a sentence about rooms in general ("rooms and suites from $159"). */
+const ANY_ROOM = /\b(?:rooms?|accommodations?|room types?)\b/i;
+
+/** The one lodging noun a price's sentence uses in place of a room type, when it names one kind only and no rooms in general. */
+function lodgingNoun(sentence: Sentence | undefined): string | undefined {
+  if (!sentence || ANY_ROOM.test(sentence.text)) return undefined;
+  const nouns = new Set([...sentence.text.matchAll(LODGING_NOUN)].map((m) => m[1].toLowerCase()));
+  return nouns.size === 1 ? [...nouns][0] : undefined;
+}
+
 const PRICE_FOR_ROOM = /^\s*(?:(?:a|per|each)\s+night\s+|nightly\s+)?for\s+(?:a|an|the|our|one|each|every)?\s*$/i;
 
 function allRoomTypes(text: string, sentence: Sentence | undefined, roomTypes: string[]): string[] {
   return [...new Set(roomTypeHits(text, sentence, roomTypes).map((h) => h.name))];
+}
+
+/**
+ * The room type a price whose own sentence names none takes from just above it: the sentence immediately before, in
+ * the same paragraph (no blank line between; a heading line holding only "Spectacular Suites" is such a sentence), when
+ * that sentence names exactly one room type and states no price of its own (else it speaks for its own price).
+ */
+function roomTypeAbove(text: string, sentences: Sentence[], si: number, roomTypes: string[]): string | undefined {
+  if (si <= 0 || !sentences[si]) return undefined;
+  const prev = sentences[si - 1];
+  if (/\n[ \t]*\n/.test(text.slice(prev.end, sentences[si].start)) || PRICE_IN.test(prev.text)) return undefined;
+  const names = allRoomTypes(text, prev, roomTypes);
+  return names.length === 1 ? names[0] : undefined;
 }
 
 function sentenceIndex(sentences: Sentence[], offset: number): number {
@@ -503,8 +533,12 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions)
         const namedTypes = allRoomTypes(normalized, sentence, roomTypes);
         if (namedTypes.length) value = { ...value, roomTypes: namedTypes };
       }
-      const roomType = nearestRoomType(normalized, sentence, c.start, roomTypes, c.end);
+      const roomType = nearestRoomType(normalized, sentence, c.start, roomTypes, c.end) ?? (value.range ? undefined : roomTypeAbove(normalized, sentences, si, roomTypes));
       if (roomType) value = { ...value, roomType };
+      else if (!value.range) {
+        const roomNoun = lodgingNoun(sentence);
+        if (roomNoun) value = { ...value, roomNoun };
+      }
       if (value.role === "rate" && sentence) {
         const sendDate = opts.campaign?.sendDate ?? opts.referenceDate;
         const stayMonth = monthOfClause(sentence.text, c.start - sentence.start, c.end - sentence.start, sendDate, listLeadIn(normalized, sentences, si));

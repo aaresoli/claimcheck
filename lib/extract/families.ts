@@ -130,11 +130,26 @@ export function extractRestricted(text: string, sentences: Sentence[]): RawClaim
 /* Money                                                               */
 /* ------------------------------------------------------------------ */
 
+/**
+ * A US dollar or euro amount. A "$" written after letters ("C$", "A$", "HK$") is another dollar the registry does not
+ * model, so it is not read here (the safety net's ANY_PRICE_SOURCE sends it to a person); "US$" is read as US dollars.
+ */
 const MONEY_RE =
-  /(?:(US\$|\$|€|\bUSD\s?|\bEUR\s?)\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?)|(?:\b(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s?(?:(dollars|euros|USD|EUR)\b|(€)))/gi;
+  /(?:((?<![A-Za-z])US\$|(?<![A-Za-z])\$|€|\bUSD\s?|\bEUR\s?)\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?)|(?:\b(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s?(?:(dollars|euros|USD|EUR)\b|(€)))/gi;
 
 const SUFFIX_RE =
   /^(?:\s*(?:\/\s?(?:night|nt)\b|(?:per|a|each)\s+(?:room\s+)?(?:per\s+)?night\b|nightly\b|for\s+(?:a\s+|the\s+)?(?:\w+)[- ]nights?(?:\s+stay)?\b|for\s+\w+\s+nights\b|per\s+stay\b|for\s+the\s+weekend\b))?(?:\s*(?:total|all-in|all in)\b)?/i;
+
+/**
+ * A period other than a night or a stay written right after a price ("$289 a week", "weekly", "per hour", "for the whole
+ * week"): the price is not a nightly price, so no nightly record may back it.
+ */
+const PERIOD_AFTER =
+  /^\s*(?:(?:per|a|an|each)\s+(week|month|hour|year)\b|\/\s?(wk|week|mo|month|hr|hour)\b|(weekly|monthly|hourly|yearly|annually)\b|for\s+(?:a|an|one|the|the\s+whole|the\s+entire|a\s+whole|a\s+full)\s+(week|month)\b(?![- ]?(?:end|long))|for\s+(?:a|an|one|the)\s+(week|month)[- ]long\b)/i;
+const PERIOD_OF: Record<string, "week" | "month" | "hour" | "year"> = {
+  week: "week", wk: "week", weekly: "week", month: "month", mo: "month", monthly: "month",
+  hour: "hour", hr: "hour", hourly: "hour", year: "year", yearly: "year", annually: "year",
+};
 
 function currencyOf(symbol: string): Currency {
   const s = symbol.trim().toUpperCase();
@@ -163,7 +178,7 @@ const NUMBER_WORDS_STR =
   "(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|a|an|and)";
 
 const WORDS_MONEY_RE = new RegExp(
-  `(?:(US\\$|\\$|€|\\bUSD\\s?|\\bEUR\\s?)\\s*(${NUMBER_WORDS_STR}(?:[\\s-]+${NUMBER_WORDS_STR})*)(?![a-z]))|(?:\\b(${NUMBER_WORDS_STR}(?:[\\s-]+${NUMBER_WORDS_STR})*)\\s+(dollars|euros|USD|EUR)\\b)`,
+  `(?:((?<![A-Za-z])US\\$|(?<![A-Za-z])\\$|€|\\bUSD\\s?|\\bEUR\\s?)\\s*(${NUMBER_WORDS_STR}(?:[\\s-]+${NUMBER_WORDS_STR})*)(?![a-z]))|(?:\\b(${NUMBER_WORDS_STR}(?:[\\s-]+${NUMBER_WORDS_STR})*)\\s+(dollars|euros|USD|EUR)\\b)`,
   "gi",
 );
 
@@ -297,6 +312,8 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
 
       let per: "night" | "stay" | "unspecified" = "unspecified";
       let nights: number | undefined;
+      const periodMatch = PERIOD_AFTER.exec(after);
+      const period = periodMatch ? PERIOD_OF[(periodMatch.slice(1).find(Boolean) ?? "").toLowerCase()] : undefined;
       const scanText = totalAfterMatch ? totalAfterMatch[0].toLowerCase() : suffixText;
       if (/night\b|\/nt|nightly/.test(scanText) && !/nights/.test(scanText) && !/-night/.test(scanText)) per = "night";
       const nightsMatch = /(\w+)[- ]nights?/.exec(scanText) ?? /for\s+(\w+)\s+nights/.exec(scanText);
@@ -435,6 +452,7 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
           feeName,
           featureId,
           ...(range ? { range } : {}),
+          ...(period ? { period } : {}),
         },
         confidence: 0.95,
         priority: PRIORITY.money,
@@ -466,34 +484,44 @@ export function wordsToNumber(w: string): number | undefined {
   return b ? undefined : UNITS[a];
 }
 const PERCENT_RE =
-  /\b(\d{1,2}(?:\.\d+)?|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[\s-](?:one|two|three|four|five|six|seven|eight|nine))?|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|five)\s?(?:%|percent\b|per cent\b)(\s+off\b)?/gi;
+  /(?<![\d.,])\b(\d{1,3}(?:\.\d+)?|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[\s-](?:one|two|three|four|five|six|seven|eight|nine))?|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|five)\s?(?:%|percent\b|per cent\b)(\s+off\b)?/gi;
 
 // "N% bonus points", "N% more points", "a N% bonus on base points", "N% extra on your base points".
 const BONUS_POINTS_AFTER = /^\s*(?:more|extra|bonus|additional)\s+(?:bonus\s+)?(?:(?:on|in)\s+(?:your\s+|the\s+)?)?(?:base\s+)?(?:marriott\s+bonvoy\s+|bonvoy\s+)?points\b/i;
 const UP_TO_BEFORE = /\bup\s+to\s*$/i;
+/** "Half off", "half price", "half-priced": 50% off. */
+const HALF_RE = /\bhalf[-\s]?(?:off|price[ds]?)\b/gi;
+/** A three-digit percentage is a discount only when the words around it say so ("100% off", "save 100%"). */
+const DISCOUNT_AFTER = /^\s*(?:discount|savings?)\b/i;
+const DISCOUNT_BEFORE = /\b(?:save|saving|savings\s+of)\s+(?:up\s+to\s+)?$/i;
 
 export function extractPercent(text: string, sentences: Sentence[]): RawClaim[] {
   const out: RawClaim[] = [];
   for (const s of sentences) {
-    for (const m of s.text.matchAll(PERCENT_RE)) {
-      if (/^[a-z]/i.test(m[1]) && !/percent|per cent/i.test(m[0])) continue;
-      const after = s.text.slice(m.index! + m[0].length, m.index! + m[0].length + 30);
+    const matches: Array<{ index: number; text: string; number: string; off: boolean }> = [
+      ...[...s.text.matchAll(PERCENT_RE)].map((m) => ({ index: m.index!, text: m[0], number: m[1], off: Boolean(m[2]) })),
+      ...[...s.text.matchAll(HALF_RE)].map((m) => ({ index: m.index!, text: m[0], number: "50", off: true })),
+    ];
+    for (const m of matches) {
+      if (/^[a-z]/i.test(m.number) && !/percent|per cent/i.test(m.text)) continue;
+      const after = s.text.slice(m.index + m.text.length, m.index + m.text.length + 30);
       if (/^\s*(?:cheaper|less|lower)\s+than\b/i.test(after)) continue; // comparison; handled as restricted phrase
-      const before = s.text.slice(Math.max(0, m.index! - 40), m.index!);
+      const before = s.text.slice(Math.max(0, m.index - 40), m.index);
+      if (Number(m.number) >= 100 && !m.off && !DISCOUNT_AFTER.test(after) && !DISCOUNT_BEFORE.test(before)) continue;
       const member = /\bmembers?\b/i.test(before) || /^\s*(?:\w+\s+){0,3}member rates?\b/i.test(after);
       // "N% bonus points" / "N% more points": a bonus on earned points (elite benefit), not a price discount.
-      const bonusPoints = !m[2] && BONUS_POINTS_AFTER.test(after);
+      const bonusPoints = !m.off && BONUS_POINTS_AFTER.test(after);
       const upToMatch = UP_TO_BEFORE.exec(before);
       const upTo = Boolean(upToMatch);
-      const localStart = upToMatch ? m.index! - upToMatch[0].length : m.index!;
+      const localStart = upToMatch ? m.index - upToMatch[0].length : m.index;
       const start = s.start + localStart;
       out.push({
         start,
-        end: s.start + m.index! + m[0].length + (bonusPoints ? BONUS_POINTS_AFTER.exec(after)![0].length : 0),
+        end: s.start + m.index + m.text.length + (bonusPoints ? BONUS_POINTS_AFTER.exec(after)![0].length : 0),
         claimType: member || bonusPoints ? "loyalty_perk" : "offer",
         value: {
           kind: "percent",
-          value: wordsToNumber(m[1]) ?? Number(m[1]),
+          value: wordsToNumber(m.number) ?? Number(m.number),
           member,
           ...(bonusPoints ? { bonusPoints } : {}),
           ...(upTo ? { upTo: true } : {}),

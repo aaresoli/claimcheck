@@ -36,6 +36,11 @@ export interface Analysis {
   legalReason?: "requires_review" | "no_substantiation" | FromPriceReason;
   /** A failed "from" price (E11): the lowest approved price valid for the whole stay, as a guest pays it before fees. */
   fromPrice?: { lowest: Candidate; amount: number; nights: number };
+  /**
+   * Rows 7–11: no candidate is valid for the dates or scope, so the verdict rests on the best non-valid source. Set so
+   * the explanation can also say when that source's value differs from the claim (C16); the verdict does not change.
+   */
+  fallback?: boolean;
   /** Link claims: how the domain was classified (F5). */
   link?: DomainVerdict & { registered: boolean };
   /** An approved, active property exception that replaces the entitlement the claim promises (F9). */
@@ -345,6 +350,7 @@ export function analyzeClaim(claim: Claim, emailCtx: VerifyContext): Analysis {
   }
 
   let matched: Candidate[];
+  let fallback = false;
   if (conflictGroup) matched = conflictGroup;
   else if (exception) matched = [{ source: exception, assessment: assessSource(exception, ctx.campaign, ctx.registry.participation), relation: "mismatch", sourceValue: `${exception.value.exception!.substitute.description} (approved exception)` }, ...support];
   else if (flags.audienceNotEligible && audience) matched = [...support.filter((c) => c.source.id === audience.source.id), ...support.filter((c) => c.source.id !== audience.source.id)];
@@ -355,6 +361,7 @@ export function analyzeClaim(claim: Claim, emailCtx: VerifyContext): Analysis {
     const primary = [...candidates].sort((a, b) => rankForFallback(b, ctx) - rankForFallback(a, ctx))[0];
     matched = [primary];
     fallbackFlags(flags, primary.assessment);
+    fallback = true;
   } else {
     matched = [];
     flags.noSource = true;
@@ -370,6 +377,7 @@ export function analyzeClaim(claim: Claim, emailCtx: VerifyContext): Analysis {
     conflictValues: conflictGroup?.map((c) => c.sourceValue),
     exception,
     audience,
+    ...(fallback ? { fallback } : {}),
   };
 }
 
@@ -739,7 +747,19 @@ export function temporalProblem(a: SourceAssessment, s: Source, campaign: Campai
   return bits.join("; ");
 }
 
+/**
+ * The explanation. When the verdict rests on a source that is not valid for the dates or scope (rows 7–11) and that
+ * source's value also differs from the claim, a second sentence says so: fixing the dates alone would not make the claim
+ * pass (C16). The verdict and reason stay those of the date or scope gap.
+ */
 function explain(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["reasonCode"], ctx: VerifyContext): string {
+  const text = explainReason(claim, analysis, reasonCode, ctx);
+  const c = analysis.focus;
+  if (!analysis.fallback || !c || c.relation !== "mismatch") return text;
+  return `${text.trimEnd()} The value also differs: the record says ${bare(c.sourceValue)}.`;
+}
+
+function explainReason(claim: Claim, analysis: Analysis, reasonCode: VerdictRecord["reasonCode"], ctx: VerifyContext): string {
   const { campaign } = ctx;
   const reg = ctx.registry;
   const property = findProperty(campaign.propertyId, reg);

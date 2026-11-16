@@ -101,6 +101,8 @@ function exportCsv(result: RolloutCheckResult) {
 
 export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
   const defaultScenario = scenarios.find((s) => s.rolloutPreset) ?? scenarios[0];
+  // Only the multi-hotel presets are listed; single-hotel review scenarios say nothing across hotels. Pasting your own copy below is the other path.
+  const listedScenarios = scenarios.some((s) => s.rolloutPreset) ? scenarios.filter((s) => s.rolloutPreset) : scenarios;
 
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>(defaultScenario.id);
   const [template, setTemplate] = useState<EmailDraft>({ ...defaultScenario.draft });
@@ -238,7 +240,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
               aria-label="Demo scenarios"
               className="grid border-t border-line-strong lg:grid-cols-2"
             >
-              {scenarios.map((s) => {
+              {listedScenarios.map((s) => {
                 const active = selectedScenarioId === s.id;
                 const hotel = properties.find((p) => p.id === s.campaign.propertyId);
                 return (

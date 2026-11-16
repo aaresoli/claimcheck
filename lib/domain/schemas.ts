@@ -686,6 +686,13 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
      * the part of the campaign's stay window in that month.
      */
     stayMonth: z.number().int().min(1).max(12).optional(),
+    /**
+     * A generic lodging noun the price's sentence uses in place of a room type ("our suites", "the penthouse"), singular
+     * and lower-case, when it names no room type: only rates whose room type contains the noun back the price.
+     */
+    roomNoun: z.string().optional(),
+    /** A period other than a night or a stay the price is stated for ("$289 a week"): no nightly record backs it. */
+    period: z.enum(["week", "month", "hour", "year"]).optional(),
   }),
   z.object({ kind: z.literal("no_fee"), feeName: z.string() }),
   z.object({

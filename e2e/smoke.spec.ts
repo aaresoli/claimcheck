@@ -70,6 +70,8 @@ test("every page renders", async ({ page }) => {
 
 test("research page shows Holdout P's second run beside its frozen first run, labelled as not a first run", async ({ page }) => {
   await page.goto("/research");
+  // The earlier first-run cards sit in one closed disclosure under the Holdout R card.
+  await page.getByText(/^Earlier first runs and their provenance \(\d+\)$/).click();
   await expect(page.getByText("Separate first run: Blind Holdout P")).toBeVisible();
   const second = page.getByText("Holdout P: second run, after source linking; not a first run");
   await expect(second).toBeVisible();
@@ -259,7 +261,7 @@ test("missing opt-out: every claim passes but CAN-SPAM locks approval until the 
   await expect(summary(page)).toContainText(/0\s*escalate/i);
   await expect(page.getByText("1 missing · blocks approval")).toBeVisible();
   await page.getByRole("button", { name: "Approval →" }).click();
-  await expect(page.getByText(/required element\(s\) missing/)).toBeVisible();
+  await expect(page.getByText(/required elements? missing/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve for send" })).toBeDisabled();
 
   await page.getByRole("button", { name: "← Back to check" }).click();

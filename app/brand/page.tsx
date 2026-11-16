@@ -5,7 +5,6 @@ import { BrandChip } from "@/components/badges";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { brands } from "@/data/brands";
-import { brandPackAdditions } from "@/data/brand-packs";
 import { enterprise } from "@/data/brand-packs/enterprise";
 import { pastEmails } from "@/data/past-emails";
 import { VOICE_FLOOR } from "@/lib/voice/fidelity";
@@ -63,7 +62,7 @@ export default function BrandPage() {
       <PageHeader
         rule={false}
         title="Sounding like the brand is not the same as being on brand"
-        description="Three definitions the whole tool is built on, the two voice profiles, and how voice shaped the design. Voice profiles are the team's interpretation of public positioning, not Marriott brand standards."
+        description="Three definitions the whole tool is built on and the two voice profiles. The profiles, tone targets and brand rules on this page are the team's interpretation of public positioning, not a Marriott standard."
       />
 
       <section aria-labelledby="defs-h">
@@ -106,8 +105,8 @@ export default function BrandPage() {
 
       <section aria-labelledby="enterprise-h" className="mt-14 border-t border-line-strong pt-8">
         <h2 id="enterprise-h" className="font-heading text-xl text-ink">Enterprise layer and brand additions</h2>
-        <p className="mt-3 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">{enterprise.groundedIn} Brand packs add rules; they cannot remove the enterprise layer. Property exceptions remain in the source registry.</p>
-        <div className="mt-6 grid items-start gap-6 md:grid-cols-2">
+        <p className="mt-3 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">Brand packs add rules; they cannot remove the enterprise layer. Property exceptions remain in the source registry.</p>
+        <div className="mt-6 max-w-3xl">
           <Card>
             <CardHeader><h3 className="font-heading text-base text-ink">Shared enterprise guidance</h3></CardHeader>
             <CardBody>
@@ -120,23 +119,6 @@ export default function BrandPage() {
               <div><dt>Retired names</dt><dd>{enterprise.retiredNames.map((item) => `${item.term} → ${item.replacement}`).join("; ")} (verified against {enterprise.retiredNamesSourceId})</dd></div>
             </dl>
             </CardBody>
-          </Card>
-          <Card>
-            <CardHeader><h3 className="font-heading text-base text-ink">Each brand adds</h3></CardHeader>
-            <ul className="divide-y divide-line text-sm leading-6 text-ink">
-              {brandPackAdditions.map((pack) => (
-                <li key={pack.id} className="px-5 py-4">
-                  <p className="font-heading text-[0.9375rem] text-ink">{pack.name}</p>
-                  <dl className="mt-2 space-y-2 [&_dt]:font-label [&_dt]:text-[0.8125rem] [&_dt]:font-medium [&_dt]:text-ink-soft">
-                    <div><dt>Do</dt><dd>{joinRules(pack.voiceDo)}</dd></div>
-                    <div><dt>Avoid</dt><dd>{joinRules(pack.voiceDont)}</dd></div>
-                    <div><dt>Banned phrases</dt><dd>{joinRules(pack.bannedPhrases)}</dd></div>
-                    <div><dt>IP rules</dt><dd>{joinRules(pack.ipRules)}</dd></div>
-                    <div><dt>Additional required elements</dt><dd>{pack.requiredElements.length ? joinRules(pack.requiredElements.map((item) => item.label)) : "None"}</dd></div>
-                  </dl>
-                </li>
-              ))}
-            </ul>
           </Card>
         </div>
         <h3 className="mt-10 font-heading text-base text-ink">Creative latitude by email element</h3>
@@ -151,7 +133,7 @@ export default function BrandPage() {
       <section aria-labelledby="rubric-layers-h" className="mt-14 border-t border-line-strong pt-8">
         <h2 id="rubric-layers-h" className="font-heading text-xl text-ink">Two layers of the voice rubric</h2>
         <p className="mt-3 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">Mechanics checks brand vocabulary, banned phrases, sentence rhythm, exclamation density, second-person address and register with deterministic rules. Tone locates the copy on four five-point scales. In sample-data mode, a tone position is a lexical estimate from cue words; a scale with no cue words is shown as not assessed and left out of the score, so the score is the mean of the six mechanics checks and the tone scales that were assessed. With a configured LLM, all four scales are model assessments. Every row shows evidence and coaching. The voice score never changes a claim verdict.</p>
-        <p className="mt-3 max-w-[70ch] text-sm leading-6 text-ink-soft">Tone framework: <a className="text-accent underline" href={TONE_CITATION.url}>{TONE_CITATION.title}</a>, {TONE_CITATION.author}, Nielsen Norman Group ({TONE_CITATION.date}). The targets below are this team&apos;s interpretation of public positioning, not Marriott brand standards.</p>
+        <p className="mt-3 max-w-[70ch] text-sm leading-6 text-ink-soft">Tone framework: <a className="text-accent underline" href={TONE_CITATION.url}>{TONE_CITATION.title}</a>, {TONE_CITATION.author}, Nielsen Norman Group ({TONE_CITATION.date}).</p>
       </section>
 
       <section id="voice-floor" aria-labelledby="voice-floor-h" className="mt-14 border-t border-line-strong pt-8">
@@ -179,12 +161,12 @@ export default function BrandPage() {
         <h2 id="profiles-h" className="font-heading text-xl text-ink">
           Voice profiles, side by side
         </h2>
-        <p className="mt-3 mb-6 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">Team&apos;s interpretation of public positioning. W is bold, playful, nightlife/design-led and punchy; Courtyard is practical, upbeat, efficient and plain-spoken. To see the two voices on the same message, with the facts held fixed, open <Link className="text-accent underline" href="/voice">Same facts, different voice</Link>.</p>
+        <p className="mt-3 mb-6 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">W is bold, playful, nightlife/design-led and punchy; Courtyard is practical, upbeat, efficient and plain-spoken. To see the two voices on the same message, with the facts held fixed, open <Link className="text-accent underline" href="/voice">Same facts, different voice</Link>.</p>
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-y-0">
           {brands.map((b) => {
             const example = pastEmails.find((e) => e.brandId === b.id);
             return (
-              <Card key={b.id} className="lg:row-span-7 lg:mb-6 lg:grid lg:grid-rows-subgrid">
+              <Card key={b.id} className="lg:row-span-6 lg:mb-6 lg:grid lg:grid-rows-subgrid">
                 <CardHeader>
                   <div className="flex items-center gap-2">
                     <BrandChip brandId={b.id} />
@@ -232,7 +214,7 @@ export default function BrandPage() {
                     <ul className="mt-2 space-y-3 text-sm leading-6 text-ink-soft">
                       {TONE_DIMENSIONS.map((dim) => {
                         const setting = b.toneTargets[dim.id];
-                        return <li key={dim.id}><strong className="font-semibold text-ink">{dim.label}: {setting.target}/5</strong> <span>({dim.first} → {dim.second})</span><br />{setting.rationale}<br /><span className="text-[0.8125rem] text-muted">{setting.groundedIn}</span></li>;
+                        return <li key={dim.id}><strong className="font-semibold text-ink">{dim.label}: {setting.target}/5</strong> <span>({dim.first} → {dim.second})</span><br />{setting.rationale}</li>;
                       })}
                     </ul>
                   </div>
@@ -245,7 +227,6 @@ export default function BrandPage() {
                       </div>
                     </figure>
                   ) : <div aria-hidden />}
-                  <p className="border-t border-line px-5 py-3 text-[0.8125rem] leading-5 text-muted">{b.voiceNote}</p>
                 </CardBody>
               </Card>
             );
@@ -255,36 +236,6 @@ export default function BrandPage() {
 
       <VoiceProfileForm brands={brands.map((brand) => ({ id: brand.id, name: brand.name }))} />
 
-      <section aria-labelledby="design-h" className="mt-14 border-t border-line-strong pt-8">
-        <h2 id="design-h" className="mb-5 font-heading text-xl text-ink">
-          How voice shaped the design
-        </h2>
-        <div className="grid gap-6 border-y border-line-strong py-6 md:grid-cols-3 md:gap-0 md:divide-x md:divide-line md:[&>*]:px-6 md:[&>*:first-child]:pl-0 md:[&>*:last-child]:pr-0">
-          {[
-            [
-              "Per-brand templates",
-              "The drafter writes from each brand's profile: punchy second-person lines for W, practical complete sentences for Courtyard, plus approved past emails as voice-only examples — never as a source of facts.",
-            ],
-            [
-              "Other-brand term detection",
-              "Signature vocabulary is brand-exclusive. “W Insider” in a Courtyard email, or “The Bistro” in a W email, contradicts the brand rule and escalates; so does a link to the other brand's website.",
-            ],
-            [
-              "Voice never overrides facts",
-              "The voice score is secondary and never approves anything. The verifier is independent of the drafter, and an energetic voice can't turn an unverified price or perk into a PASS — the gates decide first.",
-            ],
-          ].map(([t, b]) => (
-            <div key={t} className="min-w-0">
-              <p className="font-heading text-base text-ink">{t}</p>
-              <p className="mt-2 text-sm leading-6 text-ink-soft">{b}</p>
-            </div>
-          ))}
-        </div>
-        <p className="mt-4 text-sm leading-6 text-ink-soft">
-          Try it: the <Link className="text-accent underline" href="/evaluate/blind">brand blind test</Link> measures whether reviewers can tell W from Courtyard (target ≥ 80%), and the{" "}
-          <Link className="text-accent underline" href="/evaluate/rubric">printable voice rubric</Link> shows how voice is scored.
-        </p>
-      </section>
     </>
   );
 }
