@@ -129,6 +129,14 @@ function rollEnd(start: string, end: string): string {
   return `${Number(end.slice(0, 4)) + 1}${end.slice(4)}`;
 }
 
+/**
+ * The end of a range whose second month is not written and so is the first's ("Dec 18–20"): an end earlier than the
+ * start ("Dec 18 – 3") is not a date next year but a broken range, so null.
+ */
+function sameMonthEnd(start: string, end: string): string | null {
+  return end >= start ? end : null;
+}
+
 function parseNumeric(
   num1: string,
   num2: string,
@@ -182,6 +190,8 @@ function hasOfferMention(text: string, sources?: Source[]): boolean {
  */
 const HOLIDAY_PREP = "(?:through|thru|until|till|by|before|ends?|ending)";
 const ELIGIBLE_STAYS = "\\s+stays?\\s+(?:are|is)\\s+(?:eligible|included|covered)\\b";
+/** "December 18 through 3 January": a month-first start with a day-first end. */
+const RE_RANGE_M_DM = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${DASH}${DAY_FIRST}${OF}(${MONTH_RE})${YEAR}(?!\\d|:\\d)`, "g");
 const RE_RANGE_M_D = new RegExp(`\\b(${MONTH_RE})\\s+${DAY}${YEAR}${DASH}(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}(?!\\d|:\\d)`, "g");
 const RE_BETWEEN = new RegExp(`\\bbetween\\s+(${MONTH_RE})\\s+${DAY}${YEAR}\\s+and\\s+(?:(${MONTH_RE})\\s+)?${DAY}${YEAR}(?!\\d|:\\d)`, "g");
 const RE_NUM_RANGE = new RegExp(`\\b(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?\\s*(?:–|—|-|to|through|thru|until|till)\\s*(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{4}))?(?!\\d|:\\d)`, "g");
@@ -220,7 +230,16 @@ export function findDates(
 
   const region: Region = options?.region ?? "US";
 
-  // 1. "December 18 – January 3", "Dec 18-20", "December 18, 2026 to January 3, 2027"
+  // 1. "December 18 through 3 January" (a day-first end), read before the month-first form takes "December 18 through 3".
+  for (const m of text.matchAll(RE_RANGE_M_DM)) {
+    const [, m1, d1, y1, d2, m2, y2] = m;
+    const s = mk(y1 ? Number(y1) : undefined, monthNumber(m1), Number(d1), reference);
+    const endCand = mk(y2 ? Number(y2) : y1 ? Number(y1) : undefined, monthNumber(m2), Number(d2), reference);
+    if (s && endCand) add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: rollEnd(s, endCand) });
+    else add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: reference, invalid: true });
+  }
+
+  // 1a. "December 18 – January 3", "Dec 18-20", "December 18, 2026 to January 3, 2027"
   const rangeMD = RE_RANGE_M_D;
   for (const m of text.matchAll(rangeMD)) {
     const [, m1, d1, y1, m2, d2, y2] = m;
@@ -228,8 +247,8 @@ export function findDates(
     const mo2 = m2 ? monthNumber(m2) : mo1;
     const s = mk(y1 ? Number(y1) : undefined, mo1, Number(d1), reference);
     const endCand = mk(y2 ? Number(y2) : y1 ? Number(y1) : undefined, mo2, Number(d2), reference);
-    if (s && endCand) {
-      const e = rollEnd(s, endCand);
+    const e = s && endCand ? (m2 ? rollEnd(s, endCand) : sameMonthEnd(s, endCand)) : null;
+    if (s && e) {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e });
     } else {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: reference, invalid: true });
@@ -242,8 +261,8 @@ export function findDates(
     const [, m1, d1, y1, m2, d2, y2] = m;
     const s = mk(y1 ? Number(y1) : undefined, monthNumber(m1), Number(d1), reference);
     const endCand = mk(y2 ? Number(y2) : undefined, m2 ? monthNumber(m2) : monthNumber(m1), Number(d2), reference);
-    if (s && endCand) {
-      const e = rollEnd(s, endCand);
+    const e = s && endCand ? (m2 ? rollEnd(s, endCand) : sameMonthEnd(s, endCand)) : null;
+    if (s && e) {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e });
     } else {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: reference, invalid: true });
@@ -308,8 +327,8 @@ export function findDates(
     const mo1 = m1 ? monthNumber(m1) : mo2;
     const s = mk(y ? Number(y) : undefined, mo1, Number(d1), reference);
     const endCand = mk(y ? Number(y) : undefined, mo2, Number(d2), reference);
-    if (s && endCand) {
-      const e = rollEnd(s, endCand);
+    const e = s && endCand ? (m1 ? rollEnd(s, endCand) : sameMonthEnd(s, endCand)) : null;
+    if (s && e) {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e });
     } else {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: reference, invalid: true });
@@ -449,8 +468,8 @@ export function findDates(
     const mo2 = m2 ? monthNumber(m2) : mo1;
     const s = mk(y1 ? Number(y1) : undefined, mo1, Number(d1), reference);
     const endCand = mk(y2 ? Number(y2) : y1 ? Number(y1) : undefined, mo2, Number(d2), reference);
-    if (s && endCand) {
-      const e = rollEnd(s, endCand);
+    const e = s && endCand ? (m2 ? rollEnd(s, endCand) : sameMonthEnd(s, endCand)) : null;
+    if (s && e) {
       add({
         start: m.index!,
         end: m.index! + m[0].length,
