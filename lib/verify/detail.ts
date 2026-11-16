@@ -1,4 +1,4 @@
-import { parseSchedule, quantitiesIn, quantityAlternatives, universalKey, type Schedule } from "@/lib/extract/details";
+import { parseSchedule, quantitiesCounting, quantitiesIn, quantityAlternatives, quantityOf, quantityUnit, universalKey, type Schedule } from "@/lib/extract/details";
 import type { Claim, ReasonCode, Source } from "@/lib/domain/schemas";
 import type { Candidate, VerifyContext } from "./candidates";
 import { decide, type DecisionFlags } from "./decision-table";
@@ -34,6 +34,34 @@ function flatten(v: unknown, key = ""): string[] {
 export function approvedText(c: Candidate): string {
   if (c.source.claimType === "property_fact") return c.sourceValue;
   return [c.sourceValue, c.source.title, ...flatten(c.source.value)].join(" \n ");
+}
+
+/**
+ * A record's numeric fields with the unit their name gives ("minNights: 2" → "2 minimum nights"), so a quantity stated
+ * only as a structured field still counts something.
+ */
+function keyedNumbers(v: unknown, key = ""): string[] {
+  if (DATE_KEY.test(key)) return [];
+  if (typeof v === "number" && key) {
+    const words = key.replace(/^min(?=[A-Z])/, "minimum").replace(/^max(?=[A-Z])/, "maximum").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+    return [`${v} ${words}`];
+  }
+  if (Array.isArray(v)) return v.flatMap((x) => keyedNumbers(x, key));
+  if (v && typeof v === "object") return Object.entries(v).flatMap(([k, x]) => keyedNumbers(x, k));
+  return [];
+}
+
+/**
+ * Whether a source states the detail's quantity: the same number counting the same unit ("2-night minimum" backs "two
+ * nights"; the 20 of "20% off" does not back "20 nights"), or the same span in days for weeks.
+ */
+function quantityBacked(detail: string, c: Candidate): boolean {
+  const count = quantityUnit(detail);
+  const n = quantityOf(detail);
+  const text = c.source.claimType === "property_fact" ? approvedText(c) : [approvedText(c), ...keyedNumbers(c.source.value)].join(" \n ");
+  if (!count || n === undefined) return quantityAlternatives(detail).some((x) => quantitiesIn(text).includes(x));
+  if (quantitiesCounting(text, count).includes(n)) return true;
+  return count.unit === "week" && quantitiesCounting(text, { ...count, unit: "day" }).includes(n * 7);
 }
 
 const usable = (c: Claim) =>
@@ -117,16 +145,15 @@ function universalBacked(detailText: string, sourceText: string): boolean {
   return new RegExp(`\\b(?:every|all|any|each|per)\\s+(?:[a-z-]+\\s+)?${key.noun}`).test(t);
 }
 
-function backs(kind: Kind, claim: Claim, text: string): boolean {
+function backs(kind: Kind, claim: Claim, c: Candidate): boolean {
+  const text = approvedText(c);
   switch (kind) {
     case "schedule":
       return scheduleBacked(parseSchedule(claim.text), parseSchedule(text), claim.text, text);
     case "universal":
       return universalBacked(claim.text, text);
-    case "quantity": {
-      const stated = quantitiesIn(text);
-      return quantityAlternatives(claim.text).some((n) => stated.includes(n));
-    }
+    case "quantity":
+      return quantityBacked(claim.text, c);
     case "inclusion":
       return text.toLowerCase().includes(claim.text.toLowerCase());
   }
@@ -173,7 +200,7 @@ export function analyzeDetail(claim: Claim, ctx: VerifyContext, analyze: (c: Cla
     support.push(...matched);
   }
   const valid = support.filter((c) => c.assessment.valid);
-  const backed = support.filter((c) => backs(kind, claim, approvedText(c)));
+  const backed = support.filter((c) => backs(kind, claim, c));
   const backedValid = backed.find((c) => c.assessment.valid && !ineligible.has(c));
   if (backedValid) {
     flags.verified = true;
