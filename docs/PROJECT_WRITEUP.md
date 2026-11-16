@@ -913,16 +913,16 @@ blind measurement of the final checker. Holdout D still awaits a teammate. The t
 | Holdout K | 24 | 32/32 | 32/32 | 0/100 | 100/100 |
 | Holdout L | 10 | 20/20 | 20/20 | 1/54 | 52/54 |
 | **Twelve older sets** | **135** | **204/204** | **203/204** | **4/762** | **750/762** |
-| Holdout M (development) | 14 | 34/67 | 23/67 | 0/19 | 19/19 |
+| Holdout M (development) | 14 | 35/67 | 23/67 | 0/19 | 19/19 |
 | Holdout N (development) | 12 | 21/27 | 16/27 | 1/90 | 83/90 |
 | Holdout O (development since the fixes; frozen first run 35/45, 22/185) | 16 | 43/45 | 39/45 | 1/185 | 171/185 |
 | Holdout P (development since Nov 14; frozen first run 40/50, 38/297; second run 40/50, 37/297) | 18 | 40/50 | 35/50 | 26/297 | 250/297 |
-| Holdout Q (development set) | 18 | 39/50 | 33/50 | 27/295 | 268/295 |
+| Holdout Q (development set) | 18 | 39/50 | 34/50 | 27/295 | 268/295 |
 | **Holdout R (blind; frozen first run, final checker)** | 18 | **43/51** | 34/51 | **30/305** | 274/305 |
 
 The six new sets are not pooled with the older twelve. Provenance (source or explicit no-source plus owner) on the
-twelve older sets is 1,248/1,248: 1,191 cite a registry source and 57 explicitly record no source (M, N and O: 624/624; P: 422/422; Q: 469/469). Citation alone does not mean the source is approved or valid; the verdict states that. Expected policy
-reasons match 202/204 planted issues on the older sets (M 21/67, N 15/27, O 37/45, P 32/50 at its first run, Q 32/50). Holdout J's breakfast case is blocked under audience
+twelve older sets is 1,250/1,250: 1,193 cite a registry source and 57 explicitly record no source (M, N and O: 625/625; P: 422/422; Q: 469/469). Citation alone does not mean the source is approved or valid; the verdict states that. Expected policy
+reasons match 202/204 planted issues on the older sets (M 21/67, N 15/27, O 37/45, P 32/50 at its first run, Q 33/50). Holdout J's breakfast case is blocked under audience
 eligibility rather than the annotated property-fact contradiction. The one inexact severity verdict is in
 Holdout B (`HB-01-m2`); `HB-06-m1` became exact with the Holdout O fixes. Holdout v2's three false positives come from one
 mis-annotated partial-coverage email; Holdout I has 1 rate false positive; Holdout L has 1 shuttle false positive; Holdout E's false positive was removed in R6.13d.
@@ -1156,12 +1156,12 @@ pass, verified by the same deterministic checker.
 ### 12.6 LLM mode (`eval-results/latest-llm.json`) and the fabrication test
 **Current run (Nov 14, at the final checker, `5697d76`).** The local model `nemotron-3.5-lightning:30b` via Ollama,
 with the extraction pass, the sentence pass and source linking, ran on all eighteen populated sets with 0 failed model
-calls and 1 failed link call in one email. On the twelve older sets: 204/204 caught, 203/204 exact, 6/762 false positives
-(rules 4/762), 53 unlabeled flags (rules 35). Holdout M 59/67 (rules 34/67), 0/19 false positives; Holdout N 24/27
+calls and 0 failed link calls (rerun on Nov 16 after the audit fixes). On the twelve older sets: 204/204 caught, 203/204 exact, 6/762 false positives
+(rules 4/762), 53 unlabeled flags (rules 35). Holdout M 59/67 (rules 35/67), 0/19 false positives; Holdout N 24/27
 (rules 21/27), 1/90 (rules 1/90); Holdout O 44/45 (rules 43/45), 3/185 (rules 1/185); Holdout Q 45/50 (rules 39/50),
 26/295 (rules 27/295); all four development scores. Holdout M is one catch lower than before the Holdout O fixes
 (60/67): `HM-07-m7` sits in a sentence the rules now partly cover, so the sentence pass no longer reads it (§5.5).
-Holdout P 42/50 (rules 40/50), 38/297 (rules 26/297), development scores after the date fix. Holdout R 46/51 (rules
+Holdout P 42/50 (rules 40/50), 39/297 (rules 26/297), development scores after the date fix. Holdout R 46/51 (rules
 43/51), 35/305 (rules 30/305), the same as its frozen first runs. Holdout O's, Holdout P's and Holdout R's frozen
 model-assisted first runs are in §12.3. No hosted model has been evaluated; the local model is the
 shipped LLM.

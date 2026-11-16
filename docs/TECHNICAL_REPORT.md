@@ -418,9 +418,9 @@ frozen first run, the blind measurement of the final checker (§6.10).
 
 | Set | Caught (95% CI) | Exact | False positives (95% CI) | Source + owner |
 |---|---|---|---|---|
-| Original corpus | 47/47 (92.4–100%) | 47/47 | 0/190 (0–2.0%) | 320/320 |
+| Original corpus | 47/47 (92.4–100%) | 47/47 | 0/190 (0–2.0%) | 321/321 |
 | Corpus v2 | 13/13 (77.2–100%) | 13/13 | 0/69 (0–5.3%) | 102/102 |
-| Holdout A | 15/15 (79.6–100%) | 15/15 | 0/51 (0–7.0%) | 82/82 |
+| Holdout A | 15/15 (79.6–100%) | 15/15 | 0/51 (0–7.0%) | 83/83 |
 | Holdout B | 12/12 (75.8–100%) | 11/12 | 0/53 (0–6.8%) | 75/75 |
 | Holdout C | 15/15 (79.6–100%) | 15/15 | 0/45 (0–7.9%) | 85/85 |
 | Holdout v2 | 15/15 (79.6–100%) | 15/15 | 3/54 (1.9–15.1%) | 86/86 |
@@ -431,12 +431,12 @@ frozen first run, the blind measurement of the final checker (§6.10).
 | Holdout J (AI-authored first run) | 6/6 | 6/6 | 0/28 | 47/47 |
 | Holdout K (red-team, written by the auditor) | 32/32 | 32/32 | 0/100 | 137/137 |
 | Holdout L (blind, written by Codex GPT-6 Sol) | 20/20 | 20/20 | 1/54 | 98/98 |
-| **Twelve older sets** | **204/204 (98.2–100%)** | **203/204** | **4/762 (0.2–1.3%)** | **1,248/1,248** |
-| Holdout M (red-team; development score) | 34/67 (39.1–62.3%) | 23/67 | 0/19 (0–16.8%) | 88/88 |
+| **Twelve older sets** | **204/204 (98.2–100%)** | **203/204** | **4/762 (0.2–1.3%)** | **1,250/1,250** |
+| Holdout M (red-team; development score) | 35/67 (40.5–63.7%) | 23/67 | 0/19 (0–16.8%) | 89/89 |
 | Holdout N (blind; development score) | 21/27 (59.2–89.4%) | 16/27 | 1/90 (0.2–6.0%) | 201/201 |
 | Holdout O (blind; development score since the fixes; frozen first run 35/45, 22/185) | 43/45 (85.2–98.8%) | 39/45 | 1/185 (0.1–3.0%) | 335/335 |
 | Holdout P (development since Nov 14; frozen first run 40/50, 38/297; second run 40/50, 37/297) | 40/50 (67.0–88.8%) | 35/50 | 26/297 (6.0–12.5%) | 422/422 |
-| Holdout Q (development set) | 39/50 (64.8–87.2%) | 33/50 | 27/295 (6.4–13.0%) | 469/469 |
+| Holdout Q (development set) | 39/50 (64.8–87.2%) | 34/50 | 27/295 (6.4–13.0%) | 469/469 |
 | **Holdout R (blind; frozen first run, final checker)** | **43/51 (72.0–91.8%)** | 34/51 | **30/305 (7.0–13.7%)** | 483/483 |
 
 The six new sets are not pooled with the older twelve: they differ in kind (red-team, blind then developed against,
@@ -444,19 +444,19 @@ blind with frozen first runs then developed against, blind with frozen first run
 developed against, development from the start, blind with frozen first runs), and an eighteen-set total would mix them. The Holdout O fixes changed
 14 verdicts on the older sets, none for the worse (Holdout B's exact count rose from 10/12 to 11/12).
 
-Provenance coverage across the twelve older sets is 1,248/1,248 (100%): 1,191 cite a registry source and 57 state "no source found" explicitly, each naming a registered owner; Holdouts M, N and O are also 100% (624/624), Holdout P (422/422), Holdout Q (469/469) and Holdout R (483/483). A cited source may be expired, draft or out of scope; citation is traceability, not approval. Expected policy reasons match 202/204 planted mistakes on the older sets (21/67 on M, 15/27 on N, 37/45 on O, 33/50 on P and 32/50 on Q, all development scores; 32/50 on P's frozen first run); Holdout J's included-breakfast promise is blocked under audience eligibility rather than its annotated property-fact contradiction.
+Provenance coverage across the twelve older sets is 1,250/1,250 (100%): 1,193 cite a registry source and 57 state "no source found" explicitly, each naming a registered owner; Holdouts M, N and O are also 100% (625/625), Holdout P (422/422), Holdout Q (469/469) and Holdout R (483/483). A cited source may be expired, draft or out of scope; citation is traceability, not approval. Expected policy reasons match 202/204 planted mistakes on the older sets (21/67 on M, 15/27 on N, 37/45 on O, 33/50 on P and 33/50 on Q, all development scores; 32/50 on P's frozen first run); Holdout J's included-breakfast promise is blocked under audience eligibility rather than its annotated property-fact contradiction.
 
 **Local model on every set.** `eval-results/latest-llm.json` (Nov 14, at the final checker, `5697d76`) runs the local
 model `nemotron-3.5-lightning:30b` through Ollama on all eighteen populated sets, with the LLM extraction pass, the AI
-sentence pass and source linking: 0 failed model calls, 1 failed link call in one email. On the twelve older sets it
+sentence pass and source linking: 0 failed model calls, 0 failed link calls (rerun on Nov 16 after the audit fixes). On the twelve older sets it
 keeps 204/204 caught (203/204 exact, 198/204 reason) with 6/762 false positives (0.4–1.7%) against 4/762 for rules alone,
-and 53 unlabeled flags against 35. On Holdout M it catches 59/67 (88.1%; 78.2–93.8%) against 34/67 with 0/19 false
+and 53 unlabeled flags against 35. On Holdout M it catches 59/67 (88.1%; 78.2–93.8%) against 35/67 with 0/19 false
 positives; on Holdout N 24/27 (88.9%; 71.9–96.1%) against 21/27, with 1/90 false positives (0.2–6.0%), the same as rules
 alone; on Holdout O 44/45 (97.8%; 88.4–99.6%) against 43/45, with 3/185 false positives (1.6%; 0.6–4.7%) against 1/185;
 on Holdout Q 45/50 (90.0%; 78.6–95.7%) against 39/50, with 26/295 (8.8%; 6.1–12.6%) against 27/295; on Holdout P 42/50
-against 40/50, with 38/297 false positives (12.8%; 9.5–17.1%) against 26/297; on Holdout R 46/51 against 43/51, with
+against 40/50, with 39/297 false positives (13.1%; 9.8–17.4%) against 26/297; on Holdout R 46/51 against 43/51, with
 35/305 against 30/305, the same counts as its frozen first runs (§6.10). Over the fourteen sets other than O, P, Q and R:
-287/298 caught, 7/871 false positives, 57 unlabeled flags (rules: 259/298, 5/871, 39). M, N, O, P and Q are development
+287/298 caught, 7/871 false positives, 57 unlabeled flags (rules: 260/298, 5/871, 39). M, N, O, P and Q are development
 scores in this mode too. Holdout M is the one regression from the Holdout O fixes: before them the
 model caught 60/67; the lost catch, `HM-07-m7`, sits in a sentence the rules now partly cover, so the sentence pass no
 longer reads it (§4.4). These corpora are mostly development-used; the run measures local-mode behavior, not external
@@ -484,7 +484,7 @@ not edited.
 | Holdout J (AI-authored after checker) | `f1070a9` 2026-11-04 | `eval-results/first-run-j.json` | 6/6, 0/28 false positives | 6/6 |
 | Holdout K (red-team, written by auditor) | `0ccac8e` 2026-11-04 | `a45760c` | 8/32 (25.0%), 7/100 false positives | 32/32 |
 | Holdout L (blind, written by Codex GPT-6 Sol) | `70921f4` 2026-11-04 | `33017c6` | 15/20 (75.0%), 5/54 false positives | 20/20 |
-| Holdout M (red-team paraphrase, reviewing model) | `e5559d6` 2026-11-12 | `6aa52a3` (`first-run-m.json`) | 27/67 (40.3%), 0/19 false positives | 34/67 rules, 59/67 with the local model (development) |
+| Holdout M (red-team paraphrase, reviewing model) | `e5559d6` 2026-11-12 | `6aa52a3` (`first-run-m.json`) | 27/67 (40.3%), 0/19 false positives | 35/67 rules, 59/67 with the local model (development) |
 | Holdout N (blind, Claude Opus 5.5) | `6aa52a3` 2026-11-12 | `6aa52a3` (`first-run-n.json`) | 18/27 (66.7%; 47.8–81.4%), 6/90 false positives | 21/27 rules, 24/27 with the local model (development) |
 | **Holdout O (blind, Claude Opus 5.5), rules only** | `2bd0bf4` 2026-11-13 | `2bd0bf4` (`first-run-o.json`) | **35/45 (77.8%; 63.7–87.5%), 22/185 false positives** | frozen; 43/45, 1/185 since the fixes (development, §6.5) |
 | **Holdout O, rules + local model** | `2bd0bf4` 2026-11-13 | `e16a161` (`first-run-o-llm.json`) | **38/45 (84.4%; 71.2–92.3%), 30/185 false positives** | frozen; 44/45, 3/185 now (development, §6.5) |

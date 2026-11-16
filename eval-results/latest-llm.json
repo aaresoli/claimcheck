@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-14T14:24:11.161Z",
+  "generatedAt": "2026-11-16T08:14:31.325Z",
   "mode": "llm",
   "provider": "ollama",
   "model": "nemotron-3.5-lightning:30b",
@@ -81,7 +81,7 @@
       },
       "holdout-i": {
         "emails": 8,
-        "failed": 1,
+        "failed": 0,
         "asked": 6,
         "passed": 0,
         "sourceStatus": 1,
@@ -118,11 +118,11 @@
       "holdout-m": {
         "emails": 14,
         "failed": 0,
-        "asked": 38,
+        "asked": 37,
         "passed": 0,
-        "sourceStatus": 0,
+        "sourceStatus": 1,
         "contradiction": 0,
-        "closestRecord": 3
+        "closestRecord": 2
       },
       "holdout-n": {
         "emails": 12,
@@ -146,10 +146,10 @@
         "emails": 18,
         "failed": 0,
         "asked": 59,
-        "passed": 17,
+        "passed": 16,
         "sourceStatus": 1,
         "contradiction": 1,
-        "closestRecord": 11
+        "closestRecord": 12
       },
       "holdout-q": {
         "emails": 18,
@@ -158,16 +158,16 @@
         "passed": 14,
         "sourceStatus": 1,
         "contradiction": 0,
-        "closestRecord": 15
+        "closestRecord": 14
       },
       "holdout-r": {
         "emails": 18,
         "failed": 0,
         "asked": 38,
         "passed": 6,
-        "sourceStatus": 2,
+        "sourceStatus": 1,
         "contradiction": 1,
-        "closestRecord": 11
+        "closestRecord": 10
       }
     }
   },
@@ -178,7 +178,7 @@
   "main": {
     "set": "main",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:11.161Z",
+    "generatedAt": "2026-11-16T08:14:31.325Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -190,13 +190,13 @@
       "correctExtracted": 190,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 325,
-      "provenanceComplete": 325,
-      "provenanceWithSource": 307,
+      "verdictsTotal": 326,
+      "provenanceComplete": 326,
+      "provenanceWithSource": 308,
       "provenanceNoSourceExplicit": 18,
       "provenanceCoverage": 1,
-      "sourcedClaims": 227,
-      "sourcedClaimShare": 0.6984615384615385,
+      "sourcedClaims": 228,
+      "sourcedClaimShare": 0.6993865030674846,
       "unlabeledFlags": 16,
       "byErrorType": [
         {
@@ -2410,9 +2410,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 12,
+        "claims": 13,
         "verdictCounts": {
-          "PASS": 9,
+          "PASS": 10,
           "CLARIFY": 2,
           "ESCALATE": 1
         },
@@ -2424,10 +2424,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 12,
-        "provenanceWithSource": 11,
+        "provenanceComplete": 13,
+        "provenanceWithSource": 12,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 9
+        "sourcedClaims": 10
       },
       {
         "id": "TE-C12",
@@ -3945,7 +3945,7 @@
   "v2": {
     "set": "v2",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:12.846Z",
+    "generatedAt": "2026-11-16T08:14:32.838Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -5215,7 +5215,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:11.543Z",
+    "generatedAt": "2026-11-16T08:14:31.669Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -5227,13 +5227,13 @@
       "correctExtracted": 50,
       "falsePositives": 0,
       "falsePositiveRate": 0,
-      "verdictsTotal": 82,
-      "provenanceComplete": 82,
-      "provenanceWithSource": 76,
+      "verdictsTotal": 83,
+      "provenanceComplete": 83,
+      "provenanceWithSource": 77,
       "provenanceNoSourceExplicit": 6,
       "provenanceCoverage": 1,
-      "sourcedClaims": 59,
-      "sourcedClaimShare": 0.7195121951219512,
+      "sourcedClaims": 60,
+      "sourcedClaimShare": 0.7228915662650602,
       "unlabeledFlags": 4,
       "byErrorType": [
         {
@@ -6063,17 +6063,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 7,
+        "claims": 8,
         "verdictCounts": {
-          "PASS": 4,
+          "PASS": 5,
           "CLARIFY": 2,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 7,
-        "provenanceWithSource": 7,
+        "provenanceComplete": 8,
+        "provenanceWithSource": 8,
         "provenanceNoSourceExplicit": 0,
-        "sourcedClaims": 4
+        "sourcedClaims": 5
       },
       {
         "id": "HO-07",
@@ -6324,7 +6324,7 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:11.862Z",
+    "generatedAt": "2026-11-16T08:14:31.970Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -7334,7 +7334,7 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:12.267Z",
+    "generatedAt": "2026-11-16T08:14:32.344Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -8328,7 +8328,7 @@
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:13.300Z",
+    "generatedAt": "2026-11-16T08:14:33.237Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -9443,7 +9443,7 @@
   "holdoutE": {
     "set": "holdout-e",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:13.512Z",
+    "generatedAt": "2026-11-16T08:14:33.428Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -10266,7 +10266,7 @@
   "holdoutF": {
     "set": "holdout-f",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:13.604Z",
+    "generatedAt": "2026-11-16T08:14:33.504Z",
     "metrics": {
       "emails": 4,
       "plantedTotal": 5,
@@ -10678,7 +10678,7 @@
   "holdoutI": {
     "set": "holdout-i",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:25.602Z",
+    "generatedAt": "2026-11-16T08:14:33.848Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -11808,7 +11808,7 @@
   "holdoutJ": {
     "set": "holdout-j",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:25.775Z",
+    "generatedAt": "2026-11-16T08:14:33.986Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 6,
@@ -12442,7 +12442,7 @@
   "holdoutK": {
     "set": "holdout-k",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:26.592Z",
+    "generatedAt": "2026-11-16T08:14:34.686Z",
     "metrics": {
       "emails": 24,
       "plantedTotal": 32,
@@ -14717,7 +14717,7 @@
   "holdoutL": {
     "set": "holdout-l",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:26.926Z",
+    "generatedAt": "2026-11-16T08:14:34.977Z",
     "metrics": {
       "emails": 10,
       "plantedTotal": 20,
@@ -15975,22 +15975,22 @@
   "holdoutM": {
     "set": "holdout-m",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:27.889Z",
+    "generatedAt": "2026-11-16T08:14:35.766Z",
     "metrics": {
       "emails": 14,
       "plantedTotal": 67,
       "caught": 59,
       "catchRate": 0.8805970149253731,
-      "caughtCorrectVerdict": 33,
-      "strictRate": 0.4925373134328358,
+      "caughtCorrectVerdict": 32,
+      "strictRate": 0.47761194029850745,
       "correctTotal": 19,
       "correctExtracted": 19,
       "falsePositives": 0,
       "falsePositiveRate": 0,
       "verdictsTotal": 109,
       "provenanceComplete": 109,
-      "provenanceWithSource": 71,
-      "provenanceNoSourceExplicit": 38,
+      "provenanceWithSource": 73,
+      "provenanceNoSourceExplicit": 36,
       "provenanceCoverage": 1,
       "sourcedClaims": 48,
       "sourcedClaimShare": 0.44036697247706424,
@@ -16008,7 +16008,7 @@
           "label": "Fabricated claim (no source)",
           "total": 11,
           "caught": 9,
-          "correctVerdict": 8
+          "correctVerdict": 7
         },
         {
           "errorType": "false_tax_claim",
@@ -16139,8 +16139,8 @@
         },
         "CLARIFY": {
           "PASS": 0,
-          "CLARIFY": 17,
-          "ESCALATE": 3,
+          "CLARIFY": 16,
+          "ESCALATE": 4,
           "MISSED": 4
         },
         "ESCALATE": {
@@ -17518,7 +17518,7 @@
             "correctVerdict": true,
             "actual": "CLARIFY",
             "actualReasons": [
-              "NO_SOURCE"
+              "NOT_YET_VALID"
             ]
           },
           {
@@ -17536,10 +17536,10 @@
             ],
             "extracted": true,
             "caught": true,
-            "correctVerdict": true,
-            "actual": "CLARIFY",
+            "correctVerdict": false,
+            "actual": "ESCALATE",
             "actualReasons": [
-              "NO_SOURCE"
+              "CONTRADICTS_SOURCE"
             ]
           },
           {
@@ -17589,13 +17589,13 @@
         "claims": 8,
         "verdictCounts": {
           "PASS": 3,
-          "CLARIFY": 4,
-          "ESCALATE": 1
+          "CLARIFY": 3,
+          "ESCALATE": 2
         },
         "unlabeledFlags": [],
         "provenanceComplete": 8,
-        "provenanceWithSource": 5,
-        "provenanceNoSourceExplicit": 3,
+        "provenanceWithSource": 7,
+        "provenanceNoSourceExplicit": 1,
         "sourcedClaims": 3
       },
       {
@@ -18029,7 +18029,7 @@
   "holdoutN": {
     "set": "holdout-n",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:28.953Z",
+    "generatedAt": "2026-11-16T08:14:36.664Z",
     "metrics": {
       "emails": 12,
       "plantedTotal": 27,
@@ -19861,7 +19861,7 @@
   "holdoutO": {
     "set": "holdout-o",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:30.220Z",
+    "generatedAt": "2026-11-16T08:14:37.721Z",
     "metrics": {
       "emails": 16,
       "plantedTotal": 45,
@@ -23077,7 +23077,7 @@
   "holdoutP": {
     "set": "holdout-p",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:32.892Z",
+    "generatedAt": "2026-11-16T08:14:39.884Z",
     "metrics": {
       "emails": 18,
       "plantedTotal": 50,
@@ -23087,15 +23087,15 @@
       "strictRate": 0.74,
       "correctTotal": 297,
       "correctExtracted": 283,
-      "falsePositives": 38,
-      "falsePositiveRate": 0.12794612794612795,
+      "falsePositives": 39,
+      "falsePositiveRate": 0.13131313131313133,
       "verdictsTotal": 468,
       "provenanceComplete": 468,
-      "provenanceWithSource": 428,
-      "provenanceNoSourceExplicit": 40,
+      "provenanceWithSource": 427,
+      "provenanceNoSourceExplicit": 41,
       "provenanceCoverage": 1,
-      "sourcedClaims": 366,
-      "sourcedClaimShare": 0.782051282051282,
+      "sourcedClaims": 365,
+      "sourcedClaimShare": 0.7799145299145299,
       "unlabeledFlags": 16,
       "byErrorType": [
         {
@@ -23311,8 +23311,8 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 245,
-          "CLARIFY": 29,
+          "PASS": 244,
+          "CLARIFY": 30,
           "ESCALATE": 9,
           "MISSED": 14
         },
@@ -25837,9 +25837,9 @@
             "part": "body",
             "claimType": "property_fact",
             "extracted": true,
-            "actual": "CLARIFY",
-            "reason": "NO_SOURCE",
-            "falsePositive": true
+            "actual": "PASS",
+            "reason": "VERIFIED",
+            "falsePositive": false
           },
           {
             "text": "riverton.downtown@courtyard.example",
@@ -25871,8 +25871,8 @@
         ],
         "claims": 29,
         "verdictCounts": {
-          "PASS": 26,
-          "CLARIFY": 3,
+          "PASS": 27,
+          "CLARIFY": 2,
           "ESCALATE": 0
         },
         "unlabeledFlags": [
@@ -25890,9 +25890,9 @@
           }
         ],
         "provenanceComplete": 29,
-        "provenanceWithSource": 26,
-        "provenanceNoSourceExplicit": 3,
-        "sourcedClaims": 26
+        "provenanceWithSource": 27,
+        "provenanceNoSourceExplicit": 2,
+        "sourcedClaims": 27
       },
       {
         "id": "HQ-12",
@@ -26940,9 +26940,9 @@
             "part": "body",
             "claimType": "fee",
             "extracted": true,
-            "actual": "PASS",
-            "reason": "VERIFIED",
-            "falsePositive": false
+            "actual": "CLARIFY",
+            "reason": "NO_SOURCE",
+            "falsePositive": true
           },
           {
             "text": "Lisbon Airport is about 20 minutes away by car",
@@ -27010,15 +27010,15 @@
         ],
         "claims": 22,
         "verdictCounts": {
-          "PASS": 18,
-          "CLARIFY": 3,
+          "PASS": 17,
+          "CLARIFY": 4,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
         "provenanceComplete": 22,
-        "provenanceWithSource": 21,
-        "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 18
+        "provenanceWithSource": 20,
+        "provenanceNoSourceExplicit": 2,
+        "sourcedClaims": 17
       },
       {
         "id": "HQ-17",
@@ -27244,9 +27244,9 @@
             "part": "body",
             "claimType": "property_fact",
             "extracted": true,
-            "actual": "PASS",
-            "reason": "VERIFIED",
-            "falsePositive": false
+            "actual": "CLARIFY",
+            "reason": "NO_SOURCE",
+            "falsePositive": true
           },
           {
             "text": "Booking closes on 29 Dec",
@@ -27278,15 +27278,15 @@
         ],
         "claims": 27,
         "verdictCounts": {
-          "PASS": 18,
-          "CLARIFY": 5,
+          "PASS": 17,
+          "CLARIFY": 6,
           "ESCALATE": 4
         },
         "unlabeledFlags": [],
         "provenanceComplete": 27,
-        "provenanceWithSource": 24,
-        "provenanceNoSourceExplicit": 3,
-        "sourcedClaims": 18
+        "provenanceWithSource": 23,
+        "provenanceNoSourceExplicit": 4,
+        "sourcedClaims": 17
       },
       {
         "id": "HQ-18",
@@ -27512,14 +27512,14 @@
   "holdoutQ": {
     "set": "holdout-q",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:35.230Z",
+    "generatedAt": "2026-11-16T08:14:41.846Z",
     "metrics": {
       "emails": 18,
       "plantedTotal": 50,
       "caught": 45,
       "catchRate": 0.9,
-      "caughtCorrectVerdict": 34,
-      "strictRate": 0.68,
+      "caughtCorrectVerdict": 35,
+      "strictRate": 0.7,
       "correctTotal": 295,
       "correctExtracted": 282,
       "falsePositives": 26,
@@ -27622,7 +27622,7 @@
           "label": "Not-yet-valid rate",
           "total": 1,
           "caught": 1,
-          "correctVerdict": 0
+          "correctVerdict": 1
         },
         {
           "errorType": "offer_terms_violation",
@@ -27760,8 +27760,8 @@
         },
         "CLARIFY": {
           "PASS": 0,
-          "CLARIFY": 11,
-          "ESCALATE": 2,
+          "CLARIFY": 12,
+          "ESCALATE": 1,
           "MISSED": 1
         },
         "ESCALATE": {
@@ -30384,10 +30384,10 @@
             ],
             "extracted": true,
             "caught": true,
-            "correctVerdict": false,
-            "actual": "ESCALATE",
+            "correctVerdict": true,
+            "actual": "CLARIFY",
             "actualReasons": [
-              "CONTRADICTS_SOURCE"
+              "NOT_YET_VALID"
             ]
           },
           {
@@ -30565,8 +30565,8 @@
         "claims": 35,
         "verdictCounts": {
           "PASS": 25,
-          "CLARIFY": 5,
-          "ESCALATE": 5
+          "CLARIFY": 6,
+          "ESCALATE": 4
         },
         "unlabeledFlags": [
           {
@@ -31930,7 +31930,7 @@
   "holdoutR": {
     "set": "holdout-r",
     "mode": "llm",
-    "generatedAt": "2026-11-14T14:24:37.605Z",
+    "generatedAt": "2026-11-16T08:14:43.790Z",
     "metrics": {
       "emails": 18,
       "plantedTotal": 51,
@@ -31944,8 +31944,8 @@
       "falsePositiveRate": 0.11475409836065574,
       "verdictsTotal": 504,
       "provenanceComplete": 504,
-      "provenanceWithSource": 473,
-      "provenanceNoSourceExplicit": 31,
+      "provenanceWithSource": 472,
+      "provenanceNoSourceExplicit": 32,
       "provenanceCoverage": 1,
       "sourcedClaims": 405,
       "sourcedClaimShare": 0.8035714285714286,
@@ -35141,7 +35141,7 @@
             "correctVerdict": false,
             "actual": "CLARIFY",
             "actualReasons": [
-              "EXPIRED"
+              "NO_SOURCE"
             ]
           },
           {
@@ -35353,8 +35353,8 @@
         },
         "unlabeledFlags": [],
         "provenanceComplete": 31,
-        "provenanceWithSource": 30,
-        "provenanceNoSourceExplicit": 1,
+        "provenanceWithSource": 29,
+        "provenanceNoSourceExplicit": 2,
         "sourcedClaims": 26
       },
       {
