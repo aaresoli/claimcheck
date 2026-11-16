@@ -54,9 +54,23 @@ function contextFor(system: string, user: string, maxTokens: number): number {
   return Math.ceil(need / 4096) * 4096;
 }
 
+/** Fail-closed order of link relations: a statement answered twice keeps the one that clears it least. */
+const RELATION_RANK: Record<LinkAnswer["relation"], number> = { not_covered: 0, same: 1, conflicts: 2 };
+
+/**
+ * Two answers the model gave for one statement, merged fail-closed (as triage merges its own duplicates): "conflicts"
+ * beats "same" beats "not covered", whatever order they were written in, and the keys are united (at most MAX_LINK_KEYS).
+ */
+function mergeAnswers(a: LinkAnswer, b: LinkAnswer): LinkAnswer {
+  const keys = [...new Set([...a.keys, ...b.keys])].slice(0, MAX_LINK_KEYS);
+  const relation = RELATION_RANK[b.relation] > RELATION_RANK[a.relation] ? b.relation : a.relation;
+  return { index: a.index, keys, relation: keys.length ? relation : "not_covered" };
+}
+
 /**
  * Ask the model, in sequential batches, which catalog records each statement relies on. Any failed call fails the whole
- * pass (the caller then keeps the unlinked verdicts). Unknown keys are dropped; an unanswered statement is "not_covered".
+ * pass (the caller then keeps the unlinked verdicts). Unknown keys are dropped; an unanswered statement is "not_covered";
+ * a statement answered twice keeps the merged, fail-closed answer (`mergeAnswers`).
  */
 export async function llmLinkClaims(items: LinkItem[], catalog: CatalogEntry[], campaign: Campaign, registry: Registry = staticRegistry): Promise<LlmResult<LinkAnswer[]>> {
   if (!items.length) return { ok: true, value: [] };
@@ -76,9 +90,11 @@ export async function llmLinkClaims(items: LinkItem[], catalog: CatalogEntry[], 
     if (!r.ok) return r;
     for (const a of r.value.links) {
       const index = a.n - 1;
-      if (index < i || index >= i + batch.length || answers.has(index)) continue;
+      if (index < i || index >= i + batch.length) continue;
       const keys = [...new Set(a.keys.map((k) => k.trim().toUpperCase()).filter((k) => known.has(k)))].slice(0, MAX_LINK_KEYS);
-      answers.set(index, { index, keys, relation: keys.length ? a.relation : "not_covered" });
+      const answer: LinkAnswer = { index, keys, relation: keys.length ? a.relation : "not_covered" };
+      const earlier = answers.get(index);
+      answers.set(index, earlier ? mergeAnswers(earlier, answer) : answer);
     }
   }
   return { ok: true, value: items.map((_, index) => answers.get(index) ?? { index, keys: [], relation: "not_covered" }) };
