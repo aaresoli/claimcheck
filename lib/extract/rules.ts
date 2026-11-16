@@ -363,6 +363,21 @@ function listLeadIn(text: string, sentences: Sentence[], si: number): string | u
   return undefined;
 }
 
+/**
+ * Generic lodging nouns a price's sentence may use instead of a room type's name ("our suites", "the penthouse"); not a
+ * studio for fitness or the arts.
+ */
+const LODGING_NOUN = /(?<!\b(?:fitness|yoga|pilates|spin|cycling|dance|art|design|recording|photo|wellness)\s)\b(suite|penthouse|villa|studio|loft|apartment|cabana|bungalow|cottage|chalet)s?\b(?![-\u2010-\u2014]\w)/gi;
+/** Words that make a sentence about rooms in general ("rooms and suites from $159"). */
+const ANY_ROOM = /\b(?:rooms?|accommodations?|room types?)\b/i;
+
+/** The one lodging noun a price's sentence uses in place of a room type, when it names one kind only and no rooms in general. */
+function lodgingNoun(sentence: Sentence | undefined): string | undefined {
+  if (!sentence || ANY_ROOM.test(sentence.text)) return undefined;
+  const nouns = new Set([...sentence.text.matchAll(LODGING_NOUN)].map((m) => m[1].toLowerCase()));
+  return nouns.size === 1 ? [...nouns][0] : undefined;
+}
+
 const PRICE_FOR_ROOM = /^\s*(?:(?:a|per|each)\s+night\s+|nightly\s+)?for\s+(?:a|an|the|our|one|each|every)?\s*$/i;
 
 function allRoomTypes(text: string, sentence: Sentence | undefined, roomTypes: string[]): string[] {
@@ -518,6 +533,10 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions)
       }
       const roomType = nearestRoomType(normalized, sentence, c.start, roomTypes, c.end) ?? (value.range ? undefined : roomTypeAbove(normalized, sentences, si, roomTypes));
       if (roomType) value = { ...value, roomType };
+      else if (!value.range) {
+        const roomNoun = lodgingNoun(sentence);
+        if (roomNoun) value = { ...value, roomNoun };
+      }
       if (value.role === "rate" && sentence) {
         const sendDate = opts.campaign?.sendDate ?? opts.referenceDate;
         const stayMonth = monthOfClause(sentence.text, c.start - sentence.start, c.end - sentence.start, sendDate, listLeadIn(normalized, sentences, si));
