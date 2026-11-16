@@ -160,8 +160,11 @@ export function ReviewWorkspace({
     setError(null);
     if (step === 2 && s.scopeKey !== keyOf(s.campaign)) loadScope(s.campaign);
     if (step === 4) {
-      // Check automatically only the first time; after that, edits mark the results stale until a re-check (F14).
-      if (!s.check) runCheck(s.campaign, s.draft);
+      // Arriving from an earlier step checks the text as it now stands: the first time, and again whenever the draft or
+      // campaign changed since the last check. Edits made on this step, and a return from approval, leave the results
+      // stale until a re-check, so the reviewer sees what changed (F14).
+      const changed = Boolean(s.check) && s.checkedKey !== keyOf(s.campaign, s.draft);
+      if (!s.check || (changed && s.step < 4)) runCheck(s.campaign, s.draft);
       if (!s.timer.startedAt) patch({ timer: { startedAt: Date.now(), stoppedAt: null } });
     }
     patch({ step });

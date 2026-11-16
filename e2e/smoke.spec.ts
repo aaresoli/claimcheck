@@ -170,15 +170,15 @@ test("elite perks: audience eligibility changes the verdict and an approved qual
   await expect(page.getByLabel("Audience segment")).toHaveValue("members");
   await page.getByLabel("Audience segment").selectOption("min_tier");
   await expect(page.getByLabel("Minimum elite tier")).toHaveValue("Gold");
+  // Arriving at the check step from an earlier step checks the changed campaign without a second click.
   await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Verify claims/ }).click();
-  await page.getByRole("button", { name: "Re-check now" }).click();
   await expect(upgrade.locator(":scope > button")).toContainText("Pass");
   await expect(lateCheckout.locator(":scope > button")).toContainText("Pass");
 
   await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Campaign/ }).click();
   await page.getByLabel("Audience segment").selectOption("members");
+  // Arriving at the check step from an earlier step checks the changed campaign without a second click.
   await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Verify claims/ }).click();
-  await page.getByRole("button", { name: "Re-check now" }).click();
   await expect(upgrade).toContainText("Perk promised to an audience that isn't eligible");
   await upgrade.getByRole("button", { name: "Apply suggested fix" }).click();
   await expect(upgrade.locator(":scope > button")).toContainText("Pass");
@@ -215,6 +215,23 @@ test("edit after check: results go stale, approval locks, re-check escalates the
   await page.getByRole("button", { name: "Re-check now" }).click();
   await expect(summary(page)).toContainText(/1\s*escalate/i);
   await expect(page.getByText("What to do next").first()).toBeVisible();
+});
+
+test("hand edit after a check: going back to the draft, changing the text and pressing Check verifies the new text", async ({ page }) => {
+  await page.goto("/review");
+  await page.getByRole("button", { name: /Edit after check/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await expect(summary(page)).toContainText(/0\s*clarify.*0\s*escalate/i);
+
+  await page.getByRole("button", { name: "← Edit draft" }).click();
+  const body = page.getByLabel("Body");
+  await body.fill((await body.inputValue()).replace("save 10%", "save 25%"));
+  await page.getByRole("button", { name: "Check every claim →" }).click();
+  // No stale notice and no second click: the result is for the edited text.
+  await expect(summary(page)).toContainText(/1\s*escalate/i);
+  await expect(page.getByText("Stale: re-check needed.")).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Claims", exact: true })).toContainText("25%");
 });
 
 test("pre-flight while drafting: a new claim is flagged before the check, selected in the editor, and the full check agrees", async ({ page }) => {

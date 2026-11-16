@@ -507,6 +507,14 @@ Claude Fable 5.2; audits and code by Claude Opus 5.5 (high). Findings: `AUDIT_RE
   updated. Code by Claude Opus 5.5 (high), reviewed by Claude Fable 5.2.
 - [x] BA.9 Final checks on `improvements/audit-nov15-close` before the merge to `main` (Nov 16): typecheck and lint
   clean, Vitest 1,346/1,346 (136 files), build clean, Playwright 69/69.
+- [x] BA.10 Hand edit after a check (Nov 16, branch `fix/check-on-arrival`): going back to the draft, changing the
+  text and pressing **Check every claim →** showed the previous result under a stale notice until **Re-check now** was
+  pressed. Arriving at the Check step from an earlier step now checks the text as it stands. Edits made on the Check
+  step and a return from approval still go stale, so the F14 scene is unchanged. One browser test added, three steps
+  updated; Playwright 70/70. Seen in the same probe and not changed (checker, rules mode): of 33 hand edits to the
+  sample emails, 28 were flagged; the 5 not flagged were a new amenity joined to a verified one ("and private
+  beach"), "Check out as late as 4 pm" as its own sentence (counted as not examined), a changed street address in
+  the footer, a renamed venue ("Sky Bar" matched on "Bar"), and a renamed room type beside a verified rate.
 - [ ] Not applied from the UI review, left for the owner: collapsing the claim library and "More checks" on
   `/review`, one hotel pair on `/voice`, moving the Run evaluation button, removing the voice profile proposal tool,
   folding `/why` and `/impact` into other pages.

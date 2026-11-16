@@ -103,8 +103,8 @@ test("franchise submission lifecycle: submit → reviewer return → marketer re
   await page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Draft/ }).click();
 
   // Marketer re-checks
+  // "Check every claim" checks the edited text; no second click on a stale result.
   await page.getByRole("button", { name: "Check every claim →" }).click();
-  await page.getByRole("button", { name: "Re-check now" }).click();
   await expect(page.getByLabel("Verdict summary")).toContainText(/0\s*clarify.*0\s*escalate/i);
 
   // Marketer goes to Approval step to resubmit
