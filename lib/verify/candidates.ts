@@ -354,6 +354,8 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
   const refs = claim.subjectRefs;
   switch (v.kind) {
     case "money": {
+      // "$289 a week": the registry states nightly and per-stay amounts only, so no record backs a price for another period.
+      if (v.period) return [];
       if (v.role === "fee") {
         const feeName = v.feeName ?? "";
         const fees = ofType(ctx, "fee").filter((s) =>
