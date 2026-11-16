@@ -10,7 +10,7 @@ import { getBrand, getProperty, staticRegistry, type Registry } from "@/lib/doma
 import { NormalizedValue, type BrandId, type Campaign, type Claim, type EmailDraft, type EmailPart } from "@/lib/domain/schemas";
 import { extractClaims, numbersWrittenIn, UNREVIEWED_LLM_VALUE } from "@/lib/extract";
 import { findDates } from "@/lib/extract/dates";
-import { splitSentences } from "@/lib/extract/text";
+import { findPhrase, splitSentences } from "@/lib/extract/text";
 import { formatWindow } from "@/lib/dates";
 import type { GeneratedDraft } from "@/lib/generate/template";
 import { assembleVoice, scoreMechanics, type VoiceDimension, type VoiceScore } from "@/lib/voice/heuristic";
@@ -235,12 +235,17 @@ const LlmClaim = z.object({
 });
 const ExtractOut = z.object({ claims: z.array(LlmClaim) });
 
+/**
+ * The lexicon feature a model-supplied name names, matched as the rule extractor matches it (lib/extract/families.ts):
+ * a synonym as a whole word or phrase, or its plain plural, never inside another word ("spacious" is not the spa).
+ */
 function featureIdFor(name: string | null): string | null {
   if (!name) return null;
   const n = name.toLowerCase();
+  const names = (s: string) => findPhrase(n, s).length > 0 || (/[a-rt-z]$/i.test(s) && findPhrase(n, `${s}s`).length > 0);
   // Longest synonym wins, as in the rule extractor ("rooftop pool" is the rooftop pool, not the generic pool).
   const hit = features
-    .flatMap((f) => f.synonyms.filter((s) => n.includes(s)).map((s) => ({ f, s })))
+    .flatMap((f) => f.synonyms.filter(names).map((s) => ({ f, s })))
     .sort((a, b) => b.s.length - a.s.length)[0];
   return hit?.f.id ?? null;
 }
