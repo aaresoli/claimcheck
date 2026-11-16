@@ -2126,7 +2126,30 @@ Branch `improvements/audit-nov15` holds the fixes that change no verdict; branch
 - **`/voice` data is computed once per process**, because all its inputs are static. If the page ever reads runtime
   overrides or the demo clock, the cache must go.
 
+### Closing the audit (Nov 16, the owner's decision: take the recommended set and close everything)
+- **Merged.** Branch A is on `main`. The checker fixes are adopted without C2.
+- **C2 is not adopted.** It is the only fix that changes a Holdout R row. Without it, R's frozen first runs (43/51 and
+  30/305 rules; 46/51 and 35/305 with the model) remain the result of the final checker: the regenerated result files
+  give the same counts in both modes. "20 welcome cocktails" before an included item therefore stays unchecked.
+- **Voice footer (B9).** Mechanics measure the body minus the boilerplate tone already skips (required-element lines,
+  links, placeholders). `voice-separation.json` moved: at 4.0, 237/257 own brand and 122/257 other brand (was 236 and
+  116); blind aggregate unchanged at 16/18 and 6/18. The floor stays 4.0, advisory, still the sponsor's to confirm.
+  "Fewer than half of other-brand drafts reach 4.0" still holds (47.5%); so does "fewer than half of own-brand drafts
+  reach 4.5" (126/257, 49.0%), by two drafts.
+- **Value behind a date gap (C16).** Verdict and reason stay those of the date gap; the explanation adds "The value
+  also differs: the record says …" when the best non-valid source contradicts the claim.
+- **Image sources (B12).** Each image marker in the canonical text of an HTML email is followed by
+  `[image ref <16 letters>]`, a fingerprint of the image source in letters only so no extractor reads it as a number
+  or a link. Carrying a separate digest beside the text would have meant a new field through check, approval, audit
+  and lookup. Emails without images are unchanged; HTML emails with images approved earlier need a fresh check.
+- **Rules-only half of C8 is an accepted limit.** A verb negation beside a feature still passes in rules mode. A
+  clause-level negation rule would change verdicts on unseen copy three weeks before the presentation, for wording a
+  promotional email rarely uses.
+- **Model-mode figures come from a rerun, not a replay.** The Nov 16 local-model run asked the model again; its
+  answers are cached in a local folder for replays, but no cache existed for the Nov 14 run.
+
 ### Left as is
-- B9, B12, C16, the rules-only half of C8, prompt delimiting and state growth: see the open items in `PROGRESS.md`.
+- Prompt delimiting of email text, state growth and the 20,000-character timing: see the accepted limits in
+  `PROGRESS.md`.
 - About 100 `export` keywords on symbols used only inside their own file: churn with no effect.
 
