@@ -55,8 +55,8 @@ function keyedNumbers(v: unknown, key = ""): string[] {
  * Whether a source states the detail's quantity: the same number counting the same unit ("2-night minimum" backs "two
  * nights"; the 20 of "20% off" does not back "20 nights"), or the same span in days for weeks.
  */
-function quantityBacked(detail: string, c: Candidate): boolean {
-  const count = quantityUnit(detail);
+function quantityBacked(detail: string, c: Candidate, counted?: string): boolean {
+  const count = quantityUnit(detail) ?? (counted ? { unit: counted, ratio: false } : undefined);
   const n = quantityOf(detail);
   const text = c.source.claimType === "property_fact" ? approvedText(c) : [approvedText(c), ...keyedNumbers(c.source.value)].join(" \n ");
   if (!count || n === undefined) return quantityAlternatives(detail).some((x) => quantitiesIn(text).includes(x));
@@ -153,7 +153,7 @@ function backs(kind: Kind, claim: Claim, c: Candidate): boolean {
     case "universal":
       return universalBacked(claim.text, text);
     case "quantity":
-      return quantityBacked(claim.text, c);
+      return quantityBacked(claim.text, c, claim.value.kind === "feature" ? claim.value.counted : undefined);
     case "inclusion":
       return text.toLowerCase().includes(claim.text.toLowerCase());
   }

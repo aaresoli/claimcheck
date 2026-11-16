@@ -1,6 +1,6 @@
 import type { ClaimType } from "@/lib/domain/schemas";
 import type { RawClaim } from "./families";
-import { findDetails } from "./details";
+import { countBefore, countedNoun, findDetails } from "./details";
 import { CLAUSE_BREAK, EDGE_WORDS, type Sentence } from "./text";
 
 /** Name of the unreviewed claim the detail net produces; the verifier keys its wording on `value.detail`. */
@@ -111,6 +111,26 @@ export function unverifiedDetails(text: string, sentences: Sentence[], claims: R
           detail: d.kind,
           context,
         },
+        confidence: 0.4,
+        priority: 0,
+      });
+    }
+    // "Adds 20 welcome cocktails": a count right before an included item's claim counts that item (C2).
+    for (const c of real) {
+      if (c.value.kind !== "feature" || c.value.negated || c.start <= s.start || c.start >= s.end) continue;
+      const span = countBefore(text, c.start);
+      const noun = countedNoun(text.slice(c.start, c.end));
+      if (!span || !noun || span.start < s.start) continue;
+      if (inSentence.some((o) => o.start < span.end && span.start < o.end) || out.some((o) => o.start < span.end && span.start < o.end)) continue;
+      if (nameSpans.some((n) => n.start < span.end && span.start < n.end)) continue;
+      let [lo, hi] = [span.start, c.end];
+      while (lo > s.start && !CLAUSE_BREAK.test(text[lo - 1])) lo--;
+      while (hi < s.end && !CLAUSE_BREAK.test(text[hi])) hi++;
+      out.push({
+        start: span.start,
+        end: span.end,
+        claimType: SUBJECT_TYPES.has(c.claimType) ? c.claimType : "offer",
+        value: { kind: "feature", featureId: null, name: UNVERIFIED_DETAIL, complimentary: false, unreviewed: true, detail: "quantity", context: { start: lo, end: hi }, counted: noun },
         confidence: 0.4,
         priority: 0,
       });

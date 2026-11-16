@@ -729,6 +729,8 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     detail: z.enum(["schedule", "universal", "inclusion", "quantity"]).optional(),
     /** Unverified detail: the span (offsets in the same email part) whose claims the detail is read against. */
     context: z.object({ start: z.number().int().nonnegative(), end: z.number().int().nonnegative() }).optional(),
+    /** A quantity detail that counts the claim right after it ("20 welcome cocktails"): the counted noun, singular. */
+    counted: z.string().optional(),
   }),
   z.object({
     kind: z.literal("date_range"),

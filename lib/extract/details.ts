@@ -240,10 +240,10 @@ type Count = { unit: string; ratio: boolean };
 /**
  * What the `i`-th word after a number makes the number count, if it is a unit word: that unit (one spelling, see
  * `unitKey`), and whether it is a ratio ("one per hotel guest" counts something per guest, not guests). A plain count's
- * unit is within two words of the number; a ratio's within the phrase.
+ * unit is within two words of the number; a ratio's within the phrase. `noun` (one spelling) also counts as a unit word.
  */
-function countAt(words: string[], i: number): Count | undefined {
-  if (!UNIT_WORD.test(words[i])) return undefined;
+function countAt(words: string[], i: number, noun?: string): Count | undefined {
+  if (!UNIT_WORD.test(words[i]) && !(noun && unitKey(words[i]) === noun)) return undefined;
   const ratio = words.slice(0, i).some((w) => RATIO_WORDS.has(w.toLowerCase()));
   return i <= 2 || ratio ? { unit: unitKey(words[i]), ratio } : undefined;
 }
@@ -271,9 +271,23 @@ export function quantitiesCounting(text: string, count: Count): number[] {
     const words = wordsAfter(text, m.index + m[0].length);
     const n = numberValue(m[0]);
     if (n === undefined) continue;
-    if (words.some((_, i) => { const c = countAt(words, i); return c?.unit === count.unit && c.ratio === count.ratio; })) out.push(n);
+    if (words.some((_, i) => { const c = countAt(words, i, count.unit); return c?.unit === count.unit && c.ratio === count.ratio; })) out.push(n);
   }
   return out;
+}
+
+/** The counted noun of an item name, in the spelling `quantitiesCounting` compares ("welcome cocktails" → "cocktail"). */
+export function countedNoun(name: string): string | undefined {
+  const last = name.toLowerCase().match(/[a-z]+(?=[^a-z]*$)/)?.[0];
+  return last ? unitKey(last) : undefined;
+}
+
+/** A count written right before `at` in `text` ("adds 20 " before "welcome cocktails"), with its offsets. */
+export function countBefore(text: string, at: number): { start: number; end: number } | undefined {
+  const m = new RegExp(String.raw`(?<![\w.,$€£%])(${NUM})\s+$`, "i").exec(text.slice(Math.max(0, at - 24), at));
+  if (!m) return undefined;
+  const start = Math.max(0, at - 24) + m.index;
+  return { start, end: start + m[1].length };
 }
 
 /** The same quantity in another unit a source may use ("two weeks" is 14 days). */
