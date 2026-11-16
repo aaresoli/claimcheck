@@ -82,6 +82,8 @@ export default function ResearchPage() {
   const holdoutPSecondLlm = loadHoldoutPSecondRunLlm();
   const holdoutRFirst = loadHoldoutRFirstRun();
   const holdoutRLlm = loadHoldoutRLlmFirstRun();
+  /** First runs shown behind one disclosure under the Holdout R card. */
+  const earlierFirstRuns = [holdoutJFirst, holdoutKFirst, holdoutLFirst, holdoutOFirst, holdoutPFirst, holdoutPSecond].filter(Boolean).length;
   const ablation = loadAblation();
   const mutation = loadMutation();
   const fabrication = loadFabrication();
@@ -90,8 +92,6 @@ export default function ResearchPage() {
   const baselineE8 = loadMutation("baseline-e8");
   const fresh = firstRuns.filter((f) => f.kind === "fresh");
   const firstPooled = pooled(fresh.map((f) => ({ k: f.metrics.caught, n: f.metrics.plantedTotal })));
-  const newTypes = firstRuns.filter((f) => f.kind === "new-types");
-  const newTypePooled = pooled(newTypes.map((f) => ({ k: f.metrics.caught, n: f.metrics.plantedTotal })));
   const run = (id: string) => ablation?.runs.find((r) => r.id === id);
   const full = run("full");
   const naive = run("naive");
@@ -106,7 +106,6 @@ export default function ResearchPage() {
     `${r.report.metrics.falsePositives}/${r.report.metrics.correctTotal} FP at first run${now ? ` · now ${now.metrics.caught}/${now.metrics.plantedTotal}, ${now.metrics.falsePositives}/${now.metrics.correctTotal} FP` : ""}`;
   /** False alarms whose worst reason is a date-coverage flag (a count, so no single result is shown). */
   const dateCoverageFalseAlarms = (r: EvalReport) => r.emails.reduce((n, e) => n + e.correct.filter((c) => c.falsePositive && c.reason === "PARTIAL_COVERAGE").length, 0);
-  const frac = (o?: { killed: number; mutants: number; equivalent: number }) => (o ? `${o.killed}/${o.mutants - o.equivalent}` : "–");
 
   return (
     <>
@@ -114,11 +113,8 @@ export default function ResearchPage() {
         title={"How strong is the evidence\u00a0— and where does it stop?"}
         description={
           <>
-            ClaimCheck catches every planted mistake in the twelve older test sets. That is true and, on its own, misleading: the same team wrote most of the tests
-            and the extractor, the sets are small, and most were used to fix what they exposed. The newest sets (Holdouts M to R) are not fully caught,
-            and blind Holdout O&apos;s first runs, scored once per mode, measured the checker before its fixes; its failures were then fixed, so its current scores are development scores. Blind Holdout P, written after the Holdout O fixes and scored once per mode with its first runs frozen, is the clean blind measurement of the checker as it was then{holdoutPFirst ? "" : " (its first run is not recorded yet)"}{holdoutPSecond ? "; it was scored once more after source linking (a second run, not a first run), and Holdout Q is a development set used to build that change" : ""}. Holdout P was then read to find the cause of its date false alarms, so its later scores are development scores. {holdoutRFirst ? "Blind Holdout R, written after source linking and the stated-period date fix and scored once per mode with no checker change, is the blind measurement of the final checker." : "Blind Holdout R, the blind measurement of the final checker, is not recorded yet."} These notes report each number with its uncertainty, recover what every fresh
-            set showed the first time it ran, measure what each verification layer contributes, and stress the system with text nobody wrote by hand. Every figure
-            below is computed from committed files in saved test results (<code>eval-results/</code>); the evaluation methods are in the technical report (<code>docs/TECHNICAL_REPORT.md</code>).
+            Every figure below is computed from committed files in saved test results (<code>eval-results/</code>), with its uncertainty; the methods are in <code>docs/TECHNICAL_REPORT.md</code>.
+            The older sets are fully caught only because their misses became fixes, so the honest numbers are first runs on fresh sets{holdoutRFirst ? ", and blind Holdout R, scored once per mode with no checker change, is the measurement of the final checker" : ""}.
           </>
         }
       />
@@ -128,60 +124,21 @@ export default function ResearchPage() {
           <div className="max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm">
             <p className="font-heading text-base text-ink">What this means for a pilot</p>
             <p className="mt-2 leading-6 text-ink-soft">
-              ClaimCheck catches 100% of planted mistakes in the twelve older test sets after fixes; Holdouts M, N and O were known while the latest checks were built, so their current scores are development scores. At first run, it caught <strong>{firstPooled.k} of {firstPooled.n} ({pct(firstPooled.p)})</strong> in fresh-phrasing sets and <strong>{newTypePooled.k} of {newTypePooled.n} ({pct(newTypePooled.p)})</strong> in new error-type sets{holdoutLFirst && (
+              {holdoutRFirst ? (
                 <>
-                  , and <strong>{holdoutLFirst.report.metrics.caught} of {holdoutLFirst.report.metrics.plantedTotal}</strong> on Holdout L, written blind by another model for Release 6
-                </>
-              )}
-              {holdoutOFirst && (
-                <>
-                  . On blind Holdout O, written after the Nov 12–13 checks and scored once per mode before any of its failures were fixed, it caught <strong>{holdoutOFirst.report.metrics.caught} of {holdoutOFirst.report.metrics.plantedTotal}</strong> rules only
-                  {holdoutOLlm && (
-                    <>
-                      {" "}and <strong>{holdoutOLlm.report.metrics.caught} of {holdoutOLlm.report.metrics.plantedTotal}</strong> with the local model
-                    </>
-                  )}
-                  , flagging {holdoutOFirst.report.metrics.falsePositives}
-                  {holdoutOLlm ? ` and ${holdoutOLlm.report.metrics.falsePositives}` : ""} of {holdoutOFirst.report.metrics.correctTotal} correct claims
-                </>
-              )}
-              {holdoutPFirst && (
-                <>
-                  . On blind Holdout P, written after the Holdout O fixes and scored once per mode with no checker change, it caught <strong>{holdoutPFirst.report.metrics.caught} of {holdoutPFirst.report.metrics.plantedTotal}</strong> rules only
-                  {holdoutPLlm && (
-                    <>
-                      {" "}and <strong>{holdoutPLlm.report.metrics.caught} of {holdoutPLlm.report.metrics.plantedTotal}</strong> with the local model
-                    </>
-                  )}
-                  , flagging {holdoutPFirst.report.metrics.falsePositives}
-                  {holdoutPLlm ? ` and ${holdoutPLlm.report.metrics.falsePositives}` : ""} of {holdoutPFirst.report.metrics.correctTotal} correct claims; this is the clean blind measurement of the checker before source linking and the date fix. Fixing the wording of Holdout O did not carry over: Holdout P scored about the same as Holdout O&apos;s first run, and false alarms on true claims are the main unsolved problem, so on new copy ClaimCheck is a triage aid that routes most mistakes and some true claims to a person, not a gate that can approve copy on its own
-                </>
-              )}
-              {holdoutPSecond && (
-                <>
-                  . In a second run after source linking (not a first run), it caught <strong>{holdoutPSecond.report.metrics.caught} of {holdoutPSecond.report.metrics.plantedTotal}</strong> rules only
-                  {holdoutPSecondLlm && (
-                    <>
-                      {" "}and <strong>{holdoutPSecondLlm.report.metrics.caught} of {holdoutPSecondLlm.report.metrics.plantedTotal}</strong> with the local model and linking
-                    </>
-                  )}
-                  , flagging {holdoutPSecond.report.metrics.falsePositives}
-                  {holdoutPSecondLlm ? ` and ${holdoutPSecondLlm.report.metrics.falsePositives}` : ""} of {holdoutPSecond.report.metrics.correctTotal}; the intervals overlap, so neither the fall in false alarms nor the lost catch is established
-                </>
-              )}
-              {holdoutRFirst && (
-                <>
-                  . On blind Holdout R, written after source linking and the stated-period date fix and scored once per mode with no checker change, the final checker caught <strong>{holdoutRFirst.report.metrics.caught} of {holdoutRFirst.report.metrics.plantedTotal}</strong> rules only
+                  On blind Holdout R the final checker caught <strong>{holdoutRFirst.report.metrics.caught} of {holdoutRFirst.report.metrics.plantedTotal}</strong> rules only
                   {holdoutRLlm && (
                     <>
                       {" "}and <strong>{holdoutRLlm.report.metrics.caught} of {holdoutRLlm.report.metrics.plantedTotal}</strong> with the local model and linking
                     </>
                   )}
                   , flagging {holdoutRFirst.report.metrics.falsePositives}
-                  {holdoutRLlm ? ` and ${holdoutRLlm.report.metrics.falsePositives}` : ""} of {holdoutRFirst.report.metrics.correctTotal} correct claims; this is the blind measurement of the final checker. It scored higher than Holdout P&apos;s first run, but they are different sets, so it is not a strict before and after, and the 85% target is still not shown to be met. The checker is still a triage aid, not an approval gate
+                  {holdoutRLlm ? ` and ${holdoutRLlm.report.metrics.falsePositives}` : ""} of {holdoutRFirst.report.metrics.correctTotal} correct claims. The 85% target is not shown to be met.{" "}
                 </>
+              ) : (
+                <>Blind Holdout R, the measurement of the final checker, is not recorded yet.{" "}</>
               )}
-              . A live hotel pilot would need production source connections, measured accuracy on independent copy, and human review of each email.
+              On new copy ClaimCheck is a triage aid that routes work to a person, not a gate that approves copy. A live hotel pilot would need production source connections, measured accuracy on independent copy, and human review of each email.
             </p>
           </div>
 
@@ -191,42 +148,6 @@ export default function ResearchPage() {
                 A value-only grounding check — does any source, anywhere, ever, say this value? — catches <strong>{naive.pooled.caught} of {naive.pooled.plantedTotal}</strong> planted
                 mistakes ({pct(naive.pooled.catchRate)}). Checking scope, status, legal rules and the send, booking and stay windows catches{" "}
                 <strong>{full.pooled.caught}</strong> (95% CI {formatInterval(wilson(full.pooled.caught, full.pooled.plantedTotal))}).
-              </Finding>
-            )}
-            {full && (
-              <Finding title="Each layer catches mistakes no other layer does">
-                Without dates {lost("time")} mistakes slip through; without hotel and region scope, {lost("place")} — and false positives rise from {full.pooled.falsePositives} to{" "}
-                {run("place")?.pooled.falsePositives}; without draft/retired status, {lost("status")}; without the regional legal rules, {lost("legal")}.
-              </Finding>
-            )}
-            {fresh.length > 0 && (
-              <Finding title="First contact is the honest generalization number">
-                The first time each fresh set ran, rules caught <strong>{firstPooled.k} of {firstPooled.n}</strong> planted mistakes ({pct(firstPooled.p)}, 95% CI{" "}
-                {formatInterval(firstPooled)}) — from {fresh.map((f) => `${f.metrics.caught}/${f.metrics.plantedTotal}`).join(", ")}. Today each of those sets is at 100%, because its misses became fixes. Holdouts M and N (added Nov 12) moved after their first runs while the sentence
-                pass and the unverified-detail rule were built, so their current scores are development scores; Holdout O (added Nov 13) was scored once per mode and frozen, then its failures were diagnosed and fixed, so its current score is a development score too. Holdout P (added Nov 13, after the Holdout O fixes) is scored once per mode and frozen{holdoutPFirst ? "" : " once its first run is recorded"}: the clean blind measurement of the checker as it was then.{holdoutPSecond ? " Its second run after source linking is shown beside it, not in its place; Holdout Q, written to develop that change, is a development set from the start." : ""} Holdout P was read on Nov 14 to find the cause of its date false alarms, so its later scores are development scores.{holdoutRFirst ? " Holdout R (added Nov 14, after source linking and the stated-period date fix) is scored once per mode and frozen: the blind measurement of the final checker." : ""}
-              </Finding>
-            )}
-            {mutation && baseline && (
-              <Finding title="Rule fixes generalize along the axis they change — no further">
-                Adding words for mutation-test survivors (new vocabulary) lifted the development cases from {pct(rate(baseOp("inject-superlative")))} and{" "}
-                {pct(rate(baseOp("inject-unlisted")))} to {pct(rate(op("inject-superlative")))} and {pct(rate(op("inject-unlisted")))}; held-out wording stayed at{" "}
-                {pct(rate(baseOp("inject-superlative-heldout")))} and held-out sentence frames at {pct(rate(baseOp("inject-facility-frames-heldout")))}.
-                {rate(op("inject-superlative-heldout")) !== rate(baseOp("inject-superlative-heldout")) && (
-                  <>
-                    {" "}
-                    (Release 6&apos;s new claim families later moved them to {frac(op("inject-superlative-heldout"))} and {frac(op("inject-facility-frames-heldout"))}; those
-                    lists were in the repository by then, so that is a post-fix result, not a held-out one.)
-                  </>
-                )}
-                {e8Op("rider-heldout") && op("rider-heldout") && (
-                  <>
-                    {" "}
-                    Changing <em>where</em> the safety net looks (checking claims inside longer sentences: inside sentences that already have a claim) did carry over to text written before the fix: other
-                    wording {pct(rate(e8Op("rider-heldout")))} → {pct(rate(op("rider-heldout")))}, wording that opens the sentence {pct(rate(e8Op("rider-frames-heldout")))} →{" "}
-                    {pct(rate(op("rider-frames-heldout")))}.
-                  </>
-                )}{" "}
-                That is the case for the hybrid design: deterministic verification for every claim, an LLM extraction pass for the long tail.
               </Finding>
             )}
           </section>
@@ -281,101 +202,114 @@ export default function ResearchPage() {
             title="Evaluation protocol"
             lead="The rules that make the numbers mean something. Each test set was committed before it was run, and its first result was preserved so the order can be checked in git."
           >
-            <div className="space-y-6">
-              <ul className="grid gap-x-8 text-sm leading-6 text-ink-soft md:grid-cols-2">
-                <li className="border-b border-line py-4">
-                  <strong className="text-ink">Commit before run.</strong> Corpora and ground truth (exact spans, error type, expected verdict) are committed before scoring. Earlier sets preceded their detectors; AI-authored Holdout J was written after the checker. Corpus files are never edited to improve a result.
-                </li>
-                <li className="border-b border-line py-4">
-                  <strong className="text-ink">Report the first run.</strong> A set&apos;s first run is its only uncontaminated estimate; once its misses drive a fix, later
-                  numbers are in-sample. First runs are recovered from git (<code>npm run eval:first-runs</code>).
-                </li>
-                <li className="border-b border-line py-4">
-                  <strong className="text-ink">Scoring.</strong> A planted mistake is caught if any claim overlapping its span is not PASS; exact verdict is the stricter
-                  secondary metric.
-                </li>
-                <li className="border-b border-line py-4">
-                  <strong className="text-ink">Anti-overfitting guard & held-out discipline.</strong> A test fails if logic files quote corpus strings; mutation vocabularies for fixes remain strictly separated from held-out lists.
-                </li>
-              </ul>
-              <details className="group overflow-clip rounded-xl border border-line-strong bg-paper text-sm">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-heading text-[0.9375rem] text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent group-open:border-b group-open:border-line-strong group-open:bg-canvas [&::-webkit-details-marker]:hidden">
-                  <span>
-                    Commit order & test set timeline from git
-                    <span className="mt-1 block font-sans text-sm leading-6 font-normal tracking-normal text-ink-soft">
-                      Chronological audit of earlier corpora committed before their extractor detectors. Holdout J is reported separately below.
-                    </span>
+            <details className="group/protocol overflow-clip rounded-xl border border-line-strong bg-paper text-sm">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-heading text-[0.9375rem] text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent group-open/protocol:border-b group-open/protocol:border-line-strong group-open/protocol:bg-canvas [&::-webkit-details-marker]:hidden">
+                <span>
+                  Four rules: commit before run, report the first run, scoring, anti-overfitting guard
+                  <span className="mt-1 block font-sans text-sm leading-6 font-normal tracking-normal text-ink-soft">
+                    Each rule in one paragraph, plus the commit order and test set timeline from git.
                   </span>
-                  <span aria-hidden className="text-ink-soft group-open:rotate-180">
-                    ▾
-                  </span>
-                </summary>
-                <div className="px-5 py-5">
-                  <ol className="relative space-y-4 border-l border-line-strong pl-5 text-sm leading-6">
-                    {firstRuns.map((f) => (
-                      <li key={f.set} className="relative">
-                        <span aria-hidden className={cn("absolute top-2 -left-[25px] size-2.5 rounded-full ring-2 ring-paper", f.kind === "fresh" ? "bg-accent" : "bg-muted")} />
-                        <p className="font-medium text-ink">
-                          {f.label} <span className="font-normal text-muted">· {f.kind === "fresh" ? "fresh phrasing" : "new error types"}</span>
-                        </p>
-                        <p className="text-ink-soft">
-                          Written <code>{f.written.commit}</code> {f.written.date} · first run <code>{f.firstRun.commit}</code> {f.firstRun.date}:{" "}
-                          <strong className="text-ink">
-                            {f.metrics.caught}/{f.metrics.plantedTotal}
-                          </strong>{" "}
-                          caught
-                        </p>
-                      </li>
-                    ))}
-                    {holdoutJFirst && (
-                      <li key="holdout-j" className="relative">
-                        <span aria-hidden className="absolute top-2 -left-[25px] size-2.5 rounded-full bg-accent ring-2 ring-paper" />
-                        <p className="font-medium text-ink">
-                          Holdout J <span className="font-normal text-muted">· AI-authored fresh wording (Codex)</span>
-                        </p>
-                        <p className="text-ink-soft">
-                          Written <code>{holdoutJFirst.corpusCommit}</code> · first run <code>{holdoutJFirst.checkerCommit}</code>:{" "}
-                          <strong className="text-ink">
-                            {holdoutJFirst.report.metrics.caught}/{holdoutJFirst.report.metrics.plantedTotal}
-                          </strong>{" "}
-                          caught
-                        </p>
-                      </li>
-                    )}
-                    {holdoutKFirst && (
-                      <li key="holdout-k" className="relative">
-                        <span aria-hidden className="absolute top-2 -left-[25px] size-2.5 rounded-full bg-muted ring-2 ring-paper" />
-                        <p className="font-medium text-ink">
-                          Holdout K <span className="font-normal text-muted">· red-team regression set (auditor)</span>
-                        </p>
-                        <p className="text-ink-soft">
-                          Written <code>{holdoutKFirst.corpusCommit}</code> · first run <code>{holdoutKFirst.checkerCommit}</code>:{" "}
-                          <strong className="text-ink">
-                            {holdoutKFirst.report.metrics.caught}/{holdoutKFirst.report.metrics.plantedTotal}
-                          </strong>{" "}
-                          caught
-                        </p>
-                      </li>
-                    )}
-                    {holdoutLFirst && (
-                      <li key="holdout-l" className="relative">
-                        <span aria-hidden className="absolute top-2 -left-[25px] size-2.5 rounded-full bg-accent ring-2 ring-paper" />
-                        <p className="font-medium text-ink">
-                          Holdout L <span className="font-normal text-muted">· blind generalization set (Codex GPT-6 Sol)</span>
-                        </p>
-                        <p className="text-ink-soft">
-                          Written <code>{holdoutLFirst.corpusCommit}</code> · first run <code>{holdoutLFirst.checkerCommit}</code>:{" "}
-                          <strong className="text-ink">
-                            {holdoutLFirst.report.metrics.caught}/{holdoutLFirst.report.metrics.plantedTotal}
-                          </strong>{" "}
-                          caught
-                        </p>
-                      </li>
-                    )}
-                  </ol>
-                </div>
-              </details>
-            </div>
+                </span>
+                <span aria-hidden className="text-ink-soft group-open/protocol:rotate-180">
+                  ▾
+                </span>
+              </summary>
+              <div className="space-y-6 px-5 pb-5">
+                  <ul className="grid gap-x-8 text-sm leading-6 text-ink-soft md:grid-cols-2">
+                    <li className="border-b border-line py-4">
+                      <strong className="text-ink">Commit before run.</strong> Corpora and ground truth (exact spans, error type, expected verdict) are committed before scoring. Earlier sets preceded their detectors; AI-authored Holdout J was written after the checker. Corpus files are never edited to improve a result.
+                    </li>
+                    <li className="border-b border-line py-4">
+                      <strong className="text-ink">Report the first run.</strong> A set&apos;s first run is its only uncontaminated estimate; once its misses drive a fix, later
+                      numbers are in-sample. First runs are recovered from git (<code>npm run eval:first-runs</code>).
+                    </li>
+                    <li className="border-b border-line py-4">
+                      <strong className="text-ink">Scoring.</strong> A planted mistake is caught if any claim overlapping its span is not PASS; exact verdict is the stricter
+                      secondary metric.
+                    </li>
+                    <li className="border-b border-line py-4">
+                      <strong className="text-ink">Anti-overfitting guard & held-out discipline.</strong> A test fails if logic files quote corpus strings; mutation vocabularies for fixes remain strictly separated from held-out lists.
+                    </li>
+                  </ul>
+                  <details className="group overflow-clip rounded-xl border border-line-strong bg-paper text-sm">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-heading text-[0.9375rem] text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent group-open:border-b group-open:border-line-strong group-open:bg-canvas [&::-webkit-details-marker]:hidden">
+                      <span>
+                        Commit order & test set timeline from git
+                        <span className="mt-1 block font-sans text-sm leading-6 font-normal tracking-normal text-ink-soft">
+                          Chronological audit of earlier corpora committed before their extractor detectors. Holdout J is reported separately below.
+                        </span>
+                      </span>
+                      <span aria-hidden className="text-ink-soft group-open:rotate-180">
+                        ▾
+                      </span>
+                    </summary>
+                    <div className="px-5 py-5">
+                      <ol className="relative space-y-4 border-l border-line-strong pl-5 text-sm leading-6">
+                        {firstRuns.map((f) => (
+                          <li key={f.set} className="relative">
+                            <span aria-hidden className={cn("absolute top-2 -left-[25px] size-2.5 rounded-full ring-2 ring-paper", f.kind === "fresh" ? "bg-accent" : "bg-muted")} />
+                            <p className="font-medium text-ink">
+                              {f.label} <span className="font-normal text-muted">· {f.kind === "fresh" ? "fresh phrasing" : "new error types"}</span>
+                            </p>
+                            <p className="text-ink-soft">
+                              Written <code>{f.written.commit}</code> {f.written.date} · first run <code>{f.firstRun.commit}</code> {f.firstRun.date}:{" "}
+                              <strong className="text-ink">
+                                {f.metrics.caught}/{f.metrics.plantedTotal}
+                              </strong>{" "}
+                              caught
+                            </p>
+                          </li>
+                        ))}
+                        {holdoutJFirst && (
+                          <li key="holdout-j" className="relative">
+                            <span aria-hidden className="absolute top-2 -left-[25px] size-2.5 rounded-full bg-accent ring-2 ring-paper" />
+                            <p className="font-medium text-ink">
+                              Holdout J <span className="font-normal text-muted">· AI-authored fresh wording (Codex)</span>
+                            </p>
+                            <p className="text-ink-soft">
+                              Written <code>{holdoutJFirst.corpusCommit}</code> · first run <code>{holdoutJFirst.checkerCommit}</code>:{" "}
+                              <strong className="text-ink">
+                                {holdoutJFirst.report.metrics.caught}/{holdoutJFirst.report.metrics.plantedTotal}
+                              </strong>{" "}
+                              caught
+                            </p>
+                          </li>
+                        )}
+                        {holdoutKFirst && (
+                          <li key="holdout-k" className="relative">
+                            <span aria-hidden className="absolute top-2 -left-[25px] size-2.5 rounded-full bg-muted ring-2 ring-paper" />
+                            <p className="font-medium text-ink">
+                              Holdout K <span className="font-normal text-muted">· red-team regression set (auditor)</span>
+                            </p>
+                            <p className="text-ink-soft">
+                              Written <code>{holdoutKFirst.corpusCommit}</code> · first run <code>{holdoutKFirst.checkerCommit}</code>:{" "}
+                              <strong className="text-ink">
+                                {holdoutKFirst.report.metrics.caught}/{holdoutKFirst.report.metrics.plantedTotal}
+                              </strong>{" "}
+                              caught
+                            </p>
+                          </li>
+                        )}
+                        {holdoutLFirst && (
+                          <li key="holdout-l" className="relative">
+                            <span aria-hidden className="absolute top-2 -left-[25px] size-2.5 rounded-full bg-accent ring-2 ring-paper" />
+                            <p className="font-medium text-ink">
+                              Holdout L <span className="font-normal text-muted">· blind generalization set (Codex GPT-6 Sol)</span>
+                            </p>
+                            <p className="text-ink-soft">
+                              Written <code>{holdoutLFirst.corpusCommit}</code> · first run <code>{holdoutLFirst.checkerCommit}</code>:{" "}
+                              <strong className="text-ink">
+                                {holdoutLFirst.report.metrics.caught}/{holdoutLFirst.report.metrics.plantedTotal}
+                              </strong>{" "}
+                              caught
+                            </p>
+                          </li>
+                        )}
+                      </ol>
+                    </div>
+                  </details>
+              </div>
+            </details>
           </Section>
 
           <Section
@@ -446,79 +380,8 @@ export default function ResearchPage() {
             <p className="mt-8 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">
               The spread is the finding: Holdout C, written to avoid the phrasings earlier fixes had learned, fell to {fresh.find((f) => f.set === "holdout-c")?.metrics.caught}/
               {fresh.find((f) => f.set === "holdout-c")?.metrics.plantedTotal} at first contact, while Holdout v2 — written after the unreviewed-sentence safety net — was caught in full.
-              The development team wrote these earlier sets, so even their first runs are optimistic. A holdout written blind by a teammate is the next independent check.
+              The development team wrote these earlier sets, so even their first runs are optimistic.
             </p>
-            {holdoutJFirst && (
-              <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
-                <p className="mb-1.5 font-heading text-base text-ink">Separate first run: AI-authored Holdout J</p>
-                <p>
-                  Committed at <code>{holdoutJFirst.corpusCommit}</code> before scoring: <strong>{holdoutJFirst.report.metrics.caught}/{holdoutJFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{expectedReasonMatches(holdoutJFirst.report.emails)}/{holdoutJFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutJFirst.report.metrics.falsePositives}/{holdoutJFirst.report.metrics.correctTotal}</strong> correct claims flagged. Codex wrote eight sample emails after the checker was built. The breakfast promise was blocked under audience eligibility rather than the annotated property-fact contradiction. This is outcome-blind synthetic evidence, not an external or human-written estimate.
-                </p>
-              </div>
-            )}
-            {holdoutKFirst && (
-              <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
-                <p className="mb-1.5 font-heading text-base text-ink">Separate first run: Red-team Holdout K</p>
-                <p>
-                  Committed at <code>{holdoutKFirst.corpusCommit}</code> before scoring: <strong>{holdoutKFirst.report.metrics.caught}/{holdoutKFirst.report.metrics.plantedTotal}</strong> planted mistakes caught (<strong>{holdoutKFirst.report.metrics.caughtCorrectVerdict}/{holdoutKFirst.report.metrics.plantedTotal}</strong> expected verdict, <strong>{expectedReasonMatches(holdoutKFirst.report.emails)}/{holdoutKFirst.report.metrics.plantedTotal}</strong> expected reason), and <strong>{holdoutKFirst.report.metrics.falsePositives}/{holdoutKFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Written by the auditor (Claude Opus 5.5) from the Nov 4 audit probes after reading the checker. Adversarial regression evidence, not a blind estimate.
-                  {latest?.holdoutK && <> Post-fix development score: {latest.holdoutK.metrics.caught}/{latest.holdoutK.metrics.plantedTotal} caught, {latest.holdoutK.metrics.falsePositives}/{latest.holdoutK.metrics.correctTotal} false positives.</>}
-                </p>
-              </div>
-            )}
-            {holdoutLFirst && (
-              <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
-                <p className="mb-1.5 font-heading text-base text-ink">Separate first run: Blind Holdout L</p>
-                <p>
-                  Committed at <code>{holdoutLFirst.corpusCommit}</code> before scoring: <strong>{holdoutLFirst.report.metrics.caught}/{holdoutLFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{holdoutLFirst.report.metrics.caughtCorrectVerdict}/{holdoutLFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutLFirst.report.emails)}/{holdoutLFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutLFirst.report.metrics.falsePositives}/{holdoutLFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Codex GPT-6 Sol wrote ten sample emails after the Release 6 detectors, from the registry data and verification policy only, without reading the checker&apos;s code or running it. This first run is the Release 6 generalization estimate; the set is small, synthetic and AI-authored, not external or human-written copy.
-                  {latest?.holdoutL && <> Its misses then drove generic fixes, so the post-fix score ({latest.holdoutL.metrics.caught}/{latest.holdoutL.metrics.plantedTotal} caught, {latest.holdoutL.metrics.falsePositives}/{latest.holdoutL.metrics.correctTotal} false positives) is a development result.</>}
-                </p>
-              </div>
-            )}
-            {holdoutOFirst && (
-              <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
-                <p className="mb-1.5 font-heading text-base text-ink">Separate first run: Blind Holdout O</p>
-                <p>
-                  Committed at <code>{holdoutOFirst.corpusCommit}</code> before scoring and scored once, rules only: <strong>{holdoutOFirst.report.metrics.caught}/{holdoutOFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{holdoutOFirst.report.metrics.caughtCorrectVerdict}/{holdoutOFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutOFirst.report.emails)}/{holdoutOFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutOFirst.report.metrics.falsePositives}/{holdoutOFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Claude Opus 5.5 wrote {holdoutOFirst.report.metrics.emails} sample emails in natural copywriter wording, with deliberate hard negatives, from the registry data and the decision table only, without reading the checker&apos;s code or running it. The set is small, synthetic and AI-authored, not external or human-written copy; later fixes cannot be credited to this frozen score.{latest?.holdoutO && <> Its failures were then diagnosed and general rules added, so the current score ({latest.holdoutO.metrics.caught}/{latest.holdoutO.metrics.plantedTotal} caught, {latest.holdoutO.metrics.falsePositives}/{latest.holdoutO.metrics.correctTotal} false positives, rules only) is a development result; {holdoutPFirst ? "blind Holdout P, written after these fixes, is the clean blind number for the checker" : "a clean blind number for the checker needs a new blind set (Holdout P)"}.</>}
-                  {holdoutOLlm && (
-                    <>
-                      {" "}Scored once more with the local model ({holdoutOLlm.model ?? "Ollama"}, extraction pass{holdoutOLlm.sentencePass ? " and sentence pass" : ""}) and no checker change: <strong>{holdoutOLlm.report.metrics.caught}/{holdoutOLlm.report.metrics.plantedTotal}</strong> caught, <strong>{holdoutOLlm.report.metrics.caughtCorrectVerdict}/{holdoutOLlm.report.metrics.plantedTotal}</strong> expected verdict, <strong>{holdoutOLlm.report.metrics.falsePositives}/{holdoutOLlm.report.metrics.correctTotal}</strong> false positives. The model adds catches and adds false alarms.
-                    </>
-                  )}
-                </p>
-              </div>
-            )}
-            {holdoutPFirst && (
-              <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
-                <p className="mb-1.5 font-heading text-base text-ink">Separate first run: Blind Holdout P</p>
-                <p>
-                  Committed at <code>{holdoutPFirst.corpusCommit}</code> before scoring and scored once, rules only, with no checker change: <strong>{holdoutPFirst.report.metrics.caught}/{holdoutPFirst.report.metrics.plantedTotal}</strong> planted mistakes caught (95% CI {formatInterval(wilson(holdoutPFirst.report.metrics.caught, holdoutPFirst.report.metrics.plantedTotal))}), <strong>{holdoutPFirst.report.metrics.caughtCorrectVerdict}/{holdoutPFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutPFirst.report.emails)}/{holdoutPFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutPFirst.report.metrics.falsePositives}/{holdoutPFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Claude Opus 5.5 wrote {holdoutPFirst.report.metrics.emails} sample emails in varied copywriter voices, with deliberate hard negatives, after the Holdout O fixes, from the registry data and the decision table only, without reading the checker&apos;s code or running it. This frozen first run is the clean blind measurement of the checker as it was then, before source linking and the date fix; the set is small, synthetic and AI-authored, not external or human-written copy, and later fixes cannot be credited to it. On Nov 14 the set was read to find the cause of its date false alarms, so it is a development set from then on.{latest?.holdoutP && <> Its current development score: {latest.holdoutP.metrics.caught}/{latest.holdoutP.metrics.plantedTotal} caught, {latest.holdoutP.metrics.caughtCorrectVerdict}/{latest.holdoutP.metrics.plantedTotal} expected verdict, {latest.holdoutP.metrics.falsePositives}/{latest.holdoutP.metrics.correctTotal} false positives, rules only.</>}
-                  {holdoutPLlm ? (
-                    <>
-                      {" "}Scored once more with the local model ({holdoutPLlm.model ?? "Ollama"}, extraction pass{holdoutPLlm.sentencePass ? " and sentence pass" : ""}) and no checker change: <strong>{holdoutPLlm.report.metrics.caught}/{holdoutPLlm.report.metrics.plantedTotal}</strong> caught, <strong>{holdoutPLlm.report.metrics.caughtCorrectVerdict}/{holdoutPLlm.report.metrics.plantedTotal}</strong> expected verdict, <strong>{holdoutPLlm.report.metrics.falsePositives}/{holdoutPLlm.report.metrics.correctTotal}</strong> false positives.
-                    </>
-                  ) : (
-                    <> Its model-assisted first run is not recorded yet.</>
-                  )}
-                </p>
-              </div>
-            )}
-            {holdoutPSecond && (
-              <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
-                <p className="mb-1.5 font-heading text-base text-ink">Holdout P: second run, after source linking; not a first run</p>
-                <p>
-                  Scored once per mode at <code>{holdoutPSecond.checkerCommit}</code>, totals only, with no failure read: rules only <strong>{holdoutPSecond.report.metrics.caught}/{holdoutPSecond.report.metrics.plantedTotal}</strong> caught (95% CI {formatInterval(wilson(holdoutPSecond.report.metrics.caught, holdoutPSecond.report.metrics.plantedTotal))}) and <strong>{holdoutPSecond.report.metrics.falsePositives}/{holdoutPSecond.report.metrics.correctTotal}</strong> false alarms on true claims ({formatInterval(wilson(holdoutPSecond.report.metrics.falsePositives, holdoutPSecond.report.metrics.correctTotal))}).
-                  {holdoutPSecondLlm && (
-                    <>
-                      {" "}With the local model and source linking: <strong>{holdoutPSecondLlm.report.metrics.caught}/{holdoutPSecondLlm.report.metrics.plantedTotal}</strong> caught ({formatInterval(wilson(holdoutPSecondLlm.report.metrics.caught, holdoutPSecondLlm.report.metrics.plantedTotal))}) and <strong>{holdoutPSecondLlm.report.metrics.falsePositives}/{holdoutPSecondLlm.report.metrics.correctTotal}</strong> false alarms ({formatInterval(wilson(holdoutPSecondLlm.report.metrics.falsePositives, holdoutPSecondLlm.report.metrics.correctTotal))}).
-                      {holdoutPSecondLlm.linking?.ran && (
-                        <> Linking asked about {holdoutPSecondLlm.linking.totals.asked} statements: {holdoutPSecondLlm.linking.totals.passed} passed, {holdoutPSecondLlm.linking.totals.sourceStatus} took the record&apos;s own status, {holdoutPSecondLlm.linking.totals.contradiction} became a contradiction, {holdoutPSecondLlm.linking.totals.closestRecord} stayed a question naming the closest record, {holdoutPSecondLlm.linking.totals.failed} calls failed.</>
-                      )}
-                    </>
-                  )}{" "}
-                  The intervals overlap with the first run&apos;s, so neither the fall in false alarms nor any lost catch is established. This is not a first run, and Holdout P is no longer untouched in the strict sense, for three reasons recorded in DECISIONS.md: the redesign took its direction from Holdout P&apos;s aggregate first-run counts by reason code, a test counted how many of its verdicts one hypothesis changed (none), and a verdict comparison printed a few of its lines. No change was made in response to any of these. The frozen first runs above stay Holdout P&apos;s blind result; a further blind set is needed for any later claim of generalization{holdoutRFirst ? ", and Holdout R, below, is that set" : ""}.
-                </p>
-              </div>
-            )}
             {holdoutRFirst && (
               <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
                 <p className="mb-1.5 font-heading text-base text-ink">Separate first run: Blind Holdout R, the final checker</p>
@@ -538,6 +401,89 @@ export default function ResearchPage() {
                   Reading: this is the blind measurement of the final checker. It scores higher than Holdout P&apos;s first run on the earlier checker, but they are different sets, so it is not a strict before and after, and every interval except the model&apos;s false-alarm rate overlaps. The 85% target is still not shown to be met: the rules-only rate is below it and the model&apos;s interval spans it. False alarms on new copy are about 1 in {Math.round(holdoutRFirst.report.metrics.correctTotal / Math.max(1, holdoutRFirst.report.metrics.falsePositives))} true claims. The date fix generalized only in part: {dateCoverageFalseAlarms(holdoutRFirst.report)} of the rules-only false alarms are still date-coverage flags. The set is small, synthetic and AI-authored, and the checker remains a triage aid, not an approval gate.
                 </p>
               </div>
+            )}
+            {earlierFirstRuns > 0 && (
+              <details className="group mt-6 max-w-[72ch] overflow-clip rounded-xl border border-line-strong bg-paper text-sm">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-heading text-[0.9375rem] text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent group-open:border-b group-open:border-line-strong group-open:bg-canvas [&::-webkit-details-marker]:hidden">
+                  <span>Earlier first runs and their provenance ({earlierFirstRuns})</span>
+                  <span aria-hidden className="text-ink-soft group-open:rotate-180">
+                    ▾
+                  </span>
+                </summary>
+                <div className="px-5 pb-6">
+                {holdoutJFirst && (
+                  <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
+                    <p className="mb-1.5 font-heading text-base text-ink">Separate first run: AI-authored Holdout J</p>
+                    <p>
+                      Committed at <code>{holdoutJFirst.corpusCommit}</code> before scoring: <strong>{holdoutJFirst.report.metrics.caught}/{holdoutJFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{expectedReasonMatches(holdoutJFirst.report.emails)}/{holdoutJFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutJFirst.report.metrics.falsePositives}/{holdoutJFirst.report.metrics.correctTotal}</strong> correct claims flagged. Codex wrote eight sample emails after the checker was built. The breakfast promise was blocked under audience eligibility rather than the annotated property-fact contradiction. This is outcome-blind synthetic evidence, not an external or human-written estimate.
+                    </p>
+                  </div>
+                )}
+                {holdoutKFirst && (
+                  <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
+                    <p className="mb-1.5 font-heading text-base text-ink">Separate first run: Red-team Holdout K</p>
+                    <p>
+                      Committed at <code>{holdoutKFirst.corpusCommit}</code> before scoring: <strong>{holdoutKFirst.report.metrics.caught}/{holdoutKFirst.report.metrics.plantedTotal}</strong> planted mistakes caught (<strong>{holdoutKFirst.report.metrics.caughtCorrectVerdict}/{holdoutKFirst.report.metrics.plantedTotal}</strong> expected verdict, <strong>{expectedReasonMatches(holdoutKFirst.report.emails)}/{holdoutKFirst.report.metrics.plantedTotal}</strong> expected reason), and <strong>{holdoutKFirst.report.metrics.falsePositives}/{holdoutKFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Written by the auditor (Claude Opus 5.5) from the Nov 4 audit probes after reading the checker. Adversarial regression evidence, not a blind estimate.
+                      {latest?.holdoutK && <> Post-fix development score: {latest.holdoutK.metrics.caught}/{latest.holdoutK.metrics.plantedTotal} caught, {latest.holdoutK.metrics.falsePositives}/{latest.holdoutK.metrics.correctTotal} false positives.</>}
+                    </p>
+                  </div>
+                )}
+                {holdoutLFirst && (
+                  <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
+                    <p className="mb-1.5 font-heading text-base text-ink">Separate first run: Blind Holdout L</p>
+                    <p>
+                      Committed at <code>{holdoutLFirst.corpusCommit}</code> before scoring: <strong>{holdoutLFirst.report.metrics.caught}/{holdoutLFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{holdoutLFirst.report.metrics.caughtCorrectVerdict}/{holdoutLFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutLFirst.report.emails)}/{holdoutLFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutLFirst.report.metrics.falsePositives}/{holdoutLFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Codex GPT-6 Sol wrote ten sample emails after the Release 6 detectors, from the registry data and verification policy only, without reading the checker&apos;s code or running it. This first run is the Release 6 generalization estimate; the set is small, synthetic and AI-authored, not external or human-written copy.
+                      {latest?.holdoutL && <> Its misses then drove generic fixes, so the post-fix score ({latest.holdoutL.metrics.caught}/{latest.holdoutL.metrics.plantedTotal} caught, {latest.holdoutL.metrics.falsePositives}/{latest.holdoutL.metrics.correctTotal} false positives) is a development result.</>}
+                    </p>
+                  </div>
+                )}
+                {holdoutOFirst && (
+                  <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
+                    <p className="mb-1.5 font-heading text-base text-ink">Separate first run: Blind Holdout O</p>
+                    <p>
+                      Committed at <code>{holdoutOFirst.corpusCommit}</code> before scoring and scored once, rules only: <strong>{holdoutOFirst.report.metrics.caught}/{holdoutOFirst.report.metrics.plantedTotal}</strong> planted mistakes caught, <strong>{holdoutOFirst.report.metrics.caughtCorrectVerdict}/{holdoutOFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutOFirst.report.emails)}/{holdoutOFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutOFirst.report.metrics.falsePositives}/{holdoutOFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Claude Opus 5.5 wrote {holdoutOFirst.report.metrics.emails} sample emails in natural copywriter wording, with deliberate hard negatives, from the registry data and the decision table only, without reading the checker&apos;s code or running it. The set is small, synthetic and AI-authored, not external or human-written copy; later fixes cannot be credited to this frozen score.{latest?.holdoutO && <> Its failures were then diagnosed and general rules added, so the current score ({latest.holdoutO.metrics.caught}/{latest.holdoutO.metrics.plantedTotal} caught, {latest.holdoutO.metrics.falsePositives}/{latest.holdoutO.metrics.correctTotal} false positives, rules only) is a development result; {holdoutPFirst ? "blind Holdout P, written after these fixes, is the clean blind number for the checker" : "a clean blind number for the checker needs a new blind set (Holdout P)"}.</>}
+                      {holdoutOLlm && (
+                        <>
+                          {" "}Scored once more with the local model ({holdoutOLlm.model ?? "Ollama"}, extraction pass{holdoutOLlm.sentencePass ? " and sentence pass" : ""}) and no checker change: <strong>{holdoutOLlm.report.metrics.caught}/{holdoutOLlm.report.metrics.plantedTotal}</strong> caught, <strong>{holdoutOLlm.report.metrics.caughtCorrectVerdict}/{holdoutOLlm.report.metrics.plantedTotal}</strong> expected verdict, <strong>{holdoutOLlm.report.metrics.falsePositives}/{holdoutOLlm.report.metrics.correctTotal}</strong> false positives. The model adds catches and adds false alarms.
+                        </>
+                      )}
+                    </p>
+                  </div>
+                )}
+                {holdoutPFirst && (
+                  <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
+                    <p className="mb-1.5 font-heading text-base text-ink">Separate first run: Blind Holdout P</p>
+                    <p>
+                      Committed at <code>{holdoutPFirst.corpusCommit}</code> before scoring and scored once, rules only, with no checker change: <strong>{holdoutPFirst.report.metrics.caught}/{holdoutPFirst.report.metrics.plantedTotal}</strong> planted mistakes caught (95% CI {formatInterval(wilson(holdoutPFirst.report.metrics.caught, holdoutPFirst.report.metrics.plantedTotal))}), <strong>{holdoutPFirst.report.metrics.caughtCorrectVerdict}/{holdoutPFirst.report.metrics.plantedTotal}</strong> with the expected verdict, <strong>{expectedReasonMatches(holdoutPFirst.report.emails)}/{holdoutPFirst.report.metrics.plantedTotal}</strong> with the expected reason, and <strong>{holdoutPFirst.report.metrics.falsePositives}/{holdoutPFirst.report.metrics.correctTotal}</strong> false positives on labeled correct claims. Claude Opus 5.5 wrote {holdoutPFirst.report.metrics.emails} sample emails in varied copywriter voices, with deliberate hard negatives, after the Holdout O fixes, from the registry data and the decision table only, without reading the checker&apos;s code or running it. This frozen first run is the clean blind measurement of the checker as it was then, before source linking and the date fix; the set is small, synthetic and AI-authored, not external or human-written copy, and later fixes cannot be credited to it. On Nov 14 the set was read to find the cause of its date false alarms, so it is a development set from then on.{latest?.holdoutP && <> Its current development score: {latest.holdoutP.metrics.caught}/{latest.holdoutP.metrics.plantedTotal} caught, {latest.holdoutP.metrics.caughtCorrectVerdict}/{latest.holdoutP.metrics.plantedTotal} expected verdict, {latest.holdoutP.metrics.falsePositives}/{latest.holdoutP.metrics.correctTotal} false positives, rules only.</>}
+                      {holdoutPLlm ? (
+                        <>
+                          {" "}Scored once more with the local model ({holdoutPLlm.model ?? "Ollama"}, extraction pass{holdoutPLlm.sentencePass ? " and sentence pass" : ""}) and no checker change: <strong>{holdoutPLlm.report.metrics.caught}/{holdoutPLlm.report.metrics.plantedTotal}</strong> caught, <strong>{holdoutPLlm.report.metrics.caughtCorrectVerdict}/{holdoutPLlm.report.metrics.plantedTotal}</strong> expected verdict, <strong>{holdoutPLlm.report.metrics.falsePositives}/{holdoutPLlm.report.metrics.correctTotal}</strong> false positives.
+                        </>
+                      ) : (
+                        <> Its model-assisted first run is not recorded yet.</>
+                      )}
+                    </p>
+                  </div>
+                )}
+                {holdoutPSecond && (
+                  <div className="mt-6 max-w-[72ch] rounded-lg bg-canvas px-5 py-4 text-sm leading-6 text-ink-soft">
+                    <p className="mb-1.5 font-heading text-base text-ink">Holdout P: second run, after source linking; not a first run</p>
+                    <p>
+                      Scored once per mode at <code>{holdoutPSecond.checkerCommit}</code>, totals only, with no failure read: rules only <strong>{holdoutPSecond.report.metrics.caught}/{holdoutPSecond.report.metrics.plantedTotal}</strong> caught (95% CI {formatInterval(wilson(holdoutPSecond.report.metrics.caught, holdoutPSecond.report.metrics.plantedTotal))}) and <strong>{holdoutPSecond.report.metrics.falsePositives}/{holdoutPSecond.report.metrics.correctTotal}</strong> false alarms on true claims ({formatInterval(wilson(holdoutPSecond.report.metrics.falsePositives, holdoutPSecond.report.metrics.correctTotal))}).
+                      {holdoutPSecondLlm && (
+                        <>
+                          {" "}With the local model and source linking: <strong>{holdoutPSecondLlm.report.metrics.caught}/{holdoutPSecondLlm.report.metrics.plantedTotal}</strong> caught ({formatInterval(wilson(holdoutPSecondLlm.report.metrics.caught, holdoutPSecondLlm.report.metrics.plantedTotal))}) and <strong>{holdoutPSecondLlm.report.metrics.falsePositives}/{holdoutPSecondLlm.report.metrics.correctTotal}</strong> false alarms ({formatInterval(wilson(holdoutPSecondLlm.report.metrics.falsePositives, holdoutPSecondLlm.report.metrics.correctTotal))}).
+                          {holdoutPSecondLlm.linking?.ran && (
+                            <> Linking asked about {holdoutPSecondLlm.linking.totals.asked} statements: {holdoutPSecondLlm.linking.totals.passed} passed, {holdoutPSecondLlm.linking.totals.sourceStatus} took the record&apos;s own status, {holdoutPSecondLlm.linking.totals.contradiction} became a contradiction, {holdoutPSecondLlm.linking.totals.closestRecord} stayed a question naming the closest record, {holdoutPSecondLlm.linking.totals.failed} calls failed.</>
+                          )}
+                        </>
+                      )}{" "}
+                      The intervals overlap with the first run&apos;s, so neither the fall in false alarms nor any lost catch is established. This is not a first run, and Holdout P is no longer untouched in the strict sense, for three reasons recorded in DECISIONS.md: the redesign took its direction from Holdout P&apos;s aggregate first-run counts by reason code, a test counted how many of its verdicts one hypothesis changed (none), and a verdict comparison printed a few of its lines. No change was made in response to any of these. The frozen first runs above stay Holdout P&apos;s blind result; a further blind set is needed for any later claim of generalization{holdoutRFirst ? ", and Holdout R, above, is that set" : ""}.
+                    </p>
+                  </div>
+                )}
+                </div>
+              </details>
             )}
           </Section>
 
@@ -720,7 +666,7 @@ export default function ResearchPage() {
                 [
                   "Internal: same authors",
                   "One team wrote the corpora, the lexicon and the extractor, so the tests share the authors' idea of what a mistake looks like.",
-                  "Commit-before-run, first-run reporting, held-out lists, an anti-overfitting test. Residual risk stays; a holdout written blind by a teammate is the next check.",
+                  "Commit-before-run, first-run reporting, held-out lists, an anti-overfitting test. Residual risk stays.",
                 ],
                 [
                   "Construct: planted ≠ real",

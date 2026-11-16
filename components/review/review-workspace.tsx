@@ -578,7 +578,6 @@ export function ReviewWorkspace({
             stale={stale}
             checking={busyWhat === "check"}
             tickets={state.tickets}
-            timer={state.timer}
             scenarioEdit={scenarioEdit}
             onRecheck={() => runCheck(state.campaign, state.draft)}
             onApplyFix={onApplyFix}
@@ -598,7 +597,6 @@ export function ReviewWorkspace({
             check={state.check}
             stale={stale}
             reviewer={state.reviewer}
-            timer={state.timer}
             approval={state.approval}
             rated={state.rated}
             approving={busyWhat === "approve"}

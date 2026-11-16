@@ -19,7 +19,7 @@ import { can } from "@/lib/auth/permissions";
 import type { Persona } from "@/data/personas";
 import { cn } from "@/lib/cn";
 import { diffSegments } from "@/lib/review/staleness";
-import { formatDuration, ReviewTimer } from "./timer";
+import { formatDuration } from "./timer";
 import { VerdictCounts } from "./verdict-counts";
 import type { ReviewState } from "./state";
 
@@ -37,7 +37,6 @@ export function ApproveStep({
   stale,
   persona,
   reviewer: _reviewer,
-  timer,
   approval,
   rated,
   approving,
@@ -58,7 +57,6 @@ export function ApproveStep({
   stale: boolean;
   persona?: Persona;
   reviewer?: string;
-  timer: ReviewState["timer"];
   approval: ReviewState["approval"];
   rated: boolean;
   approving: boolean;
@@ -166,7 +164,7 @@ export function ApproveStep({
           ) : unresolved.length > 0 ? (
             <div className="space-y-3">
               <p className="text-sm leading-6 font-medium text-ink">
-                {[unresolvedClaims.length && `${unresolvedClaims.length} claim(s) unresolved`, missing.length && `${missing.length} required element(s) missing`].filter(Boolean).join(" and ")}, so approval
+                {[unresolvedClaims.length && `${unresolvedClaims.length} claim${unresolvedClaims.length === 1 ? "" : "s"} unresolved`, missing.length && `${missing.length} required element${missing.length === 1 ? "" : "s"} missing`].filter(Boolean).join(" and ")}, so approval
                 is locked:
               </p>
               <ul className="divide-y divide-line border-y border-line-strong">
@@ -190,7 +188,7 @@ export function ApproveStep({
                   <strong className="font-semibold text-escalate">
                     {legalCount} {legalCount === 1 ? "item is a legal requirement" : "items are legal requirements"}
                   </strong>{" "}
-                  ({[legal.claims && `${legal.claims} claim(s) on a legal rule`, legal.elements && `${legal.elements} legally required element(s)`].filter(Boolean).join(", ")}), so no override is
+                  ({[legal.claims && `${legal.claims} claim${legal.claims === 1 ? "" : "s"} on a legal rule`, legal.elements && `${legal.elements} legally required element${legal.elements === 1 ? "" : "s"}`].filter(Boolean).join(", ")}), so no override is
                   offered: fix the copy in Step 4 and re-check.
                 </p>
               ) : (
@@ -418,10 +416,7 @@ export function ApproveStep({
             <li>Re-checks the final text on the server and refuses it if its SHA-256 hash differs from the text you checked, or if the results differ from the ones you saw.</li>
             <li>Stores the exact claim set you reviewed, including any claims the LLM found, so later monitoring re-verifies every one of them.</li>
             <li>Exports the email (HTML) and an audit record (JSON + Markdown) with every claim, verdict, source, owner and the dates checked.</li>
-            <li>Stores the review time for the ≤ 5 min metric.</li>
           </ul>
-          <p className="border-t border-line pt-3 text-sm font-medium text-ink">ClaimCheck never sends email.</p>
-          <ReviewTimer startedAt={timer.startedAt} stoppedAt={timer.stoppedAt} />
         </div>
       </section>
     </div>

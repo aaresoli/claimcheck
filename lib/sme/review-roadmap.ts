@@ -2,6 +2,7 @@ import firstRuns from "@/eval-results/first-runs.json";
 
 export interface FirstRunSet {
   set: string;
+  label?: string;
   kind: string;
   metrics: { caught: number; plantedTotal: number; falsePositives: number; correctTotal: number };
 }
@@ -11,6 +12,8 @@ export interface HumanStudyResult {
 }
 export interface RoadmapMetrics {
   heldOutSets: number;
+  /** Display names of the pooled sets, in file order (the set key when a set has no label). */
+  heldOutNames: string[];
   caught: number;
   plantedTotal: number;
   falsePositives: number;
@@ -31,6 +34,7 @@ export function computeRoadmapMetrics(sets: readonly FirstRunSet[], study: Human
   const correctTotal = sum("correctTotal");
   return {
     heldOutSets: heldOut.length,
+    heldOutNames: heldOut.map((set) => set.label ?? set.set),
     caught,
     plantedTotal,
     falsePositives,

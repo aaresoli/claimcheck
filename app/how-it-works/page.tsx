@@ -4,10 +4,9 @@ import { PageHeader } from "@/components/page-header";
 import { VerdictChip } from "@/components/verdict";
 import { DECISION_TABLE } from "@/lib/verify/decision-table";
 import { sources } from "@/data/sources";
-import { AuthorityMapTable, OwnerRoutingTable, RegionalRuleSets } from "@/components/authority-tables";
 import { cn } from "@/lib/cn";
 import { ArchitectureDiagram } from "@/components/architecture-diagram";
-import { buildControlMatrix, CONNECTION_PROPOSAL_NOTE } from "@/lib/sme/control-matrix";
+import { buildControlMatrix, CONNECTION_PROPOSAL_NOTE, type ControlMatrixRow } from "@/lib/sme/control-matrix";
 import { committedRoadmapMetrics, evaluateRoadmapGate, REVIEW_GATE_POLICY } from "@/lib/sme/review-roadmap";
 
 export const metadata: Metadata = { title: "How it works" };
@@ -47,8 +46,32 @@ const CONNECTION_LABEL: Record<string, string> = { mcp: "MCP", api: "API" };
 
 const W = (start: number, end: number) => ({ left: `${start}%`, width: `${end - start}%` });
 
+const ROUTING_PREFIX = "Owner routing: ";
+
+/**
+ * The ownership index adds one "Owner routing: <type>" row per claim type, identical except for the routed owner (the
+ * owner-routing table on /data-sources). On this page they show as one row; the SME pack and tests keep all of them.
+ */
+function mergeOwnerRoutingRows(rows: ControlMatrixRow[]): ControlMatrixRow[] {
+  const routing = rows.filter((row) => row.contentType.startsWith(ROUTING_PREFIX));
+  const [first] = routing;
+  if (routing.length < 2) return rows;
+  const alike = routing.every(
+    (row) =>
+      row.inventoryId === first.inventoryId && row.systemOfRecord === first.systemOfRecord && row.connectionLabel === first.connectionLabel && row.refresh === first.refresh
+      && row.owner === first.owner && row.control === first.control && row.reasonCode === first.reasonCode && row.failureBehavior.split(":")[0] === first.failureBehavior.split(":")[0],
+  );
+  if (!alike) return rows;
+  const merged: ControlMatrixRow = {
+    ...first,
+    contentType: `${ROUTING_PREFIX}${routing.map((row) => row.contentType.slice(ROUTING_PREFIX.length)).join(", ")}`,
+    failureBehavior: `${first.failureBehavior.split(":")[0]}: hold approval and ask the owner routed for that content type (${first.reasonCode}).`,
+  };
+  return rows.flatMap((row) => (row === first ? [merged] : routing.includes(row) ? [] : [row]));
+}
+
 export default function HowItWorksPage() {
-  const matrixRows = buildControlMatrix();
+  const matrixRows = mergeOwnerRoutingRows(buildControlMatrix());
 
   return (
     <div className="space-y-14">
@@ -69,32 +92,32 @@ export default function HowItWorksPage() {
         <div className="space-y-6">
           <ArchitectureDiagram />
           <div className="grid items-stretch gap-2 md:grid-cols-[minmax(0,1fr)_6rem_minmax(0,1fr)_6rem_minmax(0,1fr)] md:gap-0">
-            <Box title="1 · Campaign" body="Brand, hotel, region, send date, booking & stay windows, audience segment." />
+            <Box title="1 · Campaign" body="Brand, hotel, region, send date, booking and stay windows, audience." />
             <Arrow />
-            <Box tone="untrusted" title="Generator (optional)" body="Template (mock) or LLM limited to in-scope approved sources and registered links; writes [NEEDS SOURCE: …] instead of guessing. Its source tags are informational only." />
+            <Box tone="untrusted" title="Generator (optional)" body="Template or LLM, limited to approved sources; writes [NEEDS SOURCE: …] instead of guessing. Its source tags are ignored." />
             <Arrow label="final text" />
-            <Box title="Email draft" body="Generated, edited, or pasted by property staff (plain text or Paste HTML canonicalized deterministically to plain text). This text is what gets checked." />
+            <Box title="Email draft" body="Generated, edited or pasted (plain text or HTML). This text is what gets checked." />
           </div>
           <div className="grid items-stretch gap-2 md:grid-cols-[minmax(0,1fr)_6rem_minmax(0,1fr)_6rem_minmax(0,1fr)] md:gap-0">
-            <Box tone="trusted" title="Extractor" body="Rule-based pattern families (prices, savings, former prices, per-person rates, fees, taxes, %, points, dates & deadlines, offer conditions, perks, location & distance, renovation, reviews & ratings, awards & rankings, competitor comparisons, urgency & scarcity, brand terms, links, contacts, merge fields, placeholders) + quote-checked LLM pass, merged." />
+            <Box tone="trusted" title="Extractor" body="Rule-based pattern families plus a quote-checked LLM pass, merged." />
             <Arrow label="claims" />
-            <Box tone="trusted" title="Verifier (always deterministic)" body="Source selection by scope & dates, value comparison, conflict detection, then the 17-row decision table." />
+            <Box tone="trusted" title="Verifier (always deterministic)" body="Source selection by scope and dates, value comparison, conflict detection, then the 17-row decision table." />
             <Arrow label="verdicts" />
-            <Box title="Review & approval" body="Inline highlights, claim cards, owner tickets (one request per owner), approved claim library and fallback copy, Apply all safe fixes, human approval (an escalation override needs a second reviewer), exported email + audit record. Never sends email." />
+            <Box title="Review & approval" body="Highlights, claim cards, owner tickets, fixes and human approval; exports the email and an audit record. Never sends email." />
           </div>
           <div className="grid items-stretch gap-2 md:grid-cols-[minmax(0,1fr)_6rem_minmax(0,1fr)_6rem_minmax(0,1fr)] md:gap-0">
-            <Box tone="trusted" title="Send window & validity" body="The same verifier re-run across send dates — exactly, at the edges of publish windows: when the email can go out, what opens or closes that window, and the approval's valid-until date." />
+            <Box tone="trusted" title="Send window & validity" body="The same verifier re-run across send dates: when the email can go out, and until when." />
             <Arrow label="approved" />
-            <Box tone="trusted" title="Scheduled monitoring" body="Approved emails re-checked as the registry changes and on a schedule (cron, API or in-process timer); edits previewed for impact before they're saved; drift and stale sources alerted to their owners, expiring approvals to the approving reviewer." />
+            <Box tone="trusted" title="Scheduled monitoring" body="Approved emails re-checked as the registry changes and on a schedule; drift and stale sources go to their owners." />
             <Arrow label="pre-send" />
-            <Box title="Audit trail + integration API" body="Approvals sealed into a SHA-256 hash chain; the email platform asks ClaimCheck for a final send decision right before sending, by hash or with the HTML it will send (POST /api/v1/approvals/lookup). The platform sends; ClaimCheck never does." />
+            <Box title="Audit trail + integration API" body="Approvals sealed in a SHA-256 hash chain; the email platform asks for a send decision right before sending. ClaimCheck never sends." />
           </div>
           <div className="grid items-stretch gap-2 md:grid-cols-[minmax(0,1fr)_6rem_minmax(0,1fr)_6rem_minmax(0,1fr)] md:gap-0">
-            <Box tone="data" title="Authority records" body={`${sources.length} versioned sample sources: rates, fees, offers, loyalty perks, fact sheets, brand & legal rules — grounded in Marriott and Bonvoy patterns; demo changes are stored separately.`} />
+            <Box tone="data" title="Authority records" body={`${sources.length} versioned sample sources: rates, fees, offers, perks, fact sheets, brand and legal rules.`} />
             <div aria-hidden className="hidden md:block" />
-            <Box tone="data" title="Demo changes" body="Demo overrides (e.g., owner approves December rates), tickets, approvals, timings, ratings. Demo changes are stored separately from the sample source records." />
+            <Box tone="data" title="Demo changes" body="Demo overrides, tickets, approvals, timings and ratings, stored apart from the sample source records." />
             <div aria-hidden className="hidden md:block" />
-            <Box tone="data" title="Evaluation harness" body="Planted-mistake corpora scored by the same pipeline, holdouts reported at first run, an ablation of each layer, and mutation tests with held-out wording." />
+            <Box tone="data" title="Evaluation harness" body="Planted-mistake corpora scored by the same pipeline, holdouts reported at first run, ablation and mutation tests." />
           </div>
           <p className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-4 font-label text-[0.8125rem] text-ink-soft">
             <span className="inline-flex items-center gap-2"><span aria-hidden className="inline-block h-4 w-3 border-l-4 border-pass" /> trusted, deterministic</span>
@@ -200,11 +223,6 @@ export default function HowItWorksPage() {
         <p className="text-[0.8125rem] leading-6 text-muted">Failure behavior is a representative missing, stale, or conflicting source route. The verifier decides each actual verdict from the full decision table.</p>
       </section>
 
-      <section aria-labelledby="website-authority-h" className="border-t border-line-strong pt-8">
-        <h2 id="website-authority-h" className="font-heading text-xl text-ink">Why the public website isn’t the authority</h2>
-        <p className="mt-3 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">The public website shows what is live today. Promotional emails can be scheduled weeks ahead, while an approved future rate may not be published yet. The website is a cross-check for live property facts. Approved, dated source records govern future send, booking, and stay dates.</p>
-      </section>
-
       <section aria-labelledby="roadmap-h" className="space-y-5 border-t border-line-strong pt-8">
         <h2 id="roadmap-h" className="font-heading text-xl text-ink">Proposed review roadmap</h2>
         <p className="max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">Policy proposal. Progression requires fresh held-out first-run results and a measured human study. Legal escalation remains mandatory in every phase. ClaimCheck itself never sends email.</p>
@@ -213,7 +231,7 @@ export default function HowItWorksPage() {
           <div className="space-y-2 py-5 lg:px-6 lg:first:pl-0 lg:last:pr-0"><div><h2 className="font-heading text-lg text-ink">Phase 2 · Risk-tiered review</h2></div><div className="space-y-2 text-sm leading-6 text-ink-soft"><p>Sample all-PASS emails from approved templates. ESCALATE always goes to its owner.</p><p>Gate: catch ≥ {(REVIEW_GATE_POLICY.phase2.catchRate * 100).toFixed(0)}%; false positives ≤ {(REVIEW_GATE_POLICY.phase2.maxFalsePositiveRate * 100).toFixed(0)}%; human agreement ≥ {(REVIEW_GATE_POLICY.phase2.humanAgreement * 100).toFixed(0)}% across ≥ {REVIEW_GATE_POLICY.phase2.minHumanJudgments} judgments.</p><p className="font-semibold text-ink">{evaluateRoadmapGate(committedRoadmapMetrics, "phase2") ? "Metrics gate met; requires policy approval" : "Metrics gate not met"}</p></div></div>
           <div className="space-y-2 py-5 lg:px-6 lg:first:pl-0 lg:last:pr-0"><div><h2 className="font-heading text-lg text-ink">Phase 3 · Limited auto-clear</h2></div><div className="space-y-2 text-sm leading-6 text-ink-soft"><p>Low-risk categories auto-clear with drift monitoring. Legal and all escalations remain with people.</p><p>Gate: catch ≥ {(REVIEW_GATE_POLICY.phase3.catchRate * 100).toFixed(0)}%; false positives ≤ {(REVIEW_GATE_POLICY.phase3.maxFalsePositiveRate * 100).toFixed(0)}%; human agreement ≥ {(REVIEW_GATE_POLICY.phase3.humanAgreement * 100).toFixed(0)}% across ≥ {REVIEW_GATE_POLICY.phase3.minHumanJudgments} judgments.</p><p className="font-semibold text-ink">{evaluateRoadmapGate(committedRoadmapMetrics, "phase3") ? "Metrics gate met; requires policy approval" : "Metrics gate not met"}</p></div></div>
         </div>
-        <p className="text-sm leading-6 text-ink-soft">Held-out first runs ({committedRoadmapMetrics.heldOutSets} sets): catch {committedRoadmapMetrics.caught}/{committedRoadmapMetrics.plantedTotal} ({committedRoadmapMetrics.catchRate === null ? "not yet measured" : `${(committedRoadmapMetrics.catchRate * 100).toFixed(1)}%`}); false positives {committedRoadmapMetrics.falsePositives}/{committedRoadmapMetrics.correctTotal} ({committedRoadmapMetrics.falsePositiveRate === null ? "not yet measured" : `${(committedRoadmapMetrics.falsePositiveRate * 100).toFixed(1)}%`}); human-study agreement: {committedRoadmapMetrics.humanAgreement === null ? "not yet measured" : `${(committedRoadmapMetrics.humanAgreement * 100).toFixed(1)}%`}.</p>
+        <p className="text-sm leading-6 text-ink-soft">Earlier held-out first runs, pooled over {committedRoadmapMetrics.heldOutSets} sets ({committedRoadmapMetrics.heldOutNames.join(", ")}): catch {committedRoadmapMetrics.caught}/{committedRoadmapMetrics.plantedTotal} ({committedRoadmapMetrics.catchRate === null ? "not yet measured" : `${(committedRoadmapMetrics.catchRate * 100).toFixed(1)}%`}); false positives {committedRoadmapMetrics.falsePositives}/{committedRoadmapMetrics.correctTotal} ({committedRoadmapMetrics.falsePositiveRate === null ? "not yet measured" : `${(committedRoadmapMetrics.falsePositiveRate * 100).toFixed(1)}%`}); human-study agreement: {committedRoadmapMetrics.humanAgreement === null ? "not yet measured" : `${(committedRoadmapMetrics.humanAgreement * 100).toFixed(1)}%`}.</p>
       </section>
 
       <section className="grid gap-x-12 gap-y-14 lg:grid-cols-2" aria-labelledby="ta-h">
@@ -231,6 +249,7 @@ export default function HowItWorksPage() {
               <li>Its <strong className="text-ink">stay window</strong> contains the whole campaign stay window.</li>
             </ol>
             <p>All windows are inclusive. When the claim&apos;s own sentence states a narrower period (a named month, &ldquo;this month&rdquo;, a booking deadline or a stay end), that period replaces the campaign window for that claim, and the stated period is still checked against the source. Then the value must match: same price (or price + mandatory fee when stated as a total), same %, same multiplier, an amenity the hotel actually has.</p>
+            <p>The public website is not the authority: it shows what is live today, while an email is often scheduled weeks ahead, so approved, dated source records govern future dates and the website is only a cross-check for live property facts.</p>
           </div>
         </div>
         <div className="border-t border-line-strong pt-8">
@@ -301,44 +320,38 @@ export default function HowItWorksPage() {
         </div>
         <p className="mt-3 max-w-[110ch] text-[0.8125rem] leading-6 text-muted">
           Rows 1–2 are the region&apos;s legal rules and always come first; then conflicts and contradictions (escalate); then information gaps (clarify). Every verdict carries an
-          owner, routed by the table below, and a decision trace: each claim card can show every row whose condition was true and which one decided — for example, a price
+          owner, routed as described below, and a decision trace: each claim card can show every row whose condition was true and which one decided — for example, a price
           that matches its approved rate (row 15) but lacks the all-in total (row 2, which outranks it).
         </p>
       </section>
 
       <section aria-labelledby="authority-h" className="border-t border-line-strong pt-8">
         <h2 id="authority-h" className="font-heading text-xl text-ink">
-          Who has authority over what
+          Authority, legal rules and owner routing
         </h2>
-        <p className="mt-3 mb-6 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">
-          There is no single ranking of sources. Each content category has its own authority (a pure function, <code className="text-xs">authorityFor()</code>), and every claim card
-          shows which one applied.
-        </p>
-        <AuthorityMapTable />
-      </section>
-
-      <section aria-labelledby="regions-h" className="border-t border-line-strong pt-8">
-        <h2 id="regions-h" className="font-heading text-xl text-ink">
-          Regional rules come first
-        </h2>
-        <p className="mt-3 mb-6 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">
-          The campaign&apos;s region tag selects a legal rule set. Those rules are evaluated before anything else, and a legal result overrides every other check — so the same
-          &ldquo;Best Rate Guarantee&rdquo; passes in the US (with an approved substantiation) and escalates in the EU, and &ldquo;LEED Silver certified&rdquo; passes only at the
-          hotel whose certificate is on file. Some rules apply to the message as a whole rather than to a claim: every commercial email needs an opt-out and the sender&apos;s
-          address (US CAN-SPAM, EU ePrivacy). These <strong className="text-ink">email-level checks</strong> run on every check and block approval like an unresolved claim.
-        </p>
-        <RegionalRuleSets />
-      </section>
-
-      <section aria-labelledby="routing-h" className="border-t border-line-strong pt-8">
-        <h2 id="routing-h" className="font-heading text-xl text-ink">
-          Owner routing: managed vs. franchised hotels
-        </h2>
-        <p className="mt-3 mb-6 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">
-          At a Marriott-managed hotel, Marriott teams own rates, facts and local offers; at a franchised hotel, the owner&apos;s staff do. Legal results always go to Legal; an
-          opt-in question goes to the hotel&apos;s marketing owner; another hotel&apos;s source is never routed to that other hotel. Role names only.
-        </p>
-        <OwnerRoutingTable />
+        <div className="mt-3 max-w-[70ch] space-y-3 text-[0.9375rem] leading-7 text-ink-soft">
+          <p>
+            <strong className="text-ink">Who has authority over what.</strong> There is no single ranking of sources: each content category has its own authority, and every claim card shows
+            which one applied.{" "}
+            <Link className="text-accent underline" href="/data-sources#authority-h">
+              Content authority map →
+            </Link>
+          </p>
+          <p>
+            <strong className="text-ink">Regional rules come first.</strong> The campaign&apos;s region tag selects a legal rule set. Those rules are checked before anything else, and a legal
+            result overrides every other check.{" "}
+            <Link className="text-accent underline" href="/data-sources#legal-rules">
+              US and EU legal rule sets →
+            </Link>
+          </p>
+          <p>
+            <strong className="text-ink">Owner routing.</strong> At a Marriott-managed hotel, Marriott teams own rates, facts and local offers; at a franchised hotel, the owner&apos;s staff do.
+            Legal results always go to Legal.{" "}
+            <Link className="text-accent underline" href="/data-sources#ownership-h">
+              Owner routing by operating model →
+            </Link>
+          </p>
+        </div>
       </section>
 
       <section className="grid gap-x-12 gap-y-14 lg:grid-cols-2">
@@ -356,15 +369,6 @@ export default function HowItWorksPage() {
         </div>
         <div className="border-t border-line-strong pt-8">
           <div>
-            <h2 className="mb-4 font-heading text-xl text-ink">Data labeling policy</h2>
-          </div>
-          <div className="max-w-[70ch] space-y-3 text-[0.9375rem] leading-7 text-ink-soft">
-            <p>The team has no access to Marriott internal data or systems. Every source is labeled <strong className="text-ink">SAMPLE</strong> (created for this capstone) or <strong className="text-ink">PUBLIC</strong> (with a URL and citation, e.g. the FTC fee rule, former-price guide and consumer-review rule, and the EU Unfair Commercial Practices Directive).</p>
-            <p>Hotels, rates, fees and offers are fictional (city “Riverton”: a managed W, a franchised and a managed Courtyard; one EU sample property exists only to exercise EU rules). Every SAMPLE record says what it is grounded in; links use reserved .example domains. Brand voice notes are the team&apos;s interpretation of public positioning. Text wordmarks only — no logos.</p>
-          </div>
-        </div>
-        <div className="border-t border-line-strong pt-8">
-          <div>
             <h2 className="mb-4 font-heading text-xl text-ink">Limitations</h2>
           </div>
           <div>
@@ -377,7 +381,7 @@ export default function HowItWorksPage() {
                 </Link>{" "}
                 page; the optional LLM extraction pass is the remedy, verified by the same checker.
               </li>
-              <li>The same team wrote most corpora and the extractor; numbers are optimistic. First runs of fresh sets and blind holdouts (Holdouts L, O, P and R, and a future Holdout D) are the better estimate; Holdout R measures the final checker.</li>
+              <li>The same team wrote most corpora and the extractor; numbers are optimistic. First runs of fresh sets and blind holdouts (Holdouts L, O, P and R) are the better estimate; Holdout R measures the final checker.</li>
               <li>Link and contact checks match registered records offline; they do not fetch pages or call numbers. Web links must use https on the default port, with only allow-listed UTM parameters. SLAs, helplines and FAQ pages are sample values.</li>
               <li>Text inside images cannot be checked; an image without alt text is flagged for a person to look at.</li>
               <li>The demo access code is a shared secret, not enterprise SSO.</li>

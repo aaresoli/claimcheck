@@ -64,13 +64,21 @@ export function FreshnessPanel({
 
   const gaps = report.coverage.flatMap((row) => row.cells.filter((c) => c.state !== "covered").map((c) => ({ row, cell: c })));
   const rows = showAll ? report.attention : report.attention.slice(0, VISIBLE_ROWS);
+  const reverifyCheck = (id: string) => {
+    const src = sources.find((s) => s.id === id);
+    return persona ? can(persona, "reverify", { ownerId: src?.ownerId }) : { ok: true as const };
+  };
   const staleItems = report.attention.filter((item) => item.state === "stale");
   const canReverifyAll =
     staleItems.length > 0 &&
-    staleItems.every((item) => {
-      const src = sources.find((s) => s.id === item.id);
-      return persona ? can(persona, "reverify", { ownerId: src?.ownerId }).ok : true;
-    });
+    staleItems.every((item) => reverifyCheck(item.id).ok);
+  // One role prompt above the table: the owners of the shown stale records the current role can't re-verify.
+  const promptPersonaIds = [
+    ...new Set(rows.filter((item) => item.state === "stale").flatMap((item) => {
+      const check = reverifyCheck(item.id);
+      return !check.ok && check.suggestPersonaId ? [check.suggestPersonaId] : [];
+    })),
+  ];
   const reverify = (ids: string[]) => startTransition(async () => {
     for (const id of ids) await reverifySource(id);
     router.refresh();
@@ -193,6 +201,13 @@ export function FreshnessPanel({
             </button>
           )}
         </div>
+        {promptPersonaIds.length > 0 && (
+          <RolePrompt
+            message="Only a record's owner can re-verify it. Switch role to re-verify the stale records below."
+            suggestPersonaIds={promptPersonaIds}
+            className="no-print mb-3 rounded-lg bg-canvas px-4 py-3 text-sm ring-1 ring-line ring-inset"
+          />
+        )}
         {report.attention.length === 0 ? (
           <EmptyState title="Nothing lapsed, stale, expiring or waiting for approval on this date." />
         ) : (
@@ -248,29 +263,18 @@ export function FreshnessPanel({
                       <p>Last verified {formatDate(item.lastVerified)}</p>
                       <p className="mt-0.5 text-[13px] text-muted">{item.maxAgeDays === null ? "No age limit" : item.maxAgeDays === 1 ? "Re-verify every day" : `Re-verify every ${item.maxAgeDays} days`} · {item.maintainedBy === "system" ? "kept current by a system" : "re-attested by a person"}</p>
                       {item.state === "stale" && (() => {
-                        const src = sources.find((s) => s.id === item.id);
-                        const canReverify = persona ? can(persona, "reverify", { ownerId: src?.ownerId }) : { ok: true as const };
-                        const disabledReason = !canReverify.ok ? `Only ${item.ownerRole} can change this record.` : undefined;
+                        const canReverify = reverifyCheck(item.id);
                         return (
-                          <div>
-                            <button
-                              type="button"
-                              disabled={pending || !canReverify.ok}
-                              aria-label={`Re-verify ${item.title}`}
-                              title={disabledReason}
-                              onClick={() => reverify([item.id])}
-                              className={buttonClass("secondary", "sm", "no-print mt-2")}
-                            >
-                              Re-verify
-                            </button>
-                            {!canReverify.ok && (
-                              <RolePrompt
-                                message={`Only ${item.ownerRole} can change this record.`}
-                                suggestPersonaId={canReverify.suggestPersonaId}
-                                className="mt-2 text-[0.8125rem] leading-5"
-                              />
-                            )}
-                          </div>
+                          <button
+                            type="button"
+                            disabled={pending || !canReverify.ok}
+                            aria-label={`Re-verify ${item.title}`}
+                            title={!canReverify.ok ? `Only ${item.ownerRole} can re-verify this record.` : undefined}
+                            onClick={() => reverify([item.id])}
+                            className={buttonClass("secondary", "sm", "no-print mt-2")}
+                          >
+                            Re-verify
+                          </button>
                         );
                       })()}
                     </td>

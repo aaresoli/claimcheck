@@ -20,7 +20,6 @@ import { hostedEvalCommand, localEvalCommand, fabricationCommand, localFabricati
 import { DEFAULT_MODEL, DEFAULT_OLLAMA_MODEL, llmModel, llmProvider } from "@/lib/llm/config";
 import { RunFabricationButton } from "@/components/evaluate/fabrication";
 import { expectedReasonMatches, mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
-import { readState } from "@/lib/runtime/store";
 import { llmConfigured } from "@/lib/llm/config";
 import { cn } from "@/lib/cn";
 import type { Verdict } from "@/lib/domain/schemas";
@@ -33,6 +32,8 @@ export const dynamic = "force-dynamic";
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 // The two evaluation modes read as tabs: one rule under the row, the selected tab marked by a 2px accent rule and ink type.
 const modeTablistClass = "mb-6 flex max-w-full gap-6 border-b border-line-strong sm:gap-8";
+// The test-set switcher: equal cells in a framed grid; phones keep a single scrolling row.
+const testSetTablistClass = "mb-6 flex max-w-full flex-nowrap gap-2 overflow-x-auto overscroll-x-contain pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible sm:rounded-xl sm:border sm:border-line-strong sm:bg-canvas sm:p-3 xl:grid-cols-3";
 const modeLinkClass = (selected: boolean) => cn(
   "-mb-px flex min-h-11 min-w-0 items-center border-b-2 py-2.5 text-left text-sm leading-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:text-[0.9375rem]",
   selected ? "border-accent font-medium text-ink" : "border-transparent text-ink-soft hover:border-line-strong hover:text-ink",
@@ -81,14 +82,6 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const latest = loadLatestEval();
   const hosted = loadHostedEval();
   const committedMock = loadBaseline("latest.json");
-  const state = readState();
-  const sessions = state.sessions;
-  const meanMin = sessions.length ? sessions.reduce((n, s) => n + s.durationMs, 0) / sessions.length / 60000 : null;
-  const under5 = sessions.filter((s) => s.durationMs <= TARGETS.reviewMinutes * 60000).length;
-  const ratings = state.ratings;
-  const meanRating = ratings.length ? ratings.reduce((n, r) => n + r.score, 0) / ratings.length : null;
-  const blindAnswers = state.blindTests.flatMap((b) => b.answers);
-  const blindAcc = blindAnswers.length ? blindAnswers.filter((a) => a.truth === a.guess).length / blindAnswers.length : null;
   const studySessions = allStudies();
   const studyDiff = studyDifferences(studySessions);
 
@@ -108,8 +101,11 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const file = usingHosted && hosted ? hosted : latest!.file;
   const origin = usingHosted ? "committed" : latest!.origin;
   const tabs = evalTabs(file);
-  const tab = tabs.find((t) => t.key === set) ?? tabs[0];
+  // With no ?set= the page opens on the blind set (the honest result); every tab link names its set explicitly.
+  const tab = tabs.find((t) => t.key === set) ?? tabs.find((t) => t.blind) ?? tabs[0];
   const view = tab.key;
+  const blindTabs = tabs.filter((t) => t.blind);
+  const devTabs = tabs.filter((t) => !blindTabs.includes(t));
   const showHoldout = view !== "main";
   const report: EvalReport = tab.report;
   const allReports = tabs.map((t) => t.report);
@@ -122,6 +118,21 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const catchOk = m.catchRate >= TARGETS.catchRate;
   const missed = report.emails.flatMap((e) => e.planted.filter((p) => !p.caught).map((p) => ({ e, p })));
   const fps = report.emails.flatMap((e) => e.correct.filter((c) => c.falsePositive).map((c) => ({ e, c })));
+  const renderTab = (t: EvalTab) => (
+    <Link
+      key={t.key}
+      role="tab"
+      aria-selected={view === t.key}
+      href={`/evaluate?${usingHosted ? "mode=hosted&" : ""}set=${t.key}`}
+      className={cn(
+        "flex min-h-10 shrink-0 items-center justify-between gap-3 rounded-md border px-3 py-2 text-left text-[0.8125rem] leading-5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:shrink sm:whitespace-normal",
+        view === t.key ? "border-accent bg-accent font-medium text-white" : "border-line-strong bg-paper text-ink hover:border-ink-soft",
+      )}
+    >
+      <span className="min-w-0">{t.label}</span>{" "}
+      <span className={cn("shrink-0 tabular-nums", view === t.key ? "text-white" : "text-ink-soft")}>({t.report.metrics.emails})</span>
+    </Link>
+  );
 
   return (
     <>
@@ -151,24 +162,28 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
       <div role="tablist" aria-label="Evaluation mode" className={modeTablistClass}><Link href="/evaluate" className={modeLinkClass(!usingHosted)} role="tab" aria-selected={!usingHosted}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className={modeLinkClass(usingHosted)} role="tab" aria-selected={usingHosted}>{hosted ? `${llmRunLabel(hosted)} · ${hosted.model ?? "model not recorded"}` : "LLM-assisted evaluation · not run"}</Link></div>
       {usingHosted && hosted && llmRunProvenance(hosted, committedMock)}
 
-      {/* The test-set switcher is one framed control: equal cells in a grid, the selected set filled with the accent. Phones keep a single scrolling row. */}
-      <div role="tablist" aria-label="Test set" className="mb-6 flex max-w-full flex-nowrap gap-2 overflow-x-auto overscroll-x-contain pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible sm:rounded-xl sm:border sm:border-line-strong sm:bg-canvas sm:p-3 xl:grid-cols-3">
-        {tabs.map((t) => (
-          <Link
-            key={t.key}
-            role="tab"
-            aria-selected={view === t.key}
-            href={`/evaluate?${usingHosted ? "mode=hosted&" : ""}set=${t.key}`}
-            className={cn(
-              "flex min-h-10 shrink-0 items-center justify-between gap-3 rounded-md border px-3 py-2 text-left text-[0.8125rem] leading-5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:shrink sm:whitespace-normal",
-              view === t.key ? "border-accent bg-accent font-medium text-white" : "border-line-strong bg-paper text-ink hover:border-ink-soft",
-            )}
-          >
-            <span className="min-w-0">{t.label}</span>{" "}
-            <span className={cn("shrink-0 tabular-nums", view === t.key ? "text-white" : "text-ink-soft")}>({t.report.metrics.emails})</span>
-          </Link>
-        ))}
-      </div>
+      {/* The test-set switcher: the blind first run first, the development sets behind one disclosure (open when one of them is selected). Each group is a framed grid of equal cells, the selected set filled with the accent; phones keep a single scrolling row. */}
+      {blindTabs.length > 0 && (
+        <>
+          <p className="font-label mb-2 text-[0.8125rem] leading-5 text-ink-soft">Blind first run of the final checker</p>
+          <div role="tablist" aria-label="Blind first run" className={testSetTablistClass}>
+            {blindTabs.map(renderTab)}
+          </div>
+        </>
+      )}
+      {devTabs.length > 0 && (
+        <details className="group/dev mb-6 overflow-clip rounded-xl border border-line-strong bg-paper text-sm" open={devTabs.some((t) => t.key === view)}>
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-heading text-[0.9375rem] text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent group-open/dev:border-b group-open/dev:border-line-strong group-open/dev:bg-canvas [&::-webkit-details-marker]:hidden">
+            <span>Development sets ({devTabs.length})</span>
+            <span aria-hidden className="text-ink-soft group-open/dev:rotate-180">
+              ▾
+            </span>
+          </summary>
+          <div role="tablist" aria-label="Development sets" className={cn(testSetTablistClass, "mb-0 p-3 sm:rounded-none sm:border-0")}>
+            {devTabs.map(renderTab)}
+          </div>
+        </details>
+      )}
       {usingHosted && committedMock && <section aria-labelledby="mode-comparison" className="mb-6 overflow-clip rounded-xl border border-line-strong bg-paper"><div className="border-b border-line-strong bg-canvas px-5 py-3.5"><h2 id="mode-comparison" className="font-heading text-base text-ink">Mock versus LLM mode · {tab.label}</h2><p className="mt-1 max-w-[80ch] text-sm leading-6 text-ink-soft">Same corpus set; the LLM run adds an LLM extraction pass{file.sentencePass ? ", the AI sentence pass" : ""}{file.linking?.ran ? " and source linking (the model proposes the record behind a no-source claim; rules decide)" : ""}. Differences are descriptive, not a paired human-study result.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[420px] text-left text-sm"><thead className="bg-canvas"><tr className="font-label text-xs text-ink-soft"><th className="px-5 py-2.5 font-medium">Measure</th><th className="px-5 py-2.5 text-right font-medium">Mock</th><th className="px-5 py-2.5 text-right font-medium">LLM</th></tr></thead><tbody>{([ ["Planted caught", "caught", "plantedTotal"], ["Exact verdict", "caughtCorrectVerdict", "plantedTotal"], ["False flags", "falsePositives", "correctTotal"], ["Correct claims extracted", "correctExtracted", "correctTotal"] ] as const).map(([label, numerator, denominator]) => { const mock = evalTabs(committedMock).find((t) => t.key === view)?.report.metrics; return <tr key={label} className="border-t border-line"><th className="px-5 py-3 font-normal text-ink">{label}</th><td className="px-5 py-3 text-right tabular-nums">{mock ? `${mock[numerator]}/${mock[denominator]}` : "—"}</td><td className="px-5 py-3 text-right tabular-nums">{m[numerator]}/{m[denominator]}</td></tr>; })}</tbody></table></div></section>}
       {tab.note && (
         <p className={cn("mb-8 max-w-3xl rounded-lg px-4 py-3 text-sm leading-6 text-ink ring-1 ring-inset", tab.fresh ? "bg-accent-soft ring-accent/30" : "bg-clarify-soft ring-clarify-line")}>
@@ -305,10 +320,16 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         </Card>
       ) : (
       <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Per-email results</CardTitle>
-          <p className="mt-1 text-sm leading-6 text-ink-soft">Expand a row to compare planted mistakes with what ClaimCheck detected.</p>
-        </CardHeader>
+        <details className="group/emails">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 bg-canvas px-5 py-3.5 hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent group-open/emails:border-b group-open/emails:border-line-strong [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block font-heading text-base text-ink">Per-email results ({report.emails.length})</span>
+              <span className="mt-1 block text-sm leading-6 text-ink-soft">Expand a row to compare planted mistakes with what ClaimCheck detected.</span>
+            </span>
+            <span aria-hidden className="text-ink-soft group-open/emails:rotate-180">
+              ▾
+            </span>
+          </summary>
         <ul className="divide-y divide-line">
           {report.emails.map((e) => {
             const caught = e.planted.filter((p) => p.caught).length;
@@ -385,6 +406,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             );
           })}
         </ul>
+        </details>
       </Card>
       )}
 
@@ -454,46 +476,13 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         <h2 id="human-h" className="font-heading text-xl text-ink">
           Human study
         </h2>
-        <p className="mt-3 mb-5 max-w-[70ch] text-sm leading-6 text-ink-soft">The controlled manual-versus-ClaimCheck study is stored in /.study and survives Reset demo. The older demo timings below are stored in /.runtime.</p>
-        <div className="mb-6 flex flex-wrap gap-2"><ButtonLink href="/evaluate/study" size="sm">Start manual comparison study</ButtonLink><a className={buttonClass("secondary", "sm")} href="/api/study?format=json" download>Export study JSON</a><a className={buttonClass("secondary", "sm")} href="/api/study?format=csv" download>Export study CSV</a></div>
-        {studyDiff.timeMinutes.length ? <div className="mb-6 max-w-3xl rounded-lg bg-canvas px-5 py-4 text-sm leading-6"><p className="font-heading text-[0.9375rem] text-ink">Paired study · {studyDiff.timeMinutes.length} completed participant(s)</p><p className="mt-1 text-ink-soft">ClaimCheck minus manual; 95% participant bootstrap intervals. Negative time means faster.</p><ul className="mt-2 grid gap-1 border-t border-line pt-2 text-ink tabular-nums">{([ ["Time (minutes)", studyDiff.timeMinutes], ["Catch-rate difference", studyDiff.catchRate], ["False flags per email", studyDiff.falseFlags] ] as const).map(([label, values]) => { const interval = pairedBootstrap(values); return <li key={label}>{label}: {interval.mean.toFixed(2)} (95% CI {interval.low.toFixed(2)} to {interval.high.toFixed(2)})</li>; })}</ul><p className="mt-2 text-[0.8125rem] leading-5 text-ink-soft">{studySessions.filter((s) => s.blind).length} linked blind test(s) saved with study sessions.</p></div> : <p className="mb-6 text-sm leading-6 text-ink-soft">No completed paired sessions yet; no speed claim is available.</p>}
-        <FigureRow cols={3}>
-          <div className="flex min-w-0 flex-col">
-              <dt className="font-label flex items-start justify-between gap-3 text-[0.8125rem] leading-5 text-ink-soft">Time to review one email {meanMin != null && <TargetBadge ok={meanMin <= TARGETS.reviewMinutes} />}</dt>
-              <dd className="mt-1.5 font-display text-[2rem] leading-none tabular-nums text-ink">{meanMin != null ? `${meanMin.toFixed(1)} min` : "—"}</dd>
-              <dd className="mt-3 text-sm leading-6 text-ink-soft">
-                {sessions.length ? `Mean of ${sessions.length} timed review(s); ${under5} within 5 min.` : "No timed reviews yet. The timer starts when Step 4 opens and stops at approval."} Target ≤ 5 min.
-              </dd>
-              <dd className="mt-3"><ButtonLink href="/review" size="sm" variant="secondary">
-                Run a review
-              </ButtonLink></dd>
-          </div>
-          <div className="flex min-w-0 flex-col">
-              <dt className="font-label flex items-start justify-between gap-3 text-[0.8125rem] leading-5 text-ink-soft">Reviewer usefulness {meanRating != null && <TargetBadge ok={meanRating >= TARGETS.usefulness} />}</dt>
-              <dd className="mt-1.5 font-display text-[2rem] leading-none tabular-nums text-ink">{meanRating != null ? `${meanRating.toFixed(1)} / 5` : "—"}</dd>
-              <dd className="mt-3 text-sm leading-6 text-ink-soft">{ratings.length ? `${ratings.length} rating(s) after approval.` : "Ratings are collected after each approval."} Target ≥ 4/5.</dd>
-              {ratings.filter((r) => r.comment).slice(0, 3).map((r) => (
-                <dd key={r.id} className="mt-2 border-l-2 border-line-strong pl-3 text-sm leading-6 text-ink-soft">
-                  “{r.comment}” — {r.score}/5
-                </dd>
-              ))}
-          </div>
-          <div className="flex min-w-0 flex-col">
-              <dt className="font-label flex items-start justify-between gap-3 text-[0.8125rem] leading-5 text-ink-soft">Brand blind test (W vs Courtyard) {blindAcc != null && <TargetBadge ok={blindAcc >= TARGETS.blindTestAccuracy} />}</dt>
-              <dd className="mt-1.5 font-display text-[2rem] leading-none tabular-nums text-ink">{blindAcc != null ? pct(blindAcc) : "—"}</dd>
-              <dd className="mt-3 text-sm leading-6 text-ink-soft">
-                {blindAnswers.length ? `${blindAnswers.length} guesses from ${state.blindTests.length} session(s).` : "No sessions yet."} Target ≥ 80%.
-              </dd>
-              <dd className="mt-3 flex flex-wrap gap-2">
-                <ButtonLink href="/evaluate/blind" size="sm" variant="secondary">
-                  Take the blind test
-                </ButtonLink>
-                <ButtonLink href="/evaluate/rubric" size="sm" variant="ghost">
-                  Printable voice rubric
-                </ButtonLink>
-              </dd>
-          </div>
-        </FigureRow>
+        {studyDiff.timeMinutes.length ? <div className="mt-3 max-w-3xl rounded-lg bg-canvas px-5 py-4 text-sm leading-6"><p className="font-heading text-[0.9375rem] text-ink">Paired study · {studyDiff.timeMinutes.length} completed participant(s)</p><p className="mt-1 text-ink-soft">ClaimCheck minus manual; 95% participant bootstrap intervals. Negative time means faster.</p><ul className="mt-2 grid gap-1 border-t border-line pt-2 text-ink tabular-nums">{([ ["Time (minutes)", studyDiff.timeMinutes], ["Catch-rate difference", studyDiff.catchRate], ["False flags per email", studyDiff.falseFlags] ] as const).map(([label, values]) => { const interval = pairedBootstrap(values); return <li key={label}>{label}: {interval.mean.toFixed(2)} (95% CI {interval.low.toFixed(2)} to {interval.high.toFixed(2)})</li>; })}</ul><p className="mt-2 text-[0.8125rem] leading-5 text-ink-soft">{studySessions.filter((s) => s.blind).length} linked blind test(s) saved with study sessions.</p></div> : null}
+        <p className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm leading-6">
+          {!studyDiff.timeMinutes.length && <span className="text-ink-soft">Designed, not run: on hold by the team&apos;s decision.</span>}
+          <Link href="/evaluate/study" className="text-accent underline underline-offset-2">Start study</Link>
+          <Link href="/evaluate/blind" className="text-accent underline underline-offset-2">Blind voice test</Link>
+          <Link href="/evaluate/rubric" className="text-accent underline underline-offset-2">Rubric</Link>
+        </p>
       </section>
     </>
   );
@@ -502,8 +491,6 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
 /** Evidence that doesn't come from scoring a committed set: first runs, ablation, mutation (details on /research). */
 function BeyondTheCorpus() {
   const fresh = (loadFirstRuns() ?? []).filter((f) => f.kind === "fresh");
-  const rFirst = loadHoldoutRFirstRun()?.report.metrics;
-  const rFirstLlm = loadHoldoutRLlmFirstRun()?.report.metrics;
   const first = pooled(fresh.map((f) => ({ k: f.metrics.caught, n: f.metrics.plantedTotal })));
   const ablation = loadAblation();
   const naive = ablation?.runs.find((r) => r.id === "naive")?.pooled;
@@ -518,7 +505,7 @@ function BeyondTheCorpus() {
           href: "/research#first-contact",
           label: "Results on first use",
           value: pct(first.p),
-          note: `${first.k}/${first.n} planted mistakes caught the first time each fresh set ran · 95% CI ${formatInterval(first)}. Each of those sets is at 100% today because its misses became fixes. Holdouts M, N and O moved after their first runs (development scores); Holdout O's frozen first runs stay its first-run result. Blind Holdout P, written after the Holdout O fixes and scored once per mode, is the clean blind measurement of the checker as it was then; its second run after source linking is not a first run, and it was read on Nov 14, so its later scores are development scores. Holdout Q is a development set.${rFirst ? ` Blind Holdout R, scored once per mode at the final checker, caught ${rFirst.caught}/${rFirst.plantedTotal} rules only${rFirstLlm ? ` and ${rFirstLlm.caught}/${rFirstLlm.plantedTotal} with the local model and linking` : ""}.` : ""}`,
+          note: `${first.k}/${first.n} planted mistakes caught the first time each fresh set ran (95% CI ${formatInterval(first)}); the research notes give each set's first run, Holdout R included.`,
         }
       : null,
     naive && full
