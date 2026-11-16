@@ -475,6 +475,15 @@ Claude Fable 5.2; audits and code by Claude Opus 5.5 (high). Findings: `AUDIT_RE
   process. `checkEmail` output identical on all 254 corpus emails and scenarios.
 - [x] Checks on this branch: typecheck and lint clean, Vitest 1,257/1,257 (119 files), build clean, Playwright 69/69.
 - [ ] Not merged to `main`: the owner decides.
+- [x] BA.5 Branch `improvements/audit-nov15-checker-fixes`, one commit per finding, tests with invented sentences
+  written first (`tests/verify/audit-nov15/`, `tests/link/audit-nov15-*`, `tests/llm/audit-nov15-*`): C5, C12, C1,
+  C13 (two commits), C14, C15, C4, C3, C11 in the rules; C7, C8 (link half), B2, B5 in model mode; C2 last. Rules only,
+  development scores: Holdout M caught 34/67 to 35/67, Holdout Q expected verdict 33/50 to 34/50, no caught count
+  fell and no false alarm was added on any development set. Holdout R: 0 claim rows changed through B5; the C2 commit
+  changes 1 (counted, not read). Vitest 1,339/1,339 (134 files), Playwright 69/69, typecheck, lint and build clean.
+- [ ] On that branch, not done: `eval-results/latest.json`, the mutation and ablation files and every document or page
+  that quotes Holdout M's 34/67 were not regenerated; the model-mode fixes are unmeasured (no model was run), so
+  `eval-results/latest-llm.json` predates them.
 - [ ] Left open from the audit: B9 (the voice scorer drops the body's last three lines as the footer; fixing it moves
   the voice-separation numbers the 4.0 floor rests on), B12 (an HTML approval's hash ignores image `src`), C16 (a wrong
   value against a source that is not valid for the dates is reported only as a date gap), the rules-only half of C8 (a
