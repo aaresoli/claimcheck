@@ -70,6 +70,8 @@ const NET_FREE = /\b(?:(?<!\bfeel\s+|\b(?:when|if|once|whenever)\s+(?:one|it|the
 const NET_SUPERLATIVE = /\b(?:best|lowest|cheapest|finest|greatest|hottest|biggest|largest|most (?:affordable|popular|luxurious|exclusive)|#1|number one|unbeatable|unmatched|unrivall?ed|world[- ]class)\b/i;
 const NET_GUARANTEE = /\bguarantee[ds]?\b|\bmoney back\b/i;
 const NET_PRICE = /[$€]\s?\d|\b\d+(?:[.,]\d+)?\s?(?:USD|EUR|dollars|euros)\b|\b(?:USD|EUR)\s?\d/i;
+/** A percentage or "half off" (C4): a discount or other figure no extractor read goes to a person. */
+const NET_PERCENT = /\d\s?(?:%|percent\b|per cent\b)|\bhalf[-\s]?(?:off|price[ds]?)\b/i;
 const NET_FACILITY = /\bour\s+(?:[\w-]+\s+){0,2}?(?:pool|spa|gym|sauna|tub|lounge|bar|rooftop|restaurant|terrace|garden|beach|marina|golf course|tennis courts?|club|cinema|library|concierge|butler|chef|deck|garage|shuttle|valet|hammam)s?\b/i;
 /**
  * The noun list above is closed, so "access to our helipad" passed silently. A sentence that offers guests access to
@@ -209,7 +211,7 @@ export function unreviewedSentences(sentences: Sentence[], claims: RawClaim[], r
       NET_TAX.test(text) ||
       NET_OFFER_CONDITIONS.test(text) ||
       NET_URGENCY.test(text);
-    if (!(free || facility || NET_SUPERLATIVE.test(text) || NET_GUARANTEE.test(text) || hasAffirmativePrice || isNewFamilyNet)) continue;
+    if (!(free || facility || NET_SUPERLATIVE.test(text) || NET_GUARANTEE.test(text) || hasAffirmativePrice || isNewFamilyNet || NET_PERCENT.test(text))) continue;
     const isPropFact = facility || NET_LOCATION.test(text) || NET_NEWNESS.test(text) || NET_TAX.test(text);
     out.push(unreviewed(s.start, s.end, free, isPropFact, "unreviewed sentence"));
   }
