@@ -268,6 +268,23 @@ export function withClaimCampaign(claim: Claim, ctx: VerifyContext): VerifyConte
   return campaign === ctx.campaign && ctx.emailCampaign ? ctx : { ...ctx, campaign, emailCampaign };
 }
 
+/**
+ * The rates a price's room wording selects: its room type's (every rate when none carries it); for a lodging noun the
+ * copy uses in place of a room type ("our suites"), only the rates whose room type contains that noun, possibly none;
+ * every rate when it names neither.
+ */
+function ratesForRoom<T extends SourceOf<"rate">>(v: { roomType?: string; roomNoun?: string }, rates: T[]): T[] {
+  if (v.roomType) {
+    const same = rates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!));
+    return same.length ? same : rates;
+  }
+  if (v.roomNoun) {
+    const noun = new RegExp(`\\b${v.roomNoun.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i");
+    return rates.filter((s) => noun.test(s.value.roomType));
+  }
+  return rates;
+}
+
 const currencyOfSymbol = (sym: string) => (sym === "€" || sym.toUpperCase() === "EUR" ? "EUR" : "USD");
 
 export function findCandidates(claim: Claim, outer: VerifyContext): Candidate[] {
@@ -319,8 +336,7 @@ export function priceComparables(claim: Claim, ctx: VerifyContext): PriceCompara
   }
   const linked = [...claim.subjectRefs, ...emailRefs(ctx)];
   const allRates = ofType(ctx, "rate").filter((s) => s.value.currency === v.currency);
-  const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
-  return (sameRoom.length ? sameRoom : allRates).map((s) => {
+  return ratesForRoom(v, allRates).map((s) => {
     const base = s.value.amount;
     const discounted = discountedAmounts(ctx, linked, base, true);
     return {
@@ -414,8 +430,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
         const allRates = ofType(ctx, "rate").filter(
           (s) => s.value.currency === v.currency && assessSource(s, ctx.campaign, ctx.registry.participation).valid,
         );
-        const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
-        const ratesToCheck = sameRoom.length ? sameRoom : allRates;
+        const ratesToCheck = ratesForRoom(v, allRates);
         if (!ratesToCheck.length) return [];
 
         interface DealSaving {
@@ -536,8 +551,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       if (v.per === "stay" && v.nights && v.nights > 0) {
         const N = v.nights;
         const allRates = ofType(ctx, "rate");
-        const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
-        const ratesToCheck = sameRoom.length ? sameRoom : allRates;
+        const ratesToCheck = ratesForRoom(v, allRates);
         return ratesToCheck.map((s) => {
           const base = s.value.amount;
           const sameCur = s.value.currency === v.currency;
@@ -648,7 +662,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       if (v.qualifier === "upper_bound") {
         const allRates = ofType(ctx, "rate").filter((s) => s.value.currency === v.currency);
         const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
-        const ratesToCheck = v.roomType ? sameRoom : allRates;
+        const ratesToCheck = v.roomType ? sameRoom : ratesForRoom(v, allRates);
         if (!ratesToCheck.length) return [];
         const validRates = ratesToCheck.filter((s) => assessSource(s, ctx.campaign, ctx.registry.participation).valid);
         const minRate = validRates.length ? Math.min(...validRates.map((s) => s.value.amount)) : undefined;
@@ -676,8 +690,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       // type, only that room type's rates count: the King price never backs a "Two Queens" claim.
       const linked = [...refs, ...emailRefs(ctx)];
       const allRates = ofType(ctx, "rate");
-      const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
-      const ratesToCheck = sameRoom.length ? sameRoom : allRates;
+      const ratesToCheck = ratesForRoom(v, allRates);
       // Value first: a nightly amount with no room type that no room rate at this hotel carries (alone or with the
       // mandatory fee), and that is exactly an optional charge on file for this hotel, is that charge. The words around
       // it ("the garage is $18 a night") need not name a fee.
