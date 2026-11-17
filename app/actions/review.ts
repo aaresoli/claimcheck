@@ -15,7 +15,7 @@ import { REASON_LABEL } from "@/lib/domain/labels";
 import { getOwner } from "@/lib/domain/registry";
 import { properties } from "@/data/properties";
 import { llmConfigured } from "@/lib/llm/config";
-import { llmGenerateDraft, llmScoreVoice } from "@/lib/llm/client";
+import { llmGenerateDraft, llmScoreVoice, REDRAFT_ATTEMPTS, redraftOptions } from "@/lib/llm/client";
 import { llmCheckClaims, llmModeNote } from "@/lib/llm/triage";
 import { linkingEnabled, linkModeNote, linkNoSourceClaims } from "@/lib/link";
 import { approvalGate, findCheck, hashLock, resultsLock } from "@/lib/review/gate";
@@ -23,7 +23,7 @@ import { addBusinessHours, autoEscalate } from "@/lib/runtime/sla";
 import { demoIso, demoNow } from "@/lib/runtime/clock";
 import { campaignKey, resultDigest, textHash } from "@/lib/review/hash";
 import { computeRevisionDiff } from "@/lib/review/revisions";
-import { draftAcceptance } from "@/lib/generate/accept";
+import { draftAcceptance, rejectionBrief } from "@/lib/generate/accept";
 import { sendWindowReport, sendWindowSummary } from "@/lib/temporal/send-window";
 import { audienceSweep } from "@/lib/review/audiences";
 import { GENESIS, sealAudit } from "@/lib/review/chain";
@@ -54,31 +54,44 @@ const GenerateInput = z.object({
   campaign: Campaign,
   risk: z.enum(Object.keys(RISKS) as [RiskKind, ...RiskKind[]]).nullable(),
   useLlm: z.boolean().default(true),
+  /** A Regenerate click on a draft the generator already wrote for this campaign: ask the model for a different one. */
+  regenerate: z.boolean().default(false),
 });
 
 export async function generateAction(input: unknown): Promise<GeneratedDraft & { modeNote?: string }> {
-  const { campaign, risk, useLlm } = GenerateInput.parse(input);
+  const { campaign, risk, useLlm, regenerate } = GenerateInput.parse(input);
   const persona = await currentPersona();
   const perm = can(persona, "draft", { propertyId: campaign.propertyId, campaign });
   if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
   const registry = effectiveRegistry();
   if (useLlm && llmConfigured() && !risk) {
-    const res = await llmGenerateDraft(campaign, registry);
-    if (res.ok) {
+    // A Regenerate click samples (redraftOptions), and a sampled draft fails the check more often, so it gets a few
+    // tries; each discarded draft goes back to the model with what the check refused.
+    const opts = regenerate ? redraftOptions() : {};
+    const tries = opts.temperature === undefined ? 1 : REDRAFT_ATTEMPTS;
+    let unsupported = 0;
+    let rejected: string | undefined;
+    for (let attempt = 1; attempt <= tries; attempt++) {
+      const res = await llmGenerateDraft(campaign, registry, rejected ? { ...opts, rejected } : opts);
+      if (!res.ok) return { ...generateDraft(campaign, { risk, registry }), modeNote: `LLM drafting unavailable (${res.error}); used the template generator.` };
       // Defense in depth: the LLM draft must pass the deterministic verifier (placeholders aside), or it is not offered.
-      const { verdicts } = checkEmail(res.value.draft, campaign, registry);
+      const { claims, verdicts } = checkEmail(res.value.draft, campaign, registry);
       const accept = draftAcceptance(verdicts);
       if (accept.ok) {
         return accept.placeholders
           ? { ...res.value, modeNote: `The LLM left ${accept.placeholders} [NEEDS SOURCE] placeholder(s) instead of guessing; each needs an owner's answer before approval.` }
           : res.value;
       }
-      return {
-        ...generateDraft(campaign, { risk, registry }),
-        modeNote: `The LLM draft had ${accept.unsupported} claim(s) without a valid approved source, so it was discarded; used the template generator.`,
-      };
+      unsupported = accept.unsupported;
+      rejected = rejectionBrief(res.value.draft, claims, verdicts);
     }
-    return { ...generateDraft(campaign, { risk, registry }), modeNote: `LLM drafting unavailable (${res.error}); used the template generator.` };
+    return {
+      ...generateDraft(campaign, { risk, registry }),
+      modeNote:
+        tries === 1
+          ? `The LLM draft had ${unsupported} claim(s) without a valid approved source, so it was discarded; used the template generator.`
+          : `The LLM wrote ${tries} drafts and each had a claim without a valid approved source, so they were discarded; used the template generator.`,
+    };
   }
   return generateDraft(campaign, { risk, registry });
 }

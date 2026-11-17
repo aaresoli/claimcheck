@@ -515,6 +515,14 @@ Claude Fable 5.2; audits and code by Claude Opus 5.5 (high). Findings: `AUDIT_RE
   sample emails, 28 were flagged; the 5 not flagged were a new amenity joined to a verified one ("and private
   beach"), "Check out as late as 4 pm" as its own sentence (counted as not examined), a changed street address in
   the footer, a renamed venue ("Sky Bar" matched on "Bar"), and a renamed room type beside a verified rate.
+- [x] BA.11 Regenerate gives a different draft (Nov 16, branch `feat/regenerate-varies`). Before: the template gave
+  the identical email on every click, and the local model, at temperature 0, gave the same draft for the same
+  campaign. Now a Regenerate click on the local model samples at temperature 0.3, and a draft the check discards goes
+  back to the model with what the check refused, up to three tries; the first Generate is unchanged (temperature 0,
+  one try). Measured with the default local model on four sample campaigns, six clicks each: 17 of 24 clicks returned
+  a new accepted model draft, all different (9 of 24 with three blind tries), median 16 s and longest 31 s per click;
+  the other clicks fall back to the template with a note. In sample-data mode the button reads **Reset to template
+  draft** and says the template gives the same draft every time. Vitest 1,352/1,352 (137 files), Playwright 71/71.
 - [ ] Not applied from the UI review, left for the owner: collapsing the claim library and "More checks" on
   `/review`, one hotel pair on `/voice`, moving the Run evaluation button, removing the voice profile proposal tool,
   folding `/why` and `/impact` into other pages.

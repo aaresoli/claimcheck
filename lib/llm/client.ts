@@ -193,12 +193,36 @@ export interface DraftOptions extends CallOptions {
   voice?: "neutral" | "strong";
   /** Extra things the marketer asks for (some may have no source). */
   requests?: string;
+  /** What the check refused in an earlier draft of this campaign (lib/generate/accept.ts `rejectionBrief`). */
+  rejected?: string;
+}
+
+/**
+ * Sampling temperature for a repeat draft on the local model. Measured on Nov 16, 2026 with the default local model,
+ * 15 drafts per temperature over three sample campaigns: every draft differed at 0.3, 0.5 and 0.7, and the check
+ * accepted 3, 3 and 1 of them. So the lowest of the three, with a few tries per click (see DECISIONS.md).
+ */
+export const REDRAFT_TEMPERATURE = 0.3;
+/**
+ * Model drafts tried on one Regenerate click before falling back to the template; each takes about 4 to 9 s locally.
+ * A discarded draft goes back to the model with what the check refused, which raised the share of clicks that returned
+ * an accepted model draft from 9 of 24 to 17 of 24 in the same measurement.
+ */
+export const REDRAFT_ATTEMPTS = 3;
+
+/**
+ * Options for a Regenerate click. The local model runs at temperature 0 by default, so the same campaign gives the
+ * same draft again; a repeat samples instead. Hosted models already vary between calls, and the current ones reject
+ * the parameter, so they get no override. The draft is still accepted only if the deterministic check passes it.
+ */
+export function redraftOptions(): DraftOptions {
+  return llmProvider() === "ollama" ? { temperature: REDRAFT_TEMPERATURE } : {};
 }
 
 export async function llmGenerateDraft(campaign: Campaign, registry: Registry, opts: DraftOptions = {}): Promise<LlmResult<GeneratedDraft>> {
   const property = getProperty(campaign.propertyId, registry);
   const system = buildDrafterPrompt(campaign, registry, opts.voice);
-  const user = `Campaign: audience "${campaign.audience}", intent "${campaign.offerIntent}", send ${campaign.sendDate}, booking ${formatWindow(campaign.bookingWindow)}, stay ${formatWindow(campaign.stayWindow)}. Address: ${property.addressLine.replace(" (fictional)", "")}.${travelerProfileSentence(campaign) ? ` ${travelerProfileSentence(campaign)}` : ""}\n\nApproved, in-scope sources (the only facts you may use):\n${drafterSourceBrief(campaign, registry)}\n\n${opts.requests ? `\n\nThe marketer also asks: ${opts.requests}` : ""}\n\nWrite the email. Separate body paragraphs with blank lines. List the source IDs you used.`;
+  const user = `Campaign: audience "${campaign.audience}", intent "${campaign.offerIntent}", send ${campaign.sendDate}, booking ${formatWindow(campaign.bookingWindow)}, stay ${formatWindow(campaign.stayWindow)}. Address: ${property.addressLine.replace(" (fictional)", "")}.${travelerProfileSentence(campaign) ? ` ${travelerProfileSentence(campaign)}` : ""}\n\nApproved, in-scope sources (the only facts you may use):\n${drafterSourceBrief(campaign, registry)}\n\n${opts.requests ? `\n\nThe marketer also asks: ${opts.requests}` : ""}${opts.rejected ? `\n\nYour previous draft was rejected by the fact checker. Write the email again and leave these out or correct them exactly as stated:\n${opts.rejected}` : ""}\n\nWrite the email. Separate body paragraphs with blank lines. List the source IDs you used.`;
   const r = await structured(DraftOut, system, user, 4000, { model: opts.model, temperature: opts.temperature });
   if (!r.ok) return r;
   return {

@@ -2158,6 +2158,21 @@ Branch `improvements/audit-nov15` holds the fixes that change no verdict; branch
   a counter ticking during a demo reads as a time limit.
 - **Owner routing is merged on the page only.** `lib/sme/control-matrix.ts` and the SME pack keep the nine rows.
 
+### Regenerate (Nov 16)
+
+- **A Regenerate click samples; the first Generate does not.** The local model runs at temperature 0, so the same
+  campaign gave the same draft again. A repeat now runs at 0.3. Measured over three sample campaigns, 15 drafts per
+  temperature: every draft differed at 0.3, 0.5 and 0.7, and the check accepted 3, 3 and 1 of them, so the lowest was
+  taken. The first draft stays at temperature 0 with one try, so the scripted path does not change.
+- **A discarded draft goes back with the check's reasons, up to three tries.** Most rejections were real slips (a
+  price without its fee total, an elite perk promised to every member), so blind retries helped little: 9 of 24
+  clicks returned an accepted model draft. Sending the refused claims and the verifier's explanations back gave 17 of
+  24. The verifier still judges every draft from scratch; the feedback steers the drafter and never relaxes the gate.
+- **Hosted models get no temperature override.** They already vary between calls and the current ones reject the
+  parameter; they also keep one try.
+- **Sample-data mode says what the button does.** The template is deterministic, so the button reads "Reset to
+  template draft" once a draft has been generated with the same settings.
+
 ### Left as is
 - Prompt delimiting of email text, state growth and the 20,000-character timing: see the accepted limits in
   `PROGRESS.md`.
