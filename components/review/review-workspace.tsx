@@ -186,15 +186,16 @@ export function ReviewWorkspace({
   };
 
   const onGenerate = (risk: RiskKind | null, regenerate: boolean) => {
+    const campaign = state.campaign;
     setBusyWhat("generate");
     startTransition(async () => {
       try {
-        const g = await generateAction({ campaign: state.campaign, risk, useLlm: true, regenerate });
+        const g = await generateAction({ campaign, risk, useLlm: true, regenerate });
         setModeNote(g.modeNote);
         patch({
           draft: g.draft,
           draftOrigin: "generated",
-          generator: { usedSourceIds: g.usedSourceIds, notes: g.notes, injected: g.injected, generator: g.generator },
+          generator: { usedSourceIds: g.usedSourceIds, notes: g.notes, injected: g.injected, generator: g.generator, campaignKey: keyOf(campaign) },
         });
       } catch {
         setError("Couldn't draft the email. Check who you're signed in as, then try again.");

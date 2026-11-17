@@ -10,6 +10,8 @@ export interface GeneratorInfo {
   notes: string[];
   injected: RiskKind | null;
   generator: "template" | "llm";
+  /** `keyOf(campaign)` of the campaign this draft was generated for; another campaign is a new request, not a repeat. */
+  campaignKey?: string;
 }
 
 export interface ReviewState {

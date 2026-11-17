@@ -250,6 +250,20 @@ test("sample-data mode: after Generate the button resets to the template draft a
   await reset.click();
   await expect(body).toHaveValue(generated);
 
+  // A campaign changed on Step 1 is a different request too, so the button offers to generate it, not to reset.
+  const steps = page.getByRole("navigation", { name: "Review steps" });
+  await steps.getByRole("button", { name: /Campaign/ }).click();
+  const segment = page.getByLabel("Audience segment");
+  const before = await segment.inputValue();
+  await segment.selectOption(before === "members" ? "all_guests" : "members");
+  await steps.getByRole("button", { name: /Write email/ }).click();
+  await expect(page.getByRole("button", { name: "Generate draft", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reset to template draft" })).toHaveCount(0);
+  await steps.getByRole("button", { name: /Campaign/ }).click();
+  await segment.selectOption(before);
+  await steps.getByRole("button", { name: /Write email/ }).click();
+  await expect(reset).toBeVisible();
+
   // Choosing a planted mistake is a different request, so the button offers to generate it.
   await page.getByText("Try a review scenario: add a mistake").click();
   await page.getByLabel("Mistake to add").selectOption("wrong_price");

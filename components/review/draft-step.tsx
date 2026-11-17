@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import { PreflightPanel } from "./preflight";
-import type { GeneratorInfo } from "./state";
+import { keyOf, type GeneratorInfo } from "./state";
 import { canonicalizeHtmlAction, claimLibraryAction } from "@/app/actions/review";
 import type { ClaimBlock } from "@/lib/generate/claim-library";
 
@@ -55,9 +55,10 @@ export function DraftStep({
 }) {
   const [tab, setTab] = useState<"generate" | "paste">(origin === "pasted" ? "paste" : "generate");
   const [risk, setRisk] = useState<RiskKind | "">("");
-  // The model writes the draft only with no planted mistake; a repeat is the same request as the draft on screen.
+  // The model writes the draft only with no planted mistake; a repeat is the same request as the draft on screen (same
+  // campaign, same planted mistake). A campaign changed on Step 1 since then is a new request.
   const byModel = llm && !risk;
-  const repeat = origin === "generated" && (generator?.injected ?? null) === (risk || null);
+  const repeat = origin === "generated" && generator?.campaignKey === keyOf(campaign) && (generator.injected ?? null) === (risk || null);
   const [showPasteHtml, setShowPasteHtml] = useState(false);
   const [rawHtml, setRawHtml] = useState("");
   const [converting, setConverting] = useState(false);
