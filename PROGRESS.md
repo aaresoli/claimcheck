@@ -526,6 +526,9 @@ Claude Fable 5.2; audits and code by Claude Opus 5.5 (high). Findings: `AUDIT_RE
 - [x] BA.12 Next.js 16.4.4 → 16.4.6 with @next/env and eslint-config-next (Nov 17, branch `chore/next-16.4.6`): clears
   two moderate cache advisories the app was not exposed to. Typecheck, lint, Vitest 1,352/1,352, build, Playwright
   71/71. See `DECISIONS.md`.
+- [x] BA.13 Dependency audit (Nov 17, branch `chore/audit-fixes`): vitest 5.0.5 and overrides for hono, @hono/node-server
+  and typescript-eslint clear every moderate advisory; production audit 0. 16 dev-only entries remain, all through a
+  picomatch ReDoS with no published fix. Typecheck, lint, Vitest 1,352/1,352, build, Playwright 71/71. See `DECISIONS.md`.
 - [ ] Not applied from the UI review, left for the owner: collapsing the claim library and "More checks" on
   `/review`, one hotel pair on `/voice`, moving the Run evaluation button, removing the voice profile proposal tool,
   folding `/why` and `/impact` into other pages.

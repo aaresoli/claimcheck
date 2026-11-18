@@ -2181,6 +2181,21 @@ Branch `improvements/audit-nov15` holds the fixes that change no verdict; branch
   Production audit: next cleared; two moderate `hono` advisories remain, through `@modelcontextprotocol/sdk`, below
   the CI gate (`--audit-level=high`). Typecheck, lint, Vitest 1,352/1,352, build, Playwright 71/71.
 
+### Dependency audit (Nov 17)
+
+- **Fixed:** vitest 5.0.2 → 5.0.5 (`@vitest/mocker` advisories), and npm `overrides` pinning `hono` 4.13.18 and
+  `@hono/node-server` 2.1.8 (both through `@modelcontextprotocol/sdk`, within its ranges) and `typescript-eslint` 8.73.0
+  (the first release on minimatch 11.0.1+, for GHSA-g3hv-75wg-m249; within eslint-config-next's `^8.56.0`). Drop an
+  override once its parent's own range already resolves to a fixed version. Production audit: 0 advisories.
+- **Left open, no fix published:** GHSA-fc5q-39xc-vjpf (picomatch ReDoS on repeated extglobs) covers every picomatch
+  release up to 4.0.7, the latest. The 16 remaining `npm audit` entries (eslint, vite, vitest, fast-glob and their
+  glob helpers) are flagged only through it. All are dev tools that match the repo's own glob patterns, never user
+  input. Re-run `npm audit` when picomatch publishes a fix.
+- **The lockfile was written with npm 11.21.2.** npm 10.9.8 and 10.9.10 crash in Arborist's peer-set resolution
+  (`Cannot read properties of null (reading 'edgesOut')`) on any change to vitest's tree, even `npm audit fix` on the
+  unchanged lockfile. The result is lockfile v3 and installs cleanly with `npm ci` on npm 10.9.8, as CI does.
+  Typecheck, lint, Vitest 1,352/1,352, build, Playwright 71/71.
+
 ### Left as is
 - Prompt delimiting of email text, state growth and the 20,000-character timing: see the accepted limits in
   `PROGRESS.md`.
