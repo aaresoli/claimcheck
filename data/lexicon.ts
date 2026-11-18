@@ -48,6 +48,12 @@ export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern:
   { category: "superlative", pattern: "\\bwinner\\s+of\\s+[^.,;:!?\n]+?\\s+award\\b" },
   { category: "superlative", pattern: "(?:#1|number\\s+one|no\\.\\s*1)(?:\\s+[\\w'-]+){0,3}?\\s+(?:hotel|choice|pick|stay|destination|spot)\\b" },
   { category: "superlative", pattern: `(?:${PLACE_OWNER}|Riverton's|the city's|town's)\\s+(?:best|#1|top)\\b(?:\\s+[\\w'-]+){0,3}?\\s+(?:hotel|choice|pick|stay|destination|spot)\\b` },
+  // Named awards and star or diamond ratings (Nov 18 audit): each is an objective claim that needs a substantiating record.
+  { category: "superlative", pattern: "\\bMichelin(?:[- ](?:starred|stars?|guide|recommended|keys?))?\\b" },
+  { category: "superlative", pattern: "\\bForbes(?:\\s+Travel\\s+Guide)?(?:\\s+(?:four|five|4|5)[- ]star)?\\b" },
+  { category: "superlative", pattern: "\\b(?:AAA\\s+)?(?:four|five|4|5)[- ]diamond\\b" },
+  { category: "superlative", pattern: "\\b(?:four|five|4|5)[- ]star\\s+(?:hotel|resort|property|luxury|service|experience|stay|accommodations?)\\b" },
+  { category: "superlative", pattern: "\\b(?:Cond[eé]\\s+Nast\\s+Traveler|Travel\\s*\\+\\s*Leisure)\\b(?:\\s+[\\w'’-]+){0,4}?\\s+(?:award|list|choice|winner|best)s?\\b" },
   // Competitor comparisons
   { category: "comparison", pattern: `(?:cheaper|lower|less|better)\\s+than\\s+(?:(?:on|at|via|through|with)\\s+)?(?:the\\s+)?(?:${COMPETITOR_ALT})\\b` },
   { category: "comparison", pattern: `beats?\\s+(?:the\\s+)?(?:${COMPETITOR_ALT})\\b` },
@@ -102,7 +108,7 @@ export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern:
   { category: "environmental", pattern: "(?:green|sustainable|guilt[- ]free) (?:hotel|stay|getaway|choice|escape|travel|vacation)s?" },
   { category: "environmental", pattern: "LEED(?:[- ](?:Silver|Gold|Platinum))?(?:[- ]certified| certification)?" },
   // beat / undercut / cheaper than + any|every|all + competitor noun (incl. OTAs)
-  { category: "comparison", pattern: "(?:beats?|beating|undercuts?|undercutting|outprices?|(?:cheaper|lower|less)(?:\\s+[\\w]+){0,2}?\\s+than)\\s+(?:(?:on|at|via|with|booking with|those (?:on|at|of))\\s+)?(?:[A-Z][\\w.]+\\s+(?:or|and)\\s+)?(?:any|every|all|other)\\s+(?:other\\s+)?(?:[\\w-]+\\s+){0,2}?(?:OTAs?|online travel (?:agency|agencies|sites?)|travel (?:agency|agencies|sites?|websites?)|booking (?:sites?|websites?|platforms?|engines?)|third[- ]party (?:sites?|websites?)|competitors?|hotels?|websites?|sites?)" },
+  { category: "comparison", pattern: "(?:beats?|beating|undercuts?|undercutting|outprices?|(?:cheaper|lower|less|better)(?:\\s+[\\w]+){0,2}?\\s+than)\\s+(?:(?:on|at|via|with|booking with|those (?:on|at|of))\\s+)?(?:[A-Z][\\w.]+\\s+(?:or|and)\\s+)?(?:any|every|all|other)\\s+(?:other\\s+)?(?:[\\w-]+\\s+){0,2}?(?:OTAs?|online travel (?:agency|agencies|sites?)|travel (?:agency|agencies|sites?|websites?)|booking (?:sites?|websites?|platforms?|engines?)|third[- ]party (?:sites?|websites?)|competitors?|hotels?|websites?|sites?)" },
 ];
 
 /**

@@ -743,6 +743,38 @@ export function extractBrandTerms(text: string, brands: Brand[]): RawClaim[] {
   return out;
 }
 
+/**
+ * The full name of another brand or another hotel in the registry (one brand's name, or a sister hotel's name, in an
+ * email for a different hotel): copy reused from another hotel's template. A campaign covers one hotel, so such a
+ * name is a claim the verifier judges against that brand's naming rule or that hotel's own records. The campaign's own
+ * brand and hotel names produce nothing, so a correct email gains no claim. Names come from the registry, never from a
+ * list in code, and only full names match (a brand's short name or a partial hotel name does not).
+ */
+export function extractOtherNames(
+  text: string,
+  brands: Pick<Brand, "id" | "name">[],
+  properties: Array<{ id: string; brandId: string; name: string }>,
+  campaign: { brandId: string; propertyId: string },
+): RawClaim[] {
+  const out: RawClaim[] = [];
+  const add = (name: string, entity: { kind: "brand" | "property"; id: string }) => {
+    for (const hit of findPhrase(text, name)) {
+      if (out.some((o) => o.start < hit.end && hit.start < o.end)) continue;
+      out.push({
+        ...hit,
+        claimType: "brand_rule",
+        value: { kind: "brand_term", term: text.slice(hit.start, hit.end), entity },
+        confidence: 0.95,
+        priority: PRIORITY.otherName,
+      });
+    }
+  };
+  // Hotels first, longest name first, so a long hotel name is one claim rather than a shorter name inside it.
+  for (const p of [...properties].sort((a, b) => b.name.length - a.name.length)) if (p.id !== campaign.propertyId) add(p.name, { kind: "property", id: p.id });
+  for (const b of brands) if (b.id !== campaign.brandId) add(b.name, { kind: "brand", id: b.id });
+  return out;
+}
+
 const COMP_ADJACENT = /\b(?:free|complimentary)\s+(?:[\w-]+\s+)?$/i;
 const COMP_INCLUDES = /\binclud(?:es|ing|ed)\b/i;
 /** "Your status covers breakfast", "the package covers your parking": something else pays for it. */

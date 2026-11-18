@@ -40,7 +40,7 @@ export const features: Feature[] = [
   { id: "mobile_key", label: "Mobile check-in and Mobile Key", kind: "amenity", synonyms: ["mobile key", "digital key", "mobile check-in", "mobile checkin", "contactless check-in"] },
   // Perks
   { id: "breakfast", label: "Breakfast", kind: "perk", synonyms: ["breakfast for two", "daily breakfast", "breakfast buffet", "breakfast"] },
-  { id: "late_checkout", label: "Late checkout", kind: "perk", synonyms: ["late checkout", "late check-out", "later checkout"] },
+  { id: "late_checkout", label: "Late checkout", kind: "perk", synonyms: ["late checkout", "late check-out", "late check out", "later checkout", "check out as late as", "check-out as late as", "checkout as late as"] },
   { id: "early_checkin", label: "Early check-in", kind: "perk", synonyms: ["early check-in", "early checkin"] },
   { id: "welcome_drink", label: "Welcome cocktail", kind: "perk", synonyms: ["welcome cocktails", "welcome cocktail", "welcome drinks", "welcome drink", "signature cocktail", "drinks on arrival", "drink on arrival", "cocktails on arrival", "cocktail on arrival", "arrival drink", "arrival cocktail"] },
   { id: "room_upgrade", label: "Room upgrade", kind: "perk", synonyms: ["room upgrade", "suite upgrade", "complimentary upgrade"] },

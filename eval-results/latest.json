@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-16T08:14:26.609Z",
+  "generatedAt": "2026-11-18T06:55:35.524Z",
   "mode": "mock",
   "main": {
     "set": "main",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:26.609Z",
+    "generatedAt": "2026-11-18T06:55:35.524Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -3750,7 +3750,7 @@
   "v2": {
     "set": "v2",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:26.989Z",
+    "generatedAt": "2026-11-18T06:55:35.870Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -5005,7 +5005,7 @@
   "combined": {
     "set": "combined",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:27.424Z",
+    "generatedAt": "2026-11-18T06:55:36.280Z",
     "metrics": {
       "emails": 41,
       "plantedTotal": 60,
@@ -9957,7 +9957,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:26.701Z",
+    "generatedAt": "2026-11-18T06:55:35.615Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -11065,7 +11065,7 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:26.764Z",
+    "generatedAt": "2026-11-18T06:55:35.673Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -12065,7 +12065,7 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:26.858Z",
+    "generatedAt": "2026-11-18T06:55:35.756Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -13051,7 +13051,7 @@
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:27.531Z",
+    "generatedAt": "2026-11-18T06:55:36.385Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -14158,7 +14158,7 @@
   "holdoutE": {
     "set": "holdout-e",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:27.594Z",
+    "generatedAt": "2026-11-18T06:55:36.446Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -14972,7 +14972,7 @@
   "holdoutF": {
     "set": "holdout-f",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:27.625Z",
+    "generatedAt": "2026-11-18T06:55:36.476Z",
     "metrics": {
       "emails": 4,
       "plantedTotal": 5,
@@ -15383,7 +15383,7 @@
   "holdoutI": {
     "set": "holdout-i",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:27.680Z",
+    "generatedAt": "2026-11-18T06:55:36.530Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -16493,7 +16493,7 @@
   "holdoutJ": {
     "set": "holdout-j",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:27.719Z",
+    "generatedAt": "2026-11-18T06:55:36.571Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 6,
@@ -17126,7 +17126,7 @@
   "holdoutK": {
     "set": "holdout-k",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:27.869Z",
+    "generatedAt": "2026-11-18T06:55:36.707Z",
     "metrics": {
       "emails": 24,
       "plantedTotal": 32,
@@ -19359,7 +19359,7 @@
   "holdoutL": {
     "set": "holdout-l",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:27.958Z",
+    "generatedAt": "2026-11-18T06:55:36.795Z",
     "metrics": {
       "emails": 10,
       "plantedTotal": 20,
@@ -20616,7 +20616,7 @@
   "holdoutM": {
     "set": "holdout-m",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:28.101Z",
+    "generatedAt": "2026-11-18T06:55:36.952Z",
     "metrics": {
       "emails": 14,
       "plantedTotal": 67,
@@ -22621,7 +22621,7 @@
   "holdoutN": {
     "set": "holdout-n",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:28.289Z",
+    "generatedAt": "2026-11-18T06:55:37.147Z",
     "metrics": {
       "emails": 12,
       "plantedTotal": 27,
@@ -24442,7 +24442,7 @@
   "holdoutO": {
     "set": "holdout-o",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:28.566Z",
+    "generatedAt": "2026-11-18T06:55:37.450Z",
     "metrics": {
       "emails": 16,
       "plantedTotal": 45,
@@ -27626,7 +27626,7 @@
   "holdoutP": {
     "set": "holdout-p",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:29.041Z",
+    "generatedAt": "2026-11-18T06:55:37.943Z",
     "metrics": {
       "emails": 18,
       "plantedTotal": 50,
@@ -27635,16 +27635,16 @@
       "caughtCorrectVerdict": 35,
       "strictRate": 0.7,
       "correctTotal": 297,
-      "correctExtracted": 250,
+      "correctExtracted": 251,
       "falsePositives": 26,
       "falsePositiveRate": 0.08754208754208755,
-      "verdictsTotal": 422,
-      "provenanceComplete": 422,
-      "provenanceWithSource": 401,
+      "verdictsTotal": 424,
+      "provenanceComplete": 424,
+      "provenanceWithSource": 403,
       "provenanceNoSourceExplicit": 21,
       "provenanceCoverage": 1,
-      "sourcedClaims": 342,
-      "sourcedClaimShare": 0.8104265402843602,
+      "sourcedClaims": 344,
+      "sourcedClaimShare": 0.8113207547169812,
       "unlabeledFlags": 6,
       "byErrorType": [
         {
@@ -27860,10 +27860,10 @@
       ],
       "confusion": {
         "PASS": {
-          "PASS": 224,
+          "PASS": 225,
           "CLARIFY": 18,
           "ESCALATE": 8,
-          "MISSED": 47
+          "MISSED": 46
         },
         "CLARIFY": {
           "PASS": 1,
@@ -29265,8 +29265,9 @@
             "text": "Gold Elite members and above can check out as late as 2 pm, subject to availability",
             "part": "body",
             "claimType": "loyalty_perk",
-            "extracted": false,
-            "actual": "MISSED",
+            "extracted": true,
+            "actual": "PASS",
+            "reason": "VERIFIED",
             "falsePositive": false
           },
           {
@@ -29401,17 +29402,17 @@
             "falsePositive": false
           }
         ],
-        "claims": 18,
+        "claims": 20,
         "verdictCounts": {
-          "PASS": 16,
+          "PASS": 18,
           "CLARIFY": 1,
           "ESCALATE": 1
         },
         "unlabeledFlags": [],
-        "provenanceComplete": 18,
-        "provenanceWithSource": 17,
+        "provenanceComplete": 20,
+        "provenanceWithSource": 19,
         "provenanceNoSourceExplicit": 1,
-        "sourcedClaims": 16
+        "sourcedClaims": 18
       },
       {
         "id": "HQ-08",
@@ -31960,7 +31961,7 @@
   "holdoutQ": {
     "set": "holdout-q",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:29.509Z",
+    "generatedAt": "2026-11-18T06:55:38.434Z",
     "metrics": {
       "emails": 18,
       "plantedTotal": 50,
@@ -36306,7 +36307,7 @@
   "holdoutR": {
     "set": "holdout-r",
     "mode": "mock",
-    "generatedAt": "2026-11-16T08:14:30.048Z",
+    "generatedAt": "2026-11-18T06:55:38.994Z",
     "metrics": {
       "emails": 18,
       "plantedTotal": 51,

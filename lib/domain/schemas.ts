@@ -739,7 +739,15 @@ export const NormalizedValue = z.discriminatedUnion("kind", [
     invalid: z.boolean().optional(),
   }),
   z.object({ kind: z.literal("offer_ref"), name: z.string() }),
-  z.object({ kind: z.literal("brand_term"), term: z.string() }),
+  z.object({
+    kind: z.literal("brand_term"),
+    term: z.string(),
+    /**
+     * Set when the term is the name of a brand or hotel other than the campaign's own (a copy left over from another
+     * hotel's template): judged against that brand's naming rule or that hotel's own records, never this campaign's.
+     */
+    entity: z.object({ kind: z.enum(["brand", "property"]), id: z.string() }).optional(),
+  }),
   /** A name that is no longer in use (e.g., a retired loyalty program name). */
   z.object({ kind: z.literal("retired_term"), term: z.string(), replacement: z.string() }),
   z.object({ kind: z.literal("restricted_phrase"), category: ClaimCategory, phrase: z.string() }),
@@ -831,6 +839,8 @@ export const CheckId = z.enum([
   "participation",
   "exception",
   "audience_eligibility",
+  /** A date not tied to any offer in its sentence, against the campaign's own window for that role (Nov 18 audit). */
+  "campaign_window",
 ]);
 export type CheckId = z.infer<typeof CheckId>;
 

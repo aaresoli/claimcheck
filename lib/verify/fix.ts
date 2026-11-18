@@ -67,6 +67,18 @@ function removal(claim: Claim, why: string): SuggestedFix {
 
 function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx: VerifyContext): SuggestedFix {
   const v = claim.value;
+  // Another hotel's or brand's name: nothing in this campaign's records can back it, so the sentence goes (Nov 18 audit).
+  if (v.kind === "brand_term" && v.entity && reason !== "VERIFIED") {
+    return removal(claim, v.entity.kind === "property" ? "This campaign covers one hotel, and this names another." : "This is another brand's name.");
+  }
+  // A date reaching past the campaign's own window: no record supplies the right date, so the reviewer decides (Nov 18 audit).
+  if (analysis.beyondCampaign && reason === "PARTIAL_COVERAGE") {
+    const b = analysis.beyondCampaign;
+    return {
+      kind: "none",
+      description: `Widen the campaign's ${b.role} window in Step 1 to cover these dates and re-check every claim, or change the date to fall within ${formatWindow(b.window)}.`,
+    };
+  }
   const model = findProperty(ctx.campaign.propertyId, ctx.registry)?.operatingModel;
   const ownerRole = getOwner(analysis.focus?.source.ownerId ?? defaultOwnerFor(claim.claimType, model), ctx.registry).role;
 

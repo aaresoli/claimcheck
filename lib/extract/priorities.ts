@@ -4,6 +4,8 @@ export const PRIORITY = {
   link: 110,
   restricted: 100,
   retiredTerm: 95,
+  /** Another brand's or hotel's full name (families.ts, extractOtherNames). */
+  otherName: 92,
   offerRef: 90,
   affiliation: 85,
   money: 80,

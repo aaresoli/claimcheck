@@ -21,6 +21,8 @@ describe("edge scenarios: observed pipeline behavior", () => {
       ["$289 per night", "PASS", "VERIFIED"],
       ["$324 per night total", "PASS", "VERIFIED"],
       ["$35 nightly destination fee", "PASS", "VERIFIED"],
+      // Nov 18 audit: the other hotel's full name is itself a claim (a campaign covers one hotel).
+      ["Courtyard Riverton Downtown", "CLARIFY", "OUT_OF_SCOPE"],
       ["$159 per night", "ESCALATE", "FEE_DISCLOSURE"],
     ],
     "edge-cross-brand": [

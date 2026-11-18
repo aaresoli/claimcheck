@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-16T08:14:31.325Z",
+  "generatedAt": "2026-11-18T06:55:40.331Z",
   "mode": "llm",
   "provider": "ollama",
   "model": "nemotron-3.5-lightning:30b",
@@ -178,7 +178,7 @@
   "main": {
     "set": "main",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:31.325Z",
+    "generatedAt": "2026-11-18T06:55:40.331Z",
     "metrics": {
       "emails": 30,
       "plantedTotal": 47,
@@ -3945,7 +3945,7 @@
   "v2": {
     "set": "v2",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:32.838Z",
+    "generatedAt": "2026-11-18T06:55:41.894Z",
     "metrics": {
       "emails": 11,
       "plantedTotal": 13,
@@ -5215,7 +5215,7 @@
   "holdout": {
     "set": "holdout",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:31.669Z",
+    "generatedAt": "2026-11-18T06:55:40.686Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -6324,7 +6324,7 @@
   "holdoutB": {
     "set": "holdout-b",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:31.970Z",
+    "generatedAt": "2026-11-18T06:55:40.990Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -7334,7 +7334,7 @@
   "holdoutC": {
     "set": "holdout-c",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:32.344Z",
+    "generatedAt": "2026-11-18T06:55:41.383Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -8328,7 +8328,7 @@
   "holdoutV2": {
     "set": "holdout-v2",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:33.237Z",
+    "generatedAt": "2026-11-18T06:55:42.295Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 15,
@@ -9443,7 +9443,7 @@
   "holdoutE": {
     "set": "holdout-e",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:33.428Z",
+    "generatedAt": "2026-11-18T06:55:42.495Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -10266,7 +10266,7 @@
   "holdoutF": {
     "set": "holdout-f",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:33.504Z",
+    "generatedAt": "2026-11-18T06:55:42.574Z",
     "metrics": {
       "emails": 4,
       "plantedTotal": 5,
@@ -10678,7 +10678,7 @@
   "holdoutI": {
     "set": "holdout-i",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:33.848Z",
+    "generatedAt": "2026-11-18T06:55:42.929Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 12,
@@ -11808,7 +11808,7 @@
   "holdoutJ": {
     "set": "holdout-j",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:33.986Z",
+    "generatedAt": "2026-11-18T06:55:43.080Z",
     "metrics": {
       "emails": 8,
       "plantedTotal": 6,
@@ -12442,7 +12442,7 @@
   "holdoutK": {
     "set": "holdout-k",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:34.686Z",
+    "generatedAt": "2026-11-18T06:55:43.771Z",
     "metrics": {
       "emails": 24,
       "plantedTotal": 32,
@@ -14717,7 +14717,7 @@
   "holdoutL": {
     "set": "holdout-l",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:34.977Z",
+    "generatedAt": "2026-11-18T06:55:44.070Z",
     "metrics": {
       "emails": 10,
       "plantedTotal": 20,
@@ -15975,7 +15975,7 @@
   "holdoutM": {
     "set": "holdout-m",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:35.766Z",
+    "generatedAt": "2026-11-18T06:55:44.865Z",
     "metrics": {
       "emails": 14,
       "plantedTotal": 67,
@@ -18029,7 +18029,7 @@
   "holdoutN": {
     "set": "holdout-n",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:36.664Z",
+    "generatedAt": "2026-11-18T06:55:45.779Z",
     "metrics": {
       "emails": 12,
       "plantedTotal": 27,
@@ -19861,7 +19861,7 @@
   "holdoutO": {
     "set": "holdout-o",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:37.721Z",
+    "generatedAt": "2026-11-18T06:55:46.862Z",
     "metrics": {
       "emails": 16,
       "plantedTotal": 45,
@@ -23077,7 +23077,7 @@
   "holdoutP": {
     "set": "holdout-p",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:39.884Z",
+    "generatedAt": "2026-11-18T06:55:49.057Z",
     "metrics": {
       "emails": 18,
       "plantedTotal": 50,
@@ -23089,13 +23089,13 @@
       "correctExtracted": 283,
       "falsePositives": 39,
       "falsePositiveRate": 0.13131313131313133,
-      "verdictsTotal": 468,
-      "provenanceComplete": 468,
-      "provenanceWithSource": 427,
+      "verdictsTotal": 469,
+      "provenanceComplete": 469,
+      "provenanceWithSource": 428,
       "provenanceNoSourceExplicit": 41,
       "provenanceCoverage": 1,
-      "sourcedClaims": 365,
-      "sourcedClaimShare": 0.7799145299145299,
+      "sourcedClaims": 366,
+      "sourcedClaimShare": 0.7803837953091685,
       "unlabeledFlags": 16,
       "byErrorType": [
         {
@@ -24888,9 +24888,9 @@
             "falsePositive": false
           }
         ],
-        "claims": 23,
+        "claims": 24,
         "verdictCounts": {
-          "PASS": 18,
+          "PASS": 19,
           "CLARIFY": 4,
           "ESCALATE": 1
         },
@@ -24902,10 +24902,10 @@
             "reasonCode": "NO_SOURCE"
           }
         ],
-        "provenanceComplete": 23,
-        "provenanceWithSource": 19,
+        "provenanceComplete": 24,
+        "provenanceWithSource": 20,
         "provenanceNoSourceExplicit": 4,
-        "sourcedClaims": 18
+        "sourcedClaims": 19
       },
       {
         "id": "HQ-08",
@@ -27512,7 +27512,7 @@
   "holdoutQ": {
     "set": "holdout-q",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:41.846Z",
+    "generatedAt": "2026-11-18T06:55:50.995Z",
     "metrics": {
       "emails": 18,
       "plantedTotal": 50,
@@ -31930,7 +31930,7 @@
   "holdoutR": {
     "set": "holdout-r",
     "mode": "llm",
-    "generatedAt": "2026-11-16T08:14:43.790Z",
+    "generatedAt": "2026-11-18T06:55:52.933Z",
     "metrics": {
       "emails": 18,
       "plantedTotal": 51,

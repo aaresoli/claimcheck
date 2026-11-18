@@ -7,6 +7,7 @@ import type { AudienceSegment, Campaign, CampaignParticipation, Check, Claim, Em
 import { assessSource, gapFlags, scopeOk, type SourceAssessment } from "@/lib/scope/assess";
 import { authorityFor, categoryOf, type ContentCategory } from "@/lib/authority/map";
 import { routeVerdictOwner } from "@/lib/authority/routing";
+import { routeOwner } from "@/data/owners";
 import { findCandidates, withClaimCampaign, type Candidate, type VerifyContext } from "./candidates";
 import { decide, NO_FLAGS, type DecisionFlags } from "./decision-table";
 import { suggestFix, verifyCandidateFix } from "./fix";
@@ -45,6 +46,11 @@ export interface Analysis {
   link?: DomainVerdict & { registered: boolean };
   /** An approved, active property exception that replaces the entitlement the claim promises (F9). */
   exception?: SourceOf<"loyalty_perk">;
+  /**
+   * A deadline with no offer, rate or perk in its own sentence (a bare "book by <date>") that reaches past the
+   * campaign's own booking or stay window: the email's prices and offers were checked only for that window (Nov 18 audit).
+   */
+  beyondCampaign?: { role: "booking" | "stay"; window: { start: string; end: string } };
   /**
    * Audience eligibility (E10): the limited benefit behind the claim, who it is for, the campaign's segment (absent:
    * not checked) and how the claim is eligible (null: it isn't).
@@ -314,6 +320,31 @@ export function analyzeClaim(claim: Claim, emailCtx: VerifyContext): Analysis {
     if (claim.value.kind === "date_range" && claim.value.vague) flags.partialCoverage = true;
     else flags.contradictsSource = true;
   }
+  /* A deadline that no offer, rate or perk in its own sentence anchors (a bare "book by <date>" sentence) reads as
+     the whole email's: it promises the email's prices and offers until that date. Every one of them was checked
+     against the campaign's own booking and stay windows, so a deadline past that window is not covered by the check,
+     whichever record would allow it (Nov 18 audit). Only the deadline form ("by", "through", "until" a date, no start)
+     makes that promise: a month or a range ("<month> nights", "<date> – <date>") says when, not until when, and a
+     date tied to an offer in its sentence keeps that offer's own window. */
+  let beyondCampaign: Analysis["beyondCampaign"];
+  if (
+    claim.value.kind === "date_range" &&
+    !claim.value.invalid &&
+    !claim.value.vague &&
+    claim.value.start === null &&
+    claim.value.role !== "unknown" &&
+    !isPastDeadline &&
+    !claim.subjectRefs.length &&
+    claimsInSentence(ctx.claims, claim.sentenceId).every((o) => o.value.kind === "date_range")
+  ) {
+    const own = ctx.emailCampaign ?? ctx.campaign;
+    const window = claim.value.role === "booking" ? own.bookingWindow : own.stayWindow;
+    if (claim.value.end > window.end) {
+      flags.partialCoverage = true;
+      beyondCampaign = { role: claim.value.role, window };
+    }
+  }
+
   /* Row 13 — every source backing the claim was last verified too long before the send date (E12, person-attested). */
   if (support.length && support.every((c) => isStaleOn(c.source, ctx.campaign.sendDate, "person"))) flags.staleSource = true;
 
@@ -377,6 +408,7 @@ export function analyzeClaim(claim: Claim, emailCtx: VerifyContext): Analysis {
     conflictValues: conflictGroup?.map((c) => c.sourceValue),
     exception,
     audience,
+    ...(beyondCampaign ? { beyondCampaign } : {}),
     ...(fallback ? { fallback } : {}),
   };
 }
@@ -577,6 +609,15 @@ function buildChecks(claim: Claim, analysis: Analysis, campaign: Campaign, reg: 
       label: "Value matches",
       status: isLegal ? "na" : valueMatchPass ? "pass" : "fail",
       detail: isLegal ? "Not a value claim." : `Source says: ${bare(c.sourceValue)}.`,
+    });
+  }
+  if (analysis.beyondCampaign) {
+    const b = analysis.beyondCampaign;
+    checks.push({
+      id: "campaign_window",
+      label: "Campaign window covers the stated dates",
+      status: "fail",
+      detail: `The campaign's ${b.role} window is ${formatWindow(b.window)}; "${claim.text}" goes beyond it, and the email's prices and offers were checked only for the campaign's dates.`,
     });
   }
   if (analysis.link) checks.push(linkDomainCheck(analysis.link, campaign, reg));
@@ -799,6 +840,10 @@ function explainReason(claim: Claim, analysis: Analysis, reasonCode: VerdictReco
         const validThrough = w ? ` The approved source "${s!.title}" is valid through ${formatDate(w.end)}.` : s ? ` Approved source: "${s.title}".` : "";
         return `The stated deadline (${formatDate(claim.value.end)}) is before the send date (${formatDate(campaign.sendDate)}).${validThrough}`;
       }
+      if (claim.value.kind === "brand_term" && claim.value.entity?.kind === "brand") {
+        const here = reg.brands.find((b) => b.id === campaign.brandId)?.name ?? campaign.brandId;
+        return `"${claim.text}" is the name of another brand. A ${here} email speaks for ${here} only, so another brand's name in it is off-brand copy, often left over from another hotel's template (rule: "${s!.title}").`;
+      }
       return `The email says "${claim.text}", but the approved source "${s!.title}" says: ${bare(c!.sourceValue)}.`;
     }
     case "EXPIRED":
@@ -818,12 +863,22 @@ function explainReason(claim: Claim, analysis: Analysis, reasonCode: VerdictReco
         ? `"${s!.title}" is still a draft and not approved for use${s!.provenance.kind === "SAMPLE" ? ` (${bare(s!.provenance.note)})` : ""}.`
         : `"${s!.title}" is not valid yet: ${temporalProblem(c!.assessment, s!, campaign)}.`;
     case "OUT_OF_SCOPE":
+      if (claim.value.kind === "brand_term" && claim.value.entity?.kind === "property") {
+        const otherId = claim.value.entity.id;
+        const other = reg.properties.find((p) => p.id === otherId);
+        const otherBrand = other && reg.brands.find((b) => b.id === other.brandId)?.name;
+        return `"${claim.text}" is another hotel${otherBrand ? ` (${otherBrand})` : ""}. This campaign is for ${property?.name} only, so nothing this email says about another hotel was checked against that hotel's records. Remove it, or check that copy as the other hotel's own campaign.`;
+      }
       if (c?.failingInput) {
         const f = c.failingInput.source;
         return `"${claim.text}" is derived from "${f.title}", but "${f.title}" applies to ${describeScope(f, reg)}, not ${property?.name} (${campaign.region}).`;
       }
       return `"${s!.title}" applies to ${describeScope(s!, reg)}, not ${property?.name} (${campaign.region}).`;
     case "PARTIAL_COVERAGE":
+      if (analysis.beyondCampaign) {
+        const b = analysis.beyondCampaign;
+        return `No offer, rate or perk is named in this sentence, so "${claim.text}" reads as the whole email's ${b.role === "booking" ? "booking deadline" : "stay period"}. This campaign's ${b.role} window is ${formatWindow(b.window)}, and every price and offer in the email was checked only for those dates, so the stated dates go beyond what was checked. Widen the ${b.role} window in Step 1 and re-check, or change the date.`;
+      }
       if (claim.value.kind === "date_range") {
         const w = s && (claim.value.role === "booking" ? s.bookingWindow : s.stayWindow);
         return `"${s?.title ?? "The approved source"}" covers only part of the stated period: ${w ? `its ${claim.value.role === "booking" ? "booking" : "stay"} window (${formatWindow(w)}) does not fully cover "${claim.text}"` : "not date-bound"}.`;
@@ -899,6 +954,11 @@ export function verifyClaim(claim: Claim, emailCtx: VerifyContext): VerdictRecor
     legalOwnerId: analysis.legalSource?.ownerId,
     category: analysis.category,
   });
+  const entity = claim.value.kind === "brand_term" ? claim.value.entity : undefined;
+  if (entity && decision.reasonCode !== "VERIFIED") {
+    routing.ownerId = routeOwner("brand_rule", findProperty(ctx.campaign.propertyId, reg)?.operatingModel ?? "managed");
+    routing.because = `It names ${entity.kind === "property" ? "another hotel" : "another brand"}, and brand naming is decided by the brand's standards owner.`;
+  }
   const ownerId = routing.ownerId;
 
   const matchedSourceIds = [
@@ -912,6 +972,22 @@ export function verifyClaim(claim: Claim, emailCtx: VerifyContext): VerdictRecor
     fix = verifyCandidateFix(claim, fix, ctx);
   }
   let nextSteps = nextStepsFor(decision.reasonCode, ownerId, fix, reg);
+  if (nextSteps && entity && decision.reasonCode !== "VERIFIED") {
+    nextSteps = {
+      ...nextSteps,
+      action:
+        entity.kind === "property"
+          ? `Remove the other hotel from this email, or check that copy as the other hotel's own campaign. Ask ${nextSteps.ownerRole} if both hotels must appear.`
+          : `Remove the other brand's name: this email speaks for ${reg.brands.find((b) => b.id === ctx.campaign.brandId)?.name ?? "this brand"} only. Ask ${nextSteps.ownerRole} if a joint mention is approved.`,
+    };
+  }
+  if (nextSteps && analysis.beyondCampaign && decision.reasonCode === "PARTIAL_COVERAGE") {
+    const b = analysis.beyondCampaign;
+    nextSteps = {
+      ...nextSteps,
+      action: `Widen the campaign's ${b.role} window in Step 1 to cover "${claim.text}" and re-check every claim, or change the date to fall within ${formatWindow(b.window)}. Ask ${nextSteps.ownerRole} if the offer runs longer.`,
+    };
+  }
 
   if (claim.value.kind === "date_range" && claim.value.vague && decision.reasonCode === "PARTIAL_COVERAGE") {
     const best = analysis.matched.find((m) => m.assessment.valid) ?? analysis.focus;

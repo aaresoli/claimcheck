@@ -1014,6 +1014,29 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
         .filter((s) => refs.includes(s.id))
         .map((s) => ({ source: s, relation: "match", sourceValue: s.title }));
     case "brand_term":
+      if (v.entity?.kind === "property") {
+        // Another hotel's name: that hotel's own fact sheet is the record, and it is out of scope for this campaign.
+        const other = ctx.registry.properties.find((p) => p.id === v.entity!.id);
+        const here = ctx.registry.properties.find((p) => p.id === ctx.campaign.propertyId);
+        return ofType(ctx, "property_fact")
+          .filter((s) => s.scope.propertyIds?.length === 1 && s.scope.propertyIds[0] === v.entity!.id)
+          .map((s) => ({
+            source: s,
+            relation: "match" as const,
+            sourceValue: `"${v.term}" is another hotel${other ? ` (${ctx.registry.brands.find((b) => b.id === other.brandId)?.name ?? other.brandId})` : ""}; this campaign is for ${here?.name ?? ctx.campaign.propertyId}`,
+          }));
+      }
+      if (v.entity?.kind === "brand") {
+        // Another brand's name: that brand's naming rule says the name is exclusive to it.
+        const brand = ctx.registry.brands.find((b) => b.id === v.entity!.id);
+        return ofType(ctx, "brand_rule")
+          .filter((s) => s.value.ruleKind === "exclusive_terms" && s.value.exclusiveTo === v.entity!.id)
+          .map((s) => ({
+            source: s,
+            relation: "mismatch" as const,
+            sourceValue: `"${v.term}" is the name of ${brand?.name ?? v.entity!.id}, another brand`,
+          }));
+      }
       return ofType(ctx, "brand_rule")
         .filter(
           (s) =>

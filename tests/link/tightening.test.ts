@@ -162,7 +162,7 @@ const SISTER_WIFI = () => entry("SRC-FACT-EXS", "amenities.wifi");
 
 describe("same fact at this hotel (C)", () => {
   it("the fixture has the verdicts the tests rely on", () => {
-    for (const s of [WIFI, WIFI_IN_CITY, WIFI_THERE, FITNESS, KAYAK]) expect(base.verdicts[idx(s)], s).toMatchObject({ result: "CLARIFY", reasonCode: "NO_SOURCE" });
+    for (const s of [WIFI, WIFI_IN_CITY, FITNESS, KAYAK]) expect(base.verdicts[idx(s)], s).toMatchObject({ result: "CLARIFY", reasonCode: "NO_SOURCE" });
     expect(assessSource(registry.sources.find((s) => s.id === "SRC-FACT-EXS")!, campaign, registry.participation).propertyInScope).toBe(false);
   });
 
@@ -174,8 +174,10 @@ describe("same fact at this hotel (C)", () => {
   });
 
   it("not when the sentence names the other hotel", () => {
-    // Without the swap the sister hotel's entry is the one judged; it shares no word with this sentence, so nothing changes.
-    expect(link(WIFI_THERE, [SISTER_WIFI()])).toBe(base.verdicts[idx(WIFI_THERE)]);
+    // Since the Nov 18 audit the rules flag the sister hotel's full name itself (another hotel in a one-hotel campaign),
+    // so that sentence is a question for a person before linking could consider it.
+    const named = base.claims.findIndex((c) => c.part === "body" && c.text === "Example Stays Riverton");
+    expect(base.verdicts[named]).toMatchObject({ result: "CLARIFY", reasonCode: "OUT_OF_SCOPE" });
     const own = registry.properties.find((p) => p.id === campaign.propertyId)!;
     const sister = registry.properties.find((p) => p.id === "example-stays-riverton")!;
     expect(namesProperty(WIFI_THERE, sister, own, registry)).toBe(true);
