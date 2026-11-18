@@ -529,6 +529,9 @@ Claude Fable 5.2; audits and code by Claude Opus 5.5 (high). Findings: `AUDIT_RE
 - [x] BA.13 Dependency audit (Nov 17, branch `chore/audit-fixes`): vitest 5.0.5 and overrides for hono, @hono/node-server
   and typescript-eslint clear every moderate advisory; production audit 0. 16 dev-only entries remain, all through a
   picomatch ReDoS with no published fix. Typecheck, lint, Vitest 1,352/1,352, build, Playwright 71/71. See `DECISIONS.md`.
+- [x] BA.14 npm 11 for this project (Nov 17, branch `chore/npm-toolchain`): npm 10 crashes on any change to vitest's
+  dependency tree. `devEngines` warns on npm 10, `allowScripts` approves esbuild and unrs-resolver, CI uses npm 11.21.2.
+  Checked with npm 11 from a clean install: typecheck, lint, Vitest 1,352/1,352, build, Playwright 71/71.
 - [ ] Not applied from the UI review, left for the owner: collapsing the claim library and "More checks" on
   `/review`, one hotel pair on `/voice`, moving the Run evaluation button, removing the voice profile proposal tool,
   folding `/why` and `/impact` into other pages.

@@ -2195,6 +2195,17 @@ Branch `improvements/audit-nov15` holds the fixes that change no verdict; branch
   (`Cannot read properties of null (reading 'edgesOut')`) on any change to vitest's tree, even `npm audit fix` on the
   unchanged lockfile. The result is lockfile v3 and installs cleanly with `npm ci` on npm 10.9.8, as CI does.
   Typecheck, lint, Vitest 1,352/1,352, build, Playwright 71/71.
+- **npm 11 is the project's npm.** The crash is npm 10's: re-resolving vitest builds a parentless vitest node for its
+  optional peers (`@vitest/browser-preview`, `happy-dom` and others, which declare vitest back as their peer), and
+  Arborist reads `node.parent.edgesOut` on it. No lockfile change avoids it, since vitest itself declares those peers.
+  `package.json` now has `devEngines.packageManager` npm `>=11.21.2` with `onFail: "warn"` (npm 10 prints a warning
+  instead of the crash later; `"error"` would also refuse `npm run` and `npx next start` on npm 10, which the demo
+  services use), and `allowScripts` pins the two install scripts npm 11 asks to approve, `esbuild` and
+  `unrs-resolver` (`fsevents` is macOS-only and optional). CI installs npm 11.21.2 before `npm ci`.
+- **picomatch has no fix to take.** GHSA-fc5q-39xc-vjpf lists no patched version; the upstream PR it cites
+  (micromatch/picomatch#194) is open. A local patch would not clear `npm audit`, which goes by version. Next's own
+  bundled picomatch matches image URLs against `next.config` patterns only, and the ReDoS needs the attacker to supply
+  the pattern.
 
 ### Left as is
 - Prompt delimiting of email text, state growth and the 20,000-character timing: see the accepted limits in
