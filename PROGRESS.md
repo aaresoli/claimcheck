@@ -523,6 +523,9 @@ Claude Fable 5.2; audits and code by Claude Opus 5.5 (high). Findings: `AUDIT_RE
   a new accepted model draft, all different (9 of 24 with three blind tries), median 16 s and longest 31 s per click;
   the other clicks fall back to the template with a note. In sample-data mode the button reads **Reset to template
   draft** and says the template gives the same draft every time. Vitest 1,352/1,352 (137 files), Playwright 71/71.
+- [x] BA.12 Next.js 16.4.4 → 16.4.6 with @next/env and eslint-config-next (Nov 17, branch `chore/next-16.4.6`): clears
+  two moderate cache advisories the app was not exposed to. Typecheck, lint, Vitest 1,352/1,352, build, Playwright
+  71/71. See `DECISIONS.md`.
 - [ ] Not applied from the UI review, left for the owner: collapsing the claim library and "More checks" on
   `/review`, one hotel pair on `/voice`, moving the Run evaluation button, removing the voice profile proposal tool,
   folding `/why` and `/impact` into other pages.

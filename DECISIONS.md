@@ -2173,6 +2173,14 @@ Branch `improvements/audit-nov15` holds the fixes that change no verdict; branch
 - **Sample-data mode says what the button does.** The template is deterministic, so the button reads "Reset to
   template draft" once a draft has been generated with the same settings.
 
+### Next.js 16.4.6 (Nov 17)
+
+- **Patch upgrade:** next, @next/env and eslint-config-next 16.4.4 → 16.4.6, for GHSA-mfr8-8qww-v76h and
+  GHSA-vc7v-qv4w-wrv8 (moderate: cache leaks across root params with `'use cache'`). The app uses neither `'use cache'`
+  nor `unstable_cache`, so it was not exposed; upgraded anyway because `next build` now stops once on the advisory.
+  Production audit: next cleared; two moderate `hono` advisories remain, through `@modelcontextprotocol/sdk`, below
+  the CI gate (`--audit-level=high`). Typecheck, lint, Vitest 1,352/1,352, build, Playwright 71/71.
+
 ### Left as is
 - Prompt delimiting of email text, state growth and the 20,000-character timing: see the accepted limits in
   `PROGRESS.md`.
