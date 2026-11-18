@@ -50,9 +50,20 @@
   "engines": {
     "node": ">=20"
   },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": ">=11.21.2",
+      "onFail": "warn"
+    }
+  },
   "overrides": {
     "hono": "4.13.18",
     "@hono/node-server": "2.1.8",
     "typescript-eslint": "8.73.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "unrs-resolver@1.12.2": true
   }
 }

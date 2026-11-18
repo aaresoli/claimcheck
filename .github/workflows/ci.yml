@@ -24,6 +24,11 @@ jobs:
           node-version: 22
           cache: "npm"
 
+      # The lockfile is written with npm 11 (npm 10 crashes on vitest's optional peers; see DECISIONS.md), and npm 11
+      # runs only the install scripts approved under "allowScripts" in package.json. Keep in step with "devEngines".
+      - name: Use npm 11
+        run: npm install -g npm@11.21.2
+
       - name: Install dependencies
         run: npm ci
 
