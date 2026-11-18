@@ -503,9 +503,9 @@ function BeyondTheCorpus() {
     fresh.length
       ? {
           href: "/research#first-contact",
-          label: "Results on first use",
+          label: "First runs of the early fresh-phrasing sets",
           value: pct(first.p),
-          note: `${first.k}/${first.n} planted mistakes caught the first time each fresh set ran (95% CI ${formatInterval(first)}); the research notes give each set's first run, Holdout R included.`,
+          note: `${first.k}/${first.n} planted mistakes caught the first time each of the ${fresh.length} earliest fresh-phrasing sets ran (${fresh.map((f) => f.label).join(", ")}; 95% CI ${formatInterval(first)}). Later blind sets' first runs, Holdout R's included, are in the research notes.`,
         }
       : null,
     naive && full

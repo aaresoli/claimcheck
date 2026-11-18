@@ -22,7 +22,11 @@ applies a legal **"from" price** floor to approved whole-stay rates, and checks 
 pre-send time. Release 6 also checks **past and inverted deadlines**, **savings, former and per-person prices** (and every
 fix must keep the claim's meaning), **offer conditions** (nights of the week, minimum stay, advance purchase, blackout dates,
 refundability), **taxes**, **walking times and renovation dates**, **reviews, awards and competitor comparisons**, **urgency and
-scarcity**, and **phone numbers and email addresses**; web links must be https without unapproved parameters. An AI-extracted
+scarcity**, and **phone numbers and email addresses**; web links must be https without unapproved parameters. The
+final audit (Nov 18) added **another hotel's or brand's name** (copy left over from another hotel's template), late
+checkout written as "check out as late as", **named awards and star ratings** (Michelin, Forbes, AAA diamonds,
+"five-star hotel") and comparisons with "any other hotel", and **bare deadlines** that reach past the campaign's own
+booking or stay window. An AI-extracted
 number must be written in its quote, and legal rules use rule-extracted claims only. Marketers can check the **HTML** that will
 be sent, insert copy from the **approved claim library**, **apply all safe fixes** at once, see **which audience segments** the
 email is safe for, and send every open item as one request per owner. Approvals carry a **valid-until date**, and **scheduled
@@ -96,7 +100,7 @@ and date.
 | `npm run monitor` | One monitoring run over approved emails (drift, expiry, stale sources → owner alerts); for cron |
 | `npm run test:e2e` | Builds, then runs the Playwright browser and axe accessibility tests (first time: `npx playwright install chromium`) |
 | `DATE_SHIFT_MS=2678400000 NODE_OPTIONS="--require ./scripts/shift-clock.cjs" npx playwright test` | The same tests as if run 31 days later (after `npm run build`), to check the app doesn't depend on today's date |
-| `docker build -t claimcheck . && docker run -p 3000:3000 claimcheck` | Containerized production build (runs as the non-root `node` user with a health check; verified Nov 5) |
+| `docker build -t claimcheck . && docker run -p 3000:3000 claimcheck` | Containerized production build (installs with npm 11 as CI does; runs as the non-root `node` user with a health check; built, run and probed Nov 18) |
 
 ### Optional LLM mode
 
@@ -130,7 +134,7 @@ A second instance from the same checkout (for example LLM mode beside rules-only
 
 | Page | What it shows |
 |---|---|
-| `/` Overview | Situation → Complication → Question, the review flow and what follows it, live headline metrics with intervals (blind Holdout R's frozen first run featured as the measurement of the final checker; Holdout P's first run kept as the measurement of the earlier checker, its second run and current development scores beside it) |
+| `/` Overview | A checked sample email with its sources in the margin, live headline metrics with intervals (blind Holdout R's frozen first run as the measurement of the final checker), **the five committed targets with an honest status each** (met, not shown to be met, or not measured yet), the authority registry at a glance, Situation → Complication → Question, the review flow and the three results |
 | `/login` | Access-code gate for hosted demos, only when `CLAIMCHECK_ACCESS_CODE` is set (issues a signed `cc_access` cookie) |
 | `/review` | The 5-step review: campaign → in-scope sources → draft (generate, paste text, or **Paste HTML** with canonical conversion; insert from **approved claim library**; live **pre-flight**) → check every claim (**not-examined count** and highlight, PASS scope notes, **send window**, decision trace, **Apply all safe fixes**, **Who can receive this email?** audience check) → human approval (an escalation override goes to a second reviewer) |
 | `/queue` | Persona-scoped franchise submissions, risk sorting, return comments, revision diffs and reviewer approval; **escalation overrides awaiting a second reviewer** (co-sign as `rev-lead`) |
@@ -139,7 +143,7 @@ A second instance from the same checkout (for example LLM mode beside rules-only
 | `/approved` | **Approved emails, re-checked until sent**: **valid-until** date and expiry, **Run monitoring now**, drift, source changes, send window, audit-chain integrity, recall severity and CSV export |
 | `/sources` | The authority registry (filter by type, owner, status, hotel, data source), timeline, demo overrides with an **impact preview** on approved emails |
 | `/data-sources` | Data source inventory, freshness at send, owner Re-verify, authority map, ownership index, **SME briefing pack** export |
-| `/evaluate` | Sixteen populated sets plus combined view, intervals, fabrication results, local-model (or hosted) LLM results, human study tools (+ `/blind`, `/rubric`, `/study`) |
+| `/evaluate` | Eighteen populated sets (the two corpora and sixteen holdouts) plus the combined view, intervals, fabrication results, local-model (or hosted) LLM results, human study tools (+ `/blind`, `/rubric`, `/study`) |
 | `/research` | **Research notes**: a testable definition, protocol, first runs (incl. Holdouts M, N, O, P and R), ablation, mutation robustness, threats to validity, NIST AI RMF mapping |
 | `/api-docs` | **Integration API**: the pre-send-gate pattern, endpoints, a live console (`/api/v1/check`, `/api/v1/approvals/{sha}`, `POST /api/v1/approvals/lookup`, `POST /api/v1/monitor/run`, `/api/v1/scope`, `/api/v1/openapi`) |
 | `/brand` | Enterprise inheritance, creative zones, W and Courtyard tone targets, scorecards, proposal-only voice extraction |
@@ -191,7 +195,7 @@ the pre-send gate blocks an approved email until its record owner uses **Re-veri
 | Holdout M (red-team paraphrase; development score) | 14 | 35/67 | 23/67 | 0/19 | 89/89 |
 | Holdout N (blind, Claude Opus 5.5; development score) | 12 | 21/27 | 16/27 | 1/90 | 201/201 |
 | Holdout O (blind, Claude Opus 5.5; development score since the fixes; frozen first run below) | 16 | 43/45 | 39/45 | 1/185 | 335/335 |
-| Holdout P (written blind by Claude Opus 5.5 after the Holdout O fixes; development score since it was read on Nov 14; frozen first and second runs below) | 18 | 40/50 | 35/50 | 26/297 | 422/422 |
+| Holdout P (written blind by Claude Opus 5.5 after the Holdout O fixes; development score since it was read on Nov 14; frozen first and second runs below) | 18 | 40/50 | 35/50 | 26/297 | 424/424 |
 | Holdout Q (development set, Claude Opus 5.5; written to develop source linking; never a blind result) | 18 | 39/50 | 34/50 | 27/295 | 469/469 |
 | **Holdout R (blind, Claude Opus 5.5, after source linking and the date fix; its frozen first run, the final checker)** | 18 | **43/51** | 34/51 | **30/305** | 483/483 |
 
@@ -353,6 +357,11 @@ reserved `.example` domains. Brand voice is the team's interpretation of public 
   for a mix of one-month and multi-month campaigns, and a memory line with Holdout P's aggregate scores). A teammate-written blind Holdout D and verdicts on
   real marketing copy remain untested.
 - Fee disclosure checks that a correct all-in total is stated, not how prominently it is displayed.
+- Another hotel or brand is recognised by its full registry name only: a bare short name ("the Courtyard down the
+  street") is not flagged. A new facility joined to a verified one in the same phrase (the rooftop pool "and private
+  beach") passes on the verified one; that PASS card says the rest of its sentence was not checked. These are the two
+  misses left in the Nov 18 live-edit probe: 49 of 51 invented false statements typed into the demo emails are flagged
+  (45 before the audit's fixes); see `AUDIT_REPORT.md` section 10.
 - The "from" price rule checks the lowest approved comparable rate for the whole stay, but the registry has no
   live room inventory to prove that enough rooms are actually bookable at that price.
 - Legacy corpus campaigns lack `audienceSegment`, so their eligibility check is `na`. Freshness thresholds and
@@ -375,9 +384,9 @@ reserved `.example` domains. Brand voice is the team's interpretation of public 
   key on the API key or a signed cookie, and on the client IP only behind a trusted proxy (`CLAIMCHECK_TRUST_PROXY=1`).
   Monitoring runs on page view, from `npm run monitor` (cron), `POST /api/v1/monitor/run` or an optional in-process
   timer (`CLAIMCHECK_MONITOR_INTERVAL_MIN`); production would use an external scheduler.
-- The Docker image runs as the non-root `node` user with a `/api/health` health check (302 MB of content; built, run
-  and probed on every page on Nov 5). It is a demo container, not a hardened production image.
-- The dependency upgrade to Next 16.4.4 and Zod 4.6.7 resolved the previously reported production audit advisories;
+- The Docker image installs with npm 11 (as CI does) and runs as the non-root `node` user with a `/api/health` health
+  check (307 MB; built, run healthy and probed on Nov 18). It is a demo container, not a hardened production image.
+- The dependency upgrades (Next 16.4.6, Zod 4.6.7) resolved the previously reported production audit advisories;
   CI reruns the audit. This does not replace deployment security review.
 
 ## What production would need

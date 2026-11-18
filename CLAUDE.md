@@ -8,7 +8,7 @@ send, booking and stay dates. Each claim gets PASS / CLARIFY / ESCALATE with its
 - **Full spec:** `BUILD_BRIEF.md` (source of truth) plus `SUPPLEMENT_BRIEF.md` (audit + sponsor feedback). Progress: `PROGRESS.md`. Decisions log: `DECISIONS.md`. Audit: `AUDIT_REPORT.md`. Feedback mapping: `FEEDBACK_TRACE.md`.
 - **Resuming?** Read `BUILD_BRIEF.md`, `SUPPLEMENT_BRIEF.md`, `PROGRESS.md`, `DECISIONS.md`, run `npm test`, continue from the first unchecked item.
 - Stack: Next.js 16 (App Router) + TypeScript strict + Tailwind 4 + Zod + Vitest. Data in `/data`, runtime state in `/.runtime/` (gitignored).
-- Package manager: npm 11.21.2+ (`devEngines`). npm 10 crashes on any dependency change; until it is upgraded here, run `npx -y npm@11.21.2 install …`.
+- Package manager: npm 11.21.2+ (`devEngines`). npm 10 crashes on any dependency change; where the default npm is older, run `npx -y npm@11.21.2 install …`.
 - Must work offline with no API key (deterministic mock mode). Optional Anthropic LLM via `ANTHROPIC_API_KEY`.
 - The verifier (`lib/verify`) is always deterministic and never trusts generator tags; it re-extracts claims from the final text.
 - Anti-overfitting: nothing under `/lib` may reference test corpus IDs or exact test strings (enforced by a unit test).

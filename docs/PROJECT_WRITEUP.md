@@ -116,7 +116,7 @@ Empty scope arrays mean "applies to all"; an absent booking or stay window means
 ## 2. Tech stack, scripts and repository structure
 
 ### 2.1 Stack (versions from `package.json`)
-- **Runtime:** Next.js 16.4.4 (App Router, Server Actions, Route Handlers), React 19.2.8 / React DOM 19.2.8,
+- **Runtime:** Next.js 16.4.6 (App Router, Server Actions, Route Handlers), React 19.2.8 / React DOM 19.2.8,
   TypeScript 5.9.3 (strict), Node ≥ 20 (`engines`; developed on Node 22 via nvm in WSL).
 - **Styling:** Tailwind CSS 4.3.3 via `@tailwindcss/postcss` 4.3.3; a system font stack defined in `app/globals.css`
   (`--font-sans: ui-sans-serif, system-ui, …`), with no `next/font`, so it works offline. `next.config.ts` is empty
@@ -916,12 +916,12 @@ blind measurement of the final checker. Holdout D still awaits a teammate. The t
 | Holdout M (development) | 14 | 35/67 | 23/67 | 0/19 | 19/19 |
 | Holdout N (development) | 12 | 21/27 | 16/27 | 1/90 | 83/90 |
 | Holdout O (development since the fixes; frozen first run 35/45, 22/185) | 16 | 43/45 | 39/45 | 1/185 | 171/185 |
-| Holdout P (development since Nov 14; frozen first run 40/50, 38/297; second run 40/50, 37/297) | 18 | 40/50 | 35/50 | 26/297 | 250/297 |
+| Holdout P (development since Nov 14; frozen first run 40/50, 38/297; second run 40/50, 37/297) | 18 | 40/50 | 35/50 | 26/297 | 251/297 |
 | Holdout Q (development set) | 18 | 39/50 | 34/50 | 27/295 | 268/295 |
 | **Holdout R (blind; frozen first run, final checker)** | 18 | **43/51** | 34/51 | **30/305** | 274/305 |
 
 The six new sets are not pooled with the older twelve. Provenance (source or explicit no-source plus owner) on the
-twelve older sets is 1,250/1,250: 1,193 cite a registry source and 57 explicitly record no source (M, N and O: 625/625; P: 422/422; Q: 469/469). Citation alone does not mean the source is approved or valid; the verdict states that. Expected policy
+twelve older sets is 1,250/1,250: 1,193 cite a registry source and 57 explicitly record no source (M, N and O: 625/625; P: 424/424; Q: 469/469). Citation alone does not mean the source is approved or valid; the verdict states that. Expected policy
 reasons match 202/204 planted issues on the older sets (M 21/67, N 15/27, O 37/45, P 32/50 at its first run, Q 33/50). Holdout J's breakfast case is blocked under audience
 eligibility rather than the annotated property-fact contradiction. The one inexact severity verdict is in
 Holdout B (`HB-01-m2`); `HB-06-m1` became exact with the Holdout O fixes. Holdout v2's three false positives come from one
@@ -1314,5 +1314,5 @@ pass does not read a sentence the rules partly cover (one Holdout M catch lost a
   reading the checker. The planted-error mix is not the real error distribution.
 - SLAs count every weekday hour in UTC and ignore holidays and time zones; helplines and FAQ pages are samples.
 - The Docker image runs as the non-root `node` user (uid 1000) with a `/api/health` health check; built and run on
-  November 5. The Next 16.4.4 and Zod 4.6.7 upgrade cleared the previously reported production dependency advisories
+  November 5. The Next 16.4 (now 16.4.6) and Zod 4.6.7 upgrades cleared the previously reported production dependency advisories
   at the R5.1 audit; CI reruns the audit.

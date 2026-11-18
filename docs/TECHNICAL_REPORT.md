@@ -435,7 +435,7 @@ frozen first run, the blind measurement of the final checker (§6.10).
 | Holdout M (red-team; development score) | 35/67 (40.5–63.7%) | 23/67 | 0/19 (0–16.8%) | 89/89 |
 | Holdout N (blind; development score) | 21/27 (59.2–89.4%) | 16/27 | 1/90 (0.2–6.0%) | 201/201 |
 | Holdout O (blind; development score since the fixes; frozen first run 35/45, 22/185) | 43/45 (85.2–98.8%) | 39/45 | 1/185 (0.1–3.0%) | 335/335 |
-| Holdout P (development since Nov 14; frozen first run 40/50, 38/297; second run 40/50, 37/297) | 40/50 (67.0–88.8%) | 35/50 | 26/297 (6.0–12.5%) | 422/422 |
+| Holdout P (development since Nov 14; frozen first run 40/50, 38/297; second run 40/50, 37/297) | 40/50 (67.0–88.8%) | 35/50 | 26/297 (6.0–12.5%) | 424/424 |
 | Holdout Q (development set) | 39/50 (64.8–87.2%) | 34/50 | 27/295 (6.4–13.0%) | 469/469 |
 | **Holdout R (blind; frozen first run, final checker)** | **43/51 (72.0–91.8%)** | 34/51 | **30/305 (7.0–13.7%)** | 483/483 |
 
@@ -444,7 +444,7 @@ blind with frozen first runs then developed against, blind with frozen first run
 developed against, development from the start, blind with frozen first runs), and an eighteen-set total would mix them. The Holdout O fixes changed
 14 verdicts on the older sets, none for the worse (Holdout B's exact count rose from 10/12 to 11/12).
 
-Provenance coverage across the twelve older sets is 1,250/1,250 (100%): 1,193 cite a registry source and 57 state "no source found" explicitly, each naming a registered owner; Holdouts M, N and O are also 100% (625/625), Holdout P (422/422), Holdout Q (469/469) and Holdout R (483/483). A cited source may be expired, draft or out of scope; citation is traceability, not approval. Expected policy reasons match 202/204 planted mistakes on the older sets (21/67 on M, 15/27 on N, 37/45 on O, 33/50 on P and 33/50 on Q, all development scores; 32/50 on P's frozen first run); Holdout J's included-breakfast promise is blocked under audience eligibility rather than its annotated property-fact contradiction.
+Provenance coverage across the twelve older sets is 1,250/1,250 (100%): 1,193 cite a registry source and 57 state "no source found" explicitly, each naming a registered owner; Holdouts M, N and O are also 100% (625/625), Holdout P (424/424), Holdout Q (469/469) and Holdout R (483/483). A cited source may be expired, draft or out of scope; citation is traceability, not approval. Expected policy reasons match 202/204 planted mistakes on the older sets (21/67 on M, 15/27 on N, 37/45 on O, 33/50 on P and 33/50 on Q, all development scores; 32/50 on P's frozen first run); Holdout J's included-breakfast promise is blocked under audience eligibility rather than its annotated property-fact contradiction.
 
 **Local model on every set.** `eval-results/latest-llm.json` (Nov 14, at the final checker, `5697d76`) runs the local
 model `nemotron-3.5-lightning:30b` through Ollama on all eighteen populated sets, with the LLM extraction pass, the AI

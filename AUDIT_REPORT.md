@@ -526,3 +526,79 @@ On a production build every page renders in under 60 ms on the server (`/voice` 
 after). Development emails check in a median 12 ms. A dead-code scan found no unused file in the app and no unused
 dependency; 13 dead symbols were removed.
 
+
+## 10. Final audit (November 18, 2026)
+
+One last end-to-end check before the Dec 11 presentation, at the owner's request, on `main` at `abf9e13`, in a worktree
+(branch `audit/final-nov18`) so the live demo services kept running. Measured against the capstone prompt, the problem
+statement, both briefs and the committed evaluation plan. Decisions: `DECISIONS.md` "Final audit (Nov 18, 2026)".
+
+### Baseline: all green before any change
+- Typecheck, lint, Vitest 1,352/1,352 (137 files), production build, Playwright 71/71.
+- Playwright 71/71 again with the clock moved to Dec 11, 2026, 10:00 US Eastern: the presentation day is safe.
+- `npm run eval` reproduces `eval-results/latest.json` exactly (timestamps aside), so every quoted number describes the
+  shipped code.
+- Every route at 1440 and 390 px on a production build: 0 console errors, 0 failed requests, no sideways scroll; each
+  page reached network idle in 0.5–1.1 s.
+- Exports (SME pack Markdown and CSV, recall CSV, study JSON and CSV, evaluation JSON and CSV, OpenAPI) all return 200,
+  and the blind set's per-email rows stay out of every export.
+- Dependencies: production audit 0; the 16 dev-only entries are still the picomatch advisory with no published fix.
+  Next 16.4.6, Zod 4.6.7 and the MCP SDK 1.32.2 are the latest releases. The Anthropic SDK now has a 1.x line (0.129.0
+  installed); not upgraded (see decisions).
+- Code merged after the Nov 15 audit (check on arrival, regenerate variation, npm 11 toolchain) reviewed line by line:
+  no finding.
+
+### Live-edit probe
+76 invented sentences a consultant might type into two demo emails (Scene 4's W email and a clean Courtyard November
+email): 51 false, 13 unverifiable, 12 true, plus 13 cross-brand and other-hotel mentions.
+
+| | False statements flagged | Not examined | Passed silently |
+|---|---:|---:|---:|
+| Before | 45/51 | 2 | 4 |
+| After | 49/51 | 0 | 2 |
+
+All 12 true statements pass or are shown as not examined, before and after.
+
+### Findings
+
+| Id | Finding | Status |
+|---|---|---|
+| D1 | Another hotel's or brand's name was never a claim: "Join us at Courtyard Riverton Downtown" in a W email, or "Visit W Riverton next door" in a Courtyard email, was only "not examined" | Fixed: another hotel → CLARIFY `OUT_OF_SCOPE`, another brand → ESCALATE `CONTRADICTS_SOURCE`, routed to Brand Standards |
+| D2 | "Check out as late as 4 pm" (late checkout as a verb phrase) was not examined | Fixed |
+| D3 | "Better than any other hotel in town" was not examined; "Our Michelin-starred restaurant" passed on "restaurant" | Fixed: comparisons with any other hotel, and named awards and star ratings, go to the substantiation rule |
+| D4 | A bare deadline passed on the loosest record the email named: Scene 2's "Book by November 20" changed to "Book by December 31" passed on the Member Rate (bookable through 2027), though the campaign's booking window ends Nov 20 | Fixed for the deadline form (CLARIFY `PARTIAL_COVERAGE`, "Campaign window covers the stated dates"); months and ranges unchanged |
+| D5 | A new facility joined to a verified one ("the rooftop pool and private beach") passes on the verified one | Accepted limit; README and demo script; the PASS card says the rest of the sentence was not checked |
+| D6 | A bare brand short name ("the Courtyard Bistro" in a W email) is not caught | Accepted limit; README and demo script |
+| D7 | `/evaluate` "Results on first use 64.9%" said "each fresh set" but pooled only the four October sets | Fixed: the tile names the sets it pools |
+| D8 | Only two of the five committed targets appeared in the app | Added: a scorecard of all five on the overview, each with its evidence and status |
+| D10 | The Dockerfile installed with the base image's npm 10, although the project moved to npm 11 on Nov 17 (CI was updated, the Dockerfile was not), and started through `npx`, repeating the npm warning at every start. It still built and ran | Fixed: npm 11.21.2 in the build stage, Next started directly; built, ran healthy as `node`, pages 200, 307 MB |
+| D9 | Documents: the README called `/evaluate` "sixteen populated sets" (eighteen) and described Holdout P blocks the overview lost on Nov 16; Next 16.4.4 in the README, write-up and handoff; the handoff PDF was still the Nov 6 version; `CLAUDE.md`'s npm note predated the Nov 17 npm upgrade | Fixed; the PDF regenerated from the current Markdown |
+
+### Effect on results
+- Verdict snapshot over every corpus set: 2 claim-level differences, both new passing claims on development set
+  Holdout P (a true "check out as late as 2 pm"). Holdout R: 0 rows changed (counted, not read).
+- `latest.json` regenerated: only Holdout P's development row moves (provenance 422 → 424, correct claims extracted
+  250 → 251; caught 40/50, expected verdict 35/50 and false alarms 26/297 unchanged).
+- `latest-llm.json` regenerated by replaying the Nov 16 local-model answers from their cache: every request was a cache
+  hit, 0 failed model calls, 0 failed link calls. Only Holdout P moves (468 → 469 claims; caught 42/50 and false alarms
+  39/297 unchanged). Holdout R is unchanged at 46/51 and 35/305.
+- Ablation and mutation reran with no change.
+- Docker: the image built with npm 10 before the fix (one warning) and with npm 11 after it; the container ran healthy
+  as `node` and served every probed page.
+- Demo scenarios: only the edge case "W email mentions a second hotel" changes (its Courtyard name is now a claim); the
+  four scripted scenes keep the same verdicts and sentence counts, so `DEMO_SCRIPT.md` stays exact.
+
+### Against the five committed targets (the new overview scorecard)
+
+| Target | Result | Status |
+|---|---|---|
+| Planted mistakes caught ≥ 85% | Blind Holdout R: 84.3% rules only (95% CI 72.0–91.8%), 90.2% with the local model (79.0–95.7%) | Not shown to be met: both intervals span 85% |
+| Results showing source and owner 100% | 100% on all eighteen sets | Met |
+| Reviewers tell W from Courtyard ≥ 80% | Not measured (machine proxy only: at the 4.0 voice floor, 237 of 257 drafts score on-brand on their own profile, 122 of 257 on the other's) | Needs people; study on hold |
+| Time to review one email ≤ 5 min | Not measured (`/impact` estimates under labelled assumptions) | Needs people; study on hold |
+| Usefulness ≥ 4/5 | Not measured | Needs people; study on hold |
+
+### Still open (need people, keys or the owner's decision)
+The human study (three of the five targets), a teammate-written Holdout D, a hosted-model evaluation and its
+fabrication grid (`ANTHROPIC_API_KEY`), the sponsor's confirmation of the 4.0 voice floor, C2, and the Nov 16 UI review
+items left for the owner. The demo backup recording is the owner's to make.

@@ -435,7 +435,7 @@ the sample emails.
 - [x] `docs/DRAFTER_PROMPT.md` was out of date (five registry source lines missing); regenerated with
   `npm run export:drafter-prompt` on Nov 14 after the full audit. The same pass corrected two stale set counts
   (README limitations, handoff page table: eighteen sets).
-- [ ] The handoff PDF is still the Nov 6 version (old floor, no `/voice`).
+- [x] The handoff PDF was still the Nov 6 version (old floor, no `/voice`): regenerated from the current Markdown on Nov 18 (final audit).
 
 ## UI pass 2 (Nov 14, 2026, branch `refine/ui-pass-2`)
 
@@ -540,4 +540,35 @@ Claude Fable 5.2; audits and code by Claude Opus 5.5 (high). Findings: `AUDIT_RE
   delimiting of email text (a prompt change, so every model-mode number would need a new run); uncapped growth of
   runtime state (rest of B15); a 20,000-character body still takes about 9 s. HTML emails with images approved before
   B12 no longer match their approval and need a fresh check.
+
+## Final audit (Nov 18, 2026, branch `audit/final-nov18`)
+
+One last end-to-end audit at the owner's request, before the Dec 11 presentation: every check, every page, the four
+demo scenes, the presentation date, exports, dependencies, documents, and the business goals against the build.
+Findings: `AUDIT_REPORT.md` section 10. Decisions: `DECISIONS.md` "Final audit (Nov 18, 2026)". Planned, implemented
+and reviewed by Claude Opus 5.5 in a worktree; the demo services on ports 3000 and 3273 kept serving `main`.
+
+- [x] FA.1 Baseline on `abf9e13`: typecheck, lint, Vitest 1,352/1,352, build, Playwright 71/71, and 71/71 with the clock
+  moved to Dec 11, 10:00 Eastern; `npm run eval` reproduces `latest.json`; every route clean at 1440 and 390 px; exports
+  return 200 with the blind set's rows withheld; production audit 0. Post-Nov 15 code reviewed: no finding.
+- [x] FA.2 Live-edit probe (76 invented sentences in two demo emails): 45 of 51 false statements flagged before.
+- [x] FA.3 Checker fixes (`35392f8`): another hotel's or brand's full name; "check out as late as"; awards, star ratings
+  and comparisons with any other hotel; a bare deadline past the campaign's window. Probe after: 49 of 51. Verdict
+  snapshot: 2 new passing claims on development set Holdout P, 0 Holdout R rows. `latest.json` and `latest-llm.json`
+  regenerated (cache replay, 0 failed calls); only Holdout P's development row moves. Ablation and mutation unchanged.
+- [x] FA.4 Targets scorecard on the overview: the five committed targets, each with its evidence and an honest status
+  (`lib/eval/targets.ts`, `components/overview/targets-scorecard.tsx`, `tests/eval/targets.test.ts`, `e2e/targets.spec.ts`).
+- [x] FA.5 `/evaluate`: the first-use tile names the four October sets it pools.
+- [x] FA.6 Documents: README (pages table, P row, limitations, Next version), technical report, write-up, handoff
+  Markdown and PDF (regenerated, 16 pages), demo script (a Q&A section for typed-in claims; the targets as an evidence
+  point), feedback trace (A1–A3), `CLAUDE.md` npm note, audit report section 10, decisions.
+- [x] FA.7 Docker: the Dockerfile still installed with npm 10 and started through `npx`; now npm 11.21.2 in the build
+  stage (as CI) and Next started directly. Built, run healthy as `node`, every probed page 200 (307 MB).
+- [x] FA.8 Final checks (Nov 18): typecheck and lint clean, Vitest 1,377/1,377 (139 files), build clean, Playwright 72/72
+  today and 72/72 with the clock at Dec 11, 10:00 Eastern; every route at 1440 and 390 px with 0 console errors, 0
+  failed requests and no sideways scroll; `npm run eval` reproduces the regenerated `latest.json`.
+- [ ] Merge `audit/final-nov18` into `main` and push: the owner's decision. After a merge, rebuild `main` and restart
+  the two demo services (see `DEMO_SCRIPT.md` "Before the meeting").
+- [ ] Left as is (documented): a new facility joined to a verified one ("and private beach"); a bare brand short name;
+  C2; the Anthropic SDK 1.x upgrade; the Nov 16 UI review items left for the owner.
 

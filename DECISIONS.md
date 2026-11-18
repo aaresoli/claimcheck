@@ -2212,3 +2212,74 @@ Branch `improvements/audit-nov15` holds the fixes that change no verdict; branch
   `PROGRESS.md`.
 - About 100 `export` keywords on symbols used only inside their own file: churn with no effect.
 
+
+## Final audit (Nov 18, 2026, branch `audit/final-nov18`)
+
+One last end-to-end audit at the owner's request ("take one last look of the entire project … fix anything or make
+anything better or add anything new"). Planned, implemented and reviewed by Claude Opus 5.5 in one session, in a
+worktree, so the two live demo services kept serving `main`. Findings and figures: `AUDIT_REPORT.md` section 10.
+
+- **Adoption rule for checker changes (as for C2 on Nov 16).** A rule change is kept only if the verdict snapshot over
+  every corpus set shows no Holdout R row changed (counted with `grep -c '^. holdout-r/'`, never read) and no new false
+  alarm on any set. Every change below met it: 2 claim-level differences, both new passing claims on development set
+  Holdout P; 0 Holdout R rows. So Holdout R's frozen first runs still describe the checker as shipped.
+- **Probe before fixing.** The findings came from 76 invented sentences typed into two demo emails, the edits a
+  consultant might try in the live Q&A (kept in the session scratchpad, not committed: they are a one-off probe, and
+  the fixes have their own tests with other invented sentences in `tests/verify/audit-nov18.test.ts`).
+- **Another hotel's or brand's name.** Matched only by the full names in the registry (`properties[].name`,
+  `brands[].name`), never the campaign's own, so a correct email gains no claim and the demo script's sentence counts
+  are unchanged. Another hotel is CLARIFY `OUT_OF_SCOPE` (decision-table row "out of scope: other property, region or
+  brand", citing that hotel's fact sheet); another brand's name is ESCALATE `CONTRADICTS_SOURCE`, as another brand's
+  exclusive term already was (citing that brand's naming rule). Both route to Brand Standards (naming is theirs; the
+  default routing sent the hotel case to the other hotel's facts owner) and offer only "remove the sentence". The
+  value kind stays `brand_term` with an optional `entity`, so the change touches four places, not every switch on the
+  kind. Short or partial names ("the Courtyard downtown") are not matched: they would also match ordinary words.
+  Multi-property emails stay out of scope (E9b); the edge scenario that names a second hotel now flags that name.
+- **Late checkout as a verb phrase.** Three synonyms ("check out as late as" and spelling variants) on the existing
+  feature. It reaches the eligibility rule like "late checkout" does.
+- **Awards and star ratings, comparisons with any other hotel.** Michelin, Forbes Travel Guide, AAA diamonds,
+  "four/five-star hotel|resort|service…", Condé Nast Traveler and Travel + Leisure awards, and "better" added to the
+  "cheaper / lower / less … than any other hotel" pattern. All go to the existing substantiation rule. These are word
+  lists, which the project's own mutation work shows do not generalize to new wording; they were added because they
+  are the common forms in hotel copy and the likely ones in a live demo, not as a coverage claim. "Five-star reviews"
+  stays a review claim; "better than ever" is not a comparison (both in the tests).
+- **A bare deadline is held to the campaign's own window.** A date claim was checked against the offers its sentence
+  names, else any offer the email names, and passed if one covered it. So in Scene 2, "Book by November 20" changed to
+  "Book by December 31" passed on the Member Rate (bookable through 2027) although every price in the email was
+  checked for bookings Oct 20 – Nov 20 only. Now a deadline-form date ("by", "through", "until" a date, no start) with
+  no offer, rate or perk in its own sentence that ends past the campaign's window for its role is CLARIFY
+  `PARTIAL_COVERAGE`, with a "Campaign window covers the stated dates" check row (added only where the rule fires, so
+  no other verdict record changes). A first version also covered months and ranges and flipped 6 true claims on older
+  sets ("November nights" in a campaign of Nov 7–22): a month says when, not until when, so it was narrowed. No date
+  fix is offered, because no record supplies the campaign's date (no-invention rule); the brand's approved fallback
+  copy may be offered per claim, and the next step says to widen the window in Step 1 or change the date.
+- **Targets scorecard on the overview.** The evaluation plan committed to five targets and the app showed two. Status
+  rules (`lib/eval/targets.ts`): a catch rate is "met" only if a 95% Wilson interval clears 85%, "below" only if every
+  interval is under it, otherwise "not shown to be met" (Holdout R: 72.0–91.8% rules, 79.0–95.7% with the model);
+  provenance is met at 100%; the three human measures read only the study store, so they show "not measured yet" now
+  and fill in if the study runs. The voice-score separation is shown as a machine proxy, labelled as one.
+- **The /evaluate "Results on first use" tile** pooled only the four October fresh-phrasing sets but said "each fresh
+  set": relabelled, naming the sets from the data. Not recomputed over later blind sets: those ran against different
+  checkers, and pooling them would mix versions.
+- **Result files.** `latest.json` regenerated; `latest-llm.json` regenerated by replaying the Nov 16 model answers from
+  `~/claimcheck-llm-cache-2026-11-16` (a copy; every request was a cache hit, so no GPU was needed and the model's
+  answers are the same ones). Ablation and mutation reran with no change and were not committed (timestamps only).
+- **Docker.** The image installed with the base image's npm 10 although the project moved to npm 11 on Nov 17 (CI was
+  updated then, the Dockerfile was not). It still built, but not with the declared toolchain, and `npx next start`
+  repeated the devEngines warning at every container start. The build stage now installs npm 11.21.2 first, as CI
+  does, and the container starts `node_modules/.bin/next` directly (no npm at run time). Built, run healthy as `node`,
+  every probed page 200; the test image was removed afterwards.
+- **Handoff PDF** regenerated from the current Markdown with the same engine as the Nov 6 copy (Chromium print), now
+  16 pages; it was the last document still describing the Nov 6 build.
+
+### Left as is
+- A new facility joined to a verified one ("the rooftop pool and private beach") and a bare brand short name: both
+  pass on what is verified, and the PASS card says the rest of the sentence was not checked. Catching them needs a
+  general facility-noun or brand-word heuristic with real false-alarm risk; documented in the README limitations and
+  the demo script's Q&A section instead.
+- C2 (Nov 15) stays out: it still changes one Holdout R row.
+- `@anthropic-ai/sdk` 1.x is out; 0.129.0 stays (no hosted key in use, and a major upgrade two weeks before the
+  presentation buys nothing the demo uses).
+- The UI review items left for the owner on Nov 16 (collapsing the claim library and "More checks", one hotel pair on
+  `/voice`, moving Run evaluation, removing the voice-profile proposal tool, folding `/why` and `/impact`) are still the
+  owner's call.

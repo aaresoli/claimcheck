@@ -2,7 +2,11 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { FlowSteps } from "@/components/flow-steps";
 import { VerdictLegend } from "@/components/verdict-legend";
-import { loadHoldoutLFirstRun, loadHoldoutOFirstRun, loadHoldoutOLlmFirstRun, loadHoldoutPFirstRun, loadHoldoutPLlmFirstRun, loadHoldoutRFirstRun, loadHoldoutRLlmFirstRun, loadLatestEval } from "@/lib/eval/load";
+import { corpusReports, loadHoldoutLFirstRun, loadHoldoutOFirstRun, loadHoldoutOLlmFirstRun, loadHoldoutPFirstRun, loadHoldoutPLlmFirstRun, loadHoldoutRFirstRun, loadHoldoutRLlmFirstRun, loadLatestEval } from "@/lib/eval/load";
+import { committedTargets } from "@/lib/eval/targets";
+import { allStudies } from "@/lib/eval/study-store";
+import { TargetsScorecard } from "@/components/overview/targets-scorecard";
+import separation from "@/eval-results/voice-separation.json";
 import { TARGETS } from "@/lib/eval/harness";
 import { formatInterval, wilson } from "@/lib/eval/stats";
 import { cn } from "@/lib/cn";
@@ -59,6 +63,35 @@ export default function OverviewPage() {
     ? ` · ${blindFirst.report.metrics.falsePositives}/${blindFirst.report.metrics.correctTotal} correct claims flagged${llmM ? ` · with the local model ${llmM.caught}/${llmM.plantedTotal} caught, ${llmM.falsePositives}/${llmM.correctTotal} flagged` : ""}`
     : "";
   const combined = latest?.file.combined?.metrics;
+  // The five committed targets (BUILD_BRIEF §1): the blind set's frozen first runs, provenance over every scored set, and
+  // the three human-study measures, which stay "not measured" until the study store holds participants' sessions.
+  const reports = latest ? corpusReports(latest.file) : [];
+  // The same development drafts /brand reports (demo and development groups together).
+  const devGroups = [separation.groups.demo, separation.groups.development];
+  const atFloor = devGroups.map((g) => g.sweep.find((x) => x.floor === separation.floor));
+  const targets = committedTargets({
+    blind: holdoutRFirst
+      ? {
+          name: "Blind Holdout R",
+          rules: { caught: holdoutRFirst.report.metrics.caught, planted: holdoutRFirst.report.metrics.plantedTotal },
+          model: holdoutRLlm ? { caught: holdoutRLlm.report.metrics.caught, planted: holdoutRLlm.report.metrics.plantedTotal } : undefined,
+        }
+      : undefined,
+    provenance: {
+      complete: reports.reduce((n, r) => n + r.metrics.provenanceComplete, 0),
+      total: reports.reduce((n, r) => n + r.metrics.verdictsTotal, 0),
+      sets: reports.length,
+    },
+    study: allStudies(),
+    voiceProxy: atFloor.every(Boolean)
+      ? {
+          floor: separation.floor,
+          n: devGroups.reduce((n, g) => n + g.total.n, 0),
+          ownPass: atFloor.reduce((n, x) => n + x!.ownPass, 0),
+          otherPass: atFloor.reduce((n, x) => n + x!.otherPass, 0),
+        }
+      : undefined,
+  });
   const managed = staticRegistry.properties.filter((p) => p.operatingModel === "managed").length;
   const approvedCount = staticRegistry.sources.filter((s) => s.status === "approved").length;
   const legal = staticRegistry.sources.filter((s) => s.claimType === "legal_rule");
@@ -130,6 +163,13 @@ export default function OverviewPage() {
           ) : (
             <p className="text-sm text-muted">No evaluation yet — run it on the Evaluate page.</p>
           )}
+        <div className="space-y-3 pt-2">
+          <h3 className="font-heading text-base text-ink">The five targets the team committed to</h3>
+          <p className="max-w-[80ch] text-[0.8125rem] leading-5 text-ink-soft">
+            From the evaluation plan. Each status follows the evidence in the repository; the three measures that need people stay unmeasured until the human study runs.
+          </p>
+          <TargetsScorecard rows={targets} />
+        </div>
         {/* The caveat behind the three figures, in two sentences; the full story is told once, on /research. */}
         <p className="max-w-[80ch] rounded-lg bg-canvas px-5 py-4 text-[0.8125rem] leading-6 text-ink-soft">
           <strong className="text-ink">Scope note:</strong>{" "}
