@@ -49,15 +49,15 @@ function MoreMenu({ pathname }: { pathname: string }) {
     };
   }, [open]);
   return (
-    <div ref={ref} className="relative ml-auto xl:ml-0 xl:flex xl:self-stretch">
+    <div ref={ref} className="relative flex shrink-0 xl:self-stretch">
       <button
         type="button"
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen(!open)}
         className={cn(
-          "relative min-h-10 rounded-sm px-2.5 py-1.5 text-sm whitespace-nowrap sm:min-h-0 transition-colors after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:bg-accent-bright xl:rounded-none xl:py-0",
-          active ? "font-medium text-white after:block" : "text-on-ink-soft after:hidden hover:text-white",
+          "relative flex h-10 items-center gap-1 px-2.5 text-sm whitespace-nowrap transition-colors focus-visible:-outline-offset-2 after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:bg-accent-bright xl:h-full",
+          active ? "font-medium text-white after:block" : "text-on-ink-soft after:hidden hover:text-white hover:after:block hover:after:bg-on-ink-line",
           open && "bg-white/10 text-white",
         )}
       >
@@ -147,7 +147,7 @@ function ActingAsMenu({ persona }: { persona?: Persona }) {
   ];
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative ml-auto xl:ml-0">
       <button
         type="button"
         aria-expanded={open}
@@ -212,7 +212,7 @@ function ActingAsMenu({ persona }: { persona?: Persona }) {
   );
 }
 
-/** Primary links. Below xl they sit in their own horizontally scrolling row: keep the active link in view and fade the right edge while more links are hidden. */
+/** Primary links, with More at the end of the same row. Below xl they sit in their own horizontally scrolling row: keep the active link in view and fade the right edge while more links are hidden. */
 function PrimaryLinks({ pathname }: { pathname: string }) {
   const navRef = useRef<HTMLElement>(null);
   const [moreRight, setMoreRight] = useState(false);
@@ -243,33 +243,36 @@ function PrimaryLinks({ pathname }: { pathname: string }) {
   }, [pathname]);
 
   return (
-    <div className="relative order-last -mx-2 min-w-0 basis-full xl:order-none xl:mx-0 xl:flex-1 xl:basis-auto xl:self-stretch">
-      <nav ref={navRef} aria-label="Main" className="flex h-full min-w-0 items-center overflow-x-auto [scrollbar-width:none]">
-        {links.map((l) => {
-          const active = isActive(pathname, l.href);
-          return (
-            <Link
-              key={l.href}
-              href={l.href}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "relative flex h-10 items-center px-2 text-sm whitespace-nowrap transition-colors focus-visible:-outline-offset-2 xl:h-full",
-                "after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:bg-accent-bright",
-                active ? "font-medium text-white after:block" : "text-on-ink-soft after:hidden hover:text-white hover:after:block hover:after:bg-on-ink-line",
-              )}
-            >
-              {l.label}
-            </Link>
-          );
-        })}
-      </nav>
-      <span
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-ink to-transparent transition-opacity xl:hidden",
-          moreRight ? "opacity-100" : "opacity-0",
-        )}
-      />
+    <div className="order-last -mx-2 flex min-w-0 basis-full items-center xl:order-none xl:mx-0 xl:flex-1 xl:basis-auto xl:self-stretch">
+      <div className="relative min-w-0 xl:self-stretch">
+        <nav ref={navRef} aria-label="Main" className="flex h-full min-w-0 items-center overflow-x-auto [scrollbar-width:none]">
+          {links.map((l) => {
+            const active = isActive(pathname, l.href);
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative flex h-10 items-center px-2 text-sm whitespace-nowrap transition-colors focus-visible:-outline-offset-2 xl:h-full",
+                  "after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:bg-accent-bright",
+                  active ? "font-medium text-white after:block" : "text-on-ink-soft after:hidden hover:text-white hover:after:block hover:after:bg-on-ink-line",
+                )}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-ink to-transparent transition-opacity xl:hidden",
+            moreRight ? "opacity-100" : "opacity-0",
+          )}
+        />
+      </div>
+      <MoreMenu pathname={pathname} />
     </div>
   );
 }
@@ -293,24 +296,21 @@ export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Per
         {!signIn && (
           <>
             <PrimaryLinks pathname={pathname} />
-            <MoreMenu pathname={pathname} />
             <ActingAsMenu persona={persona} />
           </>
         )}
-        <span
-          title={
-            mode === "mock"
-              ? "No LLM configured (ANTHROPIC_API_KEY or CLAIMCHECK_LLM=ollama): drafting and extraction use the deterministic implementation. The verifier is always deterministic."
-              : "LLM assists drafting, an extra extraction pass and voice scoring. The verifier is always deterministic."
-          }
-          className={cn(
-            "hidden shrink-0 rounded-sm px-2 py-0.5 font-label text-xs ring-1 ring-inset sm:inline-flex",
-            signIn && "ml-auto",
-            mode === "mock" ? "text-on-ink-soft ring-on-ink-line" : "text-accent-bright ring-accent-bright/60",
-          )}
-        >
-          {mode === "mock" ? "Sample data" : "LLM mode"}
-        </span>
+        {/* Only LLM mode gets a pill: in sample-data mode the banner above the masthead already says so. */}
+        {mode === "llm" && (
+          <span
+            title="LLM assists drafting, an extra extraction pass and voice scoring. The verifier is always deterministic."
+            className={cn(
+              "hidden shrink-0 rounded-sm px-2 py-0.5 font-label text-xs text-accent-bright ring-1 ring-accent-bright/60 ring-inset sm:inline-flex",
+              signIn && "ml-auto",
+            )}
+          >
+            LLM mode
+          </span>
+        )}
       </div>
     </header>
   );
