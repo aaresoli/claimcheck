@@ -572,3 +572,13 @@ and reviewed by Claude Opus 5.5 in a worktree; the demo services on ports 3000 a
 - [ ] Left as is (documented): a new facility joined to a verified one ("and private beach"); a bare brand short name;
   C2; the Anthropic SDK 1.x upgrade; the Nov 16 UI review items left for the owner.
 
+
+## Drafter brief for the local model (Nov 20)
+
+- [x] DB.1 Regenerate in local LLM mode fell back to the template on 11 of 19 sample campaigns (3 discarded drafts each).
+  The drafter brief now carries a note per source, from the same data the verifier reads: the fee-inclusive total
+  for a nightly rate, "leave it out or name the tier" for a tier-limited perk the audience isn't guaranteed, "leave it
+  out" for a source valid for only part of the campaign dates; the process says to use only the campaign's dates; the
+  Do not list names absolute words and label lines; non-breaking hyphens in a model draft become plain ones. Live run
+  (nemotron-3.5-lightning:30b): Regenerate accepted 19/19 (was 11/19), first Generate 9/19 (was 5/19). Verifier
+  unchanged; 0 corpus verdict differences; Vitest 1,377/1,377; build clean; `docs/DRAFTER_PROMPT.md` regenerated.

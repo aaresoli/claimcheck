@@ -2283,3 +2283,17 @@ worktree, so the two live demo services kept serving `main`. Findings and figure
 - The UI review items left for the owner on Nov 16 (collapsing the claim library and "More checks", one hotel pair on
   `/voice`, moving Run evaluation, removing the voice-profile proposal tool, folding `/why` and `/impact`) are still the
   owner's call.
+
+### Drafter brief notes (Nov 20)
+
+- **Tell the drafter what the check would refuse, from the same data.** Live runs over the 19 sample campaigns showed
+  the discarded drafts were the slips the Nov 16 entry names (a base rate without its fee total, an elite perk to every
+  member) plus a source's own validity dates copied into the email. Each source line in the brief now ends with a note
+  computed from the registry (`usageNote` in `lib/llm/drafter-prompt.ts`); the verifier is unchanged and still judges
+  every draft from scratch. Regenerate: 19/19 accepted (was 11/19); first Generate: 9/19 (was 5/19).
+- **Tried and dropped: naming the fact sheet's entries by status.** The model copied the label "complimentary for every
+  guest" into the copy and still wrote "free self-parking" (first Generate 7/19, Regenerate 18/19), so the count stays.
+- **The first Generate keeps one try** (Nov 16 decision). Most of its remaining misses are ones a retry with the
+  check's reasons fixes; giving it the Regenerate loop is the owner's call.
+- **Open:** the verifier does not match "Wi‑Fi" written with a non-breaking hyphen (U+2011) to the Wi-Fi source; the
+  drafter output is normalized, but a pasted email with that character still gets CLARIFY.

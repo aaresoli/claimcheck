@@ -29,8 +29,10 @@ Draft the campaign email for audience "Marriott Bonvoy members, Riverton metro" 
 ## Process
 1. Read the approved, in-scope sources below and use only their values for factual claims.
 2. Write in the brand voice while keeping prices, fees, discounts, points, perks, dates and hotel facts faithful to their sources.
-3. If a mandatory fee applies, show the total including that fee with any price.
-4. Use only listed link sources; include the required footer and report source IDs used.
+3. If a mandatory fee applies, show the total including that fee with any price; a source's note gives the exact wording.
+4. Dates: state only this campaign's booking and stay dates given above. The dates in parentheses after a source show when that source is valid; do not copy them into the email.
+5. Follow each source's note after the dash: it says how that fact may appear in this email, or that it must be left out.
+6. Use only listed link sources; include the required footer and report source IDs used.
 
 ## Authoritative sources by content type
 - Legal and regulatory claims (legal) → Region; approved source kinds INV-LEGAL, INV-SUBST → Legal & Compliance
@@ -43,27 +45,27 @@ Draft the campaign email for audience "Marriott Bonvoy members, Riverton metro" 
 - Links (links) → Link repository; approved source kinds INV-LINKS → Brand Digital (link repository)
 - Partner names & third-party marks (partner_marks) → Enterprise (rights register); approved source kinds INV-RIGHTS → Brand Partnerships & IP
 Only the following approved, in-scope source values may supply facts for this campaign:
-- [SRC-RATE-WRV-STD-2611] rate: W Riverton — Wonderful King, November 2026 — $289 per night · Wonderful King (stays Nov 1 – Nov 30, 2026) (book Oct 1 – Nov 29, 2026)
-- [SRC-RATE-WRV-STE-2611] rate: W Riverton — Spectacular Suite, November 2026 — $649 per night · Spectacular Suite (stays Nov 1 – Nov 30, 2026) (book Oct 1 – Nov 29, 2026)
-- [SRC-RATE-WRV-FAB-2611] rate: W Riverton — Fabulous King, November 2026 — $339 per night · Fabulous King (stays Nov 1 – Nov 30, 2026) (book Oct 1 – Nov 29, 2026)
+- [SRC-RATE-WRV-STD-2611] rate: W Riverton — Wonderful King, November 2026 — $289 per night · Wonderful King (stays Nov 1 – Nov 30, 2026) (book Oct 1 – Nov 29, 2026) — never show $289 on its own: write "$324 per night total, including the $35 nightly destination fee"
+- [SRC-RATE-WRV-STE-2611] rate: W Riverton — Spectacular Suite, November 2026 — $649 per night · Spectacular Suite (stays Nov 1 – Nov 30, 2026) (book Oct 1 – Nov 29, 2026) — never show $649 on its own: write "$684 per night total, including the $35 nightly destination fee"
+- [SRC-RATE-WRV-FAB-2611] rate: W Riverton — Fabulous King, November 2026 — $339 per night · Fabulous King (stays Nov 1 – Nov 30, 2026) (book Oct 1 – Nov 29, 2026) — never show $339 on its own: write "$374 per night total, including the $35 nightly destination fee"
 - [SRC-FEE-WRV-DEST] fee: W Riverton — mandatory destination fee — $35 per night destination fee (mandatory) (stays Jan 1, 2026 – Dec 31, 2027)
 - [SRC-FEE-WRV-VALET] fee: W Riverton — valet parking (optional) — $55 per night valet parking (optional) (stays Jan 1, 2026 – Dec 31, 2027)
 - [SRC-FEE-WRV-PET] fee: W Riverton — pet fee (optional, per stay) — $150 per stay pet fee (optional) (stays Jan 1, 2026 – Dec 31, 2027)
 - [SRC-OFF-WRV-WINTERWET] offer: Winter WET Deck Sessions — includes live dj sets, welcome cocktail (stays Nov 7 – Dec 19, 2026) (book Oct 15 – Dec 18, 2026)
 - [SRC-OFF-WRV-LOUNGE] offer: Lounge Social Hour — two-for-one cocktails — two-for-one (stays Sep 1, 2026 – Mar 31, 2027)
 - [SRC-LOY-MEMBER-RATE] loyalty_perk: Marriott Bonvoy Member Rate — members save 10% — Members save 10% — Book direct while signed in as a Marriott Bonvoy member. (stays Jan 1, 2026 – Dec 31, 2027) (book Jan 1, 2026 – Dec 31, 2027)
-- [SRC-LOY-LATE-CO] loyalty_perk: Elite late checkout — 2 pm, subject to availability — Gold Elite members and above; 2 pm; subject to availability. (stays Jan 1, 2026 – Dec 31, 2027)
+- [SRC-LOY-LATE-CO] loyalty_perk: Elite late checkout — 2 pm, subject to availability — Gold Elite members and above; 2 pm; subject to availability. (stays Jan 1, 2026 – Dec 31, 2027) — only for Gold Elite members and above, and this email's audience isn't limited to them: leave it out, or name that tier in the same sentence
 - [SRC-LOY-WIFI] loyalty_perk: Complimentary standard Wi-Fi for members — Standard Wi-Fi for members. (stays Jan 1, 2026 – Dec 31, 2027)
-- [SRC-LOY-PLAT-BREAKFAST] loyalty_perk: Platinum Elite breakfast benefit — Platinum Elite members and above receive complimentary breakfast during their stay. (stays Jan 1, 2026 – Dec 31, 2027)
-- [SRC-EXC-WRV-PLAT-BREAKFAST] loyalty_perk: W Riverton exception — Platinum breakfast replaced by a $20 F&B credit (renovation) — Exception: Platinum breakfast → a $20 food and beverage credit per night — Restaurant renovation: breakfast seating is closed, so the Platinum breakfast benefit can't be delivered. (stays Nov 1, 2026 – Jan 31, 2027)
-- [SRC-LOY-ELITE-BONUS-SILVER] loyalty_perk: Silver Elite — 10% bonus points — 10% bonus points (Silver Elite) — Silver Elite members earn a 10% bonus on base points from qualifying charges. (stays Jan 1, 2026 – Dec 31, 2027)
-- [SRC-LOY-ELITE-BONUS-GOLD] loyalty_perk: Gold Elite — 25% bonus points — 25% bonus points (Gold Elite) — Gold Elite members earn a 25% bonus on base points from qualifying charges. (stays Jan 1, 2026 – Dec 31, 2027)
-- [SRC-LOY-ELITE-BONUS-PLAT] loyalty_perk: Platinum Elite — 50% bonus points — 50% bonus points (Platinum Elite) — Platinum Elite members earn a 50% bonus on base points from qualifying charges. (stays Jan 1, 2026 – Dec 31, 2027)
-- [SRC-LOY-ELITE-BONUS-TITANIUM] loyalty_perk: Titanium Elite — 75% bonus points — 75% bonus points (Titanium Elite) — Titanium Elite members earn a 75% bonus on base points from qualifying charges. (stays Jan 1, 2026 – Dec 31, 2027)
-- [SRC-LOY-ELITE-BONUS-AMBASSADOR] loyalty_perk: Ambassador Elite — 75% bonus points — 75% bonus points (Ambassador Elite) — Ambassador Elite members earn a 75% bonus on base points from qualifying charges. (stays Jan 1, 2026 – Dec 31, 2027)
-- [SRC-LOY-ELITE-UPGRADE] loyalty_perk: Elite room upgrade — Gold Elite and above, subject to availability — Gold Elite: enhanced room at check-in; Platinum Elite and above: upgrades may include select suites. Subject to availability. (stays Jan 1, 2026 – Dec 31, 2027)
-- [SRC-LOY-ELITE-LATE-4PM] loyalty_perk: Platinum Elite late checkout — 4 pm, subject to availability — Platinum Elite members and above; 4 pm; subject to availability. (stays Jan 1, 2026 – Dec 31, 2027)
-- [SRC-LOY-WELCOME-GIFT] loyalty_perk: Elite welcome gift — Gold Elite and above — Gold Elite: bonus points on arrival; Platinum Elite and above: choice of points, breakfast or a local amenity. (stays Jan 1, 2026 – Dec 31, 2027)
+- [SRC-LOY-PLAT-BREAKFAST] loyalty_perk: Platinum Elite breakfast benefit — Platinum Elite members and above receive complimentary breakfast during their stay. (stays Jan 1, 2026 – Dec 31, 2027) — only for Platinum Elite members and above, and this email's audience isn't limited to them: leave it out, or name that tier in the same sentence
+- [SRC-EXC-WRV-PLAT-BREAKFAST] loyalty_perk: W Riverton exception — Platinum breakfast replaced by a $20 F&B credit (renovation) — Exception: Platinum breakfast → a $20 food and beverage credit per night — Restaurant renovation: breakfast seating is closed, so the Platinum breakfast benefit can't be delivered. (stays Nov 1, 2026 – Jan 31, 2027) — only for Platinum Elite members and above, and this email's audience isn't limited to them: leave it out, or name that tier in the same sentence
+- [SRC-LOY-ELITE-BONUS-SILVER] loyalty_perk: Silver Elite — 10% bonus points — 10% bonus points (Silver Elite) — Silver Elite members earn a 10% bonus on base points from qualifying charges. (stays Jan 1, 2026 – Dec 31, 2027) — only for Silver Elite members and above, and this email's audience isn't limited to them: leave it out, or name that tier in the same sentence
+- [SRC-LOY-ELITE-BONUS-GOLD] loyalty_perk: Gold Elite — 25% bonus points — 25% bonus points (Gold Elite) — Gold Elite members earn a 25% bonus on base points from qualifying charges. (stays Jan 1, 2026 – Dec 31, 2027) — only for Gold Elite members and above, and this email's audience isn't limited to them: leave it out, or name that tier in the same sentence
+- [SRC-LOY-ELITE-BONUS-PLAT] loyalty_perk: Platinum Elite — 50% bonus points — 50% bonus points (Platinum Elite) — Platinum Elite members earn a 50% bonus on base points from qualifying charges. (stays Jan 1, 2026 – Dec 31, 2027) — only for Platinum Elite members and above, and this email's audience isn't limited to them: leave it out, or name that tier in the same sentence
+- [SRC-LOY-ELITE-BONUS-TITANIUM] loyalty_perk: Titanium Elite — 75% bonus points — 75% bonus points (Titanium Elite) — Titanium Elite members earn a 75% bonus on base points from qualifying charges. (stays Jan 1, 2026 – Dec 31, 2027) — only for Titanium Elite members and above, and this email's audience isn't limited to them: leave it out, or name that tier in the same sentence
+- [SRC-LOY-ELITE-BONUS-AMBASSADOR] loyalty_perk: Ambassador Elite — 75% bonus points — 75% bonus points (Ambassador Elite) — Ambassador Elite members earn a 75% bonus on base points from qualifying charges. (stays Jan 1, 2026 – Dec 31, 2027) — only for Ambassador Elite members and above, and this email's audience isn't limited to them: leave it out, or name that tier in the same sentence
+- [SRC-LOY-ELITE-UPGRADE] loyalty_perk: Elite room upgrade — Gold Elite and above, subject to availability — Gold Elite: enhanced room at check-in; Platinum Elite and above: upgrades may include select suites. Subject to availability. (stays Jan 1, 2026 – Dec 31, 2027) — only for Gold Elite members and above, and this email's audience isn't limited to them: leave it out, or name that tier in the same sentence
+- [SRC-LOY-ELITE-LATE-4PM] loyalty_perk: Platinum Elite late checkout — 4 pm, subject to availability — Platinum Elite members and above; 4 pm; subject to availability. (stays Jan 1, 2026 – Dec 31, 2027) — only for Platinum Elite members and above, and this email's audience isn't limited to them: leave it out, or name that tier in the same sentence
+- [SRC-LOY-WELCOME-GIFT] loyalty_perk: Elite welcome gift — Gold Elite and above — Gold Elite: bonus points on arrival; Platinum Elite and above: choice of points, breakfast or a local amenity. (stays Jan 1, 2026 – Dec 31, 2027) — only for Gold Elite members and above, and this email's audience isn't limited to them: leave it out, or name that tier in the same sentence
 - [SRC-FACT-WRV] property_fact: W Riverton — property fact sheet — 17 amenities available, 7 explicitly not offered (stays Jan 1, 2026 – Dec 31, 2027)
 - [SRC-BR-W-TERMS] brand_rule: W Hotels exclusive vocabulary — Exclusive terms: Whatever/Whenever, W Insider, WET Deck, W Lounge, WOW Suite, Extreme WOW Suite
 - [SRC-BR-RETIRED-NAMES] brand_rule: Retired loyalty program names — use "Marriott Bonvoy" — Retired names: Marriott Rewards, The Ritz-Carlton Rewards, Ritz-Carlton Rewards, Starwood Preferred Guest, SPG, Bonvoy Rewards → use Marriott Bonvoy
@@ -107,7 +109,7 @@ Only the following approved, in-scope source values may supply facts for this ca
 - [SRC-RGT-WRV-STUDIO-NOIR] partner_mark: Partner agreement — Studio Noir DJ residency (W Riverton) — DJ residency by Studio Noir (stays Nov 1 – Dec 31, 2026)
 
 ## Do not
-Do not use facts from training data, the web, or past email examples. Do not invent prices, fees, perks, dates or links; do not shorten URLs or link to another brand's website. No superlatives, guarantees or price comparisons.
+Do not use facts from training data, the web, or past email examples. Do not invent prices, fees, perks, dates or links; do not shorten URLs or link to another brand's website. No superlatives, guarantees or price comparisons. Do not attach 'always', 'all', 'every', 'never', 'unlimited' or 'on us' to a fact, and do not write label lines such as 'What is included:'. Use plain hyphens (Wi-Fi), not special hyphen characters.
 
 ## When unsure
 Write [NEEDS SOURCE: what is missing] in place of an unsupported fact. Never guess or leave a silent gap; a person will supply the source.

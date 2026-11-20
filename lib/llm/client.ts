@@ -219,6 +219,9 @@ export function redraftOptions(): DraftOptions {
   return llmProvider() === "ollama" ? { temperature: REDRAFT_TEMPERATURE } : {};
 }
 
+/** Models often write "Wi\u2011Fi" with a non-breaking hyphen; the text a marketer gets uses a plain one. */
+const plainHyphens = (text: string) => text.replace(/[\u2010\u2011]/g, "-");
+
 export async function llmGenerateDraft(campaign: Campaign, registry: Registry, opts: DraftOptions = {}): Promise<LlmResult<GeneratedDraft>> {
   const property = getProperty(campaign.propertyId, registry);
   const system = buildDrafterPrompt(campaign, registry, opts.voice);
@@ -228,7 +231,7 @@ export async function llmGenerateDraft(campaign: Campaign, registry: Registry, o
   return {
     ok: true,
     value: {
-      draft: { subject: r.value.subject, preheader: r.value.preheader, body: r.value.body },
+      draft: { subject: plainHyphens(r.value.subject), preheader: plainHyphens(r.value.preheader), body: plainHyphens(r.value.body) },
       usedSourceIds: r.value.usedSourceIds,
       notes: ["Drafted by the LLM from in-scope approved sources; the verifier re-checks it from scratch."],
       injected: null,
