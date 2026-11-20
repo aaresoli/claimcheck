@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { SiteNav } from "@/components/site-nav";
 import { llmConfigured } from "@/lib/llm/config";
 import { currentPersona } from "@/lib/auth/session";
-import { archivo, archivoExt } from "./fonts";
+import { archivo, archivoExt, newsreader } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const persona = await currentPersona();
   return (
-    <html lang="en" className={`${archivo.variable} ${archivoExt.className} h-full antialiased`}>
+    <html lang="en" className={`${archivo.variable} ${newsreader.variable} ${archivoExt.className} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <a
           href="#main"
@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </a>
         <div
           role="note"
-          className="no-print bg-ink-deep px-4 py-1.5 text-center font-label text-xs text-on-ink-soft"
+          className="no-print border-b border-line bg-canvas px-4 py-1.5 text-center font-label text-xs text-muted"
         >
           Sample data for a university capstone — not Marriott data or systems.
         </div>

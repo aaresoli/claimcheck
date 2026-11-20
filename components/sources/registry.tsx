@@ -476,7 +476,7 @@ function Drawer({
             </ul>
           )}
           {override && (
-            <p className="rounded-lg bg-accent-soft px-4 py-3 text-sm leading-6 text-ink ring-1 ring-accent/30 ring-inset">
+            <p className="rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink ring-1 ring-line ring-inset">
               Override by {override.by} on {formatDate(override.updatedAt.slice(0, 10))}: {override.note}
             </p>
           )}

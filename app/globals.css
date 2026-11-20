@@ -1,44 +1,45 @@
 @import "tailwindcss";
 
 /*
- * ClaimCheck design tokens: "the official form". Three materials: ink (the masthead and the colophon, reversed type),
- * security tint (the band every page opens with, printed with the fine line pattern of a cheque or a security
- * envelope) and paper (the white page, its ruled panels, and the email sheet, the one thing that casts a shadow).
- * One blue-black ink and one carbon-copy blue. The only bold mark on the page is the verdict stamp. Brand colors are
- * for chips/badges only; the three verdict colors are validated for color-blind safety, so leave them alone.
+ * ClaimCheck design tokens: "the proof desk". ClaimCheck marks up an email the way an editor marks up a printer's proof.
+ * Two materials: paper (the page, its ruled panels, and the email sheet, the one thing that casts a shadow) and desk
+ * (a cool grey for wells and the band every page opens with). Graphite type, one proof blue for what you can act on.
+ * Serif type (Newsreader) belongs to the email under review and the claims quoted from it, nothing else: serif is the
+ * marketer's words, sans is the checker. The only bold mark on the page is the verdict stamp. Brand colors are for
+ * chips/badges only; the three verdict colors are validated for color-blind safety, so leave them alone.
  */
 @theme {
   /* One family (Archivo, self-hosted in app/fonts.ts) in three widths; see the type roles below. */
   --font-sans: var(--font-archivo), "Archivo Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* The email under review and claims quoted from it (Newsreader, self-hosted in app/fonts.ts). Nothing else. */
+  --font-serif: var(--font-newsreader), "Newsreader Fallback", ui-serif, Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
   --color-paper: #ffffff; /* the page and its panels */
-  --color-canvas: #f4f6fb; /* security tint: wells, table heads, insets, hover fills (not the page background) */
-  --color-line: #d9deea;
-  --color-line-strong: #b9c1d4;
+  --color-canvas: #f3f4f6; /* desk: wells, table heads, insets, hover fills, the page band (not the page background) */
+  --color-line: #e2e4e9;
+  --color-line-strong: #cfd3da;
   /*
    * The edge of a form control (input, select, textarea, checkbox, segmented control). WCAG 1.4.11 asks 3:1 for a
-   * control's boundary: 3.49:1 on paper, 3.23:1 on the canvas well, 3.04:1 on accent-soft. Panel rules stay `line`.
+   * control's boundary: 3.9:1 on paper, 3.6:1 on the canvas well, 3.4:1 on accent-soft. Panel rules stay `line`.
    * Use it as `border-control` (or `ring-control`).
    */
-  --color-control: #7f89a3;
-  --color-ink: #171c33;
-  --color-ink-soft: #343b57;
-  --color-muted: #5a6480;
+  --color-control: #7a8090;
+  --color-ink: #1b1e25; /* graphite */
+  --color-ink-soft: #3a3f4a;
+  --color-muted: #5b616e;
 
-  --color-accent: #27348b; /* carbon-copy blue: links, primary actions, focus, active navigation */
-  --color-accent-soft: #eceffa;
+  --color-accent: #22409a; /* proof blue: links, primary actions, focus, active navigation */
+  --color-accent-soft: #ebeffa;
 
   /*
-   * Type and rules on ink (the masthead, the notice strip above it, the footer). Contrast on `ink`: on-ink-soft 10:1,
-   * accent-bright 7:1; on `ink-deep` both are higher. Never use `accent` or `muted` on ink.
+   * Type and rules on graphite (the footer, code blocks). Contrast on `ink`: on-ink-soft 11:1, accent-bright 8:1; on
+   * `ink-deep` both are higher. Never use `accent` or `muted` on ink.
    */
-  --color-ink-deep: #0e1226;
-  --color-on-ink-soft: #c3cae6;
-  --color-on-ink-line: #3b4470;
-  --color-accent-bright: #9aa7f5;
-  /* The stroke of the security pattern in the page band; decoration only, never text or a control edge. */
-  --color-tint-line: #d3daef;
+  --color-ink-deep: #121419;
+  --color-on-ink-soft: #c9ccd3;
+  --color-on-ink-line: #3c414c;
+  --color-accent-bright: #aebcf0;
 
   --color-brand-w: #a21caf;
   --color-brand-w-soft: #fdf4ff;
@@ -84,15 +85,15 @@
   --shadow-xs: 0 0 #0000;
   --shadow-sm: 0 0 #0000;
   --shadow: 0 0 #0000;
-  --shadow-md: 0 2px 4px -1px rgb(23 28 51 / 0.08), 0 4px 10px -2px rgb(23 28 51 / 0.08);
-  --shadow-lg: 0 2px 6px -1px rgb(23 28 51 / 0.08), 0 12px 28px -6px rgb(23 28 51 / 0.18);
-  --shadow-xl: 0 2px 6px -1px rgb(23 28 51 / 0.08), 0 16px 36px -8px rgb(23 28 51 / 0.2);
-  --shadow-2xl: 0 4px 10px -2px rgb(23 28 51 / 0.1), 0 24px 48px -12px rgb(23 28 51 / 0.25);
+  --shadow-md: 0 2px 4px -1px rgb(27 30 37 / 0.08), 0 4px 10px -2px rgb(27 30 37 / 0.08);
+  --shadow-lg: 0 2px 6px -1px rgb(27 30 37 / 0.08), 0 12px 28px -6px rgb(27 30 37 / 0.16);
+  --shadow-xl: 0 2px 6px -1px rgb(27 30 37 / 0.08), 0 16px 36px -8px rgb(27 30 37 / 0.18);
+  --shadow-2xl: 0 4px 10px -2px rgb(27 30 37 / 0.1), 0 24px 48px -12px rgb(27 30 37 / 0.22);
 }
 
 /*
- * Type roles (one family, three widths). Use these instead of hand-written font-stretch:
- *   font-display  page h1 (h1 gets it by default)
+ * Type roles. Archivo for the whole interface, in two widths; Newsreader (`font-serif`) only for the email and quoted claims.
+ *   font-display  page h1 (h1 gets it by default): normal width, semibold, tight
  *   font-heading  section headings, card titles (h2/h3 get it by default)
  *   font-label    dense labels: table column heads, field labels, meta lines, the small line over a heading.
  *                 Sentence case, no tracking; pair with a text size and color (text-xs text-muted, or text-accent).
@@ -100,15 +101,15 @@
  * Body text needs nothing. Identifiers (source IDs, hashes, code) use font-mono; numerals in tables use tabular-nums.
  */
 @utility font-display {
-  font-stretch: 112%;
-  font-weight: 650;
-  letter-spacing: -0.022em;
+  font-stretch: 100%;
+  font-weight: 580;
+  letter-spacing: -0.024em;
 }
 
 @utility font-heading {
-  font-stretch: 104%;
+  font-stretch: 100%;
   font-weight: 600;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.008em;
 }
 
 @utility font-label {
@@ -129,13 +130,13 @@
 
 @layer base {
   h1 {
-    font-stretch: 112%;
-    font-weight: 650;
-    letter-spacing: -0.02em;
+    font-stretch: 100%;
+    font-weight: 580;
+    letter-spacing: -0.024em;
   }
   h2,
   h3 {
-    font-stretch: 104%;
+    font-stretch: 100%;
   }
   h2 {
     letter-spacing: -0.012em;
@@ -210,58 +211,40 @@ body {
 }
 
 /*
- * The page band: the tinted strip under the masthead that carries a page's title. Put `page-band` on the first block
- * inside <main>; it cancels main's top padding, runs the full width of the window and prints the security pattern on
- * its right-hand side, fading out before it reaches the text. One per page, and only at the top.
+ * The page band: the desk-grey strip under the masthead that carries a page's title. Put `page-band` on the first block
+ * inside <main>; it cancels main's top padding and runs the full width of the window. One per page, and only at the top.
  */
 @utility page-band {
   /* No stacking context here (no isolation, no z-index): a dialog opened from the band's actions must still cover the
-     sticky masthead. The two layers sit at z-index -1 in the root context, above the page background. */
+     sticky masthead. The tint sits at z-index -1 in the root context, above the page background. */
   position: relative;
   margin-top: -2rem;
   padding-top: 2.25rem;
   padding-bottom: 2rem;
-  &::before,
-  &::after {
+  &::before {
     content: "";
     position: absolute;
     inset-block: 0;
     z-index: -1;
     pointer-events: none;
-  }
-  &::before {
     left: 50%;
     width: 100vw;
     translate: -50% 0;
     background: var(--color-canvas);
-    border-bottom: 1px solid var(--color-line-strong);
-  }
-  &::after {
-    right: calc(50% - 50vw);
-    width: min(62vw, 60rem);
-    bottom: 1px;
-    background-image: var(--security-pattern);
-    background-size: 40px 20px;
-    mask-image: linear-gradient(to right, transparent, #000 85%);
+    border-bottom: 1px solid var(--color-line);
   }
   @media (min-width: 40rem) {
     margin-top: -2.5rem;
     padding-top: 3rem;
-    padding-bottom: 2.5rem;
+    padding-bottom: 2.75rem;
   }
   @media print {
     margin-top: 0;
     padding-top: 0;
-    &::before,
-    &::after {
+    &::before {
       display: none;
     }
   }
-}
-
-:root {
-  /* Two rows of interlaced waves, the second shifted half a period: the guilloche of a cheque, at 1px in tint-line. */
-  --security-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 40 20' fill='none' stroke='%23d3daef' stroke-width='1'%3E%3Cpath d='M0 10Q10 0 20 10T40 10M0 10Q10 20 20 10T40 10M-10 0Q0 -10 10 0T30 0T50 0M-10 0Q0 10 10 0T30 0T50 0M-10 20Q0 10 10 20T30 20T50 20M-10 20Q0 30 10 20T30 20T50 20'/%3E%3C/svg%3E");
 }
 
 /*
@@ -273,17 +256,14 @@ body {
   border: 1px solid var(--color-line-strong);
   border-radius: 2px;
   box-shadow:
-    0 1px 0 rgb(23 28 51 / 0.04),
-    0 2px 4px -1px rgb(23 28 51 / 0.07),
-    0 14px 30px -12px rgb(23 28 51 / 0.2);
+    0 1px 0 rgb(27 30 37 / 0.04),
+    0 2px 4px -1px rgb(27 30 37 / 0.07),
+    0 18px 36px -14px rgb(27 30 37 / 0.22);
 }
 
-/* On ink the focus ring is white; menus that open from the masthead are paper again and take the accent back. */
+/* On graphite the focus ring is white. */
 .on-ink :focus-visible {
   outline-color: #fff;
-}
-.on-ink .on-paper :focus-visible {
-  outline-color: var(--color-accent);
 }
 
 /* Motion only answers an action: no hover lifts anywhere (cards used hover:-translate-y-0.5). */

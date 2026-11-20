@@ -2283,3 +2283,21 @@ worktree, so the two live demo services kept serving `main`. Findings and figure
 - The UI review items left for the owner on Nov 16 (collapsing the claim library and "More checks", one hotel pair on
   `/voice`, moving Run evaluation, removing the voice-profile proposal tool, folding `/why` and `/impact`) are still the
   owner's call.
+
+## Visual redesign: "the proof desk" (Nov 19, 2026, branch `design/proof-desk`)
+
+The owner asked for a more professional look that reads less like a generated template. The plan was agreed before
+building.
+- **Palette:** navy and lavender (the stock SaaS dashboard look) replaced by graphite `#1b1e25`, a cool desk grey
+  `#f3f4f6` for wells and the page band, and one proof blue `#22409a` for what can be acted on. Verdict colors are
+  unchanged (validated for color-blind safety). The canvas is `#f3f4f6`, not `#f1f2f4`, so clarify text keeps 4.5:1 on it.
+- **Masthead:** white with one rule instead of the ink bar; one-color wordmark (the two-color "Claim/Check" was the
+  accent-one-word tell). The capstone notice is a quiet grey line; its wording is unchanged because tests check it.
+- **Type:** Archivo at normal width and a lighter weight for headings (the stretched 112% heavy cut is gone). Newsreader,
+  self-hosted (OFL), sets only the email under review and the claims quoted from it: serif is the marketer's words, sans
+  is the checker. Serif page titles were considered and dropped as the default "editorial SaaS" look.
+- **Decoration removed:** the guilloche pattern in the page band, tinted panel headers, lavender callouts. Figures drop
+  from 32px to 26px.
+- **Overview hero:** the headline and the way in on top, then the checked email at full width with its notes in the
+  margin, so the proof is the hero object.
+- **Not changed:** wording, including the "→" link suffixes and "·" meta strings (about 130 test assertions use them).

@@ -125,7 +125,7 @@ export function ClaimCard({
             )}
             {ticket && <Badge tone="accent">{ticket.kind === "clarification" ? "Clarification sent" : "Escalated"}</Badge>}
           </span>
-          <span className="font-heading mt-2.5 block text-[1.0625rem] leading-6 text-ink">“{claim.text}”</span>
+          <span className="mt-2.5 block font-serif text-[1.1875rem] leading-6 text-ink italic">“{claim.text}”</span>
           {!expanded && (
             <span className="mt-1 block truncate text-[0.8125rem] text-ink-soft">
               {matched[0] ? matched[0].title : "No source found"} · {owner?.role}

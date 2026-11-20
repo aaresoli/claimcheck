@@ -42,3 +42,20 @@ export const archivoExt = localFont({
     },
   ],
 });
+
+/*
+ * Newsreader variable (optical size 6–72, weight 200–800; SIL OFL 1.1, see ./fonts/OFL-Newsreader.txt), self-hosted like
+ * Archivo. It sets the email under review and the claims quoted from it, nothing else, so it is not preloaded.
+ */
+export const newsreader = localFont({
+  src: [
+    { path: "./fonts/newsreader-latin-opsz-normal.woff2", style: "normal" },
+    { path: "./fonts/newsreader-latin-opsz-italic.woff2", style: "italic" },
+  ],
+  weight: "200 800",
+  display: "swap",
+  preload: false,
+  variable: "--font-newsreader",
+  fallback: ["Georgia", "serif"],
+  adjustFontFallback: "Times New Roman",
+});

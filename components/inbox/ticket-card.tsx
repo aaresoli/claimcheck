@@ -85,7 +85,7 @@ export function TicketCard({
               <li key={idx} className="space-y-1 py-3">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <VerdictChip verdict={item.result} size="sm" />
-                  <span className="font-medium text-ink">“{item.claimText}”</span>
+                  <span className="font-serif text-[1.0625rem] text-ink italic">“{item.claimText}”</span>
                   <span className="font-label text-[0.8125rem] text-ink-soft">({REASON_LABEL[item.reasonCode]})</span>
                 </div>
                 <p className="max-w-[75ch] text-ink-soft">{item.explanation}</p>

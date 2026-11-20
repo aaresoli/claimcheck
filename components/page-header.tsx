@@ -23,11 +23,11 @@ export function PageHeader({
 }) {
   return (
     <div className={cn("page-band mb-10", className)}>
-      {eyebrow && <p className="mb-2 font-label text-sm text-accent">{eyebrow}</p>}
-      <h1 className="max-w-4xl font-display text-[1.875rem] leading-[1.1] text-balance text-ink sm:text-[2.5rem]">{title}</h1>
+      {eyebrow && <p className="mb-2 font-label text-sm text-muted">{eyebrow}</p>}
+      <h1 className="max-w-4xl font-display text-[1.875rem] leading-[1.12] text-balance text-ink sm:text-[2.375rem]">{title}</h1>
       {(description || actions) && (
         <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-          {description && <div className="max-w-[68ch] min-w-0 text-base leading-7 text-ink-soft">{description}</div>}
+          {description && <div className="max-w-[65ch] min-w-0 text-base leading-7 text-ink-soft">{description}</div>}
           {actions && <div className="flex flex-wrap gap-2 lg:ml-auto lg:shrink-0 lg:justify-end">{actions}</div>}
         </div>
       )}

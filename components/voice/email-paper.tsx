@@ -35,7 +35,7 @@ function Segments({ segments }: { segments: TextSegment[] }) {
             }
           >
             {s.text}
-            {!pass && <span className="ml-1 font-label text-xs text-escalate">[{VERDICT_LABEL[s.result]}: does not pass]</span>}
+            {!pass && <span className="ml-1 font-sans font-label text-xs text-escalate not-italic">[{VERDICT_LABEL[s.result]}: does not pass]</span>}
           </mark>
         );
       })}
@@ -52,16 +52,16 @@ export function EmailPaper({ analysis, sender, label, className }: { analysis: D
           <span>From: {sender}</span>
           {label}
         </p>
-        <p className="font-heading text-xl leading-snug text-ink sm:text-[1.375rem]">
+        <p className="font-serif text-xl leading-snug font-medium text-ink sm:text-[1.5rem]">
           <span className="sr-only">Subject: </span>
           <Segments segments={analysis.parts.subject} />
         </p>
-        <p className="text-[0.9375rem] leading-6 text-ink-soft">
+        <p className="font-serif text-base leading-6 text-ink-soft italic">
           <span className="sr-only">Preheader: </span>
           <Segments segments={analysis.parts.preheader} />
         </p>
       </header>
-      <div className="px-5 py-5 text-[0.9375rem] leading-7 break-words whitespace-pre-wrap text-ink sm:px-8 sm:py-6 sm:text-base sm:leading-[1.8]">
+      <div className="px-5 py-5 font-serif text-base leading-7 break-words whitespace-pre-wrap text-ink sm:px-8 sm:py-6 sm:text-[1.0625rem] sm:leading-[1.8]">
         <Segments segments={analysis.parts.body} />
       </div>
     </article>

@@ -171,7 +171,7 @@ export function ApproveStep({
                 {unresolvedClaims.map(({ c, v }) => (
                   <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm">
                     <VerdictChip verdict={v.result} size="sm" />
-                    <span className="font-medium text-ink">“{c.text}”</span>
+                    <span className="font-serif text-[1.0625rem] text-ink italic">“{c.text}”</span>
                     <span className="font-label text-[0.8125rem] text-ink-soft">{REASON_LABEL[v.reasonCode]}</span>
                   </li>
                 ))}

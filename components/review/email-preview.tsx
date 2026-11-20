@@ -105,16 +105,16 @@ export function EmailPreview({
     <article aria-label="Email preview with highlighted claims" className="sheet min-w-0">
       <div className="space-y-2 border-b border-line px-6 py-6 sm:px-10 sm:pt-8 sm:pb-7">
         <p className="font-label text-xs text-muted">{propertyName}</p>
-        <p className="font-heading max-w-[65ch] text-xl leading-snug text-ink">
+        <p className="max-w-[65ch] font-serif text-[1.5rem] leading-snug font-medium text-ink">
           <span className="sr-only">Subject: </span>
           <Highlighted text={draft.subject} claims={of("subject")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} unexamined={ne("subject")} />
         </p>
-        <p className="max-w-[68ch] text-sm leading-6 text-ink-soft">
+        <p className="max-w-[68ch] font-serif text-base leading-6 text-ink-soft italic">
           <span className="sr-only">Preheader: </span>
           <Highlighted text={draft.preheader} claims={of("preheader")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} unexamined={ne("preheader")} />
         </p>
       </div>
-      <div className="max-w-[76ch] px-6 py-7 text-[15px] leading-7 whitespace-pre-wrap text-ink sm:px-10 sm:py-9">
+      <div className="max-w-[72ch] px-6 py-7 font-serif text-[1.0625rem] leading-[1.75] whitespace-pre-wrap text-ink sm:px-10 sm:py-9">
         <Highlighted text={draft.body} claims={of("body")} verdicts={verdicts} focusedId={focusedId} onFocus={onFocus} unexamined={ne("body")} />
       </div>
     </article>
@@ -149,16 +149,16 @@ export function DiffPreview({ checked, current, propertyName }: { checked: Email
     <article aria-label="Email changed since the last check" className="sheet min-w-0 outline-2 outline-offset-4 outline-clarify-line outline-dashed">
       <div className="space-y-2 border-b border-line px-6 py-6 sm:px-10 sm:pt-8 sm:pb-7">
         <p className="font-label text-xs text-muted">{propertyName} · changed since the last check</p>
-        <p className="font-heading max-w-[65ch] text-xl leading-snug text-ink">
+        <p className="max-w-[65ch] font-serif text-[1.5rem] leading-snug font-medium text-ink">
           <span className="sr-only">Subject: </span>
           <Diff before={checked.subject} after={current.subject} />
         </p>
-        <p className="max-w-[68ch] text-sm leading-6 text-ink-soft">
+        <p className="max-w-[68ch] font-serif text-base leading-6 text-ink-soft italic">
           <span className="sr-only">Preheader: </span>
           <Diff before={checked.preheader} after={current.preheader} />
         </p>
       </div>
-      <div className="max-w-[76ch] px-6 py-7 text-[15px] leading-7 whitespace-pre-wrap text-ink sm:px-10 sm:py-9">
+      <div className="max-w-[72ch] px-6 py-7 font-serif text-[1.0625rem] leading-[1.75] whitespace-pre-wrap text-ink sm:px-10 sm:py-9">
         <Diff before={checked.body} after={current.body} />
       </div>
     </article>

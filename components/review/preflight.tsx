@@ -139,7 +139,7 @@ function Findings({ view, fresh, onShow }: { view: Preflight; fresh: boolean; on
                 <span className="flex items-start gap-2">
                   <VerdictChip verdict={issue.verdict} size="sm" className="mt-0.5 shrink-0" />
                   <span className="min-w-0">
-                    <span className="line-clamp-2 font-medium text-ink">“{issue.text}”</span>
+                    <span className="line-clamp-2 font-serif text-[1.0625rem] text-ink italic">“{issue.text}”</span>
                     <span className="mt-0.5 block text-[0.8125rem] leading-5 text-ink-soft">
                       {[REASON_LABEL[issue.reason], issue.ownerRole && `Owner: ${issue.ownerRole}`, PART_LABEL[issue.part]].filter(Boolean).join(" · ")}
                     </span>

@@ -6,9 +6,9 @@ export function Card({ className, ...props }: ComponentProps<"div">) {
   return <div className={cn("overflow-clip rounded-xl border border-line-strong bg-paper", className)} {...props} />;
 }
 
-/** The shaded section head of a form: a tinted strip that names the panel. */
+/** The head of a panel: names it, ruled off from the body. Flat paper; tint is for wells, not headings. */
 export function CardHeader({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("border-b border-line-strong bg-canvas px-5 py-3.5", className)} {...props} />;
+  return <div className={cn("border-b border-line px-5 py-4", className)} {...props} />;
 }
 
 export function CardBody({ className, ...props }: ComponentProps<"div">) {

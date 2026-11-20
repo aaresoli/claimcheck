@@ -98,28 +98,34 @@ export default function OverviewPage() {
   const publicCount = staticRegistry.sources.filter((s) => s.provenance.kind === "PUBLIC").length;
   return (
     <div className="space-y-16">
-      {/* The hero sits in the page band: the checked email lies on the tint as a sheet of paper, its notes in the margin. */}
-      <section className="page-band grid items-start gap-x-10 gap-y-10 pb-10! sm:pb-14! lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <h1 className="font-display text-[2rem] leading-[1.1] text-ink sm:text-[2.375rem]">
+      {/* The hero sits in the page band: the claim and the way in, then the checked email laid out as a marked-up proof. */}
+      <section className="page-band pb-12! sm:pb-16!">
+        <div className="grid items-end gap-x-12 gap-y-6 lg:grid-cols-12">
+          <h1 className="font-display text-[2rem] leading-[1.08] text-ink sm:text-[2.75rem] lg:col-span-7">
             Making AI sound like the brand is easy. Proving every claim is current, approved and in scope is the hard part.
           </h1>
-          <p className="mt-5 max-w-2xl text-base leading-7 text-ink-soft">
-            ClaimCheck checks every price, fee, offer, loyalty perk and hotel fact in a promo email against an authority registry — for <strong>this hotel</strong>, <strong>this region</strong>, and the{" "}
-            <strong>send, booking and stay dates</strong>.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <ButtonLink href="/review">Start a review</ButtonLink>
-            <ButtonLink href="/how-it-works" variant="secondary">
-              How it works
-            </ButtonLink>
+          <div className="lg:col-span-5">
+            <p className="max-w-[56ch] text-base leading-7 text-ink-soft">
+              ClaimCheck checks every price, fee, offer, loyalty perk and hotel fact in a promo email against an authority registry, for this hotel, this region, and the send,
+              booking and stay dates.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <ButtonLink href="/review">Start a review</ButtonLink>
+              <ButtonLink href="/how-it-works" variant="secondary">
+                How it works
+              </ButtonLink>
+            </div>
           </div>
-          <p className="mt-6 max-w-[70ch] border-t border-line-strong pt-4 text-[0.8125rem] leading-5 text-ink-soft">
-            Scope: promotional emails · W Hotels and Courtyard by Marriott · one test city (fictional “Riverton”: a managed W, a franchised and a managed Courtyard) plus one EU
-            sample hotel for EU rules · public and sample data only.
-          </p>
         </div>
-        {sampleProof && <div className="min-w-0 lg:col-span-7"><ProofSheet proof={sampleProof} /></div>}
+        {sampleProof && (
+          <div className="mt-12 sm:mt-14">
+            <ProofSheet proof={sampleProof} />
+          </div>
+        )}
+        <p className="mt-8 max-w-[80ch] text-[0.8125rem] leading-5 text-muted">
+          Scope: promotional emails for W Hotels and Courtyard by Marriott in one test city (fictional “Riverton”: a managed W, a franchised and a managed Courtyard), plus one EU
+          sample hotel for EU rules. Public and sample data only.
+        </p>
       </section>
 
       <section aria-labelledby="eval-h" className="space-y-5">
