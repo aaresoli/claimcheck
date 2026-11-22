@@ -38,6 +38,7 @@ export function ApproveStep({
   persona,
   reviewer: _reviewer,
   approval,
+  supersededAuditId,
   rated,
   approving,
   error,
@@ -58,6 +59,8 @@ export function ApproveStep({
   persona?: Persona;
   reviewer?: string;
   approval: ReviewState["approval"];
+  /** Set when this review was approved and then edited: that approval covers the earlier text only. */
+  supersededAuditId?: string | null;
   rated: boolean;
   approving: boolean;
   error: string | null;
@@ -137,6 +140,11 @@ export function ApproveStep({
           <p className="mt-1 max-w-[70ch] text-sm leading-6 text-ink-soft">A person makes the final send decision. ClaimCheck never sends email — approving exports the draft and an audit record.</p>
         </CardHeader>
         <CardBody className="space-y-5 py-5">
+          {supersededAuditId && (
+            <div className="rounded-lg bg-clarify-soft px-4 py-3 text-sm leading-6 text-ink ring-1 ring-clarify-line ring-inset" role="status">
+              <strong className="font-semibold text-clarify">Changed after approval.</strong> Approval {supersededAuditId} covers the earlier text only. Check this version and approve it again before it is sent.
+            </div>
+          )}
           {pendingOverride && (
             <div className="space-y-2 rounded-lg bg-clarify-soft px-4 py-3 text-sm ring-1 ring-clarify-line ring-inset" role="status">
               <div className="flex flex-wrap items-center justify-between gap-2">

@@ -67,7 +67,8 @@ function readSaved(key: string): ReviewState | null {
  */
 function restore(): ReviewState | null {
   const saved = readSaved(STORAGE_KEY);
-  if (resumeRequested()) return saved;
+  // Back from a hand-off (owner inbox, queue…): the registry may have changed meanwhile, so the cached sources reload.
+  if (resumeRequested()) return saved ? { ...saved, scopeKey: null } : null;
   if (saved && hasProgress(saved)) {
     try {
       localStorage.setItem(PREVIOUS_KEY, JSON.stringify(saved));
@@ -116,6 +117,8 @@ export function ReviewWorkspace({
         ? { ...initialState(study.campaign), draft: study.draft, draftOrigin: "pasted", step: 2 }
         : restore() ?? initialState(scenarios[0].campaign),
   );
+  // Whether this visit continues the saved review after a hand-off (read before the effect below clears the request).
+  const [resumed] = useState(() => !study && !submission && resumeRequested());
   // The review set aside by a clean start, offered back on Step 1 until this run gets going.
   const [previous, setPrevious] = useState<ReviewState | null>(() => (study || submission ? null : readSaved(PREVIOUS_KEY)));
   // The resume request is one-shot: clear it once this visit has used it (not in the initializer, which may run twice).
@@ -125,7 +128,8 @@ export function ReviewWorkspace({
   const [busy, startTransition] = useTransition();
   const [busyWhat, setBusyWhat] = useState<null | "scope" | "generate" | "check" | "approve" | "submit" | "return">(null);
   const [error, setError] = useState<string | null>(null);
-  const [pendingOverride, setPendingOverride] = useState<{ requestId: string; message: string } | null>(null);
+  // An override sent for co-sign covers one text: `key` is `keyOf(campaign, draft)` when it was sent.
+  const [pendingOverride, setPendingOverride] = useState<{ requestId: string; message: string; key: string } | null>(null);
   const [modeNote, setModeNote] = useState<string | undefined>();
   const [appliedFixesResult, setAppliedFixesResult] = useState<{ applied: AppliedFix[]; remaining: RemainingItem[] } | null>(null);
   // Persist the in-progress review (so you can visit the owner inbox and come back).
@@ -139,6 +143,14 @@ export function ReviewWorkspace({
   }, [state, study, submission]);
 
   const patch = useCallback((p: Partial<ReviewState>) => setState((s) => ({ ...s, ...p })), []);
+
+  const currentKey = keyOf(state.campaign, state.draft);
+  const stale = Boolean(state.check) && state.checkedKey !== currentKey;
+  // An approval and a co-sign request each cover the exact text (and campaign) they were made for; after an edit they
+  // no longer apply to what is on screen. (A review saved before `approvedKey` existed keeps its approval.)
+  const approval = state.approval && (state.approvedKey == null || state.approvedKey === currentKey) ? state.approval : null;
+  const supersededAuditId = state.approval && !approval ? state.approval.audit.id : null;
+  const currentPendingOverride = pendingOverride && pendingOverride.key === currentKey ? pendingOverride : null;
 
   // Can the signed-in persona work on this hotel? (A marketer works only on their own hotel; the server enforces the same
   // rule — this check just avoids calling it, and offers a one-click switch instead.) Study participants aren't personas.
@@ -193,6 +205,16 @@ export function ReviewWorkspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initialize this study or submission email once
   }, []);
 
+  // Back from a hand-off (e.g. an owner approved a source in the inbox): results for the unchanged text are re-run so
+  // they reflect the registry now. Results already stale stay as they are (the reviewer re-checks, F14), and an
+  // approved review is left alone.
+  useEffect(() => {
+    if (!resumed) return;
+    if (state.step === 2 && hotelAccess.ok) queueMicrotask(() => loadScope(state.campaign));
+    if (state.check && !stale && !approval) queueMicrotask(() => runCheck(state.campaign, state.draft));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, []);
+
   // An approved email re-opened from the monitor (or a reload mid-review) can land on Step 4 with no results: check it.
   useEffect(() => {
     if (!submission && state.step === 4 && !state.check) queueMicrotask(() => runCheck(state.campaign, state.draft));
@@ -223,7 +245,21 @@ export function ReviewWorkspace({
     return Boolean(state.check);
   };
 
+  /**
+   * A new run (Start over, a scenario, a resumed review) also clears what lives outside the saved review: the last
+   * Generate's mode note, the "applied safe fixes" summary, a co-sign request, the submission banner and any error.
+   */
+  const resetRunUi = () => {
+    setModeNote(undefined);
+    setAppliedFixesResult(null);
+    setPendingOverride(null);
+    setSubmissionRecord(undefined);
+    setShowRevisionDiff(false);
+    setError(null);
+  };
+
   const onScenario = (s: Scenario) => {
+    resetRunUi();
     const fresh = initialState(s.campaign);
     setState({ ...fresh, reviewer: state.reviewer, scenarioId: s.id, draft: s.draft, draftOrigin: "scenario", step: 2 });
     loadScope(s.campaign);
@@ -337,13 +373,13 @@ export function ReviewWorkspace({
           submissionId: s.submissionId ?? undefined,
         });
         if (res.ok) {
-          patch({ approval: res, timer: { startedAt: s.timer.startedAt, stoppedAt: Date.now() } });
+          patch({ approval: res, approvedKey: keyOf(s.campaign, s.draft), rated: false, timer: { startedAt: s.timer.startedAt, stoppedAt: Date.now() } });
           setSubmissionRecord((prev) =>
             prev ? { ...prev, status: "approved", reviewerLabel: res.audit.reviewer, reviewedAt: res.audit.approvedAt } : prev,
           );
           setPendingOverride(null);
         } else if (res.pending) {
-          setPendingOverride({ requestId: res.requestId, message: res.error });
+          setPendingOverride({ requestId: res.requestId, message: res.error, key: keyOf(s.campaign, s.draft) });
         } else {
           setError(res.error);
         }
@@ -457,7 +493,7 @@ export function ReviewWorkspace({
     setState({ ...previous, reviewer: state.reviewer });
     setPrevious(null);
     forgetPrevious();
-    setModeNote(undefined);
+    resetRunUi();
   };
 
   // Leaving through the workspace's own links (owner inbox, queue) is a round trip: coming back continues this review.
@@ -471,12 +507,9 @@ export function ReviewWorkspace({
     setPrevious(null);
     forgetPrevious();
     setState({ ...initialState(state.campaign), reviewer: state.reviewer });
-    setSubmissionRecord(undefined);
-    setShowRevisionDiff(false);
-    setModeNote(undefined);
+    resetRunUi();
   };
 
-  const stale = Boolean(state.check) && state.checkedKey !== keyOf(state.campaign, state.draft);
   const scenario = scenarios.find((x) => x.id === state.scenarioId);
   const scenarioEdit =
     scenario?.edit && state.check && !stale && applyScenarioEdit(state.draft, scenario.edit) !== state.draft
@@ -604,7 +637,7 @@ export function ReviewWorkspace({
         </div>
       )}
 
-      {study && <div className="mb-6"><p className="mb-2 text-sm text-ink-soft">Human study: inspect this email with ClaimCheck, then record your decision.</p><StudyDecisionForm sessionId={study.sessionId} emailId={study.emailId} condition="tool" participantCode={study.participantCode} draft={study.draft} ready={Boolean(state.check && state.checkedKey === keyOf(study.campaign, study.draft))} /></div>}
+      {study && <div className="mb-6"><p className="mb-2 text-sm text-ink-soft">Human study: inspect this email with ClaimCheck, then record your decision.</p><StudyDecisionForm sessionId={study.sessionId} emailId={study.emailId} condition="tool" draft={study.draft} ready={Boolean(state.check && state.checkedKey === keyOf(study.campaign, study.draft))} /></div>}
 
       <div aria-live="polite" className={busy ? "opacity-[0.98]" : undefined}>
         {previous && offerResume && (
@@ -644,7 +677,7 @@ export function ReviewWorkspace({
             generator={state.generator}
             generating={busyWhat === "generate"}
             llm={llm}
-            modeNote={modeNote}
+            modeNote={state.draftOrigin === "generated" ? modeNote : undefined}
             onDraft={(draft) => patch({ draft })}
             onGenerate={onGenerate}
             onPasteMode={() => {
@@ -681,11 +714,12 @@ export function ReviewWorkspace({
             check={state.check}
             stale={stale}
             reviewer={state.reviewer}
-            approval={state.approval}
+            approval={approval}
+            supersededAuditId={supersededAuditId}
             rated={state.rated}
             approving={busyWhat === "approve"}
             error={error}
-            pendingOverride={pendingOverride}
+            pendingOverride={currentPendingOverride}
             persona={persona}
             submission={submissionRecord}
             submitting={busyWhat === "submit"}

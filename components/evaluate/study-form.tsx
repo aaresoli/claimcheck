@@ -123,7 +123,6 @@ export function StudyDecisionForm({
   sessionId,
   emailId,
   condition,
-  participantCode = "",
   draft,
   ready = true,
   externalMarks,
@@ -132,7 +131,6 @@ export function StudyDecisionForm({
   sessionId: string;
   emailId: string;
   condition: Condition;
-  participantCode?: string;
   draft?: EmailDraft;
   ready?: boolean;
   externalMarks?: StudyMark[];
@@ -158,7 +156,9 @@ export function StudyDecisionForm({
   const [seconds, setSeconds] = useState(0);
   const [pending, start] = useTransition();
 
-  const answersKey = `claimcheck.study.answers.${participantCode || sessionId}.${emailId}`;
+  // Keyed by session, not participant code: codes are typed by hand and get reused, and a new session must never start
+  // with another session's marks for the same email.
+  const answersKey = `claimcheck.study.answers.${sessionId}.${emailId}`;
   const timerKey = `claimcheck.study.start.${sessionId}.${emailId}`;
 
   // Record server-side task start and restore in-progress answers from localStorage
@@ -449,14 +449,12 @@ export function StudyDecisionForm({
 export function ManualStudyTaskView({
   sessionId,
   emailId,
-  participantCode,
   draft,
   campaign,
   packet,
 }: {
   sessionId: string;
   emailId: string;
-  participantCode: string;
   draft: EmailDraft;
   campaign: {
     brandId: string;
@@ -550,7 +548,6 @@ export function ManualStudyTaskView({
           sessionId={sessionId}
           emailId={emailId}
           condition="manual"
-          participantCode={participantCode}
           draft={draft}
           externalMarks={marks}
           onMarksChange={setMarks}

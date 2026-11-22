@@ -69,7 +69,6 @@ export default async function StudyPage({ searchParams }: { searchParams: Promis
           <ManualStudyTaskView
             sessionId={session.id}
             emailId={task.emailId}
-            participantCode={session.participantCode}
             draft={item.email.email}
             campaign={item.email.campaign}
             packet={packet}

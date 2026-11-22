@@ -588,3 +588,8 @@ and reviewed by Claude Opus 5.5 in a worktree; the demo services on ports 3000 a
 - [x] CR.1 A new visit to Review no longer restores last run's draft: Step 1, empty draft, and a **Resume last review**
   offer; hand-offs (owner inbox re-check, Rollout, Approved, links out of the workspace) still continue the review.
   Typecheck and lint clean, Vitest 1,377/1,377, build clean, Playwright 73/73 (one new test). UI only, no verdict change.
+- [x] CR.2 (Nov 22) Seven more carry-overs found in a sweep and fixed: a co-sign request locked approval in later runs;
+  "Approved for send" survived an edit; the applied-fixes summary, the submission banner and the LLM fallback note
+  carried into the next run; Step 2 and Step 4 were stale after an owner's approval; study answers were keyed by
+  participant code. Six new Playwright tests (all six fail on the previous build); the LLM note checked by hand with an
+  unreachable model. Typecheck and lint clean, Vitest 1,377/1,377, build clean, Playwright 79/79.

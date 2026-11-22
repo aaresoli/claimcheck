@@ -2307,3 +2307,19 @@ worktree, so the two live demo services kept serving `main`. Findings and figure
   the review to re-check", the batch "Send to owners & open inbox", Rollout's "Open in Review", Approved's "Re-open
   in review", and any link inside the workspace (inbox, queue) for the trip back. Start over and Reset demo also drop
   the set-aside review. Kept in browser storage: it is a per-viewer convenience, not shared state.
+
+### Nothing carries over between runs (Nov 22)
+
+- **One reset for a new run.** Start over, choosing a scenario and resuming the last review also clear what is kept
+  outside the saved review: the last Generate's mode note, the "applied safe fixes" summary, a co-sign request, the
+  franchise submission banner and any error. Before, a co-sign request locked Step 5 in every later run until the page
+  was reloaded, and the other four showed on the next email.
+- **An approval and a co-sign request cover one exact text.** Each now records `keyOf(campaign, draft)`; after an edit
+  Step 5 shows "Changed after approval" and asks for a new check and approval instead of the old "Approved for send"
+  (the exported file was always the approved text). Undoing the edit brings the approval back. Saved reviews from
+  before this change keep their approval.
+- **Back from a hand-off, the review is checked again.** An owner may have approved a source in the inbox, so on return
+  the cached Step 2 sources reload and unchanged results are re-run. Results already stale after an edit stay stale
+  (F14), and an approved review is left alone. The demo script no longer needs the Re-check click in Scene 3.
+- **Study answers in the browser are keyed by session, not participant code.** Codes are typed by hand and reused in
+  dry runs; a new session could open with an abandoned session's marks, note and rating for the same email.

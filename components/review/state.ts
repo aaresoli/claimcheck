@@ -29,6 +29,8 @@ export interface ReviewState {
   timer: { startedAt: number | null; stoppedAt: number | null };
   reviewer: string;
   approval: { audit: AuditRecord; markdown: string; html: string } | null;
+  /** `keyOf(campaign, draft)` when approved: an approval covers that exact text and campaign only. */
+  approvedKey?: string | null;
   rated: boolean;
   submissionId: string | null;
 }
@@ -98,6 +100,7 @@ export function initialState(campaign: Campaign): ReviewState {
     timer: { startedAt: null, stoppedAt: null },
     reviewer: "Demo reviewer",
     approval: null,
+    approvedKey: null,
     rated: false,
     submissionId: null,
   };
