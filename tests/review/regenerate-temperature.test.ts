@@ -94,7 +94,7 @@ describe("Regenerate asks the local model for a different draft", () => {
     const g = await generateAction({ campaign: wHoliday, risk: null, useLlm: true });
     expect(asked).toHaveLength(1);
     expect(g.generator).toBe("template");
-    expect(g.modeNote).toMatch(/^The LLM draft had \d+ claim\(s\) without a valid approved source/);
+    expect(g.modeNote).toMatch(/^The LLM draft had \d+ claims? without a valid approved source/);
   });
 
   it("a planted mistake uses the template, so no model call is made even on a repeat", async () => {

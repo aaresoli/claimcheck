@@ -1,4 +1,5 @@
 import { getBrand, staticRegistry, type Registry } from "@/lib/domain/registry";
+import { plural } from "@/lib/format";
 import type { Brand, BrandId, EmailDraft, EmailPart } from "@/lib/domain/schemas";
 import { TONE_DIMENSIONS, toneScore, type ToneDimensionId } from "./tone";
 
@@ -91,20 +92,20 @@ export function scoreMechanics(draft: EmailDraft, brand: Brand, registry: Regist
   const exclaims = (prose.match(/!/g) ?? []).length, per100 = exclaims / words * 100;
   const energyScore = per100 <= brand.style.maxExclamationsPer100Words ? 5 : per100 <= brand.style.maxExclamationsPer100Words * 2 ? 3 : 1;
   pushProse({ id: "energy", label: "Exclamation density", score: energyScore,
-    explanation: `${exclaims} exclamation mark(s), ${per100.toFixed(1)} per 100 words (max ${brand.style.maxExclamationsPer100Words}).`,
+    explanation: `${plural(exclaims, "exclamation mark")}, ${per100.toFixed(1)} per 100 words (max ${brand.style.maxExclamationsPer100Words}).`,
     evidence: body.filter((s) => s.text.includes("!")),
     ...(energyScore < 5 ? { suggestion: `Reduce exclamation marks to ${brand.shortName}'s ceiling of ${brand.style.maxExclamationsPer100Words} per 100 words.` } : {}) });
   const you = (prose.match(/\byou(r|rs|'re|'ll)?\b/gi) ?? []).length, youPer100 = you / words * 100;
   const secondScore = youPer100 >= 2 ? 5 : youPer100 >= 1 ? 4 : you > 0 ? 3 : 2;
   pushProse({ id: "second_person", label: "Talks to the reader", score: secondScore,
-    explanation: `${you} second-person reference(s) ("you/your").`,
+    explanation: `${plural(you, "second-person reference")} ("you/your").`,
     evidence: regexMatches(draft, /\byou(?:r|rs|'re|'ll)?\b/gi),
     ...(secondScore < 5 ? { suggestion: "Address the reader directly where natural, without adding a new claim." } : {}) });
   const cues = (b: Brand) => b.registerWords.reduce((n, w) => n + countPhrase(text, w), 0);
   const own = cues(brand), rival = others.map((o) => ({ o, n: cues(o) })).sort((a, b) => b.n - a.n)[0];
   const theirs = rival?.n ?? 0, fit = own - theirs, registerScore = fit >= 4 ? 5 : fit >= 2 ? 4 : fit >= 0 ? 3 : fit >= -2 ? 2 : 1;
   push({ id: "register", label: "Register fits the brand", score: registerScore,
-    explanation: `${own} ${brand.shortName}-register cue(s) vs ${theirs} ${rival?.o.shortName ?? "other-brand"}-register cue(s).`,
+    explanation: `${plural(own, `${brand.shortName}-register cue`)} vs ${plural(theirs, `${rival?.o.shortName ?? "other-brand"}-register cue`)}.`,
     evidence: [...brand.registerWords, ...(rival?.o.registerWords ?? [])].flatMap((w) => phraseMatches(draft, w)),
     ...(registerScore < 5 ? { suggestion: `Favor ${brand.shortName}'s approved register while preserving factual claims.` } : {}) });
   return dims;

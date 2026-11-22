@@ -9,11 +9,11 @@ test("approve an email, view valid-until on /approved, and run monitoring", asyn
 
   // Step 1: Pick clean demo scene and proceed through check
   await page.getByRole("button", { name: /W holiday weekend — clean/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
 
   // Step 2: Go to approval step and approve as reviewer
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await page.getByRole("button", { name: /Act as Brand marketing reviewer/i }).click();
   await page.getByRole("button", { name: "Approve for send" }).click();
 

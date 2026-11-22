@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { plural } from "@/lib/format";
 import type { Campaign, EmailDraft } from "@/lib/domain/schemas";
 import { RISKS, type RiskKind } from "@/lib/generate/template";
 import { locate, type PreflightIssue } from "@/lib/review/preflight";
@@ -198,9 +199,9 @@ export function DraftStep({
                   setTab(t);
                   if (t === "paste") onPasteMode();
                 }}
-                className={cn("min-h-10 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent first:border-r first:border-control", tab === t ? "bg-accent-soft font-medium text-accent" : "text-ink-soft hover:bg-canvas")}
+                className={cn("min-h-10 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent first:border-r first:border-control", tab === t ? "bg-accent font-medium text-white" : "text-ink-soft hover:bg-canvas hover:text-ink")}
               >
-                {t === "generate" ? "Generate draft" : "Paste my own"}
+                {t === "generate" ? "Generate from sources" : "Paste my own"}
               </button>
             ))}
           </div>
@@ -232,7 +233,7 @@ export function DraftStep({
                 <div className="rounded-lg bg-canvas px-4 py-3 text-sm leading-6 text-ink-soft">
                   <p className="font-semibold text-ink">Generator tags (not trusted)</p>
                   <p>
-                    The {generator.generator === "llm" ? "LLM" : "template"} generator says it used {generator.usedSourceIds.length} source(s). The verifier ignores these tags
+                    The {generator.generator === "llm" ? "LLM" : "template"} generator says it used {plural(generator.usedSourceIds.length, "source")}. The verifier ignores these tags
                     and re-extracts every claim from the final text.
                   </p>
                   {generator.notes.map((n) => (
@@ -349,10 +350,10 @@ export function DraftStep({
         </CardBody>
         <div className="flex justify-between gap-3 border-t border-line-strong bg-canvas px-5 py-3 sm:px-6">
             <Button variant="secondary" onClick={onBack}>
-              ← Sources
+              Back to sources
             </Button>
             <Button onClick={onNext} disabled={empty}>
-              Check every claim →
+              Check every claim
             </Button>
         </div>
       </Card>

@@ -12,7 +12,7 @@ test("Review Step 3: Paste HTML converts email to canonical text and shows summa
   await page.goto("/review");
   await page.getByRole("button", { name: /Courtyard business promo/i }).click();
   await page.getByRole("button", { name: /Act as Property marketer/i }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
 
   // Open Paste HTML control
   const pasteHtmlBtn = page.getByRole("button", { name: "Paste HTML" }).first();
@@ -59,6 +59,6 @@ test("Review Step 3: Paste HTML converts email to canonical text and shows summa
   expect(bodyText).not.toContain("tracker");
 
   // Proceed to Check step
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(page.getByLabel("Verdict summary")).toBeVisible();
 });

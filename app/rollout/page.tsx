@@ -12,7 +12,6 @@ export default function RolloutPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Multi-hotel campaign verification"
         title="Rollout check"
         description="One email, every hotel: see where the same words pass and where they don't"
       />

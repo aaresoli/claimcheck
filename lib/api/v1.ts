@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { plural } from "@/lib/format";
 import { getOwner, type Registry } from "@/lib/domain/registry";
 import { AudienceSegment, Campaign, ClaimType, DateWindow, EmailDraft, EmailPart, ISODate, ReasonCode, SourceStatus, Verdict } from "@/lib/domain/schemas";
 import { checkEmail } from "@/lib/pipeline";
@@ -309,7 +310,7 @@ function staleBlockers(passingSourceIds: string[], registry: Registry, sendDate:
     const asOf = policy?.maintainedBy === "system" ? today : sendDate;
     if (!policy || !asOf || !isStaleOn(s, asOf)) continue;
     const when = policy.maintainedBy === "system" ? "today" : `on ${asOf}`;
-    out.push(`"${s.title}" was last verified on ${s.lastVerified} and must be re-verified every ${policy.maxAgeDays} day(s), so it is too old to rely on ${when}. Ask ${getOwner(s.ownerId, registry).role} to re-verify it before sending.`);
+    out.push(`"${s.title}" was last verified on ${s.lastVerified} and must be re-verified every ${plural(policy.maxAgeDays ?? 0, "day")}, so it is too old to rely on ${when}. Ask ${getOwner(s.ownerId, registry).role} to re-verify it before sending.`);
   }
   return out;
 }
@@ -341,7 +342,7 @@ export function approvalStatus(hash: string, audits: AuditRecord[], registry: Re
       ? null
       : `This text was approved for ${audit.propertyName} (${segmentText(audit.campaign.audienceSegment)}), not for ${requestedHotel} (${segmentText(intent.audienceSegment)}). Check and approve it for this hotel and audience first.`,
     isExpired ? `Approval expired on ${validUntil}: re-check and re-approve.` : null,
-    drift.status === "drifted" ? `${drift.worse} claim(s) no longer pass against the current registry — re-check and re-approve.` : null,
+    drift.status === "drifted" ? `${plural(drift.worse, "claim")} no longer ${drift.worse === 1 ? "passes" : "pass"} against the current registry — re-check and re-approve.` : null,
     drift.textIntact ? null : "The stored text no longer matches the approved SHA-256.",
     chain.ok ? null : "The audit trail does not verify, so this record can't be trusted.",
     inWindow ? null : `${sendDate} is outside the email's send window (${w ? `${w.start} to ${w.end}` : "no workable send date around the planned one"}).`,

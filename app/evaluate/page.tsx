@@ -536,7 +536,7 @@ function BeyondTheCorpus() {
           Beyond the committed corpus
         </h2>
         <Link href="/research" className="text-sm text-accent underline underline-offset-2">
-          Research notes: method, intervals, threats to validity →
+          Research notes: method, intervals, threats to validity
         </Link>
       </div>
       <FigureRow cols={3} className="items-start">

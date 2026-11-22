@@ -1,6 +1,7 @@
 "use server";
 
 import { mkdirSync, writeFileSync } from "node:fs";
+import { plural } from "@/lib/format";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -78,9 +79,9 @@ async function runEvaluationNow(llm: boolean): Promise<{ ok: true; generatedAt: 
     const combined = reports.v2 ? await runEvaluationWithExtra([...items.main, ...items.v2], "combined", extract) : null;
     const failures = ALL_CORPUS_SETS.reduce((n, set) => n + (reports[set]?.llmFailures ?? 0), 0);
     const notes = [
-      ...(failures ? [`Both LLM passes failed for ${failures} email(s); those were scored rules-only.`] : []),
-      ...(partial ? [`One of the two LLM passes failed for ${partial} email run(s); those were scored with the other pass and rules.`] : []),
-      ...(linkTotals.failed ? [`AI source linking failed for ${linkTotals.failed} email run(s); those kept their unlinked results.`] : []),
+      ...(failures ? [`Both LLM passes failed for ${plural(failures, "email")}; those were scored rules-only.`] : []),
+      ...(partial ? [`One of the two LLM passes failed for ${plural(partial, "email run")}; those were scored with the other pass and rules.`] : []),
+      ...(linkTotals.failed ? [`AI source linking failed for ${plural(linkTotals.failed, "email run")}; those kept their unlinked results.`] : []),
     ];
     if (notes.length) note = notes.join(" ");
     file = {

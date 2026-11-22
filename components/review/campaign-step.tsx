@@ -143,7 +143,7 @@ export function CampaignStep({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>Step 1 · Campaign details</CardTitle>
             <Link href="/rollout" className="text-sm font-medium text-accent hover:underline max-sm:py-2.5">
-              Check one email across hotels →
+              Check one email across hotels
             </Link>
           </div>
           <p className="mt-1 max-w-[70ch] text-sm leading-6 text-ink-soft">These dates drive temporal authority: every claim must be backed by a source valid on the send, booking and stay dates.</p>
@@ -324,7 +324,7 @@ export function CampaignStep({
             disabled={!parsed.success || !inScope}
             title={!inScope ? scopeMessage : !parsed.success ? "Check campaign details" : undefined}
           >
-            Pull approved sources →
+            Pull approved sources
           </Button>
         </div>
       </Card>

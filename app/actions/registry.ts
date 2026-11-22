@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { plural } from "@/lib/format";
 import { z } from "zod";
 import { DateWindow, SourceStatus } from "@/lib/domain/schemas";
 import { staticRegistry } from "@/lib/domain/registry";
@@ -72,7 +73,7 @@ export async function saveOverrideAction(input: unknown): Promise<{ ok: true }> 
       logActivity(
         state,
         "drift",
-        `Drift: "${x.subject}" (approved, send ${x.sendDate}) has ${x.worse} claim(s) that no longer pass after the edit to ${o.sourceId} — re-check before it is sent`,
+        `Drift: "${x.subject}" (approved, send ${x.sendDate}) has ${plural(x.worse, "claim")} that no longer ${x.worse === 1 ? "passes" : "pass"} after the edit to ${o.sourceId} — re-check before it is sent`,
       );
     }
   });

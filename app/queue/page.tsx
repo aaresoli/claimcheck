@@ -27,7 +27,7 @@ export default async function QueuePage() {
       <PageHeader
         rule={false}
         title="Franchise promotional email submissions"
-        description="Franchise property marketers submit checked emails for brand approval. Reviewers see an actionable, risk-sorted queue derived from deterministic claim checks, can return submissions with feedback, and can approve only the exact submitted and reviewed text."
+        description="Marketers at franchised hotels send checked emails here for brand approval. The riskiest come first. A reviewer can return one with feedback, or approve exactly the text that was submitted and checked."
         actions={<ResetDemo />}
       />
 

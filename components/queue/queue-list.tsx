@@ -329,7 +329,7 @@ export function QueueList({
             );
           })}
         </div>
-        <p className="font-label text-[0.8125rem] text-ink-soft">Sorted by actionable risk derived server-side</p>
+        <p className="font-label text-[0.8125rem] text-ink-soft">Riskiest first</p>
       </div>
 
       {items.length === 0 ? (

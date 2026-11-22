@@ -21,8 +21,8 @@ test("no serious accessibility violations: review check step", async ({ page }) 
   await page.evaluate(() => localStorage.clear());
   await page.goto("/review");
   await page.getByRole("button", { name: /W pool party — perk not offered/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(page.getByLabel("Verdict summary")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Send window" })).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
@@ -35,7 +35,7 @@ test("no serious accessibility violations: review draft step with pre-flight iss
   await page.evaluate(() => localStorage.clear());
   await page.goto("/review");
   await page.getByRole("button", { name: /W pool party — perk not offered/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
   await expect(page.getByRole("region", { name: "Pre-flight" }).getByRole("status")).toContainText(/needs? attention/);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
@@ -48,9 +48,9 @@ test("no serious accessibility violations: approved emails with a drifted approv
   await page.evaluate(() => localStorage.clear());
   await page.goto("/review");
   await page.getByRole("button", { name: /W holiday weekend — clean/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await page.getByRole("button", { name: /Act as Brand marketing reviewer/i }).click();
   await page.getByRole("button", { name: "Approve for send" }).click();
   await expect(page.getByText(/Approved for send by/)).toBeVisible();

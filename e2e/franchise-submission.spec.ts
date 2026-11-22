@@ -13,8 +13,8 @@ test("franchise submission lifecycle: submit → reviewer return → marketer re
   await page.goto("/review");
   await page.getByRole("button", { name: /Courtyard business promo/i }).click();
   await page.getByRole("button", { name: /Act as Property marketer/i }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
 
   // Resolve rates with owner inbox so claims pass clean
   await page.getByRole("button", { name: "Request clarification" }).first().click();
@@ -30,7 +30,7 @@ test("franchise submission lifecycle: submit → reviewer return → marketer re
   await expect(page.getByLabel("Verdict summary")).toContainText(/0\s*clarify.*0\s*escalate/i);
 
   // Marketer navigates to Approval step and switches back to marketer persona
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await page.getByRole("button", { name: /Act as Property marketer/i }).click();
 
   // Explain submission gate is shown
@@ -76,7 +76,7 @@ test("franchise submission lifecycle: submit → reviewer return → marketer re
   await expect(page.getByLabel("Verdict summary")).toBeVisible();
 
   // Reviewer goes to step 5 to return submission with feedback
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await page.getByRole("button", { name: "Return with comments" }).click();
   await page.getByPlaceholder(/Explain what needs to be changed/i).fill("Please refine the opening greeting for Riverton travelers.");
   await page.getByRole("button", { name: "Return to marketer" }).click();
@@ -104,11 +104,11 @@ test("franchise submission lifecycle: submit → reviewer return → marketer re
 
   // Marketer re-checks
   // "Check every claim" checks the edited text; no second click on a stale result.
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(page.getByLabel("Verdict summary")).toContainText(/0\s*clarify.*0\s*escalate/i);
 
   // Marketer goes to Approval step to resubmit
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   const resubmitButton = page.getByRole("button", { name: /Resubmit revision \(Rev 2\)/i }).first();
   await expect(resubmitButton).toBeVisible();
   await resubmitButton.click();
@@ -132,7 +132,7 @@ test("franchise submission lifecycle: submit → reviewer return → marketer re
 
   // Approval complete with audit record
   await expect(page.getByText(/Approved for send by/i).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "View in queue →" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "View in queue" })).toBeVisible();
   await expect(page.getByText("ClaimCheck never sends email.").first()).toBeVisible();
 
   // 5. Check Queue reflects the approved state

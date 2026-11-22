@@ -4,18 +4,18 @@
 
 **One-line story:** “A marketer can draft quickly, but every factual claim still needs an approved source valid for this hotel, audience, region, and date.”
 
-**What the check screen shows now.** Beside the PASS / CLARIFY / ESCALATE counts there is a neutral **not examined** count, and above the email a line such as “3 of 5 sentences were not examined — no claim was found in them. Read these yourself.” Those sentences are highlighted in the email (**Highlight unexamined text** turns this off and on). Each PASS card says what it covers: “Confirms “…” against …”, and, if the rest of its sentence has no claim, “Other wording in this sentence was not checked.” On **Approval →** the same count reappears: “N sentences were not examined by ClaimCheck. Approving confirms you have read them.” The counts below are for sample-data (rules) mode; in LLM mode the line can also say how many sentences the AI reading judged to carry no checkable fact.
+**What the check screen shows now.** Beside the PASS / CLARIFY / ESCALATE counts there is a neutral **not examined** count, and above the email a line such as “3 of 5 sentences were not examined — no claim was found in them. Read these yourself.” Those sentences are highlighted in the email (**Highlight unexamined text** turns this off and on). Each PASS card says what it covers: “Confirms “…” against …”, and, if the rest of its sentence has no claim, “Other wording in this sentence was not checked.” On **Continue to approval** the same count reappears: “N sentences were not examined by ClaimCheck. Approving confirms you have read them.” The counts below are for sample-data (rules) mode; in LLM mode the line can also say how many sentences the AI reading judged to carry no checkable fact.
 
 ## 0:00–1:15 · Scene 1 — the right perk, wrong audience
 
-1. Click **W elite perks: same email, two audiences** → **Draft the email →** → **Check every claim →**.
+1. Click **W elite perks: same email, two audiences** → **Draft the email** → **Check every claim**.
 2. Point to **room upgrade** and **late checkout**. **Expected on screen:** both escalate because the email promises Gold Elite benefits to all members, and so does the **2 pm** detail beside them, because only the Gold-and-above late-checkout benefit states it. The coverage line reads **3 of 5 sentences were not examined** (the subject, the preheader and the opening line, which make no checkable claim).
 3. Say: “The perk is real, but this audience is too broad. ClaimCheck checks eligibility, not just whether a benefit exists.”
 4. Open **Who can receive this email?** at the bottom of the Check step. **Expected:** the broad segments (all guests, Marriott Bonvoy members, Silver Elite) show **Blocked**, with three claims listed under **Claims that block it**: **“room upgrade”**, **“2 pm”** and **“late checkout”**, each "(requires Gold Elite members and above)"; **Gold Elite** and the higher tiers show **Safe**. Click **Use this segment** on the Gold Elite row. **Expected:** **Stale: re-check needed**, because the campaign changed. Click **Re-check now**. **Expected:** the two perk claims and the **2 pm** detail pass. If time is tight, stop after the initial escalation.
 
 ## 1:15–2:25 · Scene 2 — the missing total price
 
-1. Click **Start over**, choose **W November rooms — destination fee missing**, then **Draft the email →** → **Check every claim →**.
+1. Click **Start over**, choose **W November rooms — destination fee missing**, then **Draft the email** → **Check every claim**.
 2. **Expected:** the headline summary shows **2 ESCALATE** and **2 not examined**; the line reads **2 of 8 sentences were not examined** (the subject and “Weekends were made for this.”). Open **$289 per night** and its reason.
 3. Say: “The room rate matches a source, but the mandatory $35 nightly fee is missing from the advertised total. A matching rate cannot override the total-price rule.”
 4. Click the first **Apply suggested fix**. **Expected:** the corrected `$324 per night total` appears and the headline shows **0 ESCALATE, 0 CLARIFY**. Say: “The fix uses the approved rate and fee.” Open the **Pass** tab and point to a scope note (“Confirms … against …”; open a card if its note is not showing). Say: “A pass covers this claim, not the whole email. The highlighted sentences had no claim in them, so the screen tells the reviewer to read them.”
@@ -25,15 +25,15 @@
 1. Click **Start over**, choose **Courtyard business promo — December rates not set**, click **Act as Property marketer · Courtyard Riverton Downtown**, then draft and check.
 2. **Expected:** **2 CLARIFY** for the `$149 per night` claims; the coverage line reads **3 of 9 sentences were not examined** (the subject, a question and “We'll keep it simple.”). Open one claim. Its suggested fix is the brand's approved fallback copy (“Find current rates for your dates on our booking page.”), which removes the unapproved price; don't apply it here, because this scene shows the owner route.
 3. Say: “The December rate record exists, but it is still a draft. We ask the franchised hotel's revenue manager rather than guessing.”
-4. Click **Request clarification** → **Send to owner inbox**. Open **Owner inbox**, switch to **Owner's Revenue Manager**, click **Approve draft source & resolve**, then **Back to the review to re-check →**; the review checks the email again on arrival. **Expected:** **0 CLARIFY, 0 ESCALATE**. If time permits, open **Approval →**, switch back to the Courtyard marketer and **Submit for brand review**. Switch to **Brand marketing reviewer**, inspect the item in `/queue`, then click **Open in Review** → **Approval →** → **Approve for send**. The approval is tied to the submitted revision's exact text.
+4. Click **Request clarification** → **Send to owner inbox**. Open **Owner inbox**, switch to **Owner's Revenue Manager**, click **Approve draft source & resolve**, then **Back to the review to re-check**; the review checks the email again on arrival. **Expected:** **0 CLARIFY, 0 ESCALATE**. If time permits, open **Continue to approval**, switch back to the Courtyard marketer and **Submit for brand review**. Switch to **Brand marketing reviewer**, inspect the item in `/queue`, then click **Open in Review** → **Continue to approval** → **Approve for send**. The approval is tied to the submitted revision's exact text.
 5. Say: “Approval is not permission to send forever. With today's sample data, every rate and link is stale. The pre-send gate blocks even this approved email until the record owner presses **Re-verify** on `/data-sources`. Re-verification is a source-owner action, not a marketer workaround.”
 
 ## 3:45–5:05 · Scene 4 — an edit invalidates the check
 
-1. Return to **Review**, click **Start over**, and choose **Edit after check: marketer adds 'free valet'** → **Draft the email →**. If the page shows a role prompt, switch to the W Riverton marketer.
+1. Return to **Review**, click **Start over**, and choose **Edit after check: marketer adds 'free valet'** → **Draft the email**. If the page shows a role prompt, switch to the W Riverton marketer.
 2. Point to **Pre-flight**. **Expected:** it says all claims pass so far. Say: “As the editor changes, the same rules flag problems before the full check; this preview records no approval.”
-3. Click **Check every claim →**. **Expected:** **0 ESCALATE, 0 CLARIFY**, and **2 of 7 sentences were not examined**. Say: “All claims pass, but two sentences had no claim in them; the screen still says so.” Click **Simulate the edit**.
-4. **Expected:** **Stale: re-check needed** and the added valet sentence is highlighted. Open **Approval →** to show **Approve for send** disabled, then return to Check and click **Re-check now**. **Expected:** **1 ESCALATE** for free valet; the line now reads **2 of 8 sentences**, because the new valet sentence was checked.
+3. Click **Check every claim**. **Expected:** **0 ESCALATE, 0 CLARIFY**, and **2 of 7 sentences were not examined**. Say: “All claims pass, but two sentences had no claim in them; the screen still says so.” Click **Simulate the edit**.
+4. **Expected:** **Stale: re-check needed** and the added valet sentence is highlighted. Open **Continue to approval** to show **Approve for send** disabled, then return to Check and click **Re-check now**. **Expected:** **1 ESCALATE** for free valet; the line now reads **2 of 8 sentences**, because the new valet sentence was checked.
 5. Say: “The checked text changed. Approval stays locked until the new words are checked, and this new claim contradicts the property facts.”
 
 ## Sponsor follow-up scene — same facts, different voice (about 90 seconds)
@@ -46,7 +46,7 @@ Use this after Scene 4, or on its own when the question is about brand voice. It
 4. Scroll to **One brand, three hotels, two regions**. Say: “Same Courtyard voice at three hotels. What changes is each hotel's own rate, fee and offer, and the region's rule set: nine US rules, six EU rules.” Then point at the table **What may change, and what may not**.
 5. If asked about the threshold: open **More → Brand voice & fidelity** and scroll to **How the voice floor was set**. Say: “The floor is 4.0 out of 5 and it is advisory; it never blocks approval. At 3.0, which the earlier build used, every draft passed even against the wrong brand. At 4.5, fewer than half of correctly branded drafts would pass. These scores come from rules, with no human ratings yet, so 4.0 is a working value we would like you to confirm.” (The 4.5 mentioned on Nov 6 was said in error; the build then used 3.0.)
 
-**Live version of step 3:** on `/review`, Step 1 has a **Traveler profile** field. Choose a scenario, set it to **Business traveler**, then **Draft the email →**; the draft note reads “Wording written for: Business traveler. The facts are the same as in the standard draft.”
+**Live version of step 3:** on `/review`, Step 1 has a **Traveler profile** field. Choose a scenario, set it to **Business traveler**, then **Draft the email**; the draft note reads “Wording written for: Business traveler. The facts are the same as in the standard draft.”
 
 ## 5:05–6:00 · Architecture and close
 
@@ -54,7 +54,7 @@ Open `/how-it-works` and point to the **Control matrix**. Say: “These are prop
 
 ## If someone asks to type in a claim (about 60 seconds)
 
-Use Scene 4's email (**Edit after check: marketer adds 'free valet'**). On the Draft step (from Check, click **← Edit draft**), add one sentence after "head up to the heated rooftop pool.", then click **Check every claim →**: arriving at Check runs the check on the text as it now stands. In the Nov 18 probe, 49 of 51 invented false statements typed this way were flagged. Reliable examples (expected result in brackets):
+Use Scene 4's email (**Edit after check: marketer adds 'free valet'**). On the Draft step (from Check, click **Edit draft**), add one sentence after "head up to the heated rooftop pool.", then click **Check every claim**: arriving at Check runs the check on the text as it now stands. In the Nov 18 probe, 49 of 51 invented false statements typed this way were flagged. Reliable examples (expected result in brackets):
 
 - "Unwind in the indoor pool." (**ESCALATE**: the W's only pool is the rooftop pool) · "Valet parking is free all weekend." (**ESCALATE**: valet is $55 a night)
 - "Rooms start at $199 per night." (**ESCALATE**, legal: a "from" price below the lowest approved rate) · "Lowest price guaranteed." or "Our Michelin-starred restaurant awaits." (**ESCALATE**, legal: needs substantiation)

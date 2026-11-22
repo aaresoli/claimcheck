@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { plural } from "@/lib/format";
 import { Campaign, Claim, ClaimType, EmailDraft, ReasonCode, Verdict, type LinkProposal, type VerdictRecord } from "@/lib/domain/schemas";
 import { selectSources } from "@/lib/scope/assess";
 import { generateDraft, RISKS, type GeneratedDraft, type RiskKind } from "@/lib/generate/template";
@@ -79,7 +80,7 @@ export async function generateAction(input: unknown): Promise<GeneratedDraft & {
       const accept = draftAcceptance(verdicts);
       if (accept.ok) {
         return accept.placeholders
-          ? { ...res.value, modeNote: `The LLM left ${accept.placeholders} [NEEDS SOURCE] placeholder(s) instead of guessing; each needs an owner's answer before approval.` }
+          ? { ...res.value, modeNote: `The LLM left ${plural(accept.placeholders, "[NEEDS SOURCE] placeholder")} instead of guessing; each needs an owner's answer before approval.` }
           : res.value;
       }
       unsupported = accept.unsupported;
@@ -89,7 +90,7 @@ export async function generateAction(input: unknown): Promise<GeneratedDraft & {
       ...generateDraft(campaign, { risk, registry }),
       modeNote:
         tries === 1
-          ? `The LLM draft had ${unsupported} claim(s) without a valid approved source, so it was discarded; used the template generator.`
+          ? `The LLM draft had ${plural(unsupported, "claim")} without a valid approved source, so it was discarded; used the template generator.`
           : `The LLM wrote ${tries} drafts and each had a claim without a valid approved source, so they were discarded; used the template generator.`,
     };
   }

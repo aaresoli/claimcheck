@@ -2323,3 +2323,35 @@ worktree, so the two live demo services kept serving `main`. Findings and figure
   (F14), and an approved review is left alone. The demo script no longer needs the Re-check click in Scene 3.
 - **Study answers in the browser are keyed by session, not participant code.** Codes are typed by hand and reused in
   dry runs; a new session could open with an abandoned session's marks, note and rating for the same email.
+
+## UI pass 3: the last template chrome (Nov 22, 2026)
+
+A third pass with the frontend-design skill (`.claude/skills/frontend-design`, unchanged since Nov 11 and identical to
+the upstream `anthropics/skills` copy). The "official form" direction and the Nov 14 materials stay; this pass removes
+what the two earlier passes left on purpose because tests and the demo script read it. Screenshots of every route at
+1440 and 390 px before and after; no route scrolls sideways.
+
+- **No arrows appended to buttons and links.** "Evidence →", "Approval →", "← Sources" and the rest (29 places) were
+  decoration the skill names as a template tell. Buttons now say what they do: **Continue to approval**, **Back to
+  sources**, **Back to campaign**, **Open owner inbox**; links keep their words without the arrow. Arrows that carry
+  meaning stay: a change ("$159" → "USD 159", a verdict before → after) or a sequence ("ESCALATE → apply fix → PASS").
+  Twelve browser specs and `DEMO_SCRIPT.md` were updated to the new names.
+- **No "(s)" plurals.** `plural()` in `lib/format.ts` replaces 29 "(s)" forms such as "2 claim(s) fail on every date" in
+  pages, the audit record's send-window line, monitoring, the API's blockers and the voice explanations. Verdicts are
+  unchanged; three unit assertions and one browser assertion were updated to the corrected wording.
+- **Selected means solid, everywhere.** The Step 3 "Generate from sources / Paste my own" switch was the one selected
+  state still drawn as a pale tint; it now fills with the accent like the other switches. Its first option was renamed
+  from "Generate draft", which repeated the button beneath it.
+- **Rollout check lost its chrome:** the eyebrow that restated the title, and the "Simulated", "Presets available"
+  and per-card "Preset" badges, which said nothing the page does not. Its notice is plain: "Checks the email against
+  each hotel you pick… Nothing is saved and nothing is sent."
+- **Copy written from the reader's side:** the queue's "Sorted by actionable risk derived server-side" is "Riskiest
+  first", and its description no longer talks about "deterministic claim checks".
+- **The overview's results put one fact per line** under each figure instead of a run joined by middle dots.
+- **Phone width:** the Brand fidelity caret stays with the voice score instead of wrapping onto its own line.
+
+### Left as is
+- Middle dots in short metadata ("Riverton · US · managed", persona labels): compact, read by tests, and legible at
+  that length. Only the overview's long runs were split.
+- "Situation → Complication → Question" on the overview: the course's framing, and the arrows are a real sequence.
+- At 390 px, "Continue to approval" wraps to two lines inside its half-width button.

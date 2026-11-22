@@ -21,8 +21,8 @@ const steps = (page: Page) => page.getByRole("navigation", { name: "Review steps
 
 async function draftAndCheck(page: Page, scenario: RegExp) {
   await page.getByRole("button", { name: scenario }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(summary(page)).toBeVisible();
 }
 
@@ -34,7 +34,7 @@ async function actAsBrandReviewer(page: Page) {
 
 test("an override sent for co-sign does not lock approval in the next run", async ({ page }) => {
   await draftAndCheck(page, /W elite perks: same email, two audiences/);
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await actAsBrandReviewer(page);
   await page.getByLabel("Override with written justification").check();
   await page.locator("#justification").fill("Approved by Brand VP exception for local marketing pilot.");
@@ -44,14 +44,14 @@ test("an override sent for co-sign does not lock approval in the next run", asyn
   await page.getByRole("button", { name: "Start over" }).click();
   await draftAndCheck(page, /W holiday weekend — clean/);
   await expect(summary(page)).toContainText(/0\s*escalate/i);
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await expect(page.getByText(/Sent for co-sign/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Approve for send" })).toBeEnabled();
 });
 
 test("an approval stops showing once the email is edited, and the new text can be approved again", async ({ page }) => {
   await draftAndCheck(page, /W holiday weekend — clean/);
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await actAsBrandReviewer(page);
   await page.getByRole("button", { name: "Approve for send" }).click();
   await expect(page.getByText(/Approved for send by/).first()).toBeVisible();
@@ -84,10 +84,10 @@ test("the 'applied safe fixes' summary does not carry into the next run", async 
 test("a franchise submission banner does not follow the reviewer to another scenario", async ({ page }) => {
   await page.getByRole("button", { name: /December rates not set/ }).click();
   await page.getByRole("button", { name: /Act as Property marketer/i }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(summary(page)).toBeVisible();
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await page.getByRole("button", { name: "Submit for brand review" }).click();
   await expect(page.getByText("Franchise submission Rev 1 (Pending)")).toBeVisible();
 
@@ -104,8 +104,8 @@ test("back from the owner inbox, the results and the sources reflect the owner's
   const heading = page.getByText(/In-scope approved sources \(\d+\)/);
   await expect(heading).toBeVisible();
   const before = Number((await heading.textContent())!.match(/\((\d+)\)/)![1]);
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(summary(page)).toContainText(/2\s*clarify/i);
   await page.getByRole("button", { name: "Request clarification" }).first().click();
   await page.getByRole("button", { name: "Send to owner inbox" }).click();

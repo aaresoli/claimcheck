@@ -210,7 +210,7 @@ describe("LLM-found claims stay monitored after approval", () => {
     expect(d.claims.filter((c) => c.change === "worse")).toEqual([expect.objectContaining({ text: LINE, after: expect.objectContaining({ result: "CLARIFY" }) })]);
     const status = approvalStatus(audit.textHash!, [audit], retired, sendIntent(s.campaign))!;
     expect(status.sendable).toBe(false);
-    expect(status.blockers[0]).toMatch(/1 claim\(s\) no longer pass/);
+    expect(status.blockers[0]).toMatch(/1 claim no longer passes/);
     expect(approvalStatus(audit.textHash!, [audit], staticRegistry, sendIntent(s.campaign))!.sendable).toBe(true);
   });
 

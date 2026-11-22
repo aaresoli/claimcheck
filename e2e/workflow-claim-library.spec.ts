@@ -15,7 +15,7 @@ test.describe("R6.9 Approved claim library & Approved fallback copy", () => {
     await page.goto("/review");
     // Pick clean demo scenario
     await page.getByRole("group", { name: /Demo path/ }).getByRole("button", { name: /Edit after check/i }).click();
-    await page.getByRole("button", { name: "Draft the email →" }).click();
+    await page.getByRole("button", { name: "Draft the email" }).click();
 
     // The Approved claim library card is visible
     const libraryCard = page.getByLabel("Approved claim library");
@@ -39,8 +39,8 @@ test.describe("R6.9 Approved claim library & Approved fallback copy", () => {
     await page.goto("/review");
     await page.getByRole("group", { name: /Demo path/ }).getByRole("button", { name: /December rates not set/i }).click();
     await page.getByRole("button", { name: /Act as Property marketer/i }).click();
-    await page.getByRole("button", { name: "Draft the email →" }).click();
-    await page.getByRole("button", { name: "Check every claim →" }).click();
+    await page.getByRole("button", { name: "Draft the email" }).click();
+    await page.getByRole("button", { name: "Check every claim" }).click();
 
     await expect(summary(page)).toContainText(/2\s*clarify/i);
 

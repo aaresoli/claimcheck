@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { plural } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { simulateTimeAction } from "@/app/actions/registry";
 import { Button } from "@/components/ui/button";
@@ -44,7 +45,7 @@ export function SimulateTimeButton() {
         onClick={() =>
           start(async () => {
             const r = await simulateTimeAction();
-            setMsg(r.escalated ? `${r.escalated} ticket(s) auto-escalated.` : "No open ticket passed its SLA.");
+            setMsg(r.escalated ? `${plural(r.escalated, "ticket")} auto-escalated.` : "No open ticket passed its SLA.");
             router.refresh();
           })
         }

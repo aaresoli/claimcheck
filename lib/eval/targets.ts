@@ -1,4 +1,5 @@
 import { TARGETS } from "./harness";
+import { plural } from "@/lib/format";
 import { formatInterval, wilson } from "./stats";
 import type { StudySession } from "./study";
 
@@ -80,7 +81,7 @@ function brandTellRow(i: TargetInputs): TargetRow {
   const total = answered.reduce((n, b) => n + b.total, 0);
   if (total) {
     const acc = correct / total;
-    return { ...base, result: pct(acc), status: acc >= TARGETS.blindTestAccuracy ? "met" : "below", note: `${correct} of ${total} masked emails named correctly by ${answered.length} participant(s) in the brand blind test.` };
+    return { ...base, result: pct(acc), status: acc >= TARGETS.blindTestAccuracy ? "met" : "below", note: `${correct} of ${total} masked emails named correctly by ${plural(answered.length, "participant")} in the brand blind test.` };
   }
   const v = i.voiceProxy;
   const proxy = v

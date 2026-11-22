@@ -210,9 +210,8 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
       >
         <div className="min-w-0 flex-1">
           <span className="font-semibold text-ink">Read-only check:</span>{" "}
-          <span>This simulation evaluates temporal authority, region legal checks, and amenity facts across hotels. It records no runtime state and never sends email.</span>
+          <span>Checks the email against each hotel you pick, using that hotel&apos;s sources, legal rules and amenities. Nothing is saved and nothing is sent.</span>
         </div>
-        <Badge tone="neutral">Simulated</Badge>
       </div>
 
       {/* Template & Scenario Picker */}
@@ -220,14 +219,11 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <CardTitle>1 · Email template &amp; demo presets</CardTitle>
+              <CardTitle>1 · Email template</CardTitle>
               <p className="mt-1 max-w-[70ch] text-sm leading-6 text-ink-soft">
                 Choose a demo email scenario to see cross-hotel differences, or edit and paste your own copy.
               </p>
             </div>
-            {scenarios.some((s) => s.rolloutPreset) && (
-              <Badge tone="accent">Presets available</Badge>
-            )}
           </div>
         </CardHeader>
         <CardBody className="space-y-6">
@@ -260,7 +256,6 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                       <span className="font-label text-xs text-ink-soft">
                         {hotel?.city} · {s.campaign.region}
                       </span>
-                      {s.rolloutPreset && <Badge tone="accent">Preset</Badge>}
                     </div>
                     <span className="font-heading text-[0.9375rem] leading-6 text-ink">{s.title}</span>
                     <span className="mt-0.5 line-clamp-2 text-[0.8125rem] leading-5 text-ink-soft">
@@ -626,7 +621,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                             onClick={() => handleOpenInReview(h)}
                             className="inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                           >
-                            Open in Review →
+                            Open in Review
                           </Link>
                         </div>
                       </div>

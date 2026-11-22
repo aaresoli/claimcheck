@@ -13,7 +13,7 @@ test("rollout check runs the default preset across hotels and displays aligned c
 
   // The simulation notice is present
   await expect(
-    page.getByText("This simulation evaluates temporal authority"),
+    page.getByText("Checks the email against each hotel you pick"),
   ).toBeVisible();
 
   // Run the rollout check with the default preset

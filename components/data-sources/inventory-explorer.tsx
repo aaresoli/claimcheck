@@ -205,7 +205,7 @@ function SourceRow({
               )}
               {href && (
                 <Link href={href} className="inline-flex text-sm font-medium text-accent hover:underline">
-                  {href === "/brand" ? "Open in brand examples →" : "Open these records in the registry →"}
+                  {href === "/brand" ? "Open in brand examples" : "Open these records in the registry"}
                 </Link>
               )}
             </div>

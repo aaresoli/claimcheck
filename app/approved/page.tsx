@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { plural } from "@/lib/format";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { ResetDemo } from "@/components/reset-demo";
@@ -86,7 +87,7 @@ export default async function ApprovedPage() {
             <span>
               {new Date(lastRun.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} at{" "}
               {new Date(lastRun.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
-              {" · "}{lastRun.emailsChecked} email(s) checked · {lastRun.newAlerts} new alert(s)
+              {" · "}{plural(lastRun.emailsChecked, "email")} checked · {plural(lastRun.newAlerts, "new alert")}
             </span>
           ) : (
             <span>None yet · click &ldquo;Run monitoring now&rdquo; to scan all approved emails</span>
@@ -101,7 +102,7 @@ export default async function ApprovedPage() {
       </div>
 
       <FigureRow cols={4} className="mb-12">
-        <Figure label="Approved emails" value={rows.length} note={`${overrides} registry override(s) in effect`} />
+        <Figure label="Approved emails" value={rows.length} note={`${plural(overrides, "registry override")} in effect`} />
         <Figure label="Still valid" value={count("current")} note="Same verdicts as at approval" tone={count("current") ? "pass" : undefined} />
         <Figure label="Drifted" value={count("drifted")} note="A claim no longer passes — re-check" tone={count("drifted") ? "escalate" : undefined} />
         <div className="min-w-0">
@@ -111,7 +112,7 @@ export default async function ApprovedPage() {
             {!chain.ok ? "Chain broken" : partlyVerified ? "Chain intact, not fully verified" : chain.length ? "Chain intact (HMAC verified)" : "No sealed records yet"}
           </dd>
           <dd className="mt-2 text-[0.8125rem] leading-5 text-muted">
-            {chain.length} sealed record(s){chain.legacy ? ` · ${chain.legacy} older unsealed` : ""}{chain.unkeyed ? ` · ${chain.unkeyed} unkeyed (written before keyed signing)` : ""}
+            {plural(chain.length, "sealed record")}{chain.legacy ? ` · ${chain.legacy} older unsealed` : ""}{chain.unkeyed ? ` · ${chain.unkeyed} unkeyed (written before keyed signing)` : ""}
             {chain.head ? <> · head <code className="font-mono">{chain.head.slice(0, 10)}…</code></> : null}
           </dd>
           <dd className="mt-1.5 text-[0.8125rem] leading-5 text-muted">Verification is keyed (HMAC). In production the key would live in a key-management service, not on the same disk as the records.</dd>
@@ -273,7 +274,7 @@ function ApprovedCard({
         {worse.length > 0 && (
           <div>
             <p className="font-medium text-ink">
-              {worse.length} claim(s) passed at approval and no longer do{drift.newlyFailingEmailChecks.length ? `, and ${drift.newlyFailingEmailChecks.length} required element(s) now fail` : ""}:
+              {plural(worse.length, "claim")} passed at approval and no longer {worse.length === 1 ? "does" : "do"}{drift.newlyFailingEmailChecks.length ? `, and ${plural(drift.newlyFailingEmailChecks.length, "required element")} now fail${drift.newlyFailingEmailChecks.length === 1 ? "s" : ""}` : ""}:
             </p>
             <ul className="mt-3 divide-y divide-line border-y border-line-strong">
               {worseGroups.map(([c, ...rest], i) => (

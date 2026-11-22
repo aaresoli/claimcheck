@@ -34,11 +34,11 @@ for (const [title, headline] of [
     if (title.includes("Courtyard")) {
       await page.getByRole("button", { name: /Act as Property marketer/i }).click();
     }
-    await page.getByRole("button", { name: "Draft the email →" }).click();
+    await page.getByRole("button", { name: "Draft the email" }).click();
     if (title.startsWith("Edit after check")) {
       await expect(page.getByRole("region", { name: "Pre-flight" }).getByRole("status")).toContainText(/All \d+ claims pass so far/);
     }
-    await page.getByRole("button", { name: "Check every claim →" }).click();
+    await page.getByRole("button", { name: "Check every claim" }).click();
     await expect(summary(page)).toContainText(headline);
   });
 }
@@ -91,8 +91,8 @@ test("research page shows Holdout R's frozen first run, labelled blind, as the f
 test("check step shows mechanics and tone: a scale with cue words is a labeled heuristic estimate, one without reads not assessed", async ({ page }) => {
   // A draft with tone cue words: the rules place those scales and label them heuristic estimates.
   await page.getByRole("button", { name: /W elite perks: same email, two audiences/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await page.locator("summary").filter({ hasText: "Brand fidelity" }).click();
   let scorecard = page.getByTestId("voice-scorecard");
   await expect(scorecard.getByTestId("voice-mechanics")).toBeVisible();
@@ -103,8 +103,8 @@ test("check step shows mechanics and tone: a scale with cue words is a labeled h
   // A draft with no tone cue words: no scale is placed, none is scored, and the screen says so.
   await page.getByRole("button", { name: "Start over" }).click();
   await page.getByRole("button", { name: /W holiday weekend — clean/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await page.locator("summary").filter({ hasText: "Brand fidelity" }).click();
   scorecard = page.getByTestId("voice-scorecard");
   await expect(scorecard.getByTestId("voice-mechanics")).toBeVisible();
@@ -118,8 +118,8 @@ test("December rates: clarify → owner approves → re-check passes → approve
   await page.getByRole("button", { name: /December rates not set/ }).click();
   await page.getByRole("button", { name: /Act as Property marketer/i }).click();
   await expect(page.getByText(/In-scope approved sources/)).toBeVisible();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(summary(page)).toContainText(/2\s*clarify/i);
 
   await page.getByRole("button", { name: "Request clarification" }).first().click();
@@ -134,7 +134,7 @@ test("December rates: clarify → owner approves → re-check passes → approve
   await expect(summary(page)).toContainText(/0\s*clarify/i);
   await expect(summary(page)).toContainText(/0\s*escalate/i);
 
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await page.getByRole("button", { name: /Act as Property marketer/i }).click();
   await page.getByRole("button", { name: "Submit for brand review" }).click();
   await page.getByRole("button", { name: /Act as Brand marketing reviewer/i }).click();
@@ -146,8 +146,8 @@ test("December rates: clarify → owner approves → re-check passes → approve
 test("missing destination fee: escalate → apply suggested fix → everything passes", async ({ page }) => {
   await page.goto("/review");
   await page.getByRole("button", { name: /destination fee missing/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(summary(page)).toContainText(/2\s*escalate/i);
   await page.getByRole("button", { name: "Apply suggested fix" }).first().click();
   await expect(summary(page)).toContainText(/0\s*escalate/i);
@@ -157,8 +157,8 @@ test("missing destination fee: escalate → apply suggested fix → everything p
 test("elite perks: audience eligibility changes the verdict and an approved qualifier fixes the member email", async ({ page }) => {
   await page.goto("/review");
   await page.getByRole("button", { name: /W elite perks: same email, two audiences/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   const claims = page.getByRole("list", { name: "Claims", exact: true });
   const upgrade = claims.locator(":scope > li").filter({ hasText: "room upgrade" });
   // The claim's own row, by its quoted heading (the "2 pm" detail row beside it names the claim in its explanation).
@@ -189,29 +189,29 @@ test("approval is locked while claims are unresolved", async ({ page }) => {
   await page.goto("/review");
   await page.getByRole("button", { name: /EU price guarantee/ }).click();
   await page.getByRole("button", { name: /Act as Property marketer/i }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   // The rules find one escalation; the LLM pass may find more (e.g. a price comparison in the subject line).
   await expect(summary(page)).toContainText(/[1-9]\s*escalate/i);
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await expect(page.getByRole("button", { name: "Approve for send" })).toBeDisabled();
 });
 
 test("edit after check: results go stale, approval locks, re-check escalates the added claim", async ({ page }) => {
   await page.goto("/review");
   await page.getByRole("button", { name: /Edit after check/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(summary(page)).toContainText(/0\s*escalate/i);
   await expect(summary(page)).toContainText(/0\s*clarify/i);
 
   await page.getByRole("button", { name: "Simulate the edit" }).click();
   await expect(page.getByText("Stale: re-check needed.").first()).toBeVisible();
   await expect(page.locator("mark").filter({ hasText: "Valet parking is free" })).toBeVisible();
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await expect(page.getByRole("button", { name: "Approve for send" })).toBeDisabled();
 
-  await page.getByRole("button", { name: "← Back to check" }).click();
+  await page.getByRole("button", { name: "Back to check" }).click();
   await page.getByRole("button", { name: "Re-check now" }).click();
   await expect(summary(page)).toContainText(/1\s*escalate/i);
   await expect(page.getByText("What to do next").first()).toBeVisible();
@@ -220,14 +220,14 @@ test("edit after check: results go stale, approval locks, re-check escalates the
 test("hand edit after a check: going back to the draft, changing the text and pressing Check verifies the new text", async ({ page }) => {
   await page.goto("/review");
   await page.getByRole("button", { name: /Edit after check/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(summary(page)).toContainText(/0\s*clarify.*0\s*escalate/i);
 
-  await page.getByRole("button", { name: "← Edit draft" }).click();
+  await page.getByRole("button", { name: "Edit draft" }).click();
   const body = page.getByLabel("Body");
   await body.fill((await body.inputValue()).replace("save 10%", "save 25%"));
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   // No stale notice and no second click: the result is for the edited text.
   await expect(summary(page)).toContainText(/1\s*escalate/i);
   await expect(page.getByText("Stale: re-check needed.")).toHaveCount(0);
@@ -237,7 +237,7 @@ test("hand edit after a check: going back to the draft, changing the text and pr
 test("sample-data mode: after Generate the button resets to the template draft and says it gives the same draft", async ({ page }) => {
   await page.goto("/review");
   await page.getByRole("button", { name: /Edit after check/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
   await page.getByRole("button", { name: "Generate draft", exact: true }).click();
   const reset = page.getByRole("button", { name: "Reset to template draft" });
   await expect(reset).toBeVisible();
@@ -273,7 +273,7 @@ test("sample-data mode: after Generate the button resets to the template draft a
 test("pre-flight while drafting: a new claim is flagged before the check, selected in the editor, and the full check agrees", async ({ page }) => {
   await page.goto("/review");
   await page.getByRole("button", { name: /Edit after check/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
   const preflight = page.getByRole("region", { name: "Pre-flight" });
   await expect(preflight.getByRole("status")).toContainText(/All \d+ claims pass so far/);
 
@@ -284,7 +284,7 @@ test("pre-flight while drafting: a new claim is flagged before the check, select
   await preflight.getByRole("button", { name: /Self-parking/ }).click();
   expect(await body.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe("Self-parking");
 
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(summary(page)).toContainText(/1\s*escalate/i);
 });
 
@@ -292,8 +292,8 @@ test("owner inbox: SLA countdown, then simulated time auto-escalates the unanswe
   await page.goto("/review");
   await page.getByRole("button", { name: /December rates not set/ }).click();
   await page.getByRole("button", { name: /Act as Property marketer/i }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await page.getByRole("button", { name: "Request clarification" }).first().click();
   await page.getByRole("button", { name: "Send to owner inbox" }).click();
   await expect(page.getByText("Clarification sent").first()).toBeVisible();
@@ -301,7 +301,7 @@ test("owner inbox: SLA countdown, then simulated time auto-escalates the unanswe
   await page.goto("/inbox");
   await expect(page.getByText(/Due in \d+[dhm]/).first()).toBeVisible();
   await page.getByRole("button", { name: "Simulate 24 business hours passing" }).click();
-  await expect(page.getByText("1 ticket(s) auto-escalated.")).toBeVisible();
+  await expect(page.getByText("1 ticket auto-escalated.")).toBeVisible();
   await expect(page.getByText("Auto-escalated").first()).toBeVisible();
 });
 
@@ -309,19 +309,19 @@ test("missing opt-out: every claim passes but CAN-SPAM locks approval until the 
   await page.goto("/review");
   await page.getByRole("button", { name: /without an opt-out/ }).click();
   await page.getByRole("button", { name: /Act as Property marketer/i }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(summary(page)).toContainText(/0\s*escalate/i);
   await expect(page.getByText("1 missing · blocks approval")).toBeVisible();
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await expect(page.getByText(/required elements? missing/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve for send" })).toBeDisabled();
 
-  await page.getByRole("button", { name: "← Back to check" }).click();
+  await page.getByRole("button", { name: "Back to check" }).click();
   await page.getByRole("button", { name: "Simulate the edit" }).click();
   await page.getByRole("button", { name: "Re-check now" }).click();
   await expect(page.getByText("All present")).toBeVisible();
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await page.getByRole("button", { name: "Submit for brand review" }).click();
   await page.getByRole("button", { name: /Act as Brand marketing reviewer/i }).click();
   await page.getByRole("button", { name: "Approve for send" }).click();
@@ -331,8 +331,8 @@ test("missing opt-out: every claim passes but CAN-SPAM locks approval until the 
 test("send window: an email scheduled before its offer may be published → move the send date → every claim passes", async ({ page }) => {
   await page.goto("/review");
   await page.getByRole("button", { name: /scheduled too early/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(summary(page)).toContainText(/[1-9]\d*\s*clarify/i);
   await expect(page.getByText(/Not sendable on Nov 24/)).toBeVisible();
   await page.getByRole("button", { name: /Move send date to Nov 27 and re-check/ }).click();
@@ -344,9 +344,9 @@ test("send window: an email scheduled before its offer may be published → move
 test("approved emails: a registry edit after approval is previewed, flagged as drift, and the audit chain catches tampering", async ({ page }) => {
   await page.goto("/review");
   await page.getByRole("button", { name: /W holiday weekend — clean/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await page.getByRole("button", { name: /Act as Brand marketing reviewer/i }).click();
   await page.getByRole("button", { name: "Approve for send" }).click();
   await expect(page.getByText(/Send window\s*Nov 1 – Dec 15, 2026/)).toBeVisible();
@@ -389,9 +389,9 @@ test("integration API: exact-text approval needs stale records re-verified befor
 
   await page.goto("/review");
   await page.getByRole("button", { name: /Edit after check: marketer adds 'free valet'/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await page.getByRole("button", { name: /Act as Brand marketing reviewer/i }).click();
   await page.getByRole("button", { name: "Approve for send" }).click();
   await expect(page.getByText(/Approved for send by/)).toBeVisible();
@@ -452,7 +452,7 @@ test("data sources page: record inspector, record search, freshness, routing exp
 
 test("each visit to Review starts a clean run; the last review can be resumed from Step 1", async ({ page }) => {
   await page.getByRole("button", { name: /W November rooms/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
   const subject = await page.getByLabel("Subject").inputValue();
   expect(subject.trim()).not.toBe("");
 

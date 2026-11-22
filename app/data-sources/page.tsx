@@ -289,7 +289,7 @@ export default async function DataSourcesPage() {
             {s.href && (
               <dd className="no-print mt-1.5 text-[0.8125rem]">
                 <a href={s.href} className="font-medium text-accent hover:underline">
-                  See the list →
+                  See the list
                 </a>
               </dd>
             )}

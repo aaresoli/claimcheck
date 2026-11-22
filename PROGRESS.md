@@ -593,3 +593,10 @@ and reviewed by Claude Opus 5.5 in a worktree; the demo services on ports 3000 a
   carried into the next run; Step 2 and Step 4 were stale after an owner's approval; study answers were keyed by
   participant code. Six new Playwright tests (all six fail on the previous build); the LLM note checked by hand with an
   unreachable model. Typecheck and lint clean, Vitest 1,377/1,377, build clean, Playwright 79/79.
+
+## UI pass 3 (Nov 22)
+
+- [x] UP.1 Third frontend-design pass (skill already in `.claude/skills`, identical to upstream): decorative arrows off
+  29 buttons and links, "(s)" plurals replaced by `plural()`, solid selected state on the Step 3 switch, Rollout badges
+  and eyebrow removed, queue and Rollout copy in plain words, overview figure notes one fact per line, phone-width
+  caret fix. Typecheck and lint clean, Vitest 1,377/1,377, build clean, Playwright 79/79. No verdict change.

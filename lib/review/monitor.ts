@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { plural } from "@/lib/format";
 import { addDays, formatDate } from "@/lib/dates";
 import { defaultOwnerFor, getOwner, type Registry } from "@/lib/domain/registry";
 import { REASON_LABEL } from "@/lib/domain/labels";
@@ -189,7 +190,7 @@ export function runMonitoring(
       if (isStaleOn(s, asOf)) {
         const when = policy.maintainedBy === "system" ? "today" : `on ${formatDate(asOf)}`;
         const owner = getOwner(s.ownerId, registry);
-        const detail = `"${s.title}" was last verified on ${formatDate(s.lastVerified)} and must be re-verified every ${policy.maxAgeDays} day(s), so it is too old to rely on ${when}. Ask ${owner.role} to re-verify it before sending.`;
+        const detail = `"${s.title}" was last verified on ${formatDate(s.lastVerified)} and must be re-verified every ${plural(policy.maxAgeDays ?? 0, "day")}, so it is too old to rely on ${when}. Ask ${owner.role} to re-verify it before sending.`;
         candidates.push({
           id: alertId(audit.id, "stale", detail),
           auditId: audit.id,
@@ -248,6 +249,6 @@ export function recordMonitoringRun(state: RuntimeState, actor: string): Monitor
   const res = runMonitoring(state, effectiveRegistry(state), nowIso.slice(0, 10), nowIso);
   state.alerts = res.alerts;
   state.monitorRuns = [res.run, ...(state.monitorRuns ?? [])].slice(0, 20);
-  logActivity(state, "monitoring", `${actor} monitoring: ${res.emailsChecked} email(s) checked, ${res.newAlerts.length} new alert(s)`);
+  logActivity(state, "monitoring", `${actor} monitoring: ${plural(res.emailsChecked, "email")} checked, ${plural(res.newAlerts.length, "new alert")}`);
   return res;
 }

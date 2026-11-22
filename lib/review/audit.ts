@@ -1,4 +1,5 @@
 import { formatDate, formatWindow } from "@/lib/dates";
+import { plural } from "@/lib/format";
 import { CLAIM_TYPE_LABEL, linkLabel, REASON_LABEL } from "@/lib/domain/labels";
 import { getBrand, getOwner, getProperty, type Registry } from "@/lib/domain/registry";
 import type { Campaign, Claim, EmailDraft, VerdictRecord } from "@/lib/domain/schemas";
@@ -106,7 +107,7 @@ export function buildAuditRecord(input: {
 
 /** "Nov 1 – Dec 15, 2026 (planned Nov 10, 2026)" — the send dates on which the approved text works. */
 export function sendWindowLine(w: NonNullable<AuditRecord["sendWindow"]>): string {
-  const persistent = w.persistent ? `; ${w.persistent} claim(s) fail on every date` : "";
+  const persistent = w.persistent ? `; ${plural(w.persistent, "claim")} ${w.persistent === 1 ? "fails" : "fail"} on every date` : "";
   if (w.window) return `${formatWindow(w.window)} (planned ${formatDate(w.planned)}${persistent})`;
   if (w.nearest) return `not on the planned ${formatDate(w.planned)}; works ${formatWindow(w.nearest)}${persistent}`;
   return `no workable send date between ${formatWindow(w.range)}${persistent}`;

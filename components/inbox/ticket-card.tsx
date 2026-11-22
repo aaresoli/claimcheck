@@ -120,7 +120,7 @@ export function TicketCard({
               {" "}
               — source approved.{" "}
               <Link href="/review" onClick={markResume} className="font-medium text-accent underline underline-offset-2">
-                Back to the review to re-check →
+                Back to the review to re-check
               </Link>
             </>
           )}

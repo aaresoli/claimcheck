@@ -334,21 +334,21 @@ export default function HowItWorksPage() {
             <strong className="text-ink">Who has authority over what.</strong> There is no single ranking of sources: each content category has its own authority, and every claim card shows
             which one applied.{" "}
             <Link className="text-accent underline" href="/data-sources#authority-h">
-              Content authority map →
+              Content authority map
             </Link>
           </p>
           <p>
             <strong className="text-ink">Regional rules come first.</strong> The campaign&apos;s region tag selects a legal rule set. Those rules are checked before anything else, and a legal
             result overrides every other check.{" "}
             <Link className="text-accent underline" href="/data-sources#legal-rules">
-              US and EU legal rule sets →
+              US and EU legal rule sets
             </Link>
           </p>
           <p>
             <strong className="text-ink">Owner routing.</strong> At a Marriott-managed hotel, Marriott teams own rates, facts and local offers; at a franchised hotel, the owner&apos;s staff do.
             Legal results always go to Legal.{" "}
             <Link className="text-accent underline" href="/data-sources#ownership-h">
-              Owner routing by operating model →
+              Owner routing by operating model
             </Link>
           </p>
         </div>

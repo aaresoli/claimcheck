@@ -13,10 +13,10 @@ const summary = (page: Page) => page.getByLabel("Verdict summary");
 test("audience sweep card allows switching to an eligible segment so perks pass", async ({ page }) => {
   // 1. Load the W elite-perks scene
   await page.getByRole("group", { name: /Demo path/ }).getByRole("button", { name: /W elite perks: same email, two audiences/i }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
 
   // 2. Check it
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
 
   // With members audience, the Gold-level upgrade and late-checkout claims escalate
   await expect(summary(page)).toContainText(/[1-9]\d*\s*escalate/i);

@@ -102,9 +102,9 @@ export function SourcesStep({ scope, loading, onBack, onNext }: { scope: ScopeRe
       <div className="space-y-6 lg:col-span-2">
         <div className="flex flex-wrap justify-between gap-3 border-b border-line-strong pb-5">
           <Button variant="secondary" onClick={onBack}>
-            ← Campaign
+            Back to campaign
           </Button>
-          <Button onClick={onNext}>Draft the email →</Button>
+          <Button onClick={onNext}>Draft the email</Button>
         </div>
         <section>
           <div>

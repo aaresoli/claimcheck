@@ -616,7 +616,7 @@ export function ReviewWorkspace({
               </div>
               <div className="flex items-center gap-2">
                 <ButtonLink href="/queue" variant="ghost" size="sm">
-                  View in queue →
+                  View in queue
                 </ButtonLink>
                 <Badge tone="clarify">Awaiting Brand Approval</Badge>
               </div>
@@ -630,7 +630,7 @@ export function ReviewWorkspace({
                 {submissionRecord.reviewedAt ? formatDate(submissionRecord.reviewedAt) : "review"}.
               </span>
               <ButtonLink href="/queue" variant="ghost" size="sm">
-                View in queue →
+                View in queue
               </ButtonLink>
             </div>
           )}

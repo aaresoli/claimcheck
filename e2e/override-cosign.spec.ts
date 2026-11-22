@@ -20,15 +20,15 @@ test("escalation override co-signing flow: brand reviewer requests override -> p
 
   // 1. Select W elite-perks scene (w-upgrade-wrong-audience)
   await page.getByRole("button", { name: /W elite perks: same email, two audiences/ }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
 
   // Step 4 verify claims - check room upgrade is flagged
   const claims = page.getByRole("list", { name: "Claims", exact: true });
   await expect(claims.filter({ hasText: "room upgrade" })).toBeVisible();
 
   // Advance to Step 5 Approval
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
 
   // Ensure acting as Brand marketing reviewer
   const actAsReviewer = page.getByRole("button", { name: /Act as Brand marketing reviewer/i });

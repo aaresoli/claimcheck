@@ -38,7 +38,7 @@ export function TargetsScorecard({ rows }: { rows: TargetRow[] }) {
             <p className="max-w-[90ch] text-[0.8125rem] leading-5 text-ink-soft sm:col-span-3">
               {r.note}{" "}
               <Link href={r.href} className="font-medium whitespace-nowrap text-accent hover:underline">
-                Evidence →
+                Evidence
               </Link>
             </p>
           </li>

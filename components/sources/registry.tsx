@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { plural } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { owners } from "@/data/owners";
 import { properties } from "@/data/properties";
@@ -212,7 +213,7 @@ export function Registry({
       </div>
       </div>
       <p className="flex flex-wrap items-center gap-x-1 gap-y-1 pt-1 text-sm leading-6 text-ink-soft tabular-nums">
-        Showing {filtered.length} of {sources.length} sources · {Object.keys(overrides).length} runtime override(s)
+        Showing {filtered.length} of {sources.length} sources · {plural(Object.keys(overrides).length, "runtime override")}
         {view === "table" && !narrowed && (
           <span className="inline-flex gap-1 max-sm:-ml-2 sm:ml-3">
             <button type="button" className="rounded-md px-2 py-0.5 font-medium text-accent hover:bg-accent-soft max-sm:min-h-10" onClick={() => setOpenGroups(new Set(ClaimType.options))}>
@@ -561,14 +562,14 @@ function Drawer({
                 ) : (
                   <>
                     <p className="font-medium text-ink">
-                      Saving would change {impact.rows.length} approved email(s){impact.rows.some((r) => r.worse) ? " — they would need a re-check before sending" : ""}:
+                      Saving would change {plural(impact.rows.length, "approved email")}{impact.rows.some((r) => r.worse) ? " — they would need a re-check before sending" : ""}:
                     </p>
                     <ul className="mt-1.5 space-y-1.5">
                       {impact.rows.map((r) => (
                         <li key={r.auditId}>
                           <span className="font-medium text-ink">“{r.subject}”</span> <span className="text-ink-soft">({r.propertyName}, send {formatDate(r.sendDate)})</span>
                           <span className="block text-ink-soft">
-                            {r.worse ? `${r.worse} claim(s) would stop passing` : ""}
+                            {r.worse ? `${plural(r.worse, "claim")} would stop passing` : ""}
                             {r.worse && r.better ? " · " : ""}
                             {r.better ? `${r.better} would start passing` : ""}
                           </span>

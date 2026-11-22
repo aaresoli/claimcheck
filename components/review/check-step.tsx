@@ -259,10 +259,10 @@ export function CheckStep({
           {/* The step's navigation, together: back to the draft, on to approval. */}
           <div className="flex items-center gap-2 sm:ml-auto sm:shrink-0">
             <Button variant="ghost" size="sm" onClick={onBack} className="max-sm:flex-1 not-disabled:hover:bg-paper">
-              ← Edit draft
+              Edit draft
             </Button>
             <Button size="sm" onClick={onNext} className="max-sm:flex-1">
-              Approval →
+              Continue to approval
             </Button>
           </div>
         </div>
@@ -650,10 +650,13 @@ export function FidelityControl({ fidelity: f, voice, stale }: { fidelity: Retur
         <span className="font-semibold text-ink">Brand fidelity</span>
         {gate(f.factual.ok, f.factual.ok ? "facts" : `facts (${f.factual.unverified})`)}
         {gate(f.compliance.ok, f.compliance.ok ? "compliance" : `compliance (${f.compliance.issues})`)}
-        <span className="text-ink-soft">
-          voice <span className="font-semibold tabular-nums">{voice.overall.toFixed(1)}</span>/5
+        {/* The caret stays with the last item, so on a narrow screen it never wraps onto a line of its own. */}
+        <span className="inline-flex items-center gap-x-2 whitespace-nowrap text-ink-soft">
+          <span>
+            voice <span className="font-semibold tabular-nums">{voice.overall.toFixed(1)}</span>/5
+          </span>
+          <span aria-hidden className="text-muted">▾</span>
         </span>
-        <span aria-hidden className="text-muted">▾</span>
         <span className="sr-only">{f.summary}</span>
       </summary>
       <div className="absolute left-0 z-30 mt-2 w-[min(24rem,calc(100vw-3rem))] rounded-lg border border-line-strong bg-paper p-4 shadow-lg">

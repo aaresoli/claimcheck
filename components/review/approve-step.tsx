@@ -156,7 +156,7 @@ export function ApproveStep({
               </p>
               <div className="pt-1 flex items-center gap-2">
                 <ButtonLink href="/queue" variant="secondary" size="sm">
-                  Open review queue →
+                  Open review queue
                 </ButtonLink>
               </div>
             </div>
@@ -288,7 +288,7 @@ export function ApproveStep({
                     </Button>
                   )}
                   <ButtonLink href="/queue" variant="ghost" size="sm">
-                    View review queue →
+                    View review queue
                   </ButtonLink>
                 </div>
               )}
@@ -346,7 +346,7 @@ export function ApproveStep({
               {persona?.kind === "reviewer" && (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                   <ButtonLink href="/queue" variant="ghost" size="sm">
-                    ← Back to review queue
+                    Back to review queue
                   </ButtonLink>
                   <Button
                     variant="secondary"
@@ -398,7 +398,7 @@ export function ApproveStep({
           <p className="font-label w-full text-[0.8125rem] text-ink-soft sm:w-auto">Approving as: <span className="font-medium text-ink">{persona?.label ?? "Brand marketing reviewer"}</span></p>
           <div className="flex w-full flex-col gap-2 sm:ml-auto sm:w-auto sm:flex-row sm:items-center">
           <Button variant="secondary" onClick={onBack}>
-            ← Back to check
+            Back to check
           </Button>
           <Button
             onClick={() => onApprove(unresolved.length ? justification : null)}
@@ -503,7 +503,7 @@ function Approved({
               Start a new review
             </Button>
             <Link href="/inbox" className="self-center text-sm text-accent hover:underline">
-              Owner inbox →
+              Open owner inbox
             </Link>
           </div>
         </CardBody>

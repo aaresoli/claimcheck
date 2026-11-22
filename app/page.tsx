@@ -22,8 +22,26 @@ export const dynamic = "force-dynamic";
 
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 
+/** The target on the first line, then one fact per line: a run of facts joined by dots is hard to read at this size. */
 function Metric({ label, value, target, ok, note }: { label: string; value: string; target: string; ok: boolean; note: string }) {
-  return <Figure label={label} value={value} note={<><span aria-hidden className={cn("mr-1", ok ? "text-pass" : "text-escalate")}>{ok ? "✓" : "✗"}</span>target {target} · {note}</>} />;
+  return (
+    <Figure
+      label={label}
+      value={value}
+      note={
+        <span className="block space-y-0.5">
+          <span className="block">
+            <span aria-hidden className={cn("mr-1", ok ? "text-pass" : "text-escalate")}>{ok ? "✓" : "✗"}</span>
+            Target {target}
+            <span className="sr-only">{ok ? ", met" : ", not met"}</span>
+          </span>
+          {note.split(" · ").map((fact) => (
+            <span key={fact} className="block">{fact}</span>
+          ))}
+        </span>
+      }
+    />
+  );
 }
 
 // The sample registry and scripted scenarios are static; the demo clock affects neither this check nor its windows.
@@ -153,10 +171,10 @@ export default function OverviewPage() {
               </FigureRow>
               <div className="flex flex-wrap gap-x-6 gap-y-2">
               <Link href="/evaluate" className="block text-sm font-medium text-accent hover:underline">
-                Full evaluation, failure modes and human study →
+                Full evaluation, failure modes and human study
               </Link>
               <Link href="/research" className="block text-sm font-medium text-accent hover:underline">
-                How strong is this evidence? Research notes →
+                How strong is this evidence? Research notes
               </Link>
               </div>
             </>
@@ -176,7 +194,7 @@ export default function OverviewPage() {
           {rM ? "Blind Holdout R is the honest number" : "First runs on fresh sets are the honest numbers"}: on new copy ClaimCheck is a triage aid that sends work to a person, not a gate that approves copy.
           Development scores are higher because their misses were fixed, and every set is small and synthetic.{" "}
           <Link href="/research#first-contact" className="font-medium text-accent hover:underline">
-            Research notes →
+            Research notes
           </Link>
         </p>
       </section>
@@ -220,7 +238,7 @@ export default function OverviewPage() {
               ))}
             </ul>
             <Link href="/why" className="mt-3 inline-block text-sm font-medium text-accent hover:underline">
-              The cases behind this →
+              The cases behind this
             </Link>
           </div>
           {/* The question is what the other two columns lead to, so it is the one set large, against the accent rule. */}

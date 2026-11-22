@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { plural } from "@/lib/format";
 import { recordMonitoringRun } from "@/lib/review/monitor";
 import { emptyState, type MonitorRun } from "@/lib/runtime/types";
 
@@ -12,7 +13,7 @@ describe("recordMonitoringRun (S1)", () => {
     expect(state.monitorRuns).toHaveLength(20);
     expect(state.monitorRuns[0]).toEqual(res.run);
     expect(state.monitorRuns.some((r) => r.id === "RUN-old-19")).toBe(false);
-    expect(state.activity[0].message).toBe(`Invented Tester ran monitoring: ${res.emailsChecked} email(s) checked, ${res.newAlerts.length} new alert(s)`);
+    expect(state.activity[0].message).toBe(`Invented Tester ran monitoring: ${plural(res.emailsChecked, "email")} checked, ${plural(res.newAlerts.length, "new alert")}`);
     expect(state.activity[0].type).toBe("monitoring");
   });
 });

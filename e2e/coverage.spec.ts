@@ -12,8 +12,8 @@ test.beforeEach(async ({ page }) => {
 
 test("check step shows what was not examined; the toggle works; approval shows the notice", async ({ page }) => {
   await page.getByRole("group", { name: /Demo path/ }).getByRole("button", { name: "W November rooms — destination fee missing" }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
 
   const summary = page.getByLabel("Verdict summary");
   await expect(summary).toContainText(/2\s*escalate/i);
@@ -42,7 +42,7 @@ test("check step shows what was not examined; the toggle works; approval shows t
   await page.getByRole("tab", { name: /Pass \(/ }).click();
   await expect(page.getByTestId("pass-scope").first()).toContainText(/^Confirms “.+”/);
 
-  await page.getByRole("button", { name: "Approval →" }).click();
+  await page.getByRole("button", { name: "Continue to approval" }).click();
   await expect(page.getByTestId("not-examined-notice")).toHaveText(
     n === 1
       ? "1 sentence was not examined by ClaimCheck. Approving confirms you have read it."
@@ -54,8 +54,8 @@ test("check step shows what was not examined; the toggle works; approval shows t
 for (const width of [1280, 390]) test(`the coverage line and count fit ${width} px with no sideways scroll`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   await page.getByRole("group", { name: /Demo path/ }).getByRole("button", { name: "W November rooms — destination fee missing" }).click();
-  await page.getByRole("button", { name: "Draft the email →" }).click();
-  await page.getByRole("button", { name: "Check every claim →" }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(page.getByTestId("coverage-line")).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);

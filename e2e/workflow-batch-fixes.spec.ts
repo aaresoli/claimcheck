@@ -14,8 +14,8 @@ test.describe("R6.9 Workflow features: Apply all safe fixes & Batch owner reques
   test("destination-fee scene: click 'Apply all safe fixes' and see 0 ESCALATE", async ({ page }) => {
     await page.goto("/review");
     await page.getByRole("button", { name: /destination fee missing/i }).click();
-    await page.getByRole("button", { name: "Draft the email →" }).click();
-    await page.getByRole("button", { name: "Check every claim →" }).click();
+    await page.getByRole("button", { name: "Draft the email" }).click();
+    await page.getByRole("button", { name: "Check every claim" }).click();
 
     await expect(summary(page)).toContainText(/2\s*escalate/i);
 
@@ -31,8 +31,8 @@ test.describe("R6.9 Workflow features: Apply all safe fixes & Batch owner reques
     await page.goto("/review");
     await page.getByRole("button", { name: /December rates not set/i }).click();
     await page.getByRole("button", { name: /Act as Property marketer/i }).click();
-    await page.getByRole("button", { name: "Draft the email →" }).click();
-    await page.getByRole("button", { name: "Check every claim →" }).click();
+    await page.getByRole("button", { name: "Draft the email" }).click();
+    await page.getByRole("button", { name: "Check every claim" }).click();
 
     await expect(summary(page)).toContainText(/2\s*clarify/i);
 
