@@ -12,7 +12,7 @@ import type {
   RolloutEmailCell,
   RolloutHotelSummary,
 } from "@/lib/review/rollout";
-import { STORAGE_KEY, initialState } from "@/components/review/state";
+import { STORAGE_KEY, initialState, markResume } from "@/components/review/state";
 import { BrandChip } from "@/components/badges";
 import { VerdictChip } from "@/components/verdict";
 import { Button } from "@/components/ui/button";
@@ -194,6 +194,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
         step: 1 as const,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(reviewState));
+      markResume();
     } catch {
       // client storage unavailable or blocked
     }

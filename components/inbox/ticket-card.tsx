@@ -18,6 +18,7 @@ import { can } from "@/lib/auth/permissions";
 import type { Persona } from "@/data/personas";
 import { RolePrompt } from "@/components/auth/role-prompt";
 import { RecordPanel, RecordHeader, RecordBody, RecordFacts } from "@/components/records/record";
+import { markResume } from "@/components/review/state";
 
 export function TicketCard({
   ticket: t,
@@ -118,7 +119,7 @@ export function TicketCard({
             <>
               {" "}
               — source approved.{" "}
-              <Link href="/review" className="font-medium text-accent underline underline-offset-2">
+              <Link href="/review" onClick={markResume} className="font-medium text-accent underline underline-offset-2">
                 Back to the review to re-check →
               </Link>
             </>

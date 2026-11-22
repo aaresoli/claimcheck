@@ -36,7 +36,47 @@ export interface ReviewState {
 /** Bumped when the saved review's shape changes (v2: authority and routing; v3: checked text + hash, next steps). */
 export const STORAGE_KEY = "claimcheck.review.v3";
 
+/** The last run's review, set aside when a new visit to Review starts a clean run, so it can still be resumed. */
+export const PREVIOUS_KEY = "claimcheck.review.v3.previous";
+
+/** Per-tab, one-shot: the next visit to Review continues the saved review instead of starting a new run. */
+const RESUME_KEY = "claimcheck.review.resume";
+
+/**
+ * Call before navigating to Review when the trip continues the saved review (a hand-off from another page, or coming
+ * back from the owner inbox or queue). Any other visit to Review starts a clean run.
+ */
+export function markResume(): void {
+  try {
+    sessionStorage.setItem(RESUME_KEY, "1");
+  } catch {
+    /* storage blocked: Review starts a clean run */
+  }
+}
+
+/** Whether this visit should continue the saved review. Read-only, so it is safe in a state initializer. */
+export function resumeRequested(): boolean {
+  try {
+    return sessionStorage.getItem(RESUME_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function clearResume(): void {
+  try {
+    sessionStorage.removeItem(RESUME_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 export const emptyDraft: EmailDraft = { subject: "", preheader: "", body: "" };
+
+/** A review worth offering to resume: it got past Step 1 or has a draft. */
+export function hasProgress(s: Pick<ReviewState, "step" | "draft">): boolean {
+  return s.step > 1 || Boolean(s.draft.subject.trim() || s.draft.body.trim());
+}
 
 export function keyOf(campaign: Campaign, draft?: EmailDraft): string {
   return JSON.stringify(draft ? { campaign, draft } : { campaign });

@@ -582,3 +582,9 @@ and reviewed by Claude Opus 5.5 in a worktree; the demo services on ports 3000 a
   Do not list names absolute words and label lines; non-breaking hyphens in a model draft become plain ones. Live run
   (nemotron-3.5-lightning:30b): Regenerate accepted 19/19 (was 11/19), first Generate 9/19 (was 5/19). Verifier
   unchanged; 0 corpus verdict differences; Vitest 1,377/1,377; build clean; `docs/DRAFTER_PROMPT.md` regenerated.
+
+## Clean run per visit (Nov 21)
+
+- [x] CR.1 A new visit to Review no longer restores last run's draft: Step 1, empty draft, and a **Resume last review**
+  offer; hand-offs (owner inbox re-check, Rollout, Approved, links out of the workspace) still continue the review.
+  Typecheck and lint clean, Vitest 1,377/1,377, build clean, Playwright 73/73 (one new test). UI only, no verdict change.

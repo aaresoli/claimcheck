@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Campaign, EmailDraft } from "@/lib/domain/schemas";
 import { tamperDemoAction } from "@/app/actions/registry";
-import { initialState, STORAGE_KEY, type ReviewState } from "@/components/review/state";
+import { initialState, markResume, STORAGE_KEY, type ReviewState } from "@/components/review/state";
 import { Button } from "@/components/ui/button";
 import { can } from "@/lib/auth/permissions";
 import type { Persona } from "@/data/personas";
@@ -23,6 +23,7 @@ export function ReopenButton({ campaign, draft, reviewer, label = "Re-open in re
         } catch {
           /* storage blocked: the review page starts fresh instead */
         }
+        markResume();
         router.push("/review");
       }}
     >

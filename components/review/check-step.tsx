@@ -19,7 +19,7 @@ import { DiffPreview, EmailPreview } from "./email-preview";
 import { VerdictCounts } from "./verdict-counts";
 import { claimSentenceScope, coverageForCampaign, notExaminedRanges, passScopeNote } from "@/lib/review/coverage";
 import { SendWindowPanel } from "./send-window";
-import type { ReviewState } from "./state";
+import { markResume, type ReviewState } from "./state";
 
 type Filter = "attention" | "all" | "pass";
 
@@ -159,6 +159,7 @@ export function CheckStep({
     try {
       await onRequestAllFromOwners(batchNote);
       setBatchSuccess(true);
+      markResume();
       router.push("/inbox");
     } catch {
       setBatchError("Couldn't create requests. Please verify your permissions.");

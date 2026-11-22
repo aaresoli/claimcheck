@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition, type MouseEvent } from "react";
 import type { Scenario } from "@/data/scenarios";
 import type { Persona } from "@/data/personas";
 import { can } from "@/lib/auth/permissions";
@@ -34,17 +34,55 @@ import { CheckStep, ticketKey } from "./check-step";
 import { DraftStep } from "./draft-step";
 import { SourcesStep } from "./sources-step";
 import { Stepper } from "./stepper";
-import { emptyDraft, initialState, keyOf, STORAGE_KEY, type ReviewState, type Step } from "./state";
+import {
+  clearResume,
+  emptyDraft,
+  hasProgress,
+  initialState,
+  keyOf,
+  markResume,
+  PREVIOUS_KEY,
+  resumeRequested,
+  STORAGE_KEY,
+  type ReviewState,
+  type Step,
+} from "./state";
 import { StudyDecisionForm } from "@/components/evaluate/study-form";
 
-function restore(): ReviewState | null {
+function readSaved(key: string): ReviewState | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return null;
     const saved = JSON.parse(raw) as ReviewState;
     return CampaignSchema.safeParse(saved.campaign).success ? { ...initialState(saved.campaign), ...saved } : null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Each visit to Review starts a clean run, so last run's draft never shows up in a new one. A hand-off (see
+ * `markResume`) continues the saved review instead. A clean start sets the saved review aside so Step 1 can offer it
+ * back; an untouched one doesn't replace a review already set aside.
+ */
+function restore(): ReviewState | null {
+  const saved = readSaved(STORAGE_KEY);
+  if (resumeRequested()) return saved;
+  if (saved && hasProgress(saved)) {
+    try {
+      localStorage.setItem(PREVIOUS_KEY, JSON.stringify(saved));
+    } catch {
+      /* storage blocked: nothing to resume later */
+    }
+  }
+  return null;
+}
+
+function forgetPrevious() {
+  try {
+    localStorage.removeItem(PREVIOUS_KEY);
+  } catch {
+    /* ignore */
   }
 }
 
@@ -78,6 +116,12 @@ export function ReviewWorkspace({
         ? { ...initialState(study.campaign), draft: study.draft, draftOrigin: "pasted", step: 2 }
         : restore() ?? initialState(scenarios[0].campaign),
   );
+  // The review set aside by a clean start, offered back on Step 1 until this run gets going.
+  const [previous, setPrevious] = useState<ReviewState | null>(() => (study || submission ? null : readSaved(PREVIOUS_KEY)));
+  // The resume request is one-shot: clear it once this visit has used it (not in the initializer, which may run twice).
+  useEffect(() => {
+    if (!study && !submission) clearResume();
+  }, [study, submission]);
   const [busy, startTransition] = useTransition();
   const [busyWhat, setBusyWhat] = useState<null | "scope" | "generate" | "check" | "approve" | "submit" | "return">(null);
   const [error, setError] = useState<string | null>(null);
@@ -408,7 +452,24 @@ export function ReviewWorkspace({
     });
   };
 
+  const onResumePrevious = () => {
+    if (!previous) return;
+    setState({ ...previous, reviewer: state.reviewer });
+    setPrevious(null);
+    forgetPrevious();
+    setModeNote(undefined);
+  };
+
+  // Leaving through the workspace's own links (owner inbox, queue) is a round trip: coming back continues this review.
+  const onLinkClickCapture = (e: MouseEvent) => {
+    if (study || submission) return;
+    const a = (e.target as HTMLElement).closest("a");
+    if (a && a.target !== "_blank" && a.origin === window.location.origin && a.pathname !== "/review") markResume();
+  };
+
   const onNew = () => {
+    setPrevious(null);
+    forgetPrevious();
     setState({ ...initialState(state.campaign), reviewer: state.reviewer });
     setSubmissionRecord(undefined);
     setShowRevisionDiff(false);
@@ -422,8 +483,10 @@ export function ReviewWorkspace({
       ? { label: scenario.edit.label, onApply: () => patch({ draft: applyScenarioEdit(state.draft, scenario.edit!) }) }
       : null;
 
+  const offerResume = previous && state.step === 1 && !hasProgress(state);
+
   return (
-    <div>
+    <div onClickCapture={onLinkClickCapture}>
       {/* The page band holds what stays put through the five steps: the title, the campaign and the progress rail. */}
       <div className="page-band mb-8 pb-5! sm:pb-6!">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
@@ -544,6 +607,23 @@ export function ReviewWorkspace({
       {study && <div className="mb-6"><p className="mb-2 text-sm text-ink-soft">Human study: inspect this email with ClaimCheck, then record your decision.</p><StudyDecisionForm sessionId={study.sessionId} emailId={study.emailId} condition="tool" participantCode={study.participantCode} draft={study.draft} ready={Boolean(state.check && state.checkedKey === keyOf(study.campaign, study.draft))} /></div>}
 
       <div aria-live="polite" className={busy ? "opacity-[0.98]" : undefined}>
+        {previous && offerResume && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-canvas px-4 py-3 text-sm text-ink-soft ring-1 ring-line ring-inset">
+            <span className="min-w-0">
+              This is a new review. Your last one
+              {previous.draft.subject.trim() ? (
+                <>
+                  {" "}
+                  (<span className="text-ink">&ldquo;{previous.draft.subject.trim()}&rdquo;</span>)
+                </>
+              ) : null}{" "}
+              is saved at step {previous.step}.
+            </span>
+            <Button variant="ghost" size="sm" onClick={onResumePrevious} className="-my-1">
+              Resume last review
+            </Button>
+          </div>
+        )}
         {state.step === 1 && (
           <CampaignStep
             campaign={state.campaign}

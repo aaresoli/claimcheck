@@ -2297,3 +2297,13 @@ worktree, so the two live demo services kept serving `main`. Findings and figure
   check's reasons fixes; giving it the Regenerate loop is the owner's call.
 - **Open:** the verifier does not match "Wi‑Fi" written with a non-breaking hyphen (U+2011) to the Wi-Fi source; the
   drafter output is normalized, but a pasted email with that character still gets CLARIFY.
+
+### Clean run per visit (Nov 21)
+
+- **Each visit to Review starts a clean run.** The in-progress review used to be restored on every visit, so a new
+  demo run walked into last run's draft at Step 3. Now a visit starts at Step 1 with an empty draft, and the old
+  review is set aside (`claimcheck.review.v3.previous`) behind a one-line **Resume last review** offer on Step 1.
+  Hand-offs still continue the saved review through a one-shot per-tab flag (`markResume`): the owner inbox's "Back to
+  the review to re-check", the batch "Send to owners & open inbox", Rollout's "Open in Review", Approved's "Re-open
+  in review", and any link inside the workspace (inbox, queue) for the trip back. Start over and Reset demo also drop
+  the set-aside review. Kept in browser storage: it is a per-viewer convenience, not shared state.

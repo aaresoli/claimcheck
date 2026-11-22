@@ -449,3 +449,28 @@ test("data sources page: record inspector, record search, freshness, routing exp
   await expect(page.getByRole("heading", { name: "Data-owner briefing" })).toBeVisible();
   await page.getByRole("button", { name: "Close preview" }).click();
 });
+
+test("each visit to Review starts a clean run; the last review can be resumed from Step 1", async ({ page }) => {
+  await page.getByRole("button", { name: /W November rooms/ }).click();
+  await page.getByRole("button", { name: "Draft the email →" }).click();
+  const subject = await page.getByLabel("Subject").inputValue();
+  expect(subject.trim()).not.toBe("");
+
+  // Coming back to Review (nav link, new tab, next day) is a new run: Step 1, and no draft from the last one.
+  await page.goto("/review");
+  const resume = page.getByRole("button", { name: "Resume last review" });
+  await expect(resume).toBeVisible();
+  await expect(page.getByText(subject.trim())).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Review steps" }).getByRole("button", { name: /Write email/ })).toBeDisabled();
+
+  await resume.click();
+  await expect(page.getByLabel("Subject")).toHaveValue(subject);
+  await expect(resume).toHaveCount(0);
+
+  // Start over discards it for good.
+  await page.goto("/review");
+  await page.getByRole("button", { name: "Resume last review" }).click();
+  await page.getByRole("button", { name: "Start over" }).click();
+  await page.goto("/review");
+  await expect(page.getByRole("button", { name: "Resume last review" })).toHaveCount(0);
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { STORAGE_KEY } from "@/components/review/state";
+import { PREVIOUS_KEY, STORAGE_KEY } from "@/components/review/state";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { resetDemoAction } from "@/app/actions/registry";
@@ -29,6 +29,7 @@ export function ResetDemo({ size = "sm" }: { size?: "sm" | "md" } = {}) {
             await resetDemoAction();
             try {
               localStorage.removeItem(STORAGE_KEY);
+              localStorage.removeItem(PREVIOUS_KEY);
             } catch {
               /* ignore */
             }
