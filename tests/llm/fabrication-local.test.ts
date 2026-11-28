@@ -10,7 +10,7 @@ import { parseFabricationArgs, runFabricationTest } from "@/lib/llm/fabrication"
 import { staticRegistry } from "@/lib/domain/registry";
 
 /** The fabrication stress test on the local Ollama model, with a stubbed fetch (no model is ever called here). */
-type Body = { model: string; options: { temperature: number; num_predict: number }; prompt: string };
+type Body = { model: string; keep_alive?: string; options: { temperature: number; num_predict: number }; prompt: string };
 const draftReply = (body = "Holiday weekends are on. [NEEDS SOURCE: spa credit amount]\n\nTerms and conditions apply. Unsubscribe") =>
   new Response(JSON.stringify({ response: JSON.stringify({ subject: "Holidays", preheader: "Holidays", body, usedSourceIds: [] }), done_reason: "stop" }), { status: 200 });
 
@@ -60,6 +60,16 @@ describe("fabrication stress test on the local model", () => {
     expect(stub.bodies.map((b) => b.options.temperature)).toEqual([1.0, 0.2, 0]);
     expect(stub.bodies[0].model).toBe("m1");
     expect(stub.bodies[1].model).toBe(DEFAULT_OLLAMA_MODEL);
+  });
+
+  it("asks Ollama to keep the model loaded (60m unless CLAIMCHECK_OLLAMA_KEEP_ALIVE says otherwise), so a pause doesn't force a reload", async () => {
+    vi.stubEnv("CLAIMCHECK_LLM", "ollama");
+    const stub = stubOllama(() => draftReply());
+    const campaign = FABRICATION_BRIEFS[0].campaign;
+    await llmGenerateDraft(campaign, staticRegistry, {});
+    vi.stubEnv("CLAIMCHECK_OLLAMA_KEEP_ALIVE", "2h");
+    await llmGenerateDraft(campaign, staticRegistry, {});
+    expect(stub.bodies.map((b) => b.keep_alive)).toEqual(["60m", "2h"]);
   });
 
   it("runs sequentially, records failed and timed-out calls, continues, and marks a --limit run partial", async () => {

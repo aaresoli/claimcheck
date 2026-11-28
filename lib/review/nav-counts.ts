@@ -7,7 +7,8 @@ import { canViewSubmission } from "./queue";
 /**
  * The live counts on the masthead: how much work waits on each workflow page, so the closed loop is visible from any
  * page. Pure over the runtime state and the effective registry; the same numbers the pages themselves show.
- * - queue: for a reviewer, franchise submissions awaiting review plus escalation overrides awaiting a co-sign; for a
+ * - queue: for a reviewer, franchise submissions awaiting review plus other reviewers' escalation overrides awaiting a
+ *   co-sign (nobody co-signs their own); for a
  *   franchise marketer, their own submissions returned with feedback. Other personas see none (the queue isn't theirs).
  * - inbox: open owner tickets plus open monitoring alerts.
  * - approved: approved emails with a claim that no longer passes against the registry as it is now (drift), re-checked
@@ -23,7 +24,7 @@ export function navCounts(state: RuntimeState, registry: Registry, persona: Pers
   const visible = state.submissions.filter((s) => canViewSubmission(persona, s));
   const queue =
     persona.kind === "reviewer"
-      ? visible.filter((s) => s.status === "pending").length + (state.overrideRequests ?? []).filter((r) => r.status === "awaiting_cosign").length
+      ? visible.filter((s) => s.status === "pending").length + (state.overrideRequests ?? []).filter((r) => r.status === "awaiting_cosign" && r.requestedBy.personaId !== persona.id).length
       : persona.kind === "marketer"
         ? visible.filter((s) => s.status === "returned").length
         : 0;

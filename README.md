@@ -156,7 +156,8 @@ A second instance from the same checkout (for example LLM mode beside rules-only
 **Local LLM (no API key):** set `CLAIMCHECK_LLM=ollama` in `.env.local` to use an [Ollama](https://ollama.com) server
 instead (`OLLAMA_URL`, default `http://127.0.0.1:11434`; `CLAIMCHECK_OLLAMA_MODEL`, default `nemotron-3.5-lightning:30b`, a
 ~24 GB model that runs on a DGX Spark; needs Ollama 0.40 or newer). Calls use Ollama's JSON-schema structured output, get a
-120 s timeout (the first call loads the model) and the same Zod validation and fallback. Before pulling a larger model on
+120 s timeout (the first call loads the model) and the same Zod validation and fallback. Each call asks Ollama to keep the
+model loaded for `CLAIMCHECK_OLLAMA_KEEP_ALIVE` (default `60m`; Ollama's own default is 5 minutes), so a pause doesn't force a reload. Before pulling a larger model on
 a unified-memory machine, keep weights + KV cache well under total RAM and cap `OLLAMA_CONTEXT_LENGTH`.
 
 ---

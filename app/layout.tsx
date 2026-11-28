@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SiteNav } from "@/components/site-nav";
-import { llmConfigured } from "@/lib/llm/config";
+import { llmConfigured, llmModel, llmProvider } from "@/lib/llm/config";
 import { currentPersona } from "@/lib/auth/session";
 import { navCounts, type NavCounts } from "@/lib/review/nav-counts";
 import { effectiveRegistry, readState } from "@/lib/runtime/store";
@@ -40,7 +40,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           Sample data for a university capstone — not Marriott data or systems.
         </div>
-        <SiteNav mode={llmConfigured() ? "llm" : "mock"} persona={persona} counts={counts} />
+        <SiteNav
+          mode={llmConfigured() ? "llm" : "mock"}
+          llm={llmConfigured() ? { local: llmProvider() === "ollama", model: llmModel() } : undefined}
+          persona={persona}
+          counts={counts}
+        />
         <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
           {children}
         </main>

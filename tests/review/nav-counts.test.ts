@@ -59,6 +59,25 @@ describe("masthead workflow counts", () => {
     expect(navCounts(state, staticRegistry, owner).queue).toBe(0);
   });
 
+  it("never count a reviewer's own co-sign request as waiting on them", () => {
+    const req = (id: string, by: string, status: "awaiting_cosign" | "cosigned" = "awaiting_cosign") => ({
+      id,
+      campaign: s.campaign,
+      draft: s.draft,
+      textHash: textHash(s.draft),
+      campaignKey: "k",
+      resultDigest: "d",
+      justification: "j",
+      escalatedItems: [],
+      requestedBy: { personaId: by, label: by },
+      requestedAt: "2026-11-10T15:00:00.000Z",
+      status,
+    });
+    const state: RuntimeState = { ...emptyState(), overrideRequests: [req("o1", "rev-brand"), req("o2", "rev-lead"), req("o3", "rev-lead", "cosigned")] };
+    expect(navCounts(state, staticRegistry, getPersona("rev-brand")).queue).toBe(1);
+    expect(navCounts(state, staticRegistry, getPersona("rev-lead")).queue).toBe(1);
+  });
+
   it("count an approved email as drifted only once a source it relies on no longer holds", () => {
     const state: RuntimeState = { ...emptyState(), audits: [approve()] };
     expect(navCounts(state, staticRegistry, getPersona("rev-brand")).approved).toBe(0);

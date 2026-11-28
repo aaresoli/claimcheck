@@ -623,3 +623,12 @@ and reviewed by Claude Opus 5.5 in a worktree; the demo services on ports 3000 a
   result); and its Holdout R false-alarm breakdown (R failures are not read).
 - Checks: typecheck and lint clean, Vitest 1,381/1,381 (140 files), build clean, Playwright 79/79; verdict snapshot 0
   claim-level differences. Screenshots checked at 1440 and 390 px.
+- [x] RF.4 (Nov 28, second review of RF.1–RF.3) `/api-docs` listed `monitor/run` as GET (it is POST; the OpenAPI
+  document was right); a reviewer's own co-sign request no longer counts toward their Queue badge (nobody co-signs their
+  own); badges refresh after Review-workspace actions that don't reload the page (`refreshNavCounts()` in
+  `lib/nav-refresh.ts`: owner requests, approve, submit, resubmit, return); the More menu no longer calls the API
+  dry-run only. Ollama calls send `keep_alive` (`CLAIMCHECK_OLLAMA_KEEP_ALIVE`, default 60m; Ollama unloads after 5 min
+  by default, so the first call after a pause reloaded ~25 GB); not part of the replay-cache key, no output change;
+  DEMO_SCRIPT has a warm-up step. The LLM pill reads **Local LLM** on an Ollama instance, with the model in its tooltip
+  (and on very wide screens). Not taken: an Ollama status popover and warm-up button (new route and live failure
+  surface before the presentation), and a "zero external data egress" claim (not yet traced). 2 new unit tests.

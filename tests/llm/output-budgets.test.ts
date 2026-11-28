@@ -51,8 +51,12 @@ describe("extraction request for an email of 2,000 characters or fewer (B4)", ()
     expect(body.prompt).toBe("Send date: 2026-10-20.\n\nSUBJECT: Invented weekend note\nPREHEADER: A short invented preheader\nBODY:\nStay two nights in an invented city.\n\nRates from $189 per night through the invented season.\n\nUnsubscribe at the invented link.");
     expect(body.system.startsWith(`${SYSTEM}\n\nRespond only with JSON matching this JSON Schema:\n`)).toBe(true);
     expect(body.options.num_predict).toBe(4000);
-    // The whole request body, captured from the code before the change.
-    expect(createHash("sha256").update(http.raw[0]).digest("hex")).toBe("354856643355f4ada8b16c371f5d7b09f6afe9d87bd31fff6d520f425e93aa21");
+    // The whole request body, captured from the code before the change. The one later addition is `keep_alive` (Nov 28):
+    // it tells Ollama how long to keep the model in memory and has no effect on sampling or the answer, so it is taken
+    // out and everything else must still hash to the original bytes.
+    const { keep_alive: keepAlive, ...rest } = JSON.parse(http.raw[0]) as Record<string, unknown>;
+    expect(keepAlive).toBe("60m");
+    expect(createHash("sha256").update(JSON.stringify(rest)).digest("hex")).toBe("354856643355f4ada8b16c371f5d7b09f6afe9d87bd31fff6d520f425e93aa21");
   });
 });
 

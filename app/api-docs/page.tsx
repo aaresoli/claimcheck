@@ -38,7 +38,7 @@ const ENDPOINTS = [
     errors: "400 invalid request",
   },
   {
-    method: "GET",
+    method: "POST",
     path: "/api/v1/monitor/run",
     when: "On a schedule (a cron job or the platform's scheduler)",
     what: "One monitoring run over approved emails: each is re-checked against the current registry for drift, expiry and stale sources, and new owner alerts are raised. Returns the run, the number of emails checked and the new alerts. The one endpoint that writes: it records the run and its alerts, never approves and never sends.",

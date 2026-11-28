@@ -21,6 +21,15 @@ export function llmModel(): string {
   return process.env.CLAIMCHECK_MODEL?.trim() || DEFAULT_MODEL;
 }
 
+/**
+ * How long Ollama keeps the model loaded after a request (`CLAIMCHECK_OLLAMA_KEEP_ALIVE`, default 60m). Ollama's own
+ * default is 5 minutes, after which the next call reloads ~25 GB first; a longer hold avoids that stall in a live demo.
+ * It changes load timing only, never the model's output.
+ */
+export function ollamaKeepAlive(): string {
+  return process.env.CLAIMCHECK_OLLAMA_KEEP_ALIVE?.trim() || "60m";
+}
+
 export function ollamaUrl(): string {
   return (process.env.OLLAMA_URL?.trim() || DEFAULT_OLLAMA_URL).replace(/\/+$/, "");
 }

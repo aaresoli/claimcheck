@@ -1,5 +1,6 @@
 "use client";
 
+import { refreshNavCounts } from "@/lib/nav-refresh";
 import { useCallback, useEffect, useState, useTransition, type MouseEvent } from "react";
 import type { Scenario } from "@/data/scenarios";
 import type { Persona } from "@/data/personas";
@@ -316,6 +317,7 @@ export function ReviewWorkspace({
     const s = state;
     if (!s.check) return;
     await requestAllFromOwnersAction({ campaign: s.campaign, draft: s.draft, note });
+    refreshNavCounts();
   };
 
   /** From the send-window analysis: move only the send date (booking and stay stay as they are) and re-check. */
@@ -348,6 +350,7 @@ export function ReviewWorkspace({
         note,
         requestedBy: s.reviewer,
         });
+        refreshNavCounts();
       } catch {
         setError("Couldn't send the request. Only the hotel's marketer or a brand reviewer can ask an owner.");
         return;
@@ -372,6 +375,7 @@ export function ReviewWorkspace({
           checkedDigest: s.check?.resultDigest ?? null,
           submissionId: s.submissionId ?? undefined,
         });
+        refreshNavCounts();
         if (res.ok) {
           patch({ approval: res, approvedKey: keyOf(s.campaign, s.draft), rated: false, timer: { startedAt: s.timer.startedAt, stoppedAt: Date.now() } });
           setSubmissionRecord((prev) =>
@@ -403,6 +407,7 @@ export function ReviewWorkspace({
           checkedHash: s.check!.textHash,
           checkedDigest: s.check!.resultDigest,
         });
+        refreshNavCounts();
         if (res.ok) {
           patch({ submissionId: res.submission.id });
           setSubmissionRecord(res.submission);
@@ -430,6 +435,7 @@ export function ReviewWorkspace({
           checkedHash: s.check!.textHash,
           checkedDigest: s.check!.resultDigest,
         });
+        refreshNavCounts();
         if (res.ok) {
           setSubmissionRecord(res.submission);
         } else {
@@ -453,6 +459,7 @@ export function ReviewWorkspace({
           submissionId: s.submissionId!,
           comment,
         });
+        refreshNavCounts();
         if (res.ok) {
           setSubmissionRecord((prev) =>
             prev

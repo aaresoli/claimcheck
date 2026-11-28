@@ -16,7 +16,7 @@ import type { GeneratedDraft } from "@/lib/generate/template";
 import { assembleVoice, scoreMechanics, type VoiceDimension, type VoiceScore } from "@/lib/voice/heuristic";
 import { filterSuggestion } from "@/lib/voice/suggestion";
 import { TONE_DIMENSIONS, toneScore } from "@/lib/voice/tone";
-import { llmModel, llmProvider, ollamaUrl } from "./config";
+import { llmModel, llmProvider, ollamaKeepAlive, ollamaUrl } from "./config";
 import { buildDrafterPrompt, drafterSourceBrief, travelerProfileSentence } from "./drafter-prompt";
 import { VoiceProfileResponse, buildVoiceProfilePrompt, type VoiceSample } from "@/lib/voice/profile-proposal";
 import type { Brand } from "@/lib/domain/schemas";
@@ -115,6 +115,7 @@ async function ollamaStructured<S extends z.ZodType>(schema: S, system: string, 
         model: opts.model ?? llmModel(),
         stream: false,
         think: false,
+        keep_alive: ollamaKeepAlive(),
         format: jsonSchema,
         options: { temperature: opts.temperature ?? 0, num_predict: maxTokens, ...(opts.contextTokens ? { num_ctx: opts.contextTokens } : {}) },
         system: `${system}\n\nRespond only with JSON matching this JSON Schema:\n${JSON.stringify(jsonSchema)}`,

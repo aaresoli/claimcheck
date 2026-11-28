@@ -8,6 +8,7 @@ import { DEFAULT_PERSONA_ID, getPersona, PERSONAS, type Persona, type PersonaKin
 import { switchPersonaAction } from "@/app/actions/auth";
 import type { NavCounts } from "@/lib/review/nav-counts";
 import { plural } from "@/lib/format";
+import { NAV_COUNTS_EVENT } from "@/lib/nav-refresh";
 
 /** Primary pages in workflow order: write and check → owners answer → approved emails stay watched → governance → evidence. */
 const links = [
@@ -30,7 +31,7 @@ const more = [
   { href: "/why", label: "Why it matters", note: "The public cases behind the risk" },
   { href: "/impact", label: "Impact model", note: "Review time and cost under stated assumptions" },
   { href: "/research", label: "Research notes", note: "Intervals, first runs, ablation, robustness, limits" },
-  { href: "/api-docs", label: "Integration API", note: "Pre-send gate for email platforms (dry-run JSON API)" },
+  { href: "/api-docs", label: "Integration API", note: "Pre-send gate for email platforms (JSON API, plus a monitoring trigger)" },
 ];
 
 /** Which live count each workflow link carries, and how it reads aloud and on hover. Drift is the one that is a problem, so it gets the warm tone. */
@@ -303,7 +304,7 @@ function PrimaryLinks({ pathname, counts }: { pathname: string; counts?: NavCoun
   );
 }
 
-/** The server's counts on first paint (and after any refresh), then a fresh read on every navigation and when the window regains focus. */
+/** The server's counts on first paint (and after any refresh), then a fresh read on every navigation, when the window regains focus, and on `refreshNavCounts()`. */
 function useLiveCounts(pathname: string, initial: NavCounts | undefined, enabled: boolean) {
   const [live, setLive] = useState(initial);
   const [seen, setSeen] = useState(initial);
@@ -324,15 +325,17 @@ function useLiveCounts(pathname: string, initial: NavCounts | undefined, enabled
     };
     load();
     window.addEventListener("focus", load);
+    window.addEventListener(NAV_COUNTS_EVENT, load);
     return () => {
       ctrl.abort();
       window.removeEventListener("focus", load);
+      window.removeEventListener(NAV_COUNTS_EVENT, load);
     };
   }, [pathname, enabled]);
   return live;
 }
 
-export function SiteNav({ mode, persona, counts }: { mode: "mock" | "llm"; persona?: Persona; counts?: NavCounts }) {
+export function SiteNav({ mode, llm, persona, counts }: { mode: "mock" | "llm"; llm?: { local: boolean; model: string }; persona?: Persona; counts?: NavCounts }) {
   const pathname = usePathname();
   // Before sign-in there is nowhere to go and no one to act as: show the wordmark and the mode only.
   const signIn = pathname === "/login";
@@ -358,13 +361,14 @@ export function SiteNav({ mode, persona, counts }: { mode: "mock" | "llm"; perso
         {/* Only LLM mode gets a pill: in sample-data mode the banner above the masthead already says so. */}
         {mode === "llm" && (
           <span
-            title="LLM assists drafting, an extra extraction pass and voice scoring. The verifier is always deterministic."
+            title={`${llm?.local ? `Local model on this machine (Ollama): ${llm.model}. ` : llm ? `Hosted model: ${llm.model}. ` : ""}LLM assists drafting, an extra extraction pass and voice scoring. The verifier is always deterministic.`}
             className={cn(
               "hidden shrink-0 rounded-sm px-2 py-0.5 font-label text-xs text-accent-bright ring-1 ring-accent-bright/60 ring-inset sm:inline-flex",
               signIn && "ml-auto",
             )}
           >
-            LLM mode
+            {llm?.local ? "Local LLM" : "LLM mode"}
+            {llm?.local && <span className="hidden 2xl:inline">&nbsp;· {llm.model}</span>}
           </span>
         )}
       </div>
