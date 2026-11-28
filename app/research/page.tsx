@@ -186,8 +186,9 @@ export default function ResearchPage() {
                 </p>
                 <p>
                   <strong>Send window</strong>(e, c) = the run of send dates d′ around d on which every claim of e that can pass at all is PASS for c[d := d′]. Because
-                  d enters only through d ∈ W<sub>pub</sub>(s), verdicts can change only at start(W<sub>pub</sub>) or end(W<sub>pub</sub>) + 1, so evaluating those
-                  breakpoints is exact (checked against a day-by-day sweep).
+                  d enters only through d ∈ W<sub>pub</sub>(s), the freshness limit of a person-maintained record (lastVerified + maxAgeDays) and the end of a
+                  deadline stated in the copy, verdicts can change only at start(W<sub>pub</sub>), end(W<sub>pub</sub>) + 1, the day a record goes stale or the day after a
+                  stated deadline, so evaluating those breakpoints is exact (checked against a day-by-day sweep).
                 </p>
                 <p>
                   <strong>Drift</strong>(e, R₀ → R₁) = the claims of an approved email whose verdict under the current registry R₁ is worse than under the registry R₀ it

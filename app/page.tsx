@@ -2,15 +2,12 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { FlowSteps } from "@/components/flow-steps";
 import { VerdictLegend } from "@/components/verdict-legend";
-import { corpusReports, loadHoldoutLFirstRun, loadHoldoutOFirstRun, loadHoldoutOLlmFirstRun, loadHoldoutPFirstRun, loadHoldoutPLlmFirstRun, loadHoldoutRFirstRun, loadHoldoutRLlmFirstRun, loadLatestEval } from "@/lib/eval/load";
+import { corpusReports, loadHoldoutRFirstRun, loadHoldoutRLlmFirstRun, loadLatestEval } from "@/lib/eval/load";
 import { committedTargets } from "@/lib/eval/targets";
 import { allStudies } from "@/lib/eval/study-store";
 import { TargetsScorecard } from "@/components/overview/targets-scorecard";
 import separation from "@/eval-results/voice-separation.json";
-import { TARGETS } from "@/lib/eval/harness";
-import { formatInterval, wilson } from "@/lib/eval/stats";
-import { cn } from "@/lib/cn";
-import { Figure, FigureRow } from "@/components/ui/figures";
+import { FigureRow } from "@/components/ui/figures";
 import { LinkedFigure } from "@/components/linked-figure";
 import { ProofSheet } from "@/components/overview/proof-sheet";
 import { buildSampleProof } from "@/components/overview/sample-proof";
@@ -22,64 +19,18 @@ export const dynamic = "force-dynamic";
 
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 
-/** The target on the first line, then one fact per line: a run of facts joined by dots is hard to read at this size. */
-function Metric({ label, value, target, ok, note }: { label: string; value: string; target: string; ok: boolean; note: string }) {
-  return (
-    <Figure
-      label={label}
-      value={value}
-      note={
-        <span className="block space-y-0.5">
-          <span className="block">
-            <span aria-hidden className={cn("mr-1", ok ? "text-pass" : "text-escalate")}>{ok ? "✓" : "✗"}</span>
-            Target {target}
-            <span className="sr-only">{ok ? ", met" : ", not met"}</span>
-          </span>
-          {note.split(" · ").map((fact) => (
-            <span key={fact} className="block">{fact}</span>
-          ))}
-        </span>
-      }
-    />
-  );
-}
-
 // The sample registry and scripted scenarios are static; the demo clock affects neither this check nor its windows.
 const sampleProof = buildSampleProof();
 
 export default function OverviewPage() {
   const latest = loadLatestEval();
   const main = latest?.file.main.metrics;
-  // The newest blind set's frozen first run (scored once per mode, before any feedback), not its current re-run.
-  // Holdout R, written after source linking and the stated-period date fix, is the blind measurement of the final
-  // checker. Holdout P's first run stays the blind measurement of the earlier checker; P was read on Nov 14, so its later
-  // scores are development scores. Holdout O's later scores are development scores too; Holdout L is the older fallback.
+  // Holdout R's frozen first runs (scored once per mode, before any feedback), not its current re-run: written after
+  // source linking and the stated-period date fix, it is the blind measurement of the final checker. Earlier blind sets'
+  // later scores are development scores, so the overview shows only R; /research tells the history.
   const holdoutRFirst = loadHoldoutRFirstRun();
   const holdoutRLlm = loadHoldoutRLlmFirstRun();
-  const holdoutPFirst = loadHoldoutPFirstRun();
-  const holdoutPLlm = loadHoldoutPLlmFirstRun();
-  const holdoutOFirst = loadHoldoutOFirstRun();
-  const holdoutOLlm = loadHoldoutOLlmFirstRun();
-  const holdoutLFirst = holdoutRFirst || holdoutPFirst || holdoutOFirst ? null : loadHoldoutLFirstRun();
-  const blindFirst = holdoutRFirst ?? holdoutPFirst ?? holdoutOFirst ?? holdoutLFirst;
-  const hold = blindFirst?.report.metrics ?? latest?.file.holdoutV2?.metrics ?? latest?.file.holdoutC?.metrics;
-  const holdLabel = holdoutRFirst
-    ? "Caught on blind Holdout R (frozen first run of the final checker, rules only)"
-    : holdoutPFirst
-    ? "Caught on blind Holdout P (frozen first run, rules only)"
-    : holdoutOFirst
-      ? "Caught on blind Holdout O (frozen first run, rules only)"
-      : holdoutLFirst
-        ? "Caught on blind Holdout L (frozen first run)"
-        : latest?.file.holdoutV2
-          ? "Caught on Holdout v2"
-          : "Caught on Holdout C";
-  const blindLlm = holdoutRFirst ? holdoutRLlm : holdoutPFirst ? holdoutPLlm : holdoutOFirst ? holdoutOLlm : null;
-  const llmM = blindLlm ? blindLlm.report.metrics : null;
   const rM = holdoutRFirst?.report.metrics ?? null;
-  const holdExtra = blindFirst
-    ? ` · ${blindFirst.report.metrics.falsePositives}/${blindFirst.report.metrics.correctTotal} correct claims flagged${llmM ? ` · with the local model ${llmM.caught}/${llmM.plantedTotal} caught, ${llmM.falsePositives}/${llmM.correctTotal} flagged` : ""}`
-    : "";
   const combined = latest?.file.combined?.metrics;
   // The five committed targets (BUILD_BRIEF §1): the blind set's frozen first runs, provenance over every scored set, and
   // the three human-study measures, which stay "not measured" until the study store holds participants' sessions.
@@ -141,62 +92,44 @@ export default function OverviewPage() {
       </section>
 
       <section aria-labelledby="eval-h" className="space-y-5">
-        <h2 id="eval-h" className="font-heading text-xl text-ink">Live results from the latest evaluation</h2>
-          {main ? (
-            <>
-              <FigureRow cols={3}>
-              <Metric
-                label={combined ? "Planted mistakes caught (original + v2 corpus)" : "Planted mistakes caught (main corpus)"}
-                value={pct((combined ?? main).catchRate)}
-                target="≥ 85%"
-                ok={(combined ?? main).catchRate >= TARGETS.catchRate}
-                note={`${(combined ?? main).caught}/${(combined ?? main).plantedTotal} in ${(combined ?? main).emails} emails · 95% CI ${formatInterval(wilson((combined ?? main).caught, (combined ?? main).plantedTotal))} · development score, after fixes`}
-              />
-              {hold && (
-                <Metric
-                  label={holdLabel}
-                  value={pct(hold.catchRate)}
-                  target="≥ 85%"
-                  ok={hold.catchRate >= TARGETS.catchRate}
-                  note={`${hold.caught}/${hold.plantedTotal} in ${hold.emails} emails · 95% CI ${formatInterval(wilson(hold.caught, hold.plantedTotal))}${holdExtra}`}
-                />
-              )}
-              <Metric
-                label="Results showing source and owner"
-                value={pct((combined ?? main).provenanceCoverage)}
-                target="100%"
-                ok={(combined ?? main).provenanceCoverage >= 1}
-                note={`${(combined ?? main).provenanceComplete}/${(combined ?? main).verdictsTotal} · ${(combined ?? main).provenanceWithSource} cite a source · ${(combined ?? main).provenanceNoSourceExplicit} state 'no source found'`}
-              />
-              </FigureRow>
-              <div className="flex flex-wrap gap-x-6 gap-y-2">
-              <Link href="/evaluate" className="block text-sm font-medium text-accent hover:underline">
-                Full evaluation, failure modes and human study
-              </Link>
-              <Link href="/research" className="block text-sm font-medium text-accent hover:underline">
-                How strong is this evidence? Research notes
-              </Link>
-              </div>
-            </>
-          ) : (
-            <p className="text-sm text-muted">No evaluation yet — run it on the Evaluate page.</p>
-          )}
-        <div className="space-y-3 pt-2">
-          <h3 className="font-heading text-base text-ink">The five targets the team committed to</h3>
-          <p className="max-w-[80ch] text-[0.8125rem] leading-5 text-ink-soft">
-            From the evaluation plan. Each status follows the evidence in the repository; the three measures that need people stay unmeasured until the human study runs.
+        <div className="space-y-2">
+          <h2 id="eval-h" className="font-heading text-xl text-ink">Where the evidence stands</h2>
+          <p className="max-w-[80ch] text-[0.9375rem] leading-7 text-ink-soft">
+            Measured against the five targets in the evaluation plan, on sets written blind and scored once. Each status follows the evidence in the repository.
           </p>
+        </div>
+        <div className="space-y-3">
+          <h3 className="font-heading text-base text-ink">The five targets the team committed to</h3>
           <TargetsScorecard rows={targets} />
         </div>
-        {/* The caveat behind the three figures, in two sentences; the full story is told once, on /research. */}
-        <p className="max-w-[80ch] rounded-lg bg-canvas px-5 py-4 text-[0.8125rem] leading-6 text-ink-soft">
-          <strong className="text-ink">Scope note:</strong>{" "}
-          {rM ? "Blind Holdout R is the honest number" : "First runs on fresh sets are the honest numbers"}: on new copy ClaimCheck is a triage aid that sends work to a person, not a gate that approves copy.
-          Development scores are higher because their misses were fixed, and every set is small and synthetic.{" "}
-          <Link href="/research#first-contact" className="font-medium text-accent hover:underline">
-            Research notes
-          </Link>
-        </p>
+        {/* The caveat behind the scorecard in two sentences, then the false alarms; the full story is told once, on /research. */}
+        <div className="max-w-[80ch] space-y-2 rounded-lg bg-canvas px-5 py-4 text-[0.8125rem] leading-6 text-ink-soft">
+          <p>
+            <strong className="text-ink">Scope note:</strong>{" "}
+            {rM ? "Blind Holdout R is the honest number" : "First runs on fresh sets are the honest numbers"}: on new copy ClaimCheck is a triage aid that sends work to a person, not a gate that approves copy.
+            Every set is small and synthetic, and the three measures that need people stay unmeasured until the human study runs.
+          </p>
+          {rM && (
+            <p>
+              <strong className="text-ink">False alarms on the same blind set:</strong> {rM.falsePositives} of {rM.correctTotal} correct claims flagged rules only
+              {holdoutRLlm ? `, ${holdoutRLlm.report.metrics.falsePositives} of ${holdoutRLlm.report.metrics.correctTotal} with the local model` : ""}. Each sends a correct claim to a person to confirm: it costs review time, not a wrong approval.
+            </p>
+          )}
+          {main && (
+            <p>
+              <strong className="text-ink">Development score, for comparison:</strong> {(combined ?? main).caught} of {(combined ?? main).plantedTotal} planted mistakes caught on the{" "}
+              {combined ? "original and v2 corpus" : "main corpus"} ({pct((combined ?? main).catchRate)}). Those sets&apos; misses were fixed, so this is not evidence for the target.
+            </p>
+          )}
+          <p className="flex flex-wrap gap-x-6 gap-y-1 pt-1">
+            <Link href="/evaluate" className="font-medium text-accent hover:underline">
+              Full evaluation, failure modes and human study
+            </Link>
+            <Link href="/research#first-contact" className="font-medium text-accent hover:underline">
+              How strong is this evidence? Research notes
+            </Link>
+          </p>
+        </div>
       </section>
       <section aria-labelledby="glance-h">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">

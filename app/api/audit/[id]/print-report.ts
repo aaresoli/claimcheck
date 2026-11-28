@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { AuditRecord } from "@/lib/runtime/types";
 import { auditValidUntil } from "@/lib/runtime/types";
 import { formatDate, formatWindow } from "@/lib/dates";
@@ -14,6 +16,31 @@ export function escHtml(str: unknown): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+const LATIN_RANGE =
+  "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD";
+const LATIN_EXT_RANGE = "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF";
+let archivoCss: string | undefined;
+
+/**
+ * The app's self-hosted Archivo variable font (app/fonts, SIL OFL 1.1), embedded as data: URIs so the printed or saved
+ * report keeps the design system's type (weights and the font-stretch widths below) on a machine without Archivo
+ * installed, and still works offline. CSP allows `font-src data:`. If the files can't be read, the report falls back to
+ * the system sans-serif stack, as before.
+ */
+export function archivoFontFaceCss(root = process.cwd()): string {
+  if (archivoCss !== undefined) return archivoCss;
+  const face = (file: string, range: string) => {
+    const b64 = readFileSync(path.join(/* turbopackIgnore: true */ root, "app", "fonts", file)).toString("base64");
+    return `@font-face { font-family: Archivo; src: url(data:font/woff2;base64,${b64}) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-style: normal; font-display: swap; unicode-range: ${range}; }`;
+  };
+  try {
+    archivoCss = [face("archivo-latin-wdth-normal.woff2", LATIN_RANGE), face("archivo-latin-ext-wdth-normal.woff2", LATIN_EXT_RANGE)].join("\n    ");
+  } catch {
+    archivoCss = "";
+  }
+  return archivoCss;
 }
 
 export function renderPrintableAudit(r: AuditRecord): string {
@@ -35,6 +62,7 @@ export function renderPrintableAudit(r: AuditRecord): string {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ClaimCheck Audit Report — ${escHtml(r.id)}</title>
   <style>
+    ${archivoFontFaceCss()}
     /* Design tokens copied from app/globals.css ("the official form"); this document is standalone, so no app CSS. */
     :root {
       --paper: #ffffff; --canvas: #f4f6fb; --line: #d9deea; --line-strong: #b9c1d4;
@@ -360,7 +388,7 @@ ${r.coverage ? `        <div class="meta-item">
             <th>Type</th>
             <th>Verdict</th>
             <th>Reason</th>
-            <th>Authoritative Source(s)</th>
+            <th>Authoritative Sources</th>
             <th>Routed Owner</th>
           </tr>
         </thead>
@@ -397,7 +425,7 @@ ${r.coverage ? `        <div class="meta-item">
             <th>Status</th>
             <th>Check</th>
             <th>Basis</th>
-            <th>Citing Source(s)</th>
+            <th>Citing Sources</th>
             <th>Detail</th>
           </tr>
         </thead>

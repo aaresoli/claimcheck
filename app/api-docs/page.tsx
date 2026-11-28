@@ -39,6 +39,13 @@ const ENDPOINTS = [
   },
   {
     method: "GET",
+    path: "/api/v1/monitor/run",
+    when: "On a schedule (a cron job or the platform's scheduler)",
+    what: "One monitoring run over approved emails: each is re-checked against the current registry for drift, expiry and stale sources, and new owner alerts are raised. Returns the run, the number of emails checked and the new alerts. The one endpoint that writes: it records the run and its alerts, never approves and never sends.",
+    errors: "401 missing or invalid API key (when one is configured) · 429 rate limited",
+  },
+  {
+    method: "GET",
     path: "/api/v1/openapi",
     when: "To generate a client",
     what: "The OpenAPI 3.1 document, generated from the same schemas that validate requests, so it can't drift from the implementation.",
@@ -76,7 +83,7 @@ export default function ApiDocsPage() {
           <>
             Marketers draft in the tools they already use. A versioned JSON API lets those tools — an email platform&apos;s pre-send hook, the local-marketing approval
             workflow — ask ClaimCheck the two questions that matter: <em>what in this draft can&apos;t be backed?</em> and, right before sending, <em>is this exact text
-            approved, and does the approval still hold?</em> The API is dry-run only: it never writes state, never approves and never sends. Approval stays a human act.
+            approved, and does the approval still hold?</em> The check, scope and pre-send endpoints are dry-run: they never write state. The only write is the monitoring run a scheduler triggers. Nothing in the API approves or sends; approval stays a human act.
           </>
         }
         actions={
@@ -160,7 +167,7 @@ curl -s -G "localhost:3000/api/v1/approvals/$SHA" \\
         <div className="min-w-0 text-sm leading-6 text-ink-soft">
           <p className="font-heading text-xl text-ink">What production would add</p>
           <ul className="mt-4 list-disc space-y-2 pl-5 marker:text-muted">
-            <li>Service credentials (or SSO-issued tokens) and per-client rate limits — this demo has no authentication.</li>
+            <li>SSO-issued service tokens and per-client quotas. This demo has a single optional key (<code>CLAIMCHECK_API_KEY</code>, sent as a Bearer token or <code>X-API-Key</code>), an optional access code for the app, and a per-client rate limit (120 requests a minute unless <code>CLAIMCHECK_RATE_LIMIT_PER_MIN</code> says otherwise).</li>
             <li>A campaign identifier shared with the email platform, so the pre-send check names the campaign instead of its hotel and segment.</li>
             <li>The registry fed by connectors to the systems of record instead of sample files.</li>
             <li>A versioning policy: v1 fields are only ever added, never renamed or removed.</li>

@@ -95,7 +95,7 @@ function reviewTimeRow(i: TargetInputs): TargetRow {
   const rows = toolResponses(i.study).filter((r) => r.durationMs > 0);
   if (rows.length) {
     const minutes = rows.reduce((n, r) => n + r.durationMs, 0) / rows.length / 60000;
-    return { ...base, result: `${minutes.toFixed(1)} min`, status: minutes <= TARGETS.reviewMinutes ? "met" : "below", note: `Mean of ${rows.length} timed review(s) with ClaimCheck in the human study.` };
+    return { ...base, result: `${minutes.toFixed(1)} min`, status: minutes <= TARGETS.reviewMinutes ? "met" : "below", note: `Mean of ${plural(rows.length, "timed review")} with ClaimCheck in the human study.` };
   }
   return { ...base, result: "Not measured yet", status: "not_measured", note: "Needs timed reviewers: the study records each review's duration, and it is on hold. The impact page estimates time under labelled assumptions; that is not a measurement." };
 }
@@ -105,7 +105,7 @@ function usefulnessRow(i: TargetInputs): TargetRow {
   const ratings = toolResponses(i.study).flatMap((r) => (typeof r.usefulness === "number" ? [r.usefulness] : []));
   if (ratings.length) {
     const mean = ratings.reduce((n, x) => n + x, 0) / ratings.length;
-    return { ...base, result: `${mean.toFixed(1)} / 5`, status: mean >= TARGETS.usefulness ? "met" : "below", note: `Mean of ${ratings.length} rating(s) after reviews with ClaimCheck in the human study.` };
+    return { ...base, result: `${mean.toFixed(1)} / 5`, status: mean >= TARGETS.usefulness ? "met" : "below", note: `Mean of ${plural(ratings.length, "rating")} after reviews with ClaimCheck in the human study.` };
   }
   return { ...base, result: "Not measured yet", status: "not_measured", note: "Needs reviewers' ratings: the 1–5 rating follows each review in the study, which is on hold." };
 }

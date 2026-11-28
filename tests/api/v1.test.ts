@@ -160,7 +160,9 @@ describe("integration API v1 (pure functions)", () => {
       "/api/v1/scope",
       "/api/v1/approvals/{textSha256}",
       "/api/v1/approvals/lookup",
+      "/api/v1/monitor/run",
     ]);
+    expect(doc.paths["/api/v1/monitor/run"].post.responses["401"]).toBeDefined();
     const presend = doc.paths["/api/v1/approvals/{textSha256}"].get.parameters as Array<{ name: string; required: boolean }>;
     expect(presend.filter((p) => p.required).map((p) => p.name)).toEqual(["textSha256", "sendDate", "propertyId", "segment"]);
     const schemas = doc.components.schemas as Record<string, { properties?: Record<string, unknown> }>;

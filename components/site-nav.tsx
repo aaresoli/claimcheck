@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { DEFAULT_PERSONA_ID, getPersona, PERSONAS, type Persona, type PersonaKind } from "@/data/personas";
 import { switchPersonaAction } from "@/app/actions/auth";
+import type { NavCounts } from "@/lib/review/nav-counts";
+import { plural } from "@/lib/format";
 
 /** Primary pages in workflow order: write and check → owners answer → approved emails stay watched → governance → evidence. */
 const links = [
@@ -30,6 +32,13 @@ const more = [
   { href: "/research", label: "Research notes", note: "Intervals, first runs, ablation, robustness, limits" },
   { href: "/api-docs", label: "Integration API", note: "Pre-send gate for email platforms (dry-run JSON API)" },
 ];
+
+/** Which live count each workflow link carries, and how it reads aloud and on hover. Drift is the one that is a problem, so it gets the warm tone. */
+const COUNT_FOR: Record<string, { key: keyof NavCounts; say: (n: number) => string; attention?: boolean }> = {
+  "/queue": { key: "queue", say: (n) => `${n} waiting on you` },
+  "/inbox": { key: "inbox", say: (n) => `${plural(n, "open ticket or alert", "open tickets and alerts")}` },
+  "/approved": { key: "approved", say: (n) => `${plural(n, "approved email has", "approved emails have")} drifted`, attention: true },
+};
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
 
@@ -213,7 +222,7 @@ function ActingAsMenu({ persona }: { persona?: Persona }) {
 }
 
 /** Primary links, with More at the end of the same row. Below xl they sit in their own horizontally scrolling row: keep the active link in view and fade the right edge while more links are hidden. */
-function PrimaryLinks({ pathname }: { pathname: string }) {
+function PrimaryLinks({ pathname, counts }: { pathname: string; counts?: NavCounts }) {
   const navRef = useRef<HTMLElement>(null);
   const [moreRight, setMoreRight] = useState(false);
 
@@ -248,11 +257,14 @@ function PrimaryLinks({ pathname }: { pathname: string }) {
         <nav ref={navRef} aria-label="Main" className="flex h-full min-w-0 items-center overflow-x-auto [scrollbar-width:none]">
           {links.map((l) => {
             const active = isActive(pathname, l.href);
+            const spec = COUNT_FOR[l.href];
+            const n = spec && counts ? counts[spec.key] : 0;
             return (
               <Link
                 key={l.href}
                 href={l.href}
                 aria-current={active ? "page" : undefined}
+                title={n > 0 ? spec!.say(n) : undefined}
                 className={cn(
                   "relative flex h-10 items-center px-2 text-sm whitespace-nowrap transition-colors focus-visible:-outline-offset-2 xl:h-full",
                   "after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:bg-accent-bright",
@@ -260,6 +272,20 @@ function PrimaryLinks({ pathname }: { pathname: string }) {
                 )}
               >
                 {l.label}
+                {n > 0 && (
+                  <>
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "ml-1.5 inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full px-1.5 text-[11px] leading-none font-semibold tabular-nums",
+                        spec!.attention ? "bg-[#fbbf24] text-ink" : "bg-white/15 text-white",
+                      )}
+                    >
+                      {n}
+                    </span>
+                    <span className="sr-only">, {spec!.say(n)}</span>
+                  </>
+                )}
               </Link>
             );
           })}
@@ -277,10 +303,40 @@ function PrimaryLinks({ pathname }: { pathname: string }) {
   );
 }
 
-export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Persona }) {
+/** The server's counts on first paint (and after any refresh), then a fresh read on every navigation and when the window regains focus. */
+function useLiveCounts(pathname: string, initial: NavCounts | undefined, enabled: boolean) {
+  const [live, setLive] = useState(initial);
+  const [seen, setSeen] = useState(initial);
+  if (initial !== seen) {
+    setSeen(initial);
+    setLive(initial);
+  }
+  useEffect(() => {
+    if (!enabled) return;
+    let ctrl = new AbortController();
+    const load = () => {
+      ctrl.abort();
+      ctrl = new AbortController();
+      fetch("/api/nav-counts", { cache: "no-store", signal: ctrl.signal })
+        .then((r) => (r.ok ? (r.json() as Promise<NavCounts>) : null))
+        .then((c) => c && setLive(c))
+        .catch(() => {});
+    };
+    load();
+    window.addEventListener("focus", load);
+    return () => {
+      ctrl.abort();
+      window.removeEventListener("focus", load);
+    };
+  }, [pathname, enabled]);
+  return live;
+}
+
+export function SiteNav({ mode, persona, counts }: { mode: "mock" | "llm"; persona?: Persona; counts?: NavCounts }) {
   const pathname = usePathname();
   // Before sign-in there is nowhere to go and no one to act as: show the wordmark and the mode only.
   const signIn = pathname === "/login";
+  const live = useLiveCounts(pathname, counts, !signIn);
   return (
     <header className="on-ink no-print sticky top-0 z-30 bg-ink">
       <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-x-3 px-4 pt-2 sm:px-6 xl:flex-nowrap xl:gap-x-2 xl:pt-0">
@@ -295,7 +351,7 @@ export function SiteNav({ mode, persona }: { mode: "mock" | "llm"; persona?: Per
         </Link>
         {!signIn && (
           <>
-            <PrimaryLinks pathname={pathname} />
+            <PrimaryLinks pathname={pathname} counts={live} />
             <ActingAsMenu persona={persona} />
           </>
         )}

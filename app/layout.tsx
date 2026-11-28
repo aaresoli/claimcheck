@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { SiteNav } from "@/components/site-nav";
 import { llmConfigured } from "@/lib/llm/config";
 import { currentPersona } from "@/lib/auth/session";
+import { navCounts, type NavCounts } from "@/lib/review/nav-counts";
+import { effectiveRegistry, readState } from "@/lib/runtime/store";
 import { archivo, archivoExt } from "./fonts";
 import "./globals.css";
 
@@ -15,6 +17,14 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const persona = await currentPersona();
+  // First paint gets the counts from the server; the masthead refreshes them on every navigation.
+  let counts: NavCounts | undefined;
+  try {
+    const state = readState();
+    counts = navCounts(state, effectiveRegistry(state), persona);
+  } catch {
+    counts = undefined;
+  }
   return (
     <html lang="en" className={`${archivo.variable} ${archivoExt.className} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
@@ -30,7 +40,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           Sample data for a university capstone — not Marriott data or systems.
         </div>
-        <SiteNav mode={llmConfigured() ? "llm" : "mock"} persona={persona} />
+        <SiteNav mode={llmConfigured() ? "llm" : "mock"} persona={persona} counts={counts} />
         <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
           {children}
         </main>

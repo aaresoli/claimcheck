@@ -250,14 +250,9 @@ export function DraftStep({
               <p className="text-sm leading-6 text-ink-soft">
                 Paste the subject, preheader and body exactly as the property team wrote them. Franchise staff often write their own promos — ClaimCheck checks them the same way.
               </p>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setShowPasteHtml((prev) => !prev)}
-                className="w-full"
-              >
-                {showPasteHtml ? "Hide HTML" : "Paste HTML"}
-              </Button>
+              <p className="text-sm leading-6 text-ink-soft">
+                Have the HTML version? Use <span className="font-medium text-ink">Paste HTML</span> above the draft: ClaimCheck turns it into the text it checks, including the preheader and image alt text, and counts images without alt text.
+              </p>
             </div>
           )}
         </CardBody>

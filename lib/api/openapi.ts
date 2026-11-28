@@ -34,7 +34,7 @@ export function openApiDocument(exampleRequest?: unknown) {
       title: "ClaimCheck API",
       version: API_VERSION,
       description:
-        "Temporal authority checks for brand marketing emails (university prototype). Dry-run only: the API never writes state, never approves and never sends email. Approval is a human action in the ClaimCheck review workspace. Sample data — not Marriott data or systems. When CLAIMCHECK_API_KEY is set, service credentials and per-client rate limits apply.",
+        "Temporal authority checks for brand marketing emails (university prototype). The check, scope and pre-send endpoints are dry-run and never write state; the one write is POST /api/v1/monitor/run, which records a monitoring run and its owner alerts for a scheduler. Nothing in the API approves or sends email. Approval is a human action in the ClaimCheck review workspace. Sample data — not Marriott data or systems. When CLAIMCHECK_API_KEY is set, service credentials and per-client rate limits apply.",
     },
     security: [{}, { bearerAuth: [] }, { apiKey: [] }],
     paths: {
@@ -104,6 +104,36 @@ export function openApiDocument(exampleRequest?: unknown) {
             "401": error("Unauthorized: missing or invalid API key (when CLAIMCHECK_API_KEY is configured)"),
             "404": error("No approval for this exact text"),
             "413": error("Payload too large: request bodies are limited to 64 KB"),
+            "429": error("Rate limited: client exceeded requests per minute limit"),
+          },
+        },
+      },
+      "/api/v1/monitor/run": {
+        post: {
+          operationId: "runMonitoring",
+          summary: "Run one monitoring pass over approved emails (for a scheduler)",
+          description:
+            "Re-checks every approved email against the current registry for drift, expiry and stale sources, records the run and raises new owner alerts. The only v1 endpoint that writes state; it never approves and never sends. No request body.",
+          responses: {
+            "200": {
+              description: "The run summary",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    required: ["ok", "run", "emailsChecked", "newAlerts", "alerts"],
+                    properties: {
+                      ok: { type: "boolean", const: true },
+                      run: { type: "object", description: "The recorded monitoring run." },
+                      emailsChecked: { type: "integer", minimum: 0 },
+                      newAlerts: { type: "integer", minimum: 0, description: "How many alerts this run raised." },
+                      alerts: { type: "array", items: { type: "object" }, description: "The new owner alerts." },
+                    },
+                  },
+                },
+              },
+            },
+            "401": error("Unauthorized: missing or invalid API key (when CLAIMCHECK_API_KEY is configured)"),
             "429": error("Rate limited: client exceeded requests per minute limit"),
           },
         },

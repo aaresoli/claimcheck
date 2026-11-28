@@ -1,3 +1,4 @@
+import { plural } from "@/lib/format";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -476,7 +477,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         <h2 id="human-h" className="font-heading text-xl text-ink">
           Human study
         </h2>
-        {studyDiff.timeMinutes.length ? <div className="mt-3 max-w-3xl rounded-lg bg-canvas px-5 py-4 text-sm leading-6"><p className="font-heading text-[0.9375rem] text-ink">Paired study · {studyDiff.timeMinutes.length} completed participant(s)</p><p className="mt-1 text-ink-soft">ClaimCheck minus manual; 95% participant bootstrap intervals. Negative time means faster.</p><ul className="mt-2 grid gap-1 border-t border-line pt-2 text-ink tabular-nums">{([ ["Time (minutes)", studyDiff.timeMinutes], ["Catch-rate difference", studyDiff.catchRate], ["False flags per email", studyDiff.falseFlags] ] as const).map(([label, values]) => { const interval = pairedBootstrap(values); return <li key={label}>{label}: {interval.mean.toFixed(2)} (95% CI {interval.low.toFixed(2)} to {interval.high.toFixed(2)})</li>; })}</ul><p className="mt-2 text-[0.8125rem] leading-5 text-ink-soft">{studySessions.filter((s) => s.blind).length} linked blind test(s) saved with study sessions.</p></div> : null}
+        {studyDiff.timeMinutes.length ? <div className="mt-3 max-w-3xl rounded-lg bg-canvas px-5 py-4 text-sm leading-6"><p className="font-heading text-[0.9375rem] text-ink">Paired study · {plural(studyDiff.timeMinutes.length, "completed participant")}</p><p className="mt-1 text-ink-soft">ClaimCheck minus manual; 95% participant bootstrap intervals. Negative time means faster.</p><ul className="mt-2 grid gap-1 border-t border-line pt-2 text-ink tabular-nums">{([ ["Time (minutes)", studyDiff.timeMinutes], ["Catch-rate difference", studyDiff.catchRate], ["False flags per email", studyDiff.falseFlags] ] as const).map(([label, values]) => { const interval = pairedBootstrap(values); return <li key={label}>{label}: {interval.mean.toFixed(2)} (95% CI {interval.low.toFixed(2)} to {interval.high.toFixed(2)})</li>; })}</ul><p className="mt-2 text-[0.8125rem] leading-5 text-ink-soft">{plural(studySessions.filter((s) => s.blind).length, "linked blind test")} saved with study sessions.</p></div> : null}
         <p className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm leading-6">
           {!studyDiff.timeMinutes.length && <span className="text-ink-soft">Designed, not run: on hold by the team&apos;s decision.</span>}
           <Link href="/evaluate/study" className="text-accent underline underline-offset-2">Start study</Link>

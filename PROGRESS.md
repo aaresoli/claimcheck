@@ -600,3 +600,26 @@ and reviewed by Claude Opus 5.5 in a worktree; the demo services on ports 3000 a
   29 buttons and links, "(s)" plurals replaced by `plural()`, solid selected state on the Step 3 switch, Rollout badges
   and eyebrow removed, queue and Rollout copy in plain words, overview figure notes one fact per line, phone-width
   caret fix. Typecheck and lint clean, Vitest 1,377/1,377, build clean, Playwright 79/79. No verdict change.
+
+## Review follow-ups (Nov 28)
+
+- [x] RF.1 Outside review (Gemini) checked line by line; every concrete bug it named was real and is fixed. Lint ignores
+  the untracked `.local-artifacts/` (lint failed locally only); /how-it-works cites row 17 for an approved rate (was row
+  15, the placeholder row), roadmap phases are `<h3>`, and the production list names the monitor's real triggers;
+  /research's send-window definition includes the freshness and stated-deadline breakpoints `send-window.ts` already
+  evaluates; one Paste HTML button on Step 3 (the duplicate on the left card is now a pointer to it); /api-docs and the
+  OpenAPI document list `POST /api/v1/monitor/run`, say it is the one endpoint that writes, and describe the optional
+  key, access code and rate limit instead of "no authentication"; the printable audit embeds the self-hosted Archivo
+  (data: URIs, `font-src data:` already allowed) so its type survives printing on machines without the font; the last
+  "(s)" plurals use `plural()`.
+- [x] RF.2 Overview: the evaluation section leads with the five-target scorecard ("Where the evidence stands"); the
+  development score no longer carries a ✓ beside the blind result, and appears once as a labelled comparison with
+  Holdout R's false alarms in the scope note.
+- [x] RF.3 Masthead live counts (`lib/review/nav-counts.ts`, `GET /api/nav-counts`): Queue (pending plus co-signs for a
+  reviewer, returned for the submitting marketer), Owner inbox (open tickets plus open alerts), Approved (emails whose
+  re-check drifted, amber). Server counts on first paint, refreshed on navigation and window focus. 4 new unit tests.
+- Not taken from the review, on purpose: new pages (lifecycle simulator, live sandbox, third-brand explorer) two weeks
+  before the presentation; any triage or verifier change (would alter LLM-mode verdicts on Holdout R, the blind
+  result); and its Holdout R false-alarm breakdown (R failures are not read).
+- Checks: typecheck and lint clean, Vitest 1,381/1,381 (140 files), build clean, Playwright 79/79; verdict snapshot 0
+  claim-level differences. Screenshots checked at 1440 and 390 px.
