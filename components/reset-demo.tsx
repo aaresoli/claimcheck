@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { resetDemoAction } from "@/app/actions/registry";
 import { Button } from "@/components/ui/button";
 
-/** Clears runtime state (overrides, tickets, approvals, sessions, ratings, eval runs) and the saved review. */
+/** Clears runtime state (overrides, tickets, approvals, alerts, eval runs) and the saved review. */
 export function ResetDemo({ size = "sm" }: { size?: "sm" | "md" } = {}) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
@@ -19,7 +19,7 @@ export function ResetDemo({ size = "sm" }: { size?: "sm" | "md" } = {}) {
     );
   return (
     <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-escalate-soft px-3 py-2 text-sm font-medium text-escalate ring-1 ring-escalate-line ring-inset">
-      Clear all tickets, overrides, approvals and ratings?
+      Clear all tickets, overrides and approvals?
       <Button
         size="sm"
         variant="danger"

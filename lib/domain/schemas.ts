@@ -197,8 +197,6 @@ export const Brand = z.object({
   fallbacks: BrandFallbacks,
   /** Words that signal the brand's register, for the heuristic voice scorer. */
   registerWords: z.array(z.string().min(1)).min(3),
-  /** Case-sensitive regular expressions that reveal the brand by name (masked in the blind test). */
-  nameMasks: z.array(z.string().min(1)).min(1),
   inventoryId: InventoryId,
   groundedIn: GroundedIn,
   shortName: z.string().min(1),

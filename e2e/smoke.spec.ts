@@ -51,7 +51,6 @@ test("every page renders", async ({ page }) => {
     ["/inbox", "Clarifications and escalations"],
     ["/approved", "Approval is a point in time"],
     ["/evaluate", "How well does ClaimCheck catch planted mistakes?"],
-    ["/evaluate/blind?seed=7", "Can you tell W from Courtyard"],
     ["/evaluate/rubric", "Brand voice rubric"],
     ["/how-it-works", "An independent, deterministic verifier"],
     ["/why", "Companies answer for what their ads"],

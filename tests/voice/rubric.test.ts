@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { wHotels } from "@/data/brand-packs/w-hotels";
 import { courtyard } from "@/data/brand-packs/courtyard";
 import { isAssessed, scoreVoice } from "@/lib/voice/heuristic";
-import { machineGuess } from "@/lib/eval/blind";
 import { toneScore, TONE_DIMENSIONS } from "@/lib/voice/tone";
 
 const draft = {
@@ -44,11 +43,6 @@ describe("voice rubric v2", () => {
     const tone = scoreVoice(draft, courtyard.id).dimensions.filter((x) => x.layer === "tone");
     expect(tone.some(isAssessed)).toBe(true);
     for (const d of tone.filter(isAssessed)) expect(d.score).toBe(toneScore(d.position!, d.target!));
-  });
-  it("blind machine choice depends on deterministic mechanics only", () => {
-    const scores = [wHotels, courtyard].map((b) => ({ id: b.id, score: scoreVoice(draft, b.id).mechanics }));
-    const expected = scores.reduce((best, x) => x.score > best.score ? x : best).id;
-    expect(machineGuess(draft)).toBe(expected);
   });
   it("does not score a tone scale the rules found no cue for, and ignores cue words in required boilerplate", () => {
     const plain = { subject: "Rooms in the city", preheader: "A stay for the weekend.", body: "The hotel has rooms.\n\nRates and offers subject to availability. Terms and conditions apply.\nUnsubscribe | Manage preferences" };

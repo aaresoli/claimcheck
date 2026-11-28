@@ -40,7 +40,8 @@ Details, acceptance criteria and decisions for each item are in `NEXT_RUN_PLAN.m
 - [ ] C1 LLM-mode hardening: refusal fallbacks, effort check, smoke-test every LLM path, show mock-vs-LLM results on `/evaluate`, commit `latest-llm.json`
 - [ ] C2 Run the fabrication stress test; commit `eval-results/fabrication.json`; report honestly
 - [x] C3 Persist human-study results under gitignored `/.study/` (survives Reset demo), with JSON/CSV export at `/api/study`; no participant result yet
-- [ ] C4 Run the human study (blind test, timed reviews, usefulness) and report against targets
+- [x] C4 ~~Run the human study (blind test, timed reviews, usefulness) and report against targets~~ Closed Nov 28: out of
+  scope by the team's decision; the study tools were removed and the three targets that need people read "Out of scope"
 - [ ] C5 Holdout D written blind by a teammate; commit before running; report the first run as-is
 - [ ] C6 (Optional) generic fixes for known failure modes, logged before/after
 - [ ] C7 UI polish from the screenshot review (summary bar wrap, stale cards, demo clock in the activity log)
@@ -393,7 +394,8 @@ trail: AUDIT_REPORT.md section 8. Planned and reviewed by Claude Fable 5.2; code
 - [ ] Remaining on Holdout O: "The Market" outlet name (lexicon decision), a fabricated facility beside a checked
   claim, "which night is free" wording, and contradiction checks for quantity details (HP-09-m2, HP-11-m1 caught as
   CLARIFY, not ESCALATE).
-- [ ] Human reviewer study: on hold by the team's decision (time saved, reviewer agreement, trust unmeasured).
+- [x] Human reviewer study: out of scope by the team's decision on Nov 28 (time saved, reviewer agreement and trust are
+  not measured; see "Pre-submission review" below).
 - [ ] Analyse the Holdout O misses that remain with the local model (7 at the frozen run; 1 after CW.11–CW.12,
   HP-08-m2, "which night is free" wording, listed above; fixes would not change its frozen score).
 - [ ] Recorded demo backup (screen recording of the four-scene path with the coverage line): the owner records it.
@@ -632,3 +634,27 @@ and reviewed by Claude Opus 5.5 in a worktree; the demo services on ports 3000 a
   DEMO_SCRIPT has a warm-up step. The LLM pill reads **Local LLM** on an Ollama instance, with the model in its tooltip
   (and on very wide screens). Not taken: an Ollama status popover and warm-up button (new route and live failure
   surface before the presentation), and a "zero external data egress" claim (not yet traced). 2 new unit tests.
+
+## Pre-submission review and human study out of scope (Nov 28)
+
+- [x] PS.1 Review of `main` (`0f274ea`) before submission: lint, typecheck, Vitest 1,383/1,383, build, Playwright 79/79
+  (also with the clock at Dec 11, 2026 and Feb 15, 2027), `npm run eval` reproduces `latest.json` (timestamps only;
+  Holdout R compared without reading its rows), `npm audit` 0, a fresh clone installs with npm 10 and passes the unit
+  tests, every page 200 at 1440 and 390 px with no console errors. Findings: the human study still read as "on hold"
+  across the app and documents; `/evaluate`'s headline badge contradicted the overview; drift in the write-up.
+- [x] PS.2 Human reviewer study out of scope (owner's decision): the three targets that need people read "Out of scope";
+  the study pages, `/api/study`, the study and blind-test actions, components, `lib/eval` modules and tests, Review's
+  study mode, the usefulness survey after approval, `CLAIMCHECK_STUDY_DIR`, `nameMasks` and `docs/HUMAN_STUDY.md` are
+  removed; the runtime state drops review sessions, ratings and blind tests (an older state file still loads, with a
+  unit test); the voice rubric stays, linked from `/brand`; the roadmap's human-agreement gate is worded as a production
+  proposal. Documents: README, demo script, write-up, technical report, handoff Markdown and PDF (regenerated, 15
+  pages), audit report section 11, feedback trace, decisions.
+- [x] PS.3 `/evaluate` judges its headline catch rate by the 95% interval (`catchRateStatus`, the overview's rule):
+  Holdout R reads "Not shown to be met" in both modes. Unit and browser tests added.
+- [x] PS.4 Polish: write-up §2.1 and §11 match the app, demo script heading, `docs/MCP.md` placeholder path, unused
+  `ReviewTimer` removed.
+- Checks on branch `chore/exclude-human-study`: typecheck and lint clean, Vitest 1,365/1,365 (138 files), build clean,
+  Playwright 77/77; verdict snapshot 0 claim-level differences; the removed routes return 404 and `/evaluate/rubric` 200;
+  changed screens checked at 1440 and 390 px with no console errors.
+- [ ] Merge `chore/exclude-human-study` into `main` and push: the owner's decision. After a merge, rebuild before any
+  demo service is started.

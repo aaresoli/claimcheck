@@ -2,7 +2,7 @@
  * Impact model: what measured routing figures would mean for review time and cost, under assumptions the viewer sets.
  *
  * Only the routing counts (claims checked, claims sent to a person, planted mistakes caught, false alarms) come from a
- * measured evaluation. Every time and cost input is an assumption; no reviewer has been timed. Pure: no I/O, no React.
+ * measured evaluation. Every time and cost input is an assumption; no reviewer was timed. Pure: no I/O, no React.
  */
 import type { EvalReport } from "@/lib/eval/harness";
 import { wilson } from "@/lib/eval/stats";
@@ -34,7 +34,7 @@ export interface Assumptions {
 }
 
 /**
- * Placeholder defaults, NOT measurements: nobody has been timed (the reviewer study is on hold). They exist so the page
+ * Placeholder defaults, NOT measurements: nobody was timed (a reviewer study was out of scope). They exist so the page
  * shows a worked example; the team should replace them with its own figures.
  */
 export const DEFAULT_ASSUMPTIONS: Assumptions = {

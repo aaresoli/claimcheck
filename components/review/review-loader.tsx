@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import type { Scenario } from "@/data/scenarios";
-import type { Campaign, EmailDraft } from "@/lib/domain/schemas";
 import type { Persona } from "@/data/personas";
 import type { SubmissionRecord } from "@/lib/runtime/types";
 
@@ -27,7 +26,6 @@ export function ReviewLoader(props: {
   llm: boolean;
   persona?: Persona;
   submission?: SubmissionRecord;
-  study?: { sessionId: string; participantCode?: string; emailId: string; campaign: Campaign; draft: EmailDraft };
 }) {
-  return <Workspace key={props.submission?.id ?? props.study?.sessionId ?? "local-review"} {...props} />;
+  return <Workspace key={props.submission?.id ?? "local-review"} {...props} />;
 }

@@ -37,7 +37,7 @@ describe("E18 control matrix", () => {
     expect(md).toContain(CONNECTION_PROPOSAL_NOTE);
     expect(md).toContain("Marketer → Drafter");
     expect(md).toContain("ClaimCheck never sends email");
-    expect(md).toContain("human-study agreement: not yet measured");
+    expect(md).toContain("agreement with human reviewers: not measured");
     for (const row of buildControlMatrix()) expect(md).toContain(row.failureBehavior);
   });
 });

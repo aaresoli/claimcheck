@@ -62,36 +62,6 @@ export const Ticket = z.object({
 });
 export type Ticket = z.infer<typeof Ticket>;
 
-export const ReviewSession = z.object({
-  id: z.string(),
-  startedAt: z.string(),
-  endedAt: z.string(),
-  durationMs: z.number().nonnegative(),
-  brandId: z.string(),
-  claims: z.number().int().nonnegative(),
-  overridden: z.boolean(),
-});
-export type ReviewSession = z.infer<typeof ReviewSession>;
-
-export const Rating = z.object({
-  id: z.string(),
-  at: z.string(),
-  score: z.number().int().min(1).max(5),
-  comment: z.string(),
-  auditId: z.string().optional(),
-});
-export type Rating = z.infer<typeof Rating>;
-
-export const BlindTestResult = z.object({
-  id: z.string(),
-  at: z.string(),
-  reviewer: z.string(),
-  answers: z.array(z.object({ itemId: z.string(), truth: z.string(), guess: z.string() })),
-  correct: z.number().int().nonnegative(),
-  total: z.number().int().positive(),
-});
-export type BlindTestResult = z.infer<typeof BlindTestResult>;
-
 export const AuditClaim = z.object({
   text: z.string(),
   part: z.string(),
@@ -329,9 +299,6 @@ export const RuntimeState = z.object({
   version: z.literal(1),
   overrides: z.record(z.string(), SourceOverride),
   tickets: z.array(Ticket),
-  sessions: z.array(ReviewSession),
-  ratings: z.array(Rating),
-  blindTests: z.array(BlindTestResult),
   audits: z.array(AuditRecord),
   activity: z.array(ActivityEvent),
   /** Recent checks (newest first, capped); defaulted so older state files still load. */
@@ -353,9 +320,6 @@ export const emptyState = (): RuntimeState => ({
   version: 1,
   overrides: {},
   tickets: [],
-  sessions: [],
-  ratings: [],
-  blindTests: [],
   audits: [],
   activity: [],
   checks: [],

@@ -740,7 +740,7 @@ export default function ResearchPage() {
                         [
                           ["Govern", "Accountability, roles, policies and oversight.", "One owner per content type, routed by operating model; SLAs and escalation; human approval with logged overrides; a hash-chained audit trail.", "/data-sources", "Data sources"],
                           ["Map", "Context, intended use and the risks that follow from it.", "Situation–complication–question; a data inventory that says what the model would invent without each source; region rule sets; the public cases.", "/why", "Why it matters"],
-                          ["Measure", "Test and track performance and risk.", "Planted-mistake corpora and holdouts reported at first run, Wilson intervals, ablation, mutation testing, the fabrication stress test, human-study tools.", "/evaluate", "Evaluate"],
+                          ["Measure", "Test and track performance and risk.", "Planted-mistake corpora and holdouts reported at first run, Wilson intervals, ablation, mutation testing, the fabrication stress test.", "/evaluate", "Evaluate"],
                           ["Manage", "Prioritize, respond to and monitor risks.", "A deterministic verifier as a gate; never sends; hash-locked approval; send-window analysis; drift monitoring until the send date; LLM fallback to the deterministic implementation.", "/approved", "Approved emails"],
                         ] as const
                       ).map(([fn, asks, controls, href, link]) => (
@@ -783,8 +783,8 @@ export default function ResearchPage() {
                 )}
               </li>
               <li>
-                <strong className="text-ink">The human study</strong>: blind brand test (≥ 80%), time per review (≤ 5 min) and usefulness (≥ 4/5) — built, but on hold by the team&apos;s
-                decision, so time saved, reviewer agreement and trust remain unmeasured.
+                <strong className="text-ink">A human reviewer study</strong>, which was out of scope for this project: the brand blind test (≥ 80%), time per review (≤ 5 min)
+                and usefulness (≥ 4/5) need people, so time saved, reviewer agreement and trust are not measured.
               </li>
               <li>
                 <strong className="text-ink">A pilot on real drafts</strong> at a few franchised hotels, with owners answering real tickets — the only way to learn the real

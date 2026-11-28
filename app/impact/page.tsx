@@ -21,7 +21,7 @@ export default function ImpactPage() {
         description={
           <p>
             The routing figures below are measured on blind Holdout R, the frozen first run of the final checker (the one people would use). Every time and cost figure is an
-            assumption you can change. No reviewer has been timed yet, so treat the result as a worked example, not a finding.
+            assumption you can change. No reviewer was timed in this project, so treat the result as a worked example, not a finding.
           </p>
         }
       />

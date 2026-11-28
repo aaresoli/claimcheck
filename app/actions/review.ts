@@ -28,7 +28,6 @@ import { draftAcceptance, rejectionBrief } from "@/lib/generate/accept";
 import { sendWindowReport, sendWindowSummary } from "@/lib/temporal/send-window";
 import { audienceSweep } from "@/lib/review/audiences";
 import { GENESIS, sealAudit } from "@/lib/review/chain";
-import { isCurrentStudyToolTask, recordStudyCheck } from "@/lib/eval/study-store";
 import { currentPersona } from "@/lib/auth/session";
 import { can, checkApproverNotSubmitter, PermissionDeniedError } from "@/lib/auth/permissions";
 import { canonicalizeHtmlEmailWithSummary, type HtmlSummary } from "@/lib/extract/html";
@@ -136,18 +135,14 @@ const CheckInput = z.object({
   campaign: Campaign,
   draft: EmailDraft,
   useLlm: z.boolean().default(true),
-  study: z.object({ sessionId: z.string().uuid(), emailId: z.string().min(1) }).optional(),
 });
 
 export async function checkAction(input: unknown): Promise<CheckResponse> {
-  const { campaign, draft, useLlm, study } = CheckInput.parse(input);
-  // Human-study participants are not personas: a check of a participant's current tool task, on exactly the assigned
-  // email, skips the marketer-scope rule. Every other check needs a persona allowed to check this hotel.
-  if (!(study && isCurrentStudyToolTask(study.sessionId, study.emailId, textHash(draft), campaignKey(campaign)))) {
-    const persona = await currentPersona();
-    const perm = can(persona, "check", { propertyId: campaign.propertyId, campaign });
-    if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
-  }
+  const { campaign, draft, useLlm } = CheckInput.parse(input);
+  // Every check needs a persona allowed to check this hotel.
+  const persona = await currentPersona();
+  const perm = can(persona, "check", { propertyId: campaign.propertyId, campaign });
+  if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
   const registry = effectiveRegistry();
   let extra: Claim[] = [];
   let mode: "mock" | "llm" = "mock";
@@ -197,10 +192,6 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     state.checks = [record, ...state.checks].slice(0, 200);
     return at;
   });
-  if (study) {
-    // Counts as the study task's check only if this is the assigned email's exact text (see recordStudyCheck).
-    await recordStudyCheck(study.sessionId, study.emailId, digest, hash, campaignKey(campaign));
-  }
   return {
     claims,
     verdicts,
@@ -425,7 +416,6 @@ interface SealAuditParams {
   emailChecks: ReturnType<typeof checkEmail>["emailChecks"];
   overrideJustification: string | null;
   durationMs: number | null;
-  startedAt?: number | null;
   mode: "mock" | "llm";
   /** Source-linking answers the check used (LLM mode), stored with the audit record for monitoring. */
   links: LinkProposal[];
@@ -453,7 +443,6 @@ function sealAuditRecord(params: SealAuditParams): {
     emailChecks,
     overrideJustification,
     durationMs,
-    startedAt,
     mode,
     links,
     registry,
@@ -490,18 +479,6 @@ function sealAuditRecord(params: SealAuditParams): {
 
   const record = sealAudit(audit, state.audits.find((x) => x.recordHash)?.recordHash ?? GENESIS);
   state.audits.unshift(record);
-
-  if (durationMs != null && startedAt != null) {
-    state.sessions.unshift({
-      id: audit.id,
-      startedAt: new Date(startedAt).toISOString(),
-      endedAt: audit.approvedAt,
-      durationMs,
-      brandId: campaign.brandId,
-      claims: claims.length,
-      overridden: unresolvedCount > 0,
-    });
-  }
 
   if (matchingSubmission) {
     matchingSubmission.status = "approved";
@@ -640,7 +617,6 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
       emailChecks,
       overrideJustification: justification,
       durationMs,
-      startedAt: a.startedAt,
       mode,
       links: issued.links,
       registry,
@@ -729,7 +705,6 @@ export async function cosignOverrideAction(input: unknown): Promise<CosignOverri
       emailChecks,
       overrideJustification: req.justification,
       durationMs: req.durationMs ?? (req.startedAt ? Math.max(0, Date.now() - req.startedAt) : null),
-      startedAt: req.startedAt,
       mode,
       links: issued.links,
       registry,
@@ -997,16 +972,4 @@ export async function returnSubmissionAction(input: unknown): Promise<ReturnSubm
     );
     return { ok: true, reviewedAt: sub.reviewedAt };
   });
-}
-
-const RateInput = z.object({ score: z.number().int().min(1).max(5), comment: z.string().max(2000), auditId: z.string().optional() });
-
-export async function rateAction(input: unknown): Promise<{ ok: true }> {
-  const r = RateInput.parse(input);
-  const persona = await currentPersona();
-  await updateState((state) => {
-    state.ratings.unshift({ id: newId("RAT"), at: demoIso(state), score: r.score, comment: r.comment, auditId: r.auditId });
-    logActivity(state, "rating", `${persona.label} rated usefulness ${r.score}/5`);
-  });
-  return { ok: true };
 }

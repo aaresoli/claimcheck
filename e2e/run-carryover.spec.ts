@@ -1,8 +1,6 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { randomUUID } from "node:crypto";
-import path from "node:path";
+import { rmSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { e2eRuntimeDir, e2eStudyDir } from "./paths";
+import { e2eRuntimeDir } from "./paths";
 
 // Nothing from one run, or from an earlier version of the email, may show up on the next one.
 
@@ -121,43 +119,4 @@ test("back from the owner inbox, the results and the sources reflect the owner's
   await expect(summary(page)).toContainText(/0\s*escalate/i);
   await steps(page).getByRole("button", { name: /Sources/ }).click();
   await expect(page.getByText(`In-scope approved sources (${before + 1})`)).toBeVisible();
-});
-
-test.describe("human study", () => {
-  const ids: string[] = [];
-  const session = () => {
-    const id = randomUUID();
-    ids.push(id);
-    mkdirSync(e2eStudyDir, { recursive: true });
-    writeFileSync(
-      path.join(e2eStudyDir, `${id}.json`),
-      JSON.stringify({
-        version: 2,
-        id,
-        participantIndex: 9998,
-        participantCode: "REUSED",
-        block: 2499,
-        consentAt: new Date().toISOString(),
-        assignments: [{ emailId: "HV-01", set: "holdout-v2", condition: "manual", order: 1, block: 2499 }],
-        responses: [],
-      }),
-    );
-    return id;
-  };
-  test.afterEach(() => {
-    for (const id of ids.splice(0)) rmSync(path.join(e2eStudyDir, `${id}.json`), { force: true });
-  });
-
-  test("a new session with a reused participant code starts with empty answers", async ({ page }) => {
-    const first = session();
-    await page.goto(`/evaluate/study?session=${first}`);
-    await page.getByLabel("Decision note").fill("Left unfinished in the first session");
-    await expect.poll(() => page.evaluate(() => Object.values(localStorage).some((v) => v.includes("Left unfinished")))).toBe(true);
-
-    const second = session();
-    await page.goto(`/evaluate/study?session=${second}`);
-    await expect(page.getByLabel("Decision note")).toHaveValue("");
-    await page.goto(`/evaluate/study?session=${first}`);
-    await expect(page.getByLabel("Decision note")).toHaveValue("Left unfinished in the first session");
-  });
 });

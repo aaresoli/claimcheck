@@ -39,7 +39,6 @@ export function ApproveStep({
   reviewer: _reviewer,
   approval,
   supersededAuditId,
-  rated,
   approving,
   error,
   pendingOverride,
@@ -50,7 +49,6 @@ export function ApproveStep({
   onReturnSubmission,
   onReviewer: _onReviewer,
   onApprove,
-  onRate,
   onBack,
   onNew,
 }: {
@@ -61,7 +59,6 @@ export function ApproveStep({
   approval: ReviewState["approval"];
   /** Set when this review was approved and then edited: that approval covers the earlier text only. */
   supersededAuditId?: string | null;
-  rated: boolean;
   approving: boolean;
   error: string | null;
   pendingOverride?: { requestId: string; message: string } | null;
@@ -72,19 +69,16 @@ export function ApproveStep({
   onReturnSubmission?: (comment: string) => void;
   onReviewer?: (r: string) => void;
   onApprove: (justification: string | null) => void;
-  onRate: (score: number, comment: string) => void;
   onBack: () => void;
   onNew: () => void;
 }) {
   const [override, setOverride] = useState(false);
   const [justification, setJustification] = useState("");
-  const [score, setScore] = useState(0);
-  const [comment, setComment] = useState("");
   const [showReturnModal, setShowReturnModal] = useState(false);
   const [returnText, setReturnText] = useState("");
   const [showDiff, setShowDiff] = useState(false);
 
-  if (approval) return <Approved audit={approval.audit} markdown={approval.markdown} html={approval.html} rated={rated} score={score} setScore={setScore} comment={comment} setComment={setComment} onRate={onRate} onNew={onNew} error={error} />;
+  if (approval) return <Approved audit={approval.audit} markdown={approval.markdown} html={approval.html} onNew={onNew} />;
 
   const unresolvedClaims = check ? check.claims.map((c, i) => ({ c, v: check.verdicts[i] })).filter((x) => x.v.result !== "PASS") : [];
   const missing = (check?.emailChecks ?? []).filter((c) => c.status === "fail");
@@ -431,34 +425,10 @@ export function ApproveStep({
   );
 }
 
-function Approved({
-  audit,
-  markdown,
-  html,
-  rated,
-  score,
-  setScore,
-  comment,
-  setComment,
-  onRate,
-  onNew,
-  error,
-}: {
-  audit: AuditRecord;
-  markdown: string;
-  html: string;
-  rated: boolean;
-  score: number;
-  setScore: (n: number) => void;
-  comment: string;
-  setComment: (s: string) => void;
-  onRate: (score: number, comment: string) => void;
-  onNew: () => void;
-  error: string | null;
-}) {
+function Approved({ audit, markdown, html, onNew }: { audit: AuditRecord; markdown: string; html: string; onNew: () => void }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <Card className="lg:col-span-2">
+    <div>
+      <Card className="max-w-4xl">
         <CardBody className="space-y-5 py-5">
           <div className="flex items-start gap-3">
             <span className="font-heading flex size-10 items-center justify-center text-2xl text-pass" aria-hidden>
@@ -506,53 +476,6 @@ function Approved({
               Open owner inbox
             </Link>
           </div>
-        </CardBody>
-      </Card>
-      <Card className="h-fit">
-        <CardHeader>
-          <CardTitle>How useful was this review?</CardTitle>
-          <p className="mt-1 text-sm leading-6 text-ink-soft">Reviewer usefulness survey (target ≥ 4/5).</p>
-        </CardHeader>
-        <CardBody>
-          {rated ? (
-            <p className="rounded-lg bg-pass-soft px-4 py-3 text-sm font-semibold text-pass ring-1 ring-pass-line ring-inset">Thanks — your rating was recorded.</p>
-          ) : (
-            <form
-              className="space-y-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (score) onRate(score, comment);
-              }}
-            >
-              <fieldset className="w-fit">
-                <legend className="sr-only">Usefulness, 1 to 5</legend>
-                <div className="inline-flex overflow-hidden rounded-md border border-control">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <label key={n} className={cn("flex size-10 cursor-pointer items-center justify-center border-r border-control text-sm last:border-r-0 focus-within:z-10 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent", score === n ? "bg-accent-soft font-semibold text-accent" : "bg-paper text-ink-soft hover:bg-canvas")}>
-                      <input type="radio" name="score" value={n} className="sr-only" checked={score === n} onChange={() => setScore(n)} />
-                      {n}
-                    </label>
-                  ))}
-                </div>
-                <p className="mt-1.5 flex justify-between font-label text-xs text-ink-soft">
-                  <span>Not useful</span>
-                  <span>Very useful</span>
-                </p>
-              </fieldset>
-              <label htmlFor="comment" className="sr-only">
-                Comment
-              </label>
-              <textarea id="comment" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Optional comment" className="w-full rounded-md border border-control bg-paper px-3 py-2 text-sm text-ink focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30" />
-              <Button type="submit" size="sm" disabled={!score}>
-                Submit rating
-              </Button>
-              {error && (
-                <p className="rounded-lg bg-escalate-soft px-4 py-3 text-sm text-escalate ring-1 ring-escalate-line ring-inset" role="alert">
-                  {error}
-                </p>
-              )}
-            </form>
-          )}
         </CardBody>
       </Card>
     </div>

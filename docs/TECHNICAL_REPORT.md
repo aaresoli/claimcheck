@@ -226,7 +226,7 @@ no cue words is reported as not assessed and left out of the score (cue words in
 and located verbatim evidence. The advisory "on brand" label needs a voice score of 4.0/5 (`VOICE_FLOOR`); it never
 blocks approval. In `eval-results/voice-separation.json`, 237 of 257 development drafts reach 4.0 on their own
 brand's profile and 122 on the other brand's (at the earlier 3.0, 257 and 256); blind Holdout R gives 16 of 18 and
-6 of 18. The scores are rule-based, the corpus was written to test claims, and no human voice ratings exist yet. Mechanics formulas are unchanged; required email elements
+6 of 18. The scores are rule-based, the corpus was written to test claims, and no human voice ratings exist (a human study was out of scope). Mechanics formulas are unchanged; required email elements
 remain in the compliance gate, outside the voice score. The suggestion filter drops a rewrite if extraction finds
 a claim with a new type and normalized value.
 
@@ -716,7 +716,7 @@ found by reading it and fixed in part, §6.10); and measurement on real, reviewe
 
 **What this means for use.** On new copy the checker is a triage aid that routes most mistakes and a noticeable share of
 true claims to a person. It is not a gate that can approve copy on its own. Time saved, reviewer agreement and trust are
-unmeasured (the human study is on hold).
+not measured: a human reviewer study was out of scope for this project.
 
 No fix was made from Holdout P until Nov 14, when it was read and the stated-period check was built from it (§6.10); its
 later scores are development scores and only these frozen first runs remain its clean result. After its second run
@@ -871,7 +871,7 @@ date-coverage false alarms remain on Holdout R.
 |---|---|
 | **Govern** | One owner per content type routed by operating model; SLAs and auto-escalation; human approval with logged overrides; a hash-chained audit trail; a data inventory naming each production system of record |
 | **Map** | Situation–complication–question; the data inventory's "what the model invents without it"; region rule sets; the public cases |
-| **Measure** | Planted-mistake corpora and holdouts reported at first run; Wilson intervals; ablation; mutation and metamorphic testing; fabrication stress test (local model, 180 drafts); coverage count of sentences not examined; human-study instruments (study on hold) |
+| **Measure** | Planted-mistake corpora and holdouts reported at first run; Wilson intervals; ablation; mutation and metamorphic testing; fabrication stress test (local model, 180 drafts); coverage count of sentences not examined (a human reviewer study was out of scope) |
 | **Manage** | Deterministic verification gate; never sends; hash-locked approval; send-window analysis; drift monitoring until the send date; LLM fallback to mock mode on any error |
 
 **Risk register for ClaimCheck itself.**
@@ -916,8 +916,8 @@ model) with 22/185 and 30/185 false positives on its frozen first runs; blind Ho
 fixes, caught 40/50 (rules) and 43/50 (local model) with 38/297 and 66/297 false positives, far above the 2% bound; its second
 run after source linking (not a first run) flagged 37/297 and 49/297; blind Holdout R, at the final checker, caught 43/51
 (rules) and 46/51 (local model and linking) with 30/305 and 35/305 false positives, still far above the 2% bound and below
-the 95% catch bound. Human agreement has not been measured (the
-study is on hold), so neither gate is met. Legal escalation always remains with people.
+the 95% catch bound. Human agreement has not been measured (a reviewer
+study was out of scope for this project), so neither gate is met. Legal escalation always remains with people.
 
 ## 11. Limitations and future work
 
@@ -930,9 +930,9 @@ owner is asked instead. Email-level checks find an opt-out line and a postal add
 checks match registered pages and contact points without fetching them. Text inside images cannot be checked: the
 HTML canonicalizer surfaces alt text and asks a person to look at any image without it. The demo access code is a shared
 secret, not SSO. LLM mode has been evaluated with the local Ollama model (`nemotron-3.5-lightning:30b`, the shipped LLM) on all eighteen
-sets, once each on the first runs of blind Holdouts O, P and R, and once more on Holdout P after source linking (§6.9); no hosted model has been evaluated, because there is no API key. The human study
-(blind brand test ≥ 80%, review time ≤ 5 min, usefulness ≥ 4/5) is on hold by the team's decision, so time saved,
-reviewer agreement and trust remain unmeasured. Holdout O's first-run false alarms and misses have been diagnosed and
+sets, once each on the first runs of blind Holdouts O, P and R, and once more on Holdout P after source linking (§6.9); no hosted model has been evaluated, because there is no API key. A human reviewer
+study (blind brand test ≥ 80%, review time ≤ 5 min, usefulness ≥ 4/5) was out of scope for this project, so time saved,
+reviewer agreement and trust are not measured. Holdout O's first-run false alarms and misses have been diagnosed and
 the general ones fixed (§6.5); blind Holdout P, scored after those fixes, is the clean blind measurement of the checker as
 it was then and shows they did not generalize: 38/297 and 66/297 true claims flagged (§6.8); its second run after source
 linking, not a first run, flagged 37/297 and 49/297 (§6.9). Blind Holdout R, the measurement of the final checker, flagged
@@ -944,20 +944,19 @@ separately established. Next: the 13 date-coverage false alarms left on Holdout 
 "through <Month>", package prices read as room rates, an email-level note for campaign dates no price covers, and
 sentences with no figures where a linked pass rests on the model's reading; measurement on real reviewer-labelled copy;
 a blind set written by a person who has not seen the checker; the sentence pass on partly covered sentences; a blind Holdout D; the
-LLM pass measured on held-out mutation operators; the human study when the team resumes it; a pilot.
+LLM pass measured on held-out mutation operators; a human reviewer study; a pilot.
 Legacy corpora do not set an audience segment and therefore do not exercise the new eligibility check. Freshness
 thresholds and person/system maintenance modes are SAMPLE policy; the placeholder sample timestamps make every rate
 and link stale today, so the pre-send gate blocks approvals until owner Re-verify. The proposed connectors and
-remediation matrix are not live integrations or approved Marriott policy. Calibration has zero human scores.
+remediation matrix are not live integrations or approved Marriott policy. Calibration has zero human scores (out of
+scope).
 
 ### 11.1 Pending evaluation protocol
 
-`/evaluate/study` counterbalances manual and tool order deterministically. Participants review four planted-error
-emails per condition; manual review supplies the same email with a printable source packet and timer. Per email the
-study captures decision time, mistakes caught, false flags and tool usefulness; records live under gitignored
-`/.study/`, outside Reset demo, and export at `/api/study?format=json|csv`. `docs/HUMAN_STUDY.md` specifies consent
-and paired analysis. `docs/HOLDOUT_D_GUIDE.md` instructs a teammate to author and commit a blind corpus before its
-first run. No participant or Holdout D result exists yet; the study is on hold by the team's decision.
+The human reviewer study (timed manual-versus-tool reviews, the brand blind test and usefulness ratings) was taken out
+of scope on Nov 28, 2026, and its tools were removed; the three targets that need people are reported as out of scope.
+`docs/HOLDOUT_D_GUIDE.md` instructs a teammate to author and commit a blind corpus before its first run. No Holdout D
+result exists yet.
 
 The shipped `CLAIMCHECK_MODEL` has a planned pressure-axis fabrication study: 5 briefs × neutral/exciting/
 strong-voice-with-missing-facts × 3 runs = 45 drafts. A separate 90-draft temperature grid runs on
@@ -966,7 +965,7 @@ strong-voice-with-missing-facts × 3 runs = 45 drafts. A separate 90-draft tempe
 (90 drafts) and temperature × voice (90 drafts); see `docs/FABRICATION_METHOD.md`. That local grid has run in full
 (§6.6); the hosted grid has not. The hosted LLM evaluation requires a hosted key; `npm run eval -- --llm` can run with a configured hosted key or local Ollama. Voice-profile extraction also requires a configured LLM
 and writes proposals for Brand Standards rather than modifying source data. The 15-email voice-calibration CSV has
-empty scores; agreement and quadratic-weighted kappa await human ratings.
+empty scores, because a human study was out of scope, so agreement and quadratic-weighted kappa are not computed.
 
 ## 12. Reproducibility
 

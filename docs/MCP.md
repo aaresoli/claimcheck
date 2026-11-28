@@ -8,7 +8,7 @@ From the repository root, install dependencies with `npm install`, then run:
 
 ```sh
 npm run mcp
-# equivalent: npx tsx /home/aashish/code/claimcheck/mcp/claimcheck-server.ts
+# equivalent: npx tsx /path/to/claimcheck/mcp/claimcheck-server.ts
 ```
 
 The process reserves stdout for MCP messages; a client should launch it and communicate over stdin/stdout. It reads the effective registry and approvals from `.runtime/state.json` under the process working directory, when that file exists. Start it with the repository root as its working directory. It uses the static sample registry when no runtime state exists.
@@ -22,7 +22,7 @@ In `claude_desktop_config.json`, add this entry to `mcpServers` (merge with any 
   "mcpServers": {
     "claimcheck": {
       "command": "bash",
-      "args": ["-lc", "cd /home/aashish/code/claimcheck && exec npx tsx /home/aashish/code/claimcheck/mcp/claimcheck-server.ts"]
+      "args": ["-lc", "cd /path/to/claimcheck && exec npx tsx /path/to/claimcheck/mcp/claimcheck-server.ts"]
     }
   }
 }
@@ -36,9 +36,9 @@ On Windows with the repo inside WSL, Claude Desktop runs on Windows, so launch L
     "claimcheck": {
       "command": "wsl.exe",
       "args": [
-        "-d", "Ubuntu", "--cd", "/home/aashish/code/claimcheck", "--",
+        "-d", "Ubuntu", "--cd", "/path/to/claimcheck", "--",
         "bash", "-lc",
-        "source ~/.nvm/nvm.sh && exec npx tsx /home/aashish/code/claimcheck/mcp/claimcheck-server.ts"
+        "source ~/.nvm/nvm.sh && exec npx tsx /path/to/claimcheck/mcp/claimcheck-server.ts"
       ]
     }
   }
@@ -52,8 +52,8 @@ Restart Claude Desktop after editing its configuration. [Claude Desktop's local 
 Run this from a shell with Node and the repository dependencies available, preferably inside WSL for this checkout:
 
 ```sh
-cd /home/aashish/code/claimcheck
-claude mcp add claimcheck -- npx tsx /home/aashish/code/claimcheck/mcp/claimcheck-server.ts
+cd /path/to/claimcheck
+claude mcp add claimcheck -- npx tsx /path/to/claimcheck/mcp/claimcheck-server.ts
 claude mcp get claimcheck
 ```
 

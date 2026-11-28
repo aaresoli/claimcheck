@@ -28,8 +28,7 @@ verdicts. `tests/brand-packs/hierarchy.test.ts` checks the inheritance and no-re
 | `zones` | Optional tighter creative zones for an element. `locked` allows source values or approved copy, `guided` follows brand copy templates, and `free` allows creative wording or imagery while factual claims still need sources. A brand can tighten `free → guided → locked`, never loosen |
 | `toneTargets` | Exactly four target positions (1–5), each with a one-line rationale and `groundedIn`: `funny_serious`, `formal_casual`, `respectful_irreverent`, `enthusiastic_matter_of_fact`. These are team interpretations of public positioning, not official brand standards. See [Kate Moran's NN/g tone dimensions](https://www.nngroup.com/articles/tone-of-voice-dimensions/). |
 | `ipRules`, `voiceNote` | Shown on `/brand`; the voice note says whose interpretation the profile is |
-| `registerWords` | Words that signal the brand's register (voice rubric and blind-test machine baseline) |
-| `nameMasks` | Regular expressions that reveal the brand by name, masked in the blind test |
+| `registerWords` | Words that signal the brand's register (voice rubric) |
 | `copy` | The template drafter's copy (subject, preheader, opener, offer/amenity lines, CTA label, amenity order). `{placeholders}` are filled only from approved sources: `{offer}`, `{stay}`, `{parts}`, `{includes}`, `{amenities}`, `{signature}`, `{city}`, `{property}`, `{percent}`, `{bookBy}`, `{otherTerm}`. Optional `copy.profiles` (`business`, `leisure`) overrides the subject, preheader, opener, amenities line and CTA label for that reader, and `amenityLead` reorders the amenities already chosen. Profile copy must carry no claim of its own; `tests/generate/traveler-profiles.test.ts` checks that it never changes a claim or verdict |
 | `inventoryId`, `groundedIn` | Link to the data source inventory (`INV-VOICE`) and what the profile is modeled on |
 

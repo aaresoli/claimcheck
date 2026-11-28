@@ -36,7 +36,6 @@ const examplePack: BrandPack = {
     enthusiastic_matter_of_fact: { target: 4, rationale: "Uncluttered copy favors plain description.", groundedIn: GROUNDED },
   },
   registerWords: ["calm", "quiet", "space", "unwind", "routine", "settle", "studio"],
-  nameMasks: ["\\bExample Stays\\b"],
   copy: {
     subjectWithOffer: "{offer} at {property}",
     subjectNoOffer: "Settle in at {property}",

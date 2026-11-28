@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { committedTargets, type TargetInputs } from "@/lib/eval/targets";
-import type { StudySession } from "@/lib/eval/study";
+import { catchRateStatus, committedTargets, type TargetInputs } from "@/lib/eval/targets";
 import { corpusReports } from "@/lib/eval/load";
 import { readFileSync } from "node:fs";
 
 const base: TargetInputs = {
   blind: { name: "Blind Holdout R", rules: { caught: 43, planted: 51 }, model: { caught: 46, planted: 51 } },
   provenance: { complete: 3674, total: 3674, sets: 18 },
-  study: [],
   voiceProxy: { floor: 4, n: 257, ownPass: 237, otherPass: 122 },
 };
 const row = (i: TargetInputs, id: string) => committedTargets(i).find((r) => r.id === id)!;
@@ -36,30 +34,24 @@ describe("committed targets scorecard", () => {
     expect(row({ ...base, provenance: { complete: 99, total: 100, sets: 1 } }, "provenance").status).toBe("below");
   });
 
-  it("with no study sessions the three human measures are not measured, and the voice proxy is labelled as one", () => {
-    for (const id of ["brand_tell", "review_time", "usefulness"]) expect(row(base, id).status, id).toBe("not_measured");
+  it("the three measures that need people are out of scope, and the voice proxy is labelled as one", () => {
+    for (const id of ["brand_tell", "review_time", "usefulness"]) {
+      expect(row(base, id), id).toMatchObject({ status: "out_of_scope", result: "Out of scope" });
+      expect(row(base, id).note, id).toMatch(/human reviewer study was out of scope/);
+    }
     expect(row(base, "brand_tell").note).toMatch(/Machine proxy only: at the 4\.0 voice floor, 237 of 257/);
+    expect(row(base, "brand_tell")).toMatchObject({ href: "/brand#voice-floor", linkLabel: "Voice proxy" });
     expect(row(base, "review_time").note).toMatch(/not a measurement/);
   });
 
-  it("study sessions fill the human measures in", () => {
-    const session = {
-      id: "s1",
-      participantIndex: 0,
-      participantCode: "P01",
-      consentAt: "2026-11-20T15:00:00.000Z",
-      assignments: [],
-      responses: [
-        { emailId: "e1", condition: "tool", durationMs: 4 * 60000, marks: [], note: "", usefulness: 5, caughtIds: [], plantedTotal: 1, falseFlags: 0, completedAt: "2026-11-20T15:10:00.000Z" },
-        { emailId: "e2", condition: "manual", durationMs: 9 * 60000, marks: [], note: "", caughtIds: [], plantedTotal: 1, falseFlags: 0, completedAt: "2026-11-20T15:20:00.000Z" },
-      ],
-      blind: { at: "2026-11-20T15:30:00.000Z", answers: [], correct: 7, total: 8 },
-    } as unknown as StudySession;
-    const rows = committedTargets({ ...base, study: [session] });
-    expect(rows.find((r) => r.id === "brand_tell")).toMatchObject({ status: "met", result: "87.5%" });
-    // Only reviews with ClaimCheck count towards the review-time target.
-    expect(rows.find((r) => r.id === "review_time")).toMatchObject({ status: "met", result: "4.0 min" });
-    expect(rows.find((r) => r.id === "usefulness")).toMatchObject({ status: "met", result: "5.0 / 5" });
+  it("judges a catch rate by its 95% interval, never by the point estimate alone", () => {
+    // Blind Holdout R: 46/51 is 90.2%, above 85%, but its interval (79.0–95.7%) spans the target.
+    expect(catchRateStatus(46, 51)).toBe("not_shown");
+    // 43/51 is 84.3%, below 85%, but its interval (72.0–91.8%) also spans the target.
+    expect(catchRateStatus(43, 51)).toBe("not_shown");
+    expect(catchRateStatus(47, 47)).toBe("met");
+    expect(catchRateStatus(15, 15)).toBe("not_shown");
+    expect(catchRateStatus(20, 51)).toBe("below");
   });
 
   it("the committed results give 100% provenance over every scored set", () => {

@@ -4,7 +4,6 @@ import { FlowSteps } from "@/components/flow-steps";
 import { VerdictLegend } from "@/components/verdict-legend";
 import { corpusReports, loadHoldoutRFirstRun, loadHoldoutRLlmFirstRun, loadLatestEval } from "@/lib/eval/load";
 import { committedTargets } from "@/lib/eval/targets";
-import { allStudies } from "@/lib/eval/study-store";
 import { TargetsScorecard } from "@/components/overview/targets-scorecard";
 import separation from "@/eval-results/voice-separation.json";
 import { FigureRow } from "@/components/ui/figures";
@@ -33,7 +32,7 @@ export default function OverviewPage() {
   const rM = holdoutRFirst?.report.metrics ?? null;
   const combined = latest?.file.combined?.metrics;
   // The five committed targets (BUILD_BRIEF §1): the blind set's frozen first runs, provenance over every scored set, and
-  // the three human-study measures, which stay "not measured" until the study store holds participants' sessions.
+  // the three measures that need people, shown as out of scope (the team left the human reviewer study out of this project).
   const reports = latest ? corpusReports(latest.file) : [];
   // The same development drafts /brand reports (demo and development groups together).
   const devGroups = [separation.groups.demo, separation.groups.development];
@@ -51,7 +50,6 @@ export default function OverviewPage() {
       total: reports.reduce((n, r) => n + r.metrics.verdictsTotal, 0),
       sets: reports.length,
     },
-    study: allStudies(),
     voiceProxy: atFloor.every(Boolean)
       ? {
           floor: separation.floor,
@@ -107,7 +105,7 @@ export default function OverviewPage() {
           <p>
             <strong className="text-ink">Scope note:</strong>{" "}
             {rM ? "Blind Holdout R is the honest number" : "First runs on fresh sets are the honest numbers"}: on new copy ClaimCheck is a triage aid that sends work to a person, not a gate that approves copy.
-            Every set is small and synthetic, and the three measures that need people stay unmeasured until the human study runs.
+            Every set is small and synthetic. The three measures that need people are out of scope: this project did not include a human reviewer study.
           </p>
           {rM && (
             <p>
@@ -123,7 +121,7 @@ export default function OverviewPage() {
           )}
           <p className="flex flex-wrap gap-x-6 gap-y-1 pt-1">
             <Link href="/evaluate" className="font-medium text-accent hover:underline">
-              Full evaluation, failure modes and human study
+              Full evaluation and failure modes
             </Link>
             <Link href="/research#first-contact" className="font-medium text-accent hover:underline">
               How strong is this evidence? Research notes

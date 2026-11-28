@@ -1,4 +1,3 @@
-import { plural } from "@/lib/format";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -24,8 +23,7 @@ import { expectedReasonMatches, mostSevereVerdictMatches, TARGETS, type EvalRepo
 import { llmConfigured } from "@/lib/llm/config";
 import { cn } from "@/lib/cn";
 import type { Verdict } from "@/lib/domain/schemas";
-import { allStudies } from "@/lib/eval/study-store";
-import { pairedBootstrap, studyDifferences } from "@/lib/eval/study";
+import { catchRateStatus } from "@/lib/eval/targets";
 
 export const metadata: Metadata = { title: "Evaluation" };
 export const dynamic = "force-dynamic";
@@ -74,8 +72,13 @@ function llmRunLabel(file: EvalFile): string {
   return file.provider === "ollama" ? "Local-model evaluation" : file.provider === "anthropic" ? "Hosted-model evaluation" : "Historical local-model test";
 }
 
-function TargetBadge({ ok }: { ok: boolean }) {
-  return ok ? <Badge tone="pass">✓ Meets target</Badge> : <Badge tone="escalate">✗ Below target</Badge>;
+/** The catch rate against the 85% target by its 95% interval, the same rule as the overview's scorecard (lib/eval/targets.ts). */
+function TargetBadge({ caught, planted }: { caught: number; planted: number }) {
+  if (!planted) return null;
+  const status = catchRateStatus(caught, planted);
+  if (status === "met") return <Badge tone="pass" title="The 95% interval clears the 85% target">✓ Meets target</Badge>;
+  if (status === "below") return <Badge tone="escalate" title="The whole 95% interval is below the 85% target">✗ Below target</Badge>;
+  return <Badge tone="clarify" title="The 95% interval spans the 85% target">~ Not shown to be met</Badge>;
 }
 
 export default async function EvaluatePage({ searchParams }: { searchParams: Promise<{ set?: string; mode?: string }> }) {
@@ -83,8 +86,6 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const latest = loadLatestEval();
   const hosted = loadHostedEval();
   const committedMock = loadBaseline("latest.json");
-  const studySessions = allStudies();
-  const studyDiff = studyDifferences(studySessions);
 
   if (mode === "hosted" && !hosted) {
     return <><PageHeader title="LLM-assisted evaluation" /><div role="tablist" aria-label="Evaluation mode" className={modeTablistClass}><Link href="/evaluate" className={modeLinkClass(false)} role="tab" aria-selected={false}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className={modeLinkClass(true)} role="tab" aria-selected>LLM-assisted evaluation</Link></div><EmptyState title="No LLM-assisted run recorded yet">Run <code>{localEvalCommand}</code> for a local model, or <code>{hostedEvalCommand}</code> for Anthropic (default {DEFAULT_MODEL}). Either writes eval-results/latest-llm.json with provider and model provenance.</EmptyState></>;
@@ -116,7 +117,6 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const v2Baseline = view === "v2" ? loadBaseline("baseline-v2-before-detectors.json")?.v2?.metrics : null;
   const fabrication = loadLatestFabrication();
   const m = report.metrics;
-  const catchOk = m.catchRate >= TARGETS.catchRate;
   const missed = report.emails.flatMap((e) => e.planted.filter((p) => !p.caught).map((p) => ({ e, p })));
   const fps = report.emails.flatMap((e) => e.correct.filter((c) => c.falsePositive).map((c) => ({ e, c })));
   const renderTab = (t: EvalTab) => (
@@ -185,7 +185,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
           </div>
         </details>
       )}
-      {usingHosted && committedMock && <section aria-labelledby="mode-comparison" className="mb-6 overflow-clip rounded-xl border border-line-strong bg-paper"><div className="border-b border-line-strong bg-canvas px-5 py-3.5"><h2 id="mode-comparison" className="font-heading text-base text-ink">Mock versus LLM mode · {tab.label}</h2><p className="mt-1 max-w-[80ch] text-sm leading-6 text-ink-soft">Same corpus set; the LLM run adds an LLM extraction pass{file.sentencePass ? ", the AI sentence pass" : ""}{file.linking?.ran ? " and source linking (the model proposes the record behind a no-source claim; rules decide)" : ""}. Differences are descriptive, not a paired human-study result.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[420px] text-left text-sm"><thead className="bg-canvas"><tr className="font-label text-xs text-ink-soft"><th className="px-5 py-2.5 font-medium">Measure</th><th className="px-5 py-2.5 text-right font-medium">Mock</th><th className="px-5 py-2.5 text-right font-medium">LLM</th></tr></thead><tbody>{([ ["Planted caught", "caught", "plantedTotal"], ["Exact verdict", "caughtCorrectVerdict", "plantedTotal"], ["False flags", "falsePositives", "correctTotal"], ["Correct claims extracted", "correctExtracted", "correctTotal"] ] as const).map(([label, numerator, denominator]) => { const mock = evalTabs(committedMock).find((t) => t.key === view)?.report.metrics; return <tr key={label} className="border-t border-line"><th className="px-5 py-3 font-normal text-ink">{label}</th><td className="px-5 py-3 text-right tabular-nums">{mock ? `${mock[numerator]}/${mock[denominator]}` : "—"}</td><td className="px-5 py-3 text-right tabular-nums">{m[numerator]}/{m[denominator]}</td></tr>; })}</tbody></table></div></section>}
+      {usingHosted && committedMock && <section aria-labelledby="mode-comparison" className="mb-6 overflow-clip rounded-xl border border-line-strong bg-paper"><div className="border-b border-line-strong bg-canvas px-5 py-3.5"><h2 id="mode-comparison" className="font-heading text-base text-ink">Mock versus LLM mode · {tab.label}</h2><p className="mt-1 max-w-[80ch] text-sm leading-6 text-ink-soft">Same corpus set; the LLM run adds an LLM extraction pass{file.sentencePass ? ", the AI sentence pass" : ""}{file.linking?.ran ? " and source linking (the model proposes the record behind a no-source claim; rules decide)" : ""}. Differences are descriptive, not a statistical test.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[420px] text-left text-sm"><thead className="bg-canvas"><tr className="font-label text-xs text-ink-soft"><th className="px-5 py-2.5 font-medium">Measure</th><th className="px-5 py-2.5 text-right font-medium">Mock</th><th className="px-5 py-2.5 text-right font-medium">LLM</th></tr></thead><tbody>{([ ["Planted caught", "caught", "plantedTotal"], ["Exact verdict", "caughtCorrectVerdict", "plantedTotal"], ["False flags", "falsePositives", "correctTotal"], ["Correct claims extracted", "correctExtracted", "correctTotal"] ] as const).map(([label, numerator, denominator]) => { const mock = evalTabs(committedMock).find((t) => t.key === view)?.report.metrics; return <tr key={label} className="border-t border-line"><th className="px-5 py-3 font-normal text-ink">{label}</th><td className="px-5 py-3 text-right tabular-nums">{mock ? `${mock[numerator]}/${mock[denominator]}` : "—"}</td><td className="px-5 py-3 text-right tabular-nums">{m[numerator]}/{m[denominator]}</td></tr>; })}</tbody></table></div></section>}
       {tab.note && (
         <p className={cn("mb-8 max-w-3xl rounded-lg px-4 py-3 text-sm leading-6 text-ink ring-1 ring-inset", tab.fresh ? "bg-accent-soft ring-accent/30" : "bg-clarify-soft ring-clarify-line")}>
           {tab.note}
@@ -208,7 +208,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
       {/* The primary measure takes the wider column and a larger figure; its label sits on the same line, in the same cut, as the two beside it. */}
       <FigureRow cols={3} className="items-start lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col">
-            <dt className="font-label flex items-start justify-between gap-3 text-[0.8125rem] leading-5 text-ink-soft">Planted mistakes caught — primary measure <TargetBadge ok={catchOk} /></dt>
+            <dt className="font-label flex items-start justify-between gap-3 text-[0.8125rem] leading-5 text-ink-soft">Planted mistakes caught — primary measure <TargetBadge caught={m.caught} planted={m.plantedTotal} /></dt>
             <dd className="mt-1.5 font-display text-[3rem] leading-none tabular-nums text-ink">{pct(m.catchRate)}</dd>
             <dd className="mt-4">
               <div className="relative h-2 rounded-full bg-canvas ring-1 ring-line" aria-hidden>
@@ -471,19 +471,6 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             </EmptyState>
           </div>
         )}
-      </section>
-
-      <section className="mt-14 border-t border-line-strong pt-8" aria-labelledby="human-h">
-        <h2 id="human-h" className="font-heading text-xl text-ink">
-          Human study
-        </h2>
-        {studyDiff.timeMinutes.length ? <div className="mt-3 max-w-3xl rounded-lg bg-canvas px-5 py-4 text-sm leading-6"><p className="font-heading text-[0.9375rem] text-ink">Paired study · {plural(studyDiff.timeMinutes.length, "completed participant")}</p><p className="mt-1 text-ink-soft">ClaimCheck minus manual; 95% participant bootstrap intervals. Negative time means faster.</p><ul className="mt-2 grid gap-1 border-t border-line pt-2 text-ink tabular-nums">{([ ["Time (minutes)", studyDiff.timeMinutes], ["Catch-rate difference", studyDiff.catchRate], ["False flags per email", studyDiff.falseFlags] ] as const).map(([label, values]) => { const interval = pairedBootstrap(values); return <li key={label}>{label}: {interval.mean.toFixed(2)} (95% CI {interval.low.toFixed(2)} to {interval.high.toFixed(2)})</li>; })}</ul><p className="mt-2 text-[0.8125rem] leading-5 text-ink-soft">{plural(studySessions.filter((s) => s.blind).length, "linked blind test")} saved with study sessions.</p></div> : null}
-        <p className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm leading-6">
-          {!studyDiff.timeMinutes.length && <span className="text-ink-soft">Designed, not run: on hold by the team&apos;s decision.</span>}
-          <Link href="/evaluate/study" className="text-accent underline underline-offset-2">Start study</Link>
-          <Link href="/evaluate/blind" className="text-accent underline underline-offset-2">Blind voice test</Link>
-          <Link href="/evaluate/rubric" className="text-accent underline underline-offset-2">Rubric</Link>
-        </p>
       </section>
     </>
   );

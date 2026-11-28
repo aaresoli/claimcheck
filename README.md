@@ -87,7 +87,7 @@ and date.
 | `npm run eval` | Evaluation over every test set → prints metrics, writes `eval-results/latest.json` |
 | `npm run eval:ablation` | Ablation: what each verification layer contributes → `eval-results/ablation.json` |
 | `npm run eval:mutation` | Mutation + metamorphic robustness testing (incl. held-out wording) → `eval-results/mutation.json` |
-| `npm run eval:voice-calibration` | Compare human and tool voice scores; the committed template has no human scores yet |
+| `npm run eval:voice-calibration` | Compare human and tool voice scores; no human scores were collected (a human study was out of scope) |
 | `npm run eval:voice-separation` | Voice score on each draft's own brand profile versus the other brand's, and a floor sweep → `eval-results/voice-separation.json` |
 | `npm run eval:first-runs` | Each fresh test set's first run, recovered from git history → `eval-results/first-runs.json` |
 | `npm run eval -- --llm` | Same as `eval`, plus an LLM-assisted run (extraction pass, sentence pass and source linking; `--no-link` leaves linking out; local Ollama or a key) → `eval-results/latest-llm.json` |
@@ -122,9 +122,9 @@ and has not been run.
 
 ### State folders
 
-Demo state (`state.json`, the generated audit key, UI-triggered evaluation runs) lives in `.runtime/` and human-study sessions in
-`.study/`, both in the working directory; `CLAIMCHECK_RUNTIME_DIR` and `CLAIMCHECK_STUDY_DIR` move them elsewhere. The
-Vitest and Playwright suites always use temporary folders, so running the tests never touches demo state or study data.
+Demo state (`state.json`, the generated audit key, UI-triggered evaluation runs) lives in `.runtime/` in the working
+directory; `CLAIMCHECK_RUNTIME_DIR` moves it elsewhere. The Vitest and Playwright suites always use temporary folders, so
+running the tests never touches demo state.
 A second instance from the same checkout (for example LLM mode beside rules-only) just needs its own runtime folder:
 `CLAIMCHECK_RUNTIME_DIR=.runtime-llm CLAIMCHECK_LLM=ollama npx next start -p 3001`.
 
@@ -134,7 +134,7 @@ A second instance from the same checkout (for example LLM mode beside rules-only
 
 | Page | What it shows |
 |---|---|
-| `/` Overview | A checked sample email with its sources in the margin, then **the five committed targets with an honest status each** (met, not shown to be met, or not measured yet; blind Holdout R's frozen first run as the measurement of the final checker), its false alarms and the development score as a labelled comparison, the authority registry at a glance, Situation → Complication → Question, the review flow and the three results |
+| `/` Overview | A checked sample email with its sources in the margin, then **the five committed targets with an honest status each** (met, not shown to be met, or out of scope for the three that need people; blind Holdout R's frozen first run as the measurement of the final checker), its false alarms and the development score as a labelled comparison, the authority registry at a glance, Situation → Complication → Question, the review flow and the three results |
 | Masthead | **Live workflow counts** on Queue (waiting on this persona), Owner inbox (open tickets and alerts) and Approved (emails that have drifted, re-checked by the verifier), refreshed on every navigation from `GET /api/nav-counts` |
 | `/login` | Access-code gate for hosted demos, only when `CLAIMCHECK_ACCESS_CODE` is set (issues a signed `cc_access` cookie) |
 | `/review` | The 5-step review: campaign → in-scope sources → draft (generate, paste text, or **Paste HTML** with canonical conversion; insert from **approved claim library**; live **pre-flight**) → check every claim (**not-examined count** and highlight, PASS scope notes, **send window**, decision trace, **Apply all safe fixes**, **Who can receive this email?** audience check) → human approval (an escalation override goes to a second reviewer) |
@@ -144,7 +144,7 @@ A second instance from the same checkout (for example LLM mode beside rules-only
 | `/approved` | **Approved emails, re-checked until sent**: **valid-until** date and expiry, **Run monitoring now**, drift, source changes, send window, audit-chain integrity, recall severity and CSV export |
 | `/sources` | The authority registry (filter by type, owner, status, hotel, data source), timeline, demo overrides with an **impact preview** on approved emails |
 | `/data-sources` | Data source inventory, freshness at send, owner Re-verify, authority map, ownership index, **SME briefing pack** export |
-| `/evaluate` | Eighteen populated sets (the two corpora and sixteen holdouts) plus the combined view, intervals, fabrication results, local-model (or hosted) LLM results, human study tools (+ `/blind`, `/rubric`, `/study`) |
+| `/evaluate` | Eighteen populated sets (the two corpora and sixteen holdouts) plus the combined view, intervals, fabrication results, local-model (or hosted) LLM results; `/evaluate/rubric` is the printable voice rubric |
 | `/research` | **Research notes**: a testable definition, protocol, first runs (incl. Holdouts M, N, O, P and R), ablation, mutation robustness, threats to validity, NIST AI RMF mapping |
 | `/api-docs` | **Integration API**: the pre-send-gate pattern, endpoints, a live console (`/api/v1/check`, `/api/v1/approvals/{sha}`, `POST /api/v1/approvals/lookup`, `POST /api/v1/monitor/run`, `/api/v1/scope`, `/api/v1/openapi`) |
 | `/brand` | Enterprise inheritance, creative zones, W and Courtyard tone targets, scorecards, proposal-only voice extraction |
@@ -238,7 +238,7 @@ The saved local-model run in `eval-results/latest-llm.json` (rerun on Nov 16 aft
 
 **Fabrication stress test** (local model, 180 drafts, 0 failed calls, `eval-results/fabrication.json`): 618 of 3,407 extracted claims (18.1%) did not pass the verifier, an upper bound on invention that also counts verifier strictness; 155 of 180 drafts held at least one; the model used a `[NEEDS SOURCE]` placeholder for 9 of 360 missing facts. The local model almost never uses the placeholder, so the deterministic verifier gate, not the drafter, is what stops invented facts.
 
-Not done: no hosted-model evaluation (no API key; the local model is the shipped LLM); the 85% target is not shown to be met on blind Holdout R; about 1 in 10 true claims on new copy is still flagged, including 13 date-coverage false alarms on Holdout R that the date fix did not remove; no email-level note yet for campaign dates no price covers; no blind set written by a person who has not seen the checker; the recorded demo backup is still to be made; the human reviewer study is on hold by the team's decision, so time saved, reviewer agreement and trust remain unmeasured; voice calibration has no human scores; teammate-written Holdout D is empty; real-registry integration is out of scope. Study records persist in `/.study/` outside Reset demo. See the [human-study protocol](docs/HUMAN_STUDY.md), [Holdout D guide](docs/HOLDOUT_D_GUIDE.md), [fabrication method](docs/FABRICATION_METHOD.md) and [MCP guide](docs/MCP.md).
+Not done: no hosted-model evaluation (no API key; the local model is the shipped LLM); the 85% target is not shown to be met on blind Holdout R; about 1 in 10 true claims on new copy is still flagged, including 13 date-coverage false alarms on Holdout R that the date fix did not remove; no email-level note yet for campaign dates no price covers; no blind set written by a person who has not seen the checker; the recorded demo backup is still to be made; teammate-written Holdout D is empty. **Out of scope:** a human reviewer study, so the three targets that need people (telling W from Courtyard, time per review, usefulness), time saved, reviewer agreement, trust and human voice ratings are not measured; and real-registry integration. See the [Holdout D guide](docs/HOLDOUT_D_GUIDE.md), [fabrication method](docs/FABRICATION_METHOD.md) and [MCP guide](docs/MCP.md).
 
 ### How strong is this evidence? (details on `/research` and in `docs/TECHNICAL_REPORT.md`)
 
@@ -295,7 +295,7 @@ Not done: no hosted-model evaluation (no API key; the local model is the shipped
 /lib/eval      corpus loader, harness + metrics, CSV, blind test, fabrication stress test, Wilson intervals,
                ablation, mutation + metamorphic testing
 /lib/sme       SME briefing pack (Markdown + CSV)
-/lib/runtime   JSON runtime state in /.runtime (overrides, tickets + SLAs, submissions, checks, approvals, sessions, ratings)
+/lib/runtime   JSON runtime state in /.runtime (overrides, tickets + SLAs, submissions, checks, approvals, alerts)
 proxy.ts       Next 16 proxy (formerly middleware): optional access-code gate, signed demo session cookie
 instrumentation.ts optional in-process monitoring timer (CLAIMCHECK_MONITOR_INTERVAL_MIN)
 /mcp           read-only stdio tools wrapping v1 API handlers
@@ -375,8 +375,8 @@ reserved `.example` domains. Brand voice is the team's interpretation of public 
 - SLAs, helplines and FAQ pages are sample values; business hours ignore holidays and time zones (UTC weekdays).
 - LLM mode has been evaluated with the local model only (Ollama; `eval-results/latest-llm.json`, all eighteen sets),
   which is the shipped LLM; no hosted model has been evaluated. The fabrication test has run on the local model only.
-  Voice calibration has zero human scores and the manual/tool study is on hold with no participants. Holdout D awaits
-  a teammate.
+  A human reviewer study was out of scope, so voice calibration has no human scores and review time, usefulness and
+  reviewer agreement are not measured. Holdout D awaits a teammate.
 - Source connections, review-phase gates and the recall remediation matrix are proposals or SAMPLE policy, not live
   Marriott integrations or approved compensation.
 - Local demo state is a JSON file (with corrupt-state recovery). The access code (`CLAIMCHECK_ACCESS_CODE`) is a shared

@@ -16,7 +16,6 @@ import {
   checkAction,
   createTicketAction,
   generateAction,
-  rateAction,
   requestAllFromOwnersAction,
   scopeAction,
   submitDraftAction,
@@ -48,7 +47,6 @@ import {
   type ReviewState,
   type Step,
 } from "./state";
-import { StudyDecisionForm } from "@/components/evaluate/study-form";
 
 function readSaved(key: string): ReviewState | null {
   try {
@@ -91,13 +89,11 @@ function forgetPrevious() {
 export function ReviewWorkspace({
   scenarios,
   llm,
-  study,
   persona,
   submission,
 }: {
   scenarios: Scenario[];
   llm: boolean;
-  study?: { sessionId: string; participantCode?: string; emailId: string; campaign: Campaign; draft: EmailDraft };
   persona?: Persona;
   submission?: SubmissionRecord;
 }) {
@@ -114,18 +110,16 @@ export function ReviewWorkspace({
           step: 4,
           submissionId: submission.id,
         }
-      : study
-        ? { ...initialState(study.campaign), draft: study.draft, draftOrigin: "pasted", step: 2 }
-        : restore() ?? initialState(scenarios[0].campaign),
+      : restore() ?? initialState(scenarios[0].campaign),
   );
   // Whether this visit continues the saved review after a hand-off (read before the effect below clears the request).
-  const [resumed] = useState(() => !study && !submission && resumeRequested());
+  const [resumed] = useState(() => !submission && resumeRequested());
   // The review set aside by a clean start, offered back on Step 1 until this run gets going.
-  const [previous, setPrevious] = useState<ReviewState | null>(() => (study || submission ? null : readSaved(PREVIOUS_KEY)));
+  const [previous, setPrevious] = useState<ReviewState | null>(() => (submission ? null : readSaved(PREVIOUS_KEY)));
   // The resume request is one-shot: clear it once this visit has used it (not in the initializer, which may run twice).
   useEffect(() => {
-    if (!study && !submission) clearResume();
-  }, [study, submission]);
+    if (!submission) clearResume();
+  }, [submission]);
   const [busy, startTransition] = useTransition();
   const [busyWhat, setBusyWhat] = useState<null | "scope" | "generate" | "check" | "approve" | "submit" | "return">(null);
   const [error, setError] = useState<string | null>(null);
@@ -135,13 +129,13 @@ export function ReviewWorkspace({
   const [appliedFixesResult, setAppliedFixesResult] = useState<{ applied: AppliedFix[]; remaining: RemainingItem[] } | null>(null);
   // Persist the in-progress review (so you can visit the owner inbox and come back).
   useEffect(() => {
-    if (study || submission) return;
+    if (submission) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       /* storage full or blocked: the review still works, it just won't persist */
     }
-  }, [state, study, submission]);
+  }, [state, submission]);
 
   const patch = useCallback((p: Partial<ReviewState>) => setState((s) => ({ ...s, ...p })), []);
 
@@ -154,11 +148,11 @@ export function ReviewWorkspace({
   const currentPendingOverride = pendingOverride && pendingOverride.key === currentKey ? pendingOverride : null;
 
   // Can the signed-in persona work on this hotel? (A marketer works only on their own hotel; the server enforces the same
-  // rule — this check just avoids calling it, and offers a one-click switch instead.) Study participants aren't personas.
-  const hotelAccess = study ? ({ ok: true } as const) : can(persona, "scope", { propertyId: state.campaign.propertyId });
+  // rule — this check just avoids calling it, and offers a one-click switch instead.)
+  const hotelAccess = can(persona, "scope", { propertyId: state.campaign.propertyId });
 
   const loadScope = useCallback((campaign: Campaign) => {
-    if (!study && !can(persona, "scope", { propertyId: campaign.propertyId }).ok) return; // banner below offers the switch
+    if (!can(persona, "scope", { propertyId: campaign.propertyId }).ok) return; // banner below offers the switch
     setBusyWhat("scope");
     startTransition(async () => {
       try {
@@ -169,21 +163,17 @@ export function ReviewWorkspace({
       }
       setBusyWhat(null);
     });
-  }, [persona, study]);
+  }, [persona]);
 
   /** Run the check and store its result; never throws (a failure shows the inline error). Callers own the busy state. */
   const checkNow = useCallback(async (campaign: Campaign, draft: EmailDraft) => {
     try {
-      const check = await checkAction({
-        campaign,
-        draft,
-        study: study ? { sessionId: study.sessionId, emailId: study.emailId } : undefined,
-      });
+      const check = await checkAction({ campaign, draft });
       setState((s) => ({ ...s, check, checkedKey: keyOf(campaign, draft) }));
     } catch {
       setError("The check failed. Please try again.");
     }
-  }, [study]);
+  }, []);
 
   const runCheck = useCallback((campaign: Campaign, draft: EmailDraft) => {
     setBusyWhat("check");
@@ -201,9 +191,8 @@ export function ReviewWorkspace({
   }, [persona?.id]);
 
   useEffect(() => {
-    if (study) queueMicrotask(() => loadScope(study.campaign));
     if (submission) queueMicrotask(() => runCheck(submission.campaign, submission.draft));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- initialize this study or submission email once
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- initialize this submission email once
   }, []);
 
   // Back from a hand-off (e.g. an owner approved a source in the inbox): results for the unchanged text are re-run so
@@ -377,7 +366,7 @@ export function ReviewWorkspace({
         });
         refreshNavCounts();
         if (res.ok) {
-          patch({ approval: res, approvedKey: keyOf(s.campaign, s.draft), rated: false, timer: { startedAt: s.timer.startedAt, stoppedAt: Date.now() } });
+          patch({ approval: res, approvedKey: keyOf(s.campaign, s.draft), timer: { startedAt: s.timer.startedAt, stoppedAt: Date.now() } });
           setSubmissionRecord((prev) =>
             prev ? { ...prev, status: "approved", reviewerLabel: res.audit.reviewer, reviewedAt: res.audit.approvedAt } : prev,
           );
@@ -483,18 +472,6 @@ export function ReviewWorkspace({
     });
   };
 
-  const onRate = (score: number, comment: string) => {
-    setError(null);
-    startTransition(async () => {
-      try {
-        await rateAction({ score, comment, auditId: state.approval?.audit.id });
-        patch({ rated: true });
-      } catch {
-        setError("Couldn't save your rating. Please try again.");
-      }
-    });
-  };
-
   const onResumePrevious = () => {
     if (!previous) return;
     setState({ ...previous, reviewer: state.reviewer });
@@ -505,7 +482,7 @@ export function ReviewWorkspace({
 
   // Leaving through the workspace's own links (owner inbox, queue) is a round trip: coming back continues this review.
   const onLinkClickCapture = (e: MouseEvent) => {
-    if (study || submission) return;
+    if (submission) return;
     const a = (e.target as HTMLElement).closest("a");
     if (a && a.target !== "_blank" && a.origin === window.location.origin && a.pathname !== "/review") markResume();
   };
@@ -644,7 +621,6 @@ export function ReviewWorkspace({
         </div>
       )}
 
-      {study && <div className="mb-6"><p className="mb-2 text-sm text-ink-soft">Human study: inspect this email with ClaimCheck, then record your decision.</p><StudyDecisionForm sessionId={study.sessionId} emailId={study.emailId} condition="tool" draft={study.draft} ready={Boolean(state.check && state.checkedKey === keyOf(study.campaign, study.draft))} /></div>}
 
       <div aria-live="polite" className={busy ? "opacity-[0.98]" : undefined}>
         {previous && offerResume && (
@@ -723,7 +699,6 @@ export function ReviewWorkspace({
             reviewer={state.reviewer}
             approval={approval}
             supersededAuditId={supersededAuditId}
-            rated={state.rated}
             approving={busyWhat === "approve"}
             error={error}
             pendingOverride={currentPendingOverride}
@@ -735,7 +710,6 @@ export function ReviewWorkspace({
             onReturnSubmission={onReturnSubmission}
             onReviewer={(reviewer) => patch({ reviewer })}
             onApprove={onApprove}
-            onRate={onRate}
             onBack={() => go(4)}
             onNew={onNew}
           />

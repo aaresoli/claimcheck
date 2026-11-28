@@ -602,3 +602,33 @@ All 12 true statements pass or are shown as not examined, before and after.
 The human study (three of the five targets), a teammate-written Holdout D, a hosted-model evaluation and its
 fabrication grid (`ANTHROPIC_API_KEY`), the sponsor's confirmation of the 4.0 voice floor, C2, and the Nov 16 UI review
 items left for the owner. The demo backup recording is the owner's to make.
+
+## 11. Pre-submission review and scope change (November 28, 2026)
+
+A full review of `main` (`0f274ea`) before submission, on a clean worktree: lint and typecheck clean, Vitest
+1,383/1,383, build clean, Playwright 79/79 (also with the clock at Dec 11, 2026 and Feb 15, 2027), `npm run eval`
+reproduces `latest.json` (timestamps only; Holdout R compared without reading its rows), `npm audit` 0, and a fresh
+clone installs with npm 10 (one devEngines warning) and passes the unit tests. Every page returns 200 at 1440 and
+390 px with no console errors and no sideways scroll.
+
+**Scope change.** The team took the human reviewer study out of scope. The three targets that need people are now
+shown as **out of scope** on the overview, not "not measured yet"; the study pages (`/evaluate/study`,
+`/evaluate/blind`), `/api/study`, Review's study mode, the usefulness rating after approval and the study's saved
+state (`.study/`, and the review sessions, ratings and blind-test results in `state.json`) were removed. The voice
+rubric stays at `/evaluate/rubric`, linked from `/brand`. See `DECISIONS.md` ("Human reviewer study out of scope").
+
+**Finding fixed.** `/evaluate` judged its headline catch rate by the point estimate, so blind Holdout R's local-model
+tab showed **Meets target** for 90.2% (95% CI 79.0–95.7%) and the rules tab **Below target** for 84.3%, while the
+overview said "not shown to be met" for both. Both now use the overview's interval rule (`catchRateStatus` in
+`lib/eval/targets.ts`). Development tabs whose interval spans 85% (for example 15/15) now read "Not shown to be met".
+
+| Target | Result | Status |
+|---|---|---|
+| Planted mistakes caught ≥ 85% | Blind Holdout R: 84.3% rules only (95% CI 72.0–91.8%), 90.2% with the local model (79.0–95.7%) | Not shown to be met: both intervals span 85% |
+| Results showing source and owner 100% | 100% on all eighteen sets | Met |
+| Reviewers tell W from Courtyard ≥ 80% | Not measured (machine proxy only: at the 4.0 voice floor, 237 of 257 drafts score on-brand on their own profile, 122 of 257 on the other's) | Out of scope |
+| Time to review one email ≤ 5 min | Not measured (`/impact` estimates under labelled assumptions) | Out of scope |
+| Usefulness ≥ 4/5 | Not measured | Out of scope |
+
+Still open: a teammate-written Holdout D, a hosted-model evaluation and its fabrication grid (`ANTHROPIC_API_KEY`),
+the sponsor's confirmation of the 4.0 voice floor, C2, and the demo backup recording (the owner's to make).

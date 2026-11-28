@@ -6,8 +6,8 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./", import.meta.url)) },
   },
   test: {
-    // Each test file gets its own temporary runtime and study folders (CLAIMCHECK_RUNTIME_DIR / CLAIMCHECK_STUDY_DIR), so
-    // tests never touch the checkout's /.runtime or /.study and files can run in parallel.
+    // Each test file gets its own temporary runtime folder (CLAIMCHECK_RUNTIME_DIR), so
+    // tests never touch the checkout's /.runtime and files can run in parallel.
     setupFiles: ["tests/setup-runtime.ts"],
     // A fixed key also keeps audit signatures stable across isolated test workers.
     env: { CLAIMCHECK_AUDIT_KEY: "vitest-audit-key" },

@@ -34,7 +34,6 @@ export const courtyard: BrandPack = {
     enthusiastic_matter_of_fact: { target: 3, rationale: "Upbeat but practical copy balances energy with information.", groundedIn: "Team's interpretation of public Courtyard by Marriott website and social copy; not a Marriott standard." },
   },
   registerWords: ["work", "business", "meeting", "meetings", "productive", "easy", "simple", "comfortable", "convenient", "wi-fi", "desk", "breakfast", "recharge", "practical", "plan", "trip"],
-  nameMasks: ["\\bCourtyard( by Marriott)?\\b"],
   copy: {
     subjectWithOffer: "{offer} at {property}",
     subjectNoOffer: "Plan your stay at {property}",

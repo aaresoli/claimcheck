@@ -1,9 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
-import { e2ePort as port, e2eRuntimeDir, e2eStudyDir } from "./e2e/paths";
+import { e2ePort as port, e2eRuntimeDir } from "./e2e/paths";
 
-// The app under test and the specs (which reset state between tests) share isolated folders, never /.runtime or /.study.
+// The app under test and the specs (which reset state between tests) share an isolated folder, never /.runtime.
 process.env.CLAIMCHECK_RUNTIME_DIR = e2eRuntimeDir;
-process.env.CLAIMCHECK_STUDY_DIR = e2eStudyDir;
 const baseURL = `http://localhost:${port}`;
 
 /**
@@ -24,7 +23,7 @@ export default defineConfig({
     command: `npx next start -p ${port}`,
     url: baseURL,
     reuseExistingServer: false,
-    env: { CLAIMCHECK_RUNTIME_DIR: e2eRuntimeDir, CLAIMCHECK_STUDY_DIR: e2eStudyDir },
+    env: { CLAIMCHECK_RUNTIME_DIR: e2eRuntimeDir },
     timeout: 60_000,
   },
 });

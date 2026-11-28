@@ -2355,3 +2355,45 @@ what the two earlier passes left on purpose because tests and the demo script re
   that length. Only the overview's long runs were split.
 - "Situation → Complication → Question" on the overview: the course's framing, and the arrows are a real sequence.
 - At 390 px, "Continue to approval" wraps to two lines inside its half-width button.
+
+## Human reviewer study out of scope (Nov 28, 2026, branch `chore/exclude-human-study`)
+
+At the pre-submission review the owner said: "i want to exclude the human review part for this project". The human
+review part is the human reviewer study: timed manual-versus-ClaimCheck reviews, the brand blind test, the usefulness
+rating after each approval and human voice ratings. It had been "on hold" since Nov 14. "On hold" told readers it would
+still run, so the honest status is that it is out of scope.
+
+- **The five targets stay listed.** The three that need people (telling W from Courtyard, time per review, usefulness)
+  read **Out of scope**, a new `TargetStatus`, instead of "Not measured yet". Dropping them would hide targets the team
+  committed to in its evaluation plan. Their links now go to what exists: the voice proxy (`/brand#voice-floor`), the
+  labelled time estimate (`/impact`) and future work (`/research#next`).
+- **The study tools are removed, not hidden.** Gone: `/evaluate/study`, `/evaluate/blind`, `/api/study`, the study
+  and blind-test actions, components and `lib/eval` modules, Review's `?study=` mode (and the check action's study
+  path, which let a participant check without a persona), the usefulness survey after approval, `docs/HUMAN_STUDY.md`,
+  their tests, `CLAIMCHECK_STUDY_DIR` and `studyDir()`. Unlinked pages would still be reachable and would show an
+  unfinished study. All of it stays in git history at `0f274ea`.
+- **Saved state.** `RuntimeState` no longer has `sessions`, `ratings` or `blindTests`; nothing read them. The schema is
+  a stripping `z.object`, so a `state.json` written before the change still loads and the three fields are dropped on
+  the next write. A unit test loads such a file. The audit record keeps the review duration, shown on the approval card
+  and in the printable audit.
+- **Kept on purpose:** the printable voice rubric (`/evaluate/rubric`, now linked from `/brand`), which describes how
+  the scorer works; `npm run eval:voice-calibration`, a CLI that reports that no human scores exist; the review roadmap's
+  human-agreement gates on `/how-it-works`, reworded as a proposal for a production rollout ("agreement with human
+  reviewers: not measured"); `/.study/` in `.gitignore`, so an old local study folder stays untracked; and the dated
+  notes in `AUDIT_REPORT.md`, `PROGRESS.md` and the write-up's update block, which describe the study as it was then.
+
+### `/evaluate` judges its headline catch rate by the interval
+The review found `/evaluate` comparing the point estimate with 85%. Blind Holdout R's local-model tab showed **Meets
+target** for 90.2% (95% CI 79.0–95.7%) and its rules tab **Below target** for 84.3% (72.0–91.8%), while the overview,
+README and demo script said "not shown to be met" for both. `catchRateStatus()` in `lib/eval/targets.ts` now serves
+both pages: met when the interval clears 85%, below when the whole interval is under it, otherwise not shown to be met.
+Small development tabs such as 15/15 (79.6–100%) now read "Not shown to be met" as well, which is what their intervals
+support.
+
+### Also in this change
+The write-up's §2.1 (Vitest 5.0.5, eslint-config-next and @next/env 16.4.6, the self-hosted Archivo font, the security
+headers in `next.config.ts`, test files in parallel) and §11 (masthead counts, the More menu, the mode pill, an
+`/impact` row) matched to the app. `DEMO_SCRIPT.md`'s evidence heading now says three points. `docs/MCP.md` uses
+`/path/to/claimcheck` instead of a personal path. The unused `ReviewTimer` component is gone, and so is `nameMasks`, the
+brand-pack field only the blind test read (schema, both brand packs, the test brand and `docs/ADD_A_BRAND.md`).
+Verdict snapshot: 0 claim-level differences; no checker logic, corpus or result file changed.

@@ -30,6 +30,10 @@
 > local model and linking 46/51 (90.2%; 79.0–95.7%) with 35/305 (11.5%). It is a different set from Holdout P, so this
 > is not a strict before and after; the 85% target is still not shown to be met, about 1 in 10 true claims on new copy
 > is flagged, and the checker remains a triage aid, not an approval gate.
+> **Nov 28 update:** the team took the human reviewer study out of scope. The three targets that need people (telling
+> W from Courtyard, time per review, usefulness) are shown as out of scope, and the study tools (the manual-versus-tool
+> study, the brand blind test and the rating after approval) were removed. Earlier notes above that call the study
+> "on hold" or name human participants as outstanding are dated snapshots.
 
 ---
 
@@ -118,20 +122,23 @@ Empty scope arrays mean "applies to all"; an absent booking or stay window means
 ### 2.1 Stack (versions from `package.json`)
 - **Runtime:** Next.js 16.4.6 (App Router, Server Actions, Route Handlers), React 19.2.8 / React DOM 19.2.8,
   TypeScript 5.9.3 (strict), Node ≥ 20 (`engines`; developed on Node 22 via nvm in WSL).
-- **Styling:** Tailwind CSS 4.3.3 via `@tailwindcss/postcss` 4.3.3; a system font stack defined in `app/globals.css`
-  (`--font-sans: ui-sans-serif, system-ui, …`), with no `next/font`, so it works offline. `next.config.ts` is empty
-  (defaults).
+- **Styling:** Tailwind CSS 4.3.3 via `@tailwindcss/postcss` 4.3.3; the Archivo variable font (SIL OFL 1.1) is
+  self-hosted from `app/fonts/` through `next/font/local`, with the system stack as fallback (`--font-sans` in
+  `app/globals.css`), so it works offline. `next.config.ts` sets the security headers (Content-Security-Policy,
+  `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`,
+  HSTS when `CLAIMCHECK_HSTS=1`) and turns off `X-Powered-By`.
 - **Validation:** Zod 4.6.7, also used through `z.toJSONSchema()` for the OpenAPI 3.1 document and Ollama structured
   output.
 - **Optional LLM:**
   - Anthropic SDK 0.129.0 — `messages.parse` + `zodOutputFormat`, `output_config.effort: "low"`, one retry.
   - Ollama — `/api/generate` with a JSON-schema `format`, `think: false`, 120 s timeout, a fenced-JSON fallback parse.
-- **Dev tooling:** Vitest 5.0.2 (`vitest.config.mts`: Node environment, `@` alias to the repo root, includes
+- **Dev tooling:** Vitest 5.0.5 (`vitest.config.mts`: Node environment, `@` alias to the repo root, includes
   `tests/**/*.test.ts` and `lib/**/*.test.ts`); Playwright `^1.63.0` + `@axe-core/playwright` `^4.13.0`; tsx 4.23.15
-  for CLIs; ESLint 9.39.5 + `eslint-config-next` 16.4.4; `@next/env` 16.4.4 (loads `.env.local` in scripts);
+  for CLIs; ESLint 9.39.5 + `eslint-config-next` 16.4.6; `@next/env` 16.4.6 (loads `.env.local` in scripts);
   `@types/node` 22.20.5, `@types/react` 19.2.18, `@types/react-dom` 19.2.7.
-- **Tests:** run `npm test` and `npm run test:e2e` for current counts. Vitest files run sequentially because
-  stateful server-action tests share the local runtime directory. Playwright uses one Chromium worker at 1440 × 1000.
+- **Tests:** run `npm test` and `npm run test:e2e` for current counts. Each Vitest file gets its own temporary runtime
+  folder (`tests/setup-runtime.ts`), so files run in parallel and never touch the checkout's `/.runtime`. Playwright
+  uses one Chromium worker at 1440 × 1000 and its own temporary runtime folder.
 - **Container (optional):** `Dockerfile` is a two-stage `node:22-bookworm-slim` build (`npm ci`, `npm run build`,
   then `npx next start -p 3000`) that runs as the non-root `node` user with a `/api/health` health check; built and
   run on November 5, 2026.
@@ -156,7 +163,6 @@ Empty scope arrays mean "applies to all"; an absent booking or stay window means
 | `CLAIMCHECK_AUDIT_KEY` | local private key in `/.runtime` | Stable HMAC key for the audit chain; production needs managed key storage |
 | `CLAIMCHECK_DEMO_DATE` | unset = `2026-11-10` | Sample-data clock (`lib/runtime/clock.ts`): every runtime "now" starts at 15:00 UTC on this date when the app starts or the demo is reset, then runs in real time. `real` uses the real calendar; a `YYYY-MM-DD` value starts on that date |
 | `CLAIMCHECK_RUNTIME_DIR` | `/.runtime` | Folder for demo state (state file, generated audit key, UI-triggered evaluation run); a second instance from the same checkout needs its own |
-| `CLAIMCHECK_STUDY_DIR` | `/.study` | Folder for human-study and blind-test sessions; never wiped by Reset demo |
 | `BASE_URL` (scripts only) | `http://localhost:3210` | Target for `scripts/screenshots.ts` and `scripts/demo-shots.ts` |
 
 `.env*` is gitignored except `.env.example`.
@@ -244,7 +250,7 @@ feedback F1–F15), `PROGRESS.md`, `DECISIONS.md`, `AUDIT_REPORT.md`, `FEEDBACK_
 
 ### 3.2 Registry entities
 - **Owner** `{ id, role, team, owns[], operatingModels[], description, slaHours, faqLinkId, helpline, escalatesTo, inventoryId, groundedIn }`
-- **Brand (brand pack)** `{ id, name, shortName, domains[], theme{accent, accentSoft}, copy (drafter templates), registerWords[], nameMasks[], positioning, voiceDescriptors[], voiceDo[], voiceDont[], bannedPhrases[], exclusiveTerms[], requiredElements[] (compliance gate), toneTargets{funny_serious, formal_casual, respectful_irreverent, enthusiastic_matter_of_fact} (each target 1–5, rationale, groundedIn), ipRules[], style{maxAvgSentenceWords, maxExclamationsPer100Words, secondPersonExpected}, voiceNote, inventoryId, groundedIn }`. The voice rubric has six deterministic mechanics dimensions and four tone dimensions, adapted from [Kate Moran, Nielsen Norman Group, *The Four Dimensions of Tone of Voice* (2016)](https://www.nngroup.com/articles/tone-of-voice-dimensions/). Required email elements are checked separately as a compliance gate.
+- **Brand (brand pack)** `{ id, name, shortName, domains[], theme{accent, accentSoft}, copy (drafter templates), registerWords[], positioning, voiceDescriptors[], voiceDo[], voiceDont[], bannedPhrases[], exclusiveTerms[], requiredElements[] (compliance gate), toneTargets{funny_serious, formal_casual, respectful_irreverent, enthusiastic_matter_of_fact} (each target 1–5, rationale, groundedIn), ipRules[], style{maxAvgSentenceWords, maxExclamationsPer100Words, secondPersonExpected}, voiceNote, inventoryId, groundedIn }`. The voice rubric has six deterministic mechanics dimensions and four tone dimensions, adapted from [Kate Moran, Nielsen Norman Group, *The Four Dimensions of Tone of Voice* (2016)](https://www.nngroup.com/articles/tone-of-voice-dimensions/). Required email elements are checked separately as a compliance gate.
 - **Property** `{ id, brandId, name, city, region, currency, addressLine, amenities: AmenityFact[] {featureId, available, complimentary, detail}, mandatoryFee {name, amount, currency, per:"night"} | null, status, operatingModel, sampleNote, inventoryId, groundedIn }`
 - **Source** (discriminated on `claimType`). Base: `id` (`SRC-…`), `title`, `ownerId`, `inventoryId`,
   `enterpriseCampaignId?` (`CMP-…`), `scope {brandIds, propertyIds, regions}`, `publishWindow`, `bookingWindow?`,
@@ -664,21 +670,17 @@ result?". `tests/verify/decision-table.test.ts` (27 tests) covers every row and 
   placeholders are ignored) is reported as not assessed, has no position and does not count, so `overall` is the mean
   of the assessed dimensions and `tone` is null when no scale was assessed. Configured LLM mode supplies all four tone
   positions with verbatim located evidence. Every dimension shows evidence and a suggestion.
-  Suggested rewrites are dropped if claim extraction finds a new claim by type and normalized value. The blind-test
-  machine guess still uses mechanics only (0 of 38 guesses changed at E13). The 15-email calibration CSV has empty
-  human scores; agreement and quadratic-weighted kappa are pending human scoring.
+  Suggested rewrites are dropped if claim extraction finds a new claim by type and normalized value. The 15-email
+  calibration CSV has no human scores, because a human study was out of scope, so agreement and quadratic-weighted
+  kappa are not computed.
 - **Brand fidelity (`brandFidelity`):** factual gate (no unverified claims) + compliance gate (no LEGAL_RULE,
   FEE_DISCLOSURE, UNAPPROVED_LINK or brand-category issue, and no missing email element) + voice score ≥ 4.0/5
   (`VOICE_FLOOR`, advisory: it decides only the label and never blocks approval). The floor comes from
   `eval-results/voice-separation.json` (`npm run eval:voice-separation`): of 257 development drafts (demo drafts and
   every corpus set except Holdout R), 237 reach 4.0 on their own brand's profile and 122 on the other brand's; at
   3.0, used by earlier builds, 257 and 256 do. Blind Holdout R, scored once: 16 of 18 and 6 of 18 at 4.0. These are
-  rule-based scores on emails written to test claims, with no human voice ratings yet, so 4.0 is a working value to
+  rule-based scores on emails written to test claims, with no human voice ratings (out of scope), so 4.0 is a working value to
   confirm with the sponsor. Voice never overrides a failed gate. Shown as a pill in Step 4 and defined on `/brand`.
-- **Blind test (`lib/eval/blind.ts`):** brand names are masked with each pack's `nameMasks`; a seeded mulberry32
-  shuffle picks the items; the "machine guess" uses deterministic mechanics only. The `/evaluate/blind`
-  page draws **8 emails from the main corpus and Holdout A**, and the default seed advances by 7,919 after each
-  completed session. Answers are scored on the server (`submitBlindAction`).
 
 ---
 
@@ -714,12 +716,14 @@ result?". `tests/verify/decision-table.test.ts` (27 tests) covers every row and 
 ## 9. Review lifecycle and governance
 
 ### 9.1 Server actions (`app/actions/*`)
-- `review.ts`: `scopeAction`, `generateAction`, `checkAction`, `createTicketAction`, `approveAction`, `rateAction`.
+- `review.ts`: `scopeAction`, `generateAction`, `canonicalizeHtmlAction`, `claimLibraryAction`, `checkAction`,
+  `createTicketAction`, `applyAllSafeFixesAction`, `requestAllFromOwnersAction`, `approveAction`, the co-sign actions
+  (`cosignOverrideAction`, `rejectOverrideAction`) and the franchise queue actions (`submitDraftAction`,
+  `resubmitDraftAction`, `returnSubmissionAction`).
   The Step 3 pre-flight deliberately uses the `POST /api/v1/check` Route Handler instead of a server action (§9.8).
 - `registry.ts`: `impactPreviewAction`, `saveOverrideAction`, `tamperDemoAction`, `clearOverrideAction`,
   `resolveTicketAction`, `simulateTimeAction`, `resetDemoAction`.
-- `eval.ts`: `runEvalAction` (mock or LLM, writes `/.runtime/eval-latest.json`), `submitBlindAction`,
-  `runFabricationAction`.
+- `eval.ts`: `runEvalAction` (mock or LLM, writes `/.runtime/eval-latest.json`) and `runFabricationAction`.
 All inputs are parsed with Zod (length caps such as 120-character names and 2,000-character notes). Server actions
 recompute verdicts with the effective registry (static data + overrides); they never trust client-side verdicts.
 
@@ -737,8 +741,7 @@ record (`AUD-…`): every claim with verdict, reason, explanation, sources with 
 windows at approval, owner, checks and next step; email checks; send-window summary; text hash and check time; review
 duration (from Step 4 to approval); reviewer; mode; data version; override justification; and the statement
 "ClaimCheck never sends email". Exports at `/api/audit/[id]?format=json|md|html|print` (JSON audit, Markdown audit, the
-approved email as HTML, a printable page). A usefulness rating (1–5, `RAT-…`) follows. A review session record feeds the
-human-study timing measure.
+approved email as HTML, a printable page).
 
 ### 9.4 Hash-chained audit trail (`lib/review/chain.ts`)
 Each record is sealed with SHA-256 over its canonical JSON (keys sorted at every level) plus the previous record's hash
@@ -776,8 +779,9 @@ brand-standards owner). It is triggered by "Run monitoring now" on `/approved`, 
   that record's owner. The server enforces the role, yet the demo persona cookie can be switched by anyone and is not
   trusted authentication. Example: the franchisee revenue manager approves December rates → re-check passes.
 - **State file** `/.runtime/state.json` (gitignored, schema `RuntimeState` version 1): overrides (status and windows,
-  with note, time and author), tickets, sessions, ratings, blind tests, audits, activity (capped at 200), checks (capped
-  at 200), clock offset. Writes are serialized and atomic (temp file + rename). `/.runtime/eval-latest.json` holds an
+  with note, time and author), tickets, audits, activity (capped at 200), checks (capped at 200), clock offset,
+  submissions, monitoring alerts and runs, and co-sign requests. A state file from before Nov 28 may still hold review
+  sessions, ratings and blind-test results; they are dropped when it is read. Writes are serialized and atomic (temp file + rename). `/.runtime/eval-latest.json` holds an
   evaluation run from the UI, which `/evaluate` prefers over the committed `eval-results/latest.json`. **Reset demo**
   deletes the folder. Registry edits are overrides; `/data` is never modified.
 - **Registry freshness (`lib/sme/freshness.ts`):** as of a chosen date, every source is lapsed (approved but past its
@@ -848,13 +852,16 @@ verify. Coverage reads only the text and the claims; it changes no claim, verdic
 ---
 
 ## 11. Pages
-Navigation includes Overview, Review, Queue, Rollout, Owner inbox, Approved, Registry (`/sources`), Data sources and
-Evaluate; a "More" menu holds How it works, Brand voice, Why it matters, Research notes and Integration API. A header
-badge shows "Sample-data mode" or "LLM mode".
+Navigation includes Overview, Review, Queue, Owner inbox, Approved, Registry (`/sources`), Data sources and Evaluate,
+with live counts on Queue (work waiting on this persona), Owner inbox (open tickets and alerts) and Approved (emails
+that have drifted), from `GET /api/nav-counts`. A "More" menu holds Rollout check, How it works, Brand voice, Same
+facts, different voice, Why it matters, Impact model, Research notes and Integration API. The banner above the
+masthead states sample-data mode; with a model configured a pill reads "Local LLM" (Ollama, model in its tooltip) or
+"LLM mode" (hosted).
 
 | Route | Content |
 |---|---|
-| `/` | SCQ, review flow and post-approval lifecycle, verdict legend, live metrics with intervals, registry at a glance |
+| `/` | A checked sample email with its sources in the margin; the five committed targets with an honest status each (blind Holdout R for the catch rate; the three that need people out of scope); false alarms and the development score as a labelled comparison; registry at a glance; SCQ; review flow and post-approval lifecycle; verdict legend |
 | `/review` | 5-step workspace (campaign → sources → draft → check → approve); one-click Demo path, More checks and Edge cases; explicit audience segment in Step 1; live pre-flight; Paste HTML and claim library in Step 3; not-examined count, highlight and PASS scope notes in Step 4; claim cards with decision trace, fallback copy, Apply all safe fixes, send window, "Who can receive this email?" audience check, mechanics/tone scorecard, email checks, co-signed escalation overrides, approval and exports |
 | `/queue` | Franchise submissions visible to their marketer or a brand reviewer, sorted by risk with return feedback, revisions, co-signed escalation overrides (`rev-lead` persona) and exact-text approval |
 | `/rollout` | One email checked across selected hotels, with per-hotel claim and email-level results, CSV and a Review handoff |
@@ -862,8 +869,9 @@ badge shows "Sample-data mode" or "LLM mode".
 | `/approved` | Valid-until date and expiry status, drift per approved email, source changes, send window then vs. now, chain integrity, severity and recall CSV |
 | `/sources` | Registry with filters (type, owner, status, hotel, inventory), grouped list, timeline (axis Sep 1, 2026 – Apr 30, 2027) with campaign overlay, detail drawer with `groundedIn`, demo overrides with impact preview |
 | `/data-sources` | Inventory explorer, stale-at-send view with owner Re-verify, rate coverage, authority map, routing simulator, hotel portfolio, owners, SME pack (Markdown/CSV) |
-| `/evaluate` (+ `/blind`, `/rubric`, `/study`) | Tabs for eighteen populated sets (blind Holdout R shows totals only, no per-email results) and the combined view, Wilson intervals, failure modes, mutation/ablation evidence, LLM-mode tab (local-model results; a hosted run would show there too), fabrication results and manual-versus-tool study |
+| `/evaluate` (+ `/rubric`) | Tabs for eighteen populated sets (blind Holdout R shows totals only, no per-email results) and the combined view, Wilson intervals (the headline catch rate is judged by its interval, as on the overview), failure modes, mutation/ablation evidence, LLM-mode tab (local-model results; a hosted run would show there too) and fabrication results; `/evaluate/rubric` is the printable voice rubric |
 | `/research` | Definition, protocol, first runs (including red-team Holdouts K and M and blind Holdouts L, N, O, P and R), Holdout P's second run after source linking (labelled not a first run), Holdout R's first run as the blind measurement of the final checker, Holdout Q as a development set, ablation, mutation, threats to validity, NIST AI RMF mapping. The mutation finding contrasts E3b (fixes that added words; held-out wording and held-out sentence frames didn't move) with E8 (a new place to look, which carried over to held-out text), computed from the committed files; the per-operator interval chart marks each operator's pre-fix result (E3a baseline, or E8a for the operators added then) |
+| `/impact` | Impact model: review time and cost per email and per month under editable assumptions, fed by blind Holdout R's measured routing (rules only, or with the local model and linking); every time and cost figure is labelled an assumption |
 | `/api-docs` | API docs + live console |
 | `/login` | Access code verification when `CLAIMCHECK_ACCESS_CODE` is set, issuing signed `cc_access` cookie |
 | `/brand`, `/how-it-works`, `/why` | Enterprise voice inheritance, tone targets and profile proposal; architecture/control matrix/review roadmap; public cases |
@@ -929,7 +937,8 @@ mis-annotated partial-coverage email; Holdout I has 1 rate false positive; Holdo
 
 **Scoring:** a mistake is caught if any claim overlapping its span is non-PASS; exact if an overlapping claim has the
 expected verdict; FP = annotated correct claim flagged non-PASS; a missed extraction counts as a miss. Targets are
-catch rate ≥85%, provenance 100%, blind brand test ≥80%, review ≤5 minutes and usefulness ≥4/5. Wilson intervals
+catch rate ≥85%, provenance 100%, blind brand test ≥80%, review ≤5 minutes and usefulness ≥4/5; the last three need
+people and were out of scope (no human study was run). Wilson intervals
 and methodology remain in `docs/TECHNICAL_REPORT.md` and `/research`.
 
 ### 12.2 Protocol
@@ -1191,7 +1200,7 @@ outputs). That run was superseded by the Nov 13 run, which the Nov 14 run above 
 | Extraction and verification | `tests/verify/audience.test.ts`, `tests/verify/from-price.test.ts`, `tests/verify/decision-table.test.ts` | Eligibility, legal from-price branches, every decision row and precedence |
 | Voice and brands | `tests/voice/rubric.test.ts`, `tests/voice/llm-tone.test.ts`, `tests/voice/calibration.test.ts`, `tests/brand-packs/hierarchy.test.ts` | Two-layer rubric, suggestion safety, enterprise inheritance, stricter zones and unscored calibration template |
 | Voice comparison and traveler profiles | `tests/voice/examples.test.ts`, `tests/voice/compare.test.ts`, `tests/generate/traveler-profiles.test.ts`, `tests/eval/voice-separation.test.ts`, `tests/review/fidelity-popover.test.ts` | Both versions of each sample email pass with identical facts and the voice score follows the wording; a traveler profile never changes a claim or verdict; the committed voice-separation file reproduces; unassessed tone scales and the floor render as described |
-| Lifecycle and integration | `tests/review/recall.test.ts`, `tests/api/v1.test.ts`, `tests/mcp/tools.test.ts`, `tests/eval/study.test.ts` | Recall policy and export, API/MCP parity, manual-vs-tool study design and persistent study data |
+| Lifecycle and integration | `tests/review/recall.test.ts`, `tests/api/v1.test.ts`, `tests/mcp/tools.test.ts` | Recall policy and export, API/MCP parity |
 | Audit and evaluation | `tests/audit/*.test.ts`, `tests/eval/ablation.test.ts`, `tests/eval/mutation.test.ts` | Independence, no invention, provenance, never sends and reproducibility of committed results |
 
 **Anti-overfitting (`tests/eval/anti-overfitting.test.ts`).** (1) No file under `lib`, `app`, `components`, `scripts`
@@ -1207,7 +1216,7 @@ franchisee owners; its rooftop-pool claim contradicts its fact sheet; its exclus
 scores it from its own pack.
 
 **Playwright (`e2e/`).** Browser tests cover the four-scene demo, franchise submission and review, cross-hotel rollout,
-audience switching, stale-record re-verification, manual-study pages, exports, API/docs surfaces and axe accessibility.
+audience switching, stale-record re-verification, exports, API/docs surfaces and axe accessibility.
 
 ---
 
@@ -1228,10 +1237,10 @@ audience switching, stale-record re-verification, manual-study pages, exports, A
 - **E13/E13b/E15:** Voice is six deterministic mechanics and four tone dimensions (§7); enterprise SAMPLE rules
   are inherited and brands may add to them, while creative zones may only tighten. The prompt is rendered from
   source authority and owner data (§8), with `[NEEDS SOURCE: …]` on uncertainty.
-- **E16:** The hosted-model eval tab, pressure and temperature fabrication protocols, manual-versus-tool study
-  with deterministic counterbalancing and 4 emails per condition, persistent `/.study/` storage and export,
-  calibration template, and Holdout D author guide are built. The fabrication protocol has since run on the local
-  model (§12.6); no hosted, human-score or participant result is asserted (the study is on hold).
+- **E16:** The hosted-model eval tab, pressure and temperature fabrication protocols, calibration template and
+  Holdout D author guide are built. The fabrication protocol has since run on the local model (§12.6); no hosted or
+  human-score result is asserted. The manual-versus-tool study built here was removed on Nov 28, when the team took the
+  human study out of scope.
 - **E18/E17/E14:** The `/how-it-works` architecture and control matrix propose MCP for voice, loyalty, legal,
   brand assets, exceptions and substantiation; API for other inventory entries. The four read-only MCP tools wrap
   the v1 handlers. Voice-profile extraction writes a proposal and readable diff, never `/data`.
@@ -1263,7 +1272,7 @@ set since. Blind Holdout R, the measurement of the final checker, gave rules 43/
 linking 46/51 with 35/305; the 85% target is not shown to be met. The checker is a triage aid on new copy, not an
 approval gate. The local model was
 evaluated on every set, and the fabrication test ran on it (180 drafts). Hosted evaluation and the hosted fabrication
-grid await a key; the human study is on hold by the team's decision; human calibration has no scores. Open: the 13 date-coverage false alarms left on Holdout R (counted, not read), an
+grid await a key. A human reviewer study was out of scope, so human calibration has no scores. Open: the 13 date-coverage false alarms left on Holdout R (counted, not read), an
 email-level note for campaign dates no price covers, measurement on real reviewer-labelled copy, a blind set written
 by a person who has not seen the checker, and the recorded demo backup. Holdout D awaits a teammate and must be
 committed before its first run. Hosting decisions, presentation rehearsal and any merge remain operational steps.
@@ -1302,8 +1311,8 @@ pass does not read a sentence the rules partly cover (one Holdout M catch lost a
   With no comparable price valid for the whole stay, the price owner is asked instead of Legal.
 - Legacy corpus campaigns have no `audienceSegment`; their eligibility check is explicitly `na`. New campaigns
   set it. The cadence-to-age mapping and maintenance modes are SAMPLE policy, not a production SLA.
-- Voice calibration has 0 human scores; the manual/tool study is on hold and has no participant outcomes, so time saved,
-  reviewer agreement and trust are unmeasured. Hosted-model evaluation, the hosted fabrication grid and LLM
+- A human reviewer study was out of scope, so voice calibration has 0 human scores and time saved, reviewer agreement
+  and trust are not measured. Hosted-model evaluation, the hosted fabrication grid and LLM
   voice-profile extraction remain pending a key. Local Ollama results are recorded with provider and model provenance.
 - Holdout D still needs a teammate blind to the extractor. Proposed source connections, control matrix and
   remediation responses are SAMPLE policy, not live Marriott integrations or approved guest compensation.

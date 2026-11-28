@@ -222,7 +222,7 @@ export function ImpactClient({ runs, targetMinutes }: { runs: Record<Mode, Run>;
             {whole.format(r.missedPer100.high)}) are not flagged. A reviewer who only glances at passed claims would not be prompted to look at them.
           </li>
           <li>Holdout R emails were written with several planted mistakes each, so real copy may send a different share of claims to a person.</li>
-          <li>The time figures are assumptions because the reviewer study is on hold.</li>
+          <li>The time figures are assumptions: a timed reviewer study was out of scope for this project.</li>
           <li>Sentences the checker does not examine are not counted here.</li>
           <li>The cost of running the tool, and of owners answering clarification questions, is not included.</li>
         </ul>
