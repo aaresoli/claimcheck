@@ -76,7 +76,7 @@ function MoreMenu({ pathname }: { pathname: string }) {
         More <span aria-hidden>▾</span>
       </button>
       {open && (
-        <ul className="on-paper absolute top-full right-0 z-40 mt-1 w-80 rounded-xl border border-line-strong bg-paper p-1 shadow-xl">
+        <ul className="on-paper pop-in absolute top-full right-0 z-40 mt-1 w-80 rounded-xl border border-line-strong bg-paper p-1 shadow-xl">
           {more.map((m) => (
             <li key={m.href}>
               <Link
@@ -182,7 +182,7 @@ function ActingAsMenu({ persona }: { persona?: Persona }) {
       </button>
 
       {open && (
-        <div className="on-paper absolute right-0 z-40 mt-2 max-h-[85vh] w-80 overflow-y-auto rounded-xl border border-line-strong bg-paper shadow-xl">
+        <div className="on-paper pop-in absolute right-0 z-40 mt-2 max-h-[85vh] w-80 overflow-y-auto rounded-xl border border-line-strong bg-paper shadow-xl">
           <div className="p-1">
             {groups.map((g) => (
               <div key={g.heading} className="mb-2 last:mb-0">

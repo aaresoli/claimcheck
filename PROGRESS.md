@@ -658,3 +658,23 @@ and reviewed by Claude Opus 5.5 in a worktree; the demo services on ports 3000 a
   changed screens checked at 1440 and 390 px with no console errors.
 - [ ] Merge `chore/exclude-human-study` into `main` and push: the owner's decision. After a merge, rebuild before any
   demo service is started.
+
+## Final-demo polish (Nov 30)
+
+Branch `polish/final-demo`, on top of `chore/exclude-human-study` (so merging it brings both). Measured first: every
+page renders in under 60 ms warm on a production build and the heaviest is 81 KB gzipped; the slowness was waiting
+with nothing on screen. See DECISIONS "Final-demo polish".
+
+- [x] FD.1 Review run token: a slow answer from an earlier run (model draft, check, scope, apply-all, approval,
+  submission, return, ticket) no longer lands after Start over, a new scenario or Resume; a generated draft for a
+  campaign changed meanwhile is dropped. Draft step locked while generating (it used to let the check run on the old
+  draft and then mark it stale). New browser test (`run-carryover.spec.ts`).
+- [x] FD.2 Rough edges: picking a scenario scrolls to the top of Step 2 (it opened scrolled down); Step 5 wording for a
+  single item; no green tick for an empty audit trail on `/approved`; Step 1 on a phone keeps the three dates together.
+- [x] FD.3 Speed and feedback: progress rule under the masthead for loads over 120 ms; the clicked masthead link takes
+  the underline at once; the Review code is fetched when the browser is idle and its loading shell is the real band,
+  title and step rail; Step 2 and Step 4 waits keep the page's layout (the sources panel; the email sheet read under a
+  moving rule); running buttons show a turning mark (`Button busy`).
+- [x] FD.4 Motion that answers an action: verdict stamps land in turn and highlights ink in when results arrive; step
+  panels slide from the direction of travel; one chevron for every native disclosure, sections unfold; masthead menus
+  drop in; pressed buttons sink a pixel. Off under reduced motion. No verifier, extraction, data or result-file change.

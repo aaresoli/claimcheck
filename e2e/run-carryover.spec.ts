@@ -120,3 +120,33 @@ test("back from the owner inbox, the results and the sources reflect the owner's
   await steps(page).getByRole("button", { name: /Sources/ }).click();
   await expect(page.getByText(`In-scope approved sources (${before + 1})`)).toBeVisible();
 });
+
+test("a draft still being generated when a new run starts never replaces the new run's email", async ({ page }) => {
+  // Hold the Generate request (the only action that sends `useLlm`) until the next run has begun.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/review", async (route) => {
+    const req = route.request();
+    if (req.method() === "POST" && req.headers()["next-action"] && (req.postData() ?? "").includes('"useLlm"')) await held;
+    await route.continue();
+  });
+
+  await page.getByRole("button", { name: /W elite perks: same email, two audiences/ }).click();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  await page.getByRole("button", { name: "Generate draft" }).click();
+  // While the draft is on its way the step is locked: no check of the old text, no typing that would be overwritten.
+  await expect(page.getByRole("button", { name: "Generating…" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Check every claim" })).toBeDisabled();
+  await expect(page.getByLabel("Subject")).toHaveAttribute("readonly", "");
+
+  await page.getByRole("button", { name: "Start over" }).click();
+  await page.getByRole("button", { name: /W November rooms — destination fee missing/ }).click();
+  release();
+  await page.getByRole("button", { name: "Draft the email" }).click();
+  const subject = await page.getByLabel("Subject").inputValue();
+  // The held draft for the first run has arrived by now; give it every chance to land, then check it did not.
+  await page.waitForTimeout(1000);
+  await expect(page.getByLabel("Subject")).toHaveValue(subject);
+  await page.getByRole("button", { name: "Check every claim" }).click();
+  await expect(summary(page)).toContainText(/2\s*escalate/i);
+});

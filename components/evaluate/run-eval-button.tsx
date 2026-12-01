@@ -15,6 +15,7 @@ export function RunEvalButton({ llm = false }: { llm?: boolean }) {
       <Button
         variant={llm ? "secondary" : "primary"}
         disabled={pending}
+        busy={pending}
         onClick={() =>
           start(async () => {
             const r = await runEvalAction({ llm });

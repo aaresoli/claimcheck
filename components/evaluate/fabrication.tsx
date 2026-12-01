@@ -15,6 +15,7 @@ export function RunFabricationButton({ count, model }: { count: number; model: s
       <Button
         variant="secondary"
         disabled={pending}
+        busy={pending}
         onClick={() =>
           start(async () => {
             const r = await runFabricationAction();

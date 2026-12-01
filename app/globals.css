@@ -464,6 +464,20 @@ nav[data-navigating] a[data-clicked]::after {
   }
 }
 
+/* A menu opened from the masthead drops into place from its button's corner. */
+@utility pop-in {
+  transform-origin: top right;
+  animation: pop-in 0.14s ease-out backwards;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+    scale: 0.98;
+  }
+}
+
 /* The Review steps: the next step's panel comes in from the side you are moving towards. */
 @keyframes step-from-right {
   from {

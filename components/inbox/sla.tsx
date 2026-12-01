@@ -42,6 +42,7 @@ export function SimulateTimeButton() {
         variant="secondary"
         size="sm"
         disabled={pending}
+        busy={pending}
         onClick={() =>
           start(async () => {
             const r = await simulateTimeAction();

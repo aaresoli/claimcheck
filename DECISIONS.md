@@ -2397,3 +2397,39 @@ headers in `next.config.ts`, test files in parallel) and §11 (masthead counts, 
 `/path/to/claimcheck` instead of a personal path. The unused `ReviewTimer` component is gone, and so is `nameMasks`, the
 brand-pack field only the blind test read (schema, both brand packs, the test brand and `docs/ADD_A_BRAND.md`).
 Verdict snapshot: 0 claim-level differences; no checker logic, corpus or result file changed.
+
+## Final-demo polish (Nov 30, 2026, branch `polish/final-demo`)
+
+Asked for: bugs and rough edges before the final demo, a premium finish, and a snappier app. Measured first: on a
+production build every page renders in under 60 ms warm and the heaviest page is 81 KB gzipped, so the server was not
+the bottleneck. What felt slow was waiting with nothing on screen: a click waited one round trip with no sign, Review
+showed grey boxes while its client-only code loaded, and the Step 2 and Step 4 waits were a single line of text in a box
+(several seconds in LLM mode).
+
+### A run token for the Review workspace
+Every server answer in the workspace (scope, draft, check, apply-all, approval, submission, return, ticket) records which
+run asked for it; Start over, a scenario and Resume begin a new run, and an answer for an older run is dropped. A
+generated draft is also dropped when the campaign changed while it was being written. Before this, a slow model draft
+or check could land in the next run: a draft from scenario A replaced scenario B's email. While a draft is generated the
+Draft step now locks (fields read-only, Check every claim, Back, tabs, Paste HTML, library inserts and step changes
+off); before, the check could run on the old draft and the new one then landed as a stale result.
+
+### Feedback on navigation without `loading.tsx`
+A root `loading.tsx` would have let Next.js prefetch a skeleton for every page, but it streams every page, so
+`notFound()` on `/review?submission=` for someone who may not see it would return 200 instead of 404 (a browser test
+asserts the 404), and fast navigations would flash a skeleton. Instead a two-pixel rule under the masthead shows only
+for loads slower than 120 ms, and the clicked masthead link takes the underline at once. Both are driven from the DOM
+(capture-phase click, an effect on the committed path), not from state set during render: Next.js renders the next
+route with the new path before committing it, and state set in that render finished the rule early in testing.
+Full prefetch (`prefetch={true}`) was turned down: it would show a stale owner inbox right after a request is sent.
+
+### Motion only where it answers an action
+Per the frontend-design brief, one moment carries the motion: when a check's results arrive, the verdict stamps land
+one after another and the highlights ink in, in reading order. Otherwise motion answers an action and is short: a step
+panel slides in from the direction of travel (200 ms), a disclosure's chevron turns and its section unfolds (where the
+browser can animate to an automatic height), a masthead menu drops in, a pressed button sinks a pixel, a running
+button shows a turning mark. Nothing moves on hover or page load, and `prefers-reduced-motion` switches all of it off.
+
+### Left as is
+The local model's latency itself (extraction and voice scoring already run in parallel; anything faster would change
+the model path the blind results were measured on), and the server's response time.
