@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { Suspense, useEffect, useRef, useState, useTransition, type MouseEvent as ReactMouseEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
@@ -9,6 +9,8 @@ import { switchPersonaAction } from "@/app/actions/auth";
 import type { NavCounts } from "@/lib/review/nav-counts";
 import { plural } from "@/lib/format";
 import { NAV_COUNTS_EVENT } from "@/lib/nav-refresh";
+import { NavProgress } from "@/components/nav-progress";
+import { preloadReviewWorkspace } from "@/components/review/review-loader";
 
 /** Primary pages in workflow order: write and check → owners answer → approved emails stay watched → governance → evidence. */
 const links = [
@@ -116,6 +118,7 @@ function ActingAsMenu({ persona }: { persona?: Persona }) {
   const current = persona ?? getPersona(DEFAULT_PERSONA_ID);
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [target, setTarget] = useState<string | null>(null);
   const router = useRouter();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -136,6 +139,7 @@ function ActingAsMenu({ persona }: { persona?: Persona }) {
       setOpen(false);
       return;
     }
+    setTarget(id);
     startTransition(async () => {
       try {
         await switchPersonaAction(id);
@@ -171,7 +175,7 @@ function ActingAsMenu({ persona }: { persona?: Persona }) {
         )}
       >
         <span className="sr-only">Acting as:</span>
-        <span aria-hidden className={cn("size-2 shrink-0 rounded-full ring-2 ring-white/25", KIND_DOT_ON_INK[current.kind])} />
+        <span aria-hidden className={cn("size-2 shrink-0 rounded-full ring-2 ring-white/25", KIND_DOT_ON_INK[current.kind], pending && "animate-pulse")} />
         <span className="max-w-[92px] truncate font-medium text-white sm:max-w-[200px] xl:max-w-[196px]">{current.label}</span>
         <span className="sr-only">({current.kind})</span>
         <span aria-hidden className="text-on-ink-soft">▾</span>
@@ -203,7 +207,14 @@ function ActingAsMenu({ persona }: { persona?: Persona }) {
                           <span className={cn("text-sm", active ? "font-medium text-accent" : "text-ink")}>
                             {p.label}
                           </span>
-                          {active && <span className="text-xs text-accent">✓</span>}
+                          {pending && target === p.id ? (
+                            <span className="flex items-center gap-1.5 font-label text-xs text-accent">
+                              <span aria-hidden className="busy-mark" />
+                              Switching…
+                            </span>
+                          ) : (
+                            active && <span className="text-xs text-accent">✓</span>
+                          )}
                         </div>
                         <div className="font-label text-xs leading-snug text-muted">{p.note}</div>
                       </button>
@@ -226,6 +237,20 @@ function ActingAsMenu({ persona }: { persona?: Persona }) {
 function PrimaryLinks({ pathname, counts }: { pathname: string; counts?: NavCounts }) {
   const navRef = useRef<HTMLElement>(null);
   const [moreRight, setMoreRight] = useState(false);
+  // The link just clicked takes the underline at once (styled in globals.css); the page it opens follows a round trip
+  // later. Marked on the DOM rather than in state, and cleared once the new page is committed.
+  const onLinkClick = (e: ReactMouseEvent<HTMLAnchorElement>, href: string) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || isActive(pathname, href)) return;
+    const nav = navRef.current;
+    nav?.querySelectorAll("[data-clicked]").forEach((el) => el.removeAttribute("data-clicked"));
+    e.currentTarget.setAttribute("data-clicked", "");
+    nav?.setAttribute("data-navigating", "");
+  };
+  useEffect(() => {
+    const nav = navRef.current;
+    nav?.removeAttribute("data-navigating");
+    nav?.querySelectorAll("[data-clicked]").forEach((el) => el.removeAttribute("data-clicked"));
+  }, [pathname]);
 
   useEffect(() => {
     const nav = navRef.current;
@@ -264,6 +289,7 @@ function PrimaryLinks({ pathname, counts }: { pathname: string; counts?: NavCoun
               <Link
                 key={l.href}
                 href={l.href}
+                onClick={(e) => onLinkClick(e, l.href)}
                 aria-current={active ? "page" : undefined}
                 title={n > 0 ? spec!.say(n) : undefined}
                 className={cn(
@@ -340,8 +366,18 @@ export function SiteNav({ mode, llm, persona, counts }: { mode: "mock" | "llm"; 
   // Before sign-in there is nowhere to go and no one to act as: show the wordmark and the mode only.
   const signIn = pathname === "/login";
   const live = useLiveCounts(pathname, counts, !signIn);
+  useEffect(() => {
+    if (signIn) return;
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1200));
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    const id = idle(() => preloadReviewWorkspace());
+    return () => cancel(id);
+  }, [signIn]);
   return (
     <header className="on-ink no-print sticky top-0 z-30 bg-ink">
+      <Suspense fallback={null}>
+        <NavProgress />
+      </Suspense>
       <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center gap-x-3 px-4 pt-2 sm:px-6 xl:flex-nowrap xl:gap-x-2 xl:pt-0">
         <Link href="/" className="flex shrink-0 items-center gap-2 xl:mr-4" aria-label="ClaimCheck home">
           {/* The mark is the product's own PASS stamp: a ruled box with a tick. Dropped on the narrowest phones so the persona switcher stays on the first row. */}

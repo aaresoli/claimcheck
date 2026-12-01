@@ -54,6 +54,7 @@ function Highlighted({
 }) {
   const nodes: React.ReactNode[] = [];
   let at = 0;
+  let order = 0;
   for (const c of [...claims].sort((a, b) => a.start - b.start)) {
     if (c.start < at) continue;
     if (c.start > at) plain(text, at, c.start, unexamined, nodes);
@@ -66,8 +67,9 @@ function Highlighted({
         type="button"
         onClick={() => onFocus(c.id)}
         aria-label={`${c.text} — ${VERDICT_LABEL[verdict]} (${CLAIM_TYPE_LABEL[c.claimType]})`}
+        style={{ "--stamp-i": Math.min(order++, 10) } as React.CSSProperties}
         className={cn(
-          "inline cursor-pointer px-0.5 text-left underline decoration-2 underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [box-decoration-break:clone]",
+          "mark-in inline cursor-pointer px-0.5 text-left underline decoration-2 underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [box-decoration-break:clone]",
           VERDICT_STYLE[verdict].mark,
           focusedId === c.id && cn("ring-2 ring-offset-1", VERDICT_STYLE[verdict].ring),
         )}

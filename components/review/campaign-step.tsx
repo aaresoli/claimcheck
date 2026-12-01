@@ -292,8 +292,9 @@ export function CampaignStep({
             </label>
             <input id="send" type="date" className={input} value={campaign.sendDate} onChange={(e) => set({ sendDate: e.target.value })} />
           </div>
-          {/* The profile sits beside all three date fields (send, booking, stay) instead of leaving a gap under one. */}
-          <HotelProfile propertyId={campaign.propertyId} className="md:row-span-3 md:self-start" />
+          {/* The profile sits beside all three date fields (send, booking, stay) instead of leaving a gap under one; on a phone
+              it follows them, so the three dates stay together. */}
+          <HotelProfile propertyId={campaign.propertyId} className="max-md:order-last md:row-span-3 md:self-start" />
           <div>
             <span className={label}>Booking window (start – end)</span>
             <WindowInput id="booking" value={campaign.bookingWindow} onChange={(w) => set({ bookingWindow: w })} />

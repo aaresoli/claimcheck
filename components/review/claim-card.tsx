@@ -57,9 +57,12 @@ export function ClaimCard({
   onApplyFix,
   onTicket,
   passScope,
+  order = 0,
 }: {
   /** PASS only: what the pass confirms and what it does not (`gap`: the sentence has wording no claim covers). */
   passScope?: { note: string; gap: boolean };
+  /** Place in the list, so the verdict stamps land one after another when a check's results arrive. */
+  order?: number;
   claim: Claim;
   verdict: VerdictRecord;
   sources: Record<string, Source>;
@@ -94,6 +97,7 @@ export function ClaimCard({
     <li
       id={`card-${claim.id}`}
       data-stale={stale || undefined}
+      style={{ "--stamp-i": Math.min(order, 8) } as React.CSSProperties}
       // Stale = an old result: a dashed amber edge on a tinted card (its wells turn white) and the Stale badge. Text keeps
       // its full color: dimming it with opacity took muted text and the PASS stamp below 4.5:1.
       className={cn(
@@ -113,7 +117,7 @@ export function ClaimCard({
       >
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-1.5">
-            <VerdictChip verdict={verdict.result} size="sm" />
+            <VerdictChip verdict={verdict.result} size="sm" className={stale ? undefined : "stamp-in"} />
             <span className="font-label text-[0.8125rem] text-ink">{CLAIM_TYPE_LABEL[claim.claimType]}</span>
             <span className="font-label text-xs text-ink-soft">· {REASON_LABEL[verdict.reasonCode]}</span>
             {stale && <Badge tone="clarify">Stale · re-check</Badge>}

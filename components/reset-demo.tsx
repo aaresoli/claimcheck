@@ -24,6 +24,7 @@ export function ResetDemo({ size = "sm" }: { size?: "sm" | "md" } = {}) {
         size="sm"
         variant="danger"
         disabled={pending}
+        busy={pending}
         onClick={() =>
           start(async () => {
             await resetDemoAction();

@@ -157,7 +157,7 @@ export function ApproveStep({
           )}
           {check && unresolved.length === 0 && (
             <div className="rounded-lg bg-pass-soft px-4 py-3 text-sm leading-6 text-ink ring-1 ring-pass-line ring-inset">
-              <strong className="font-semibold text-pass">All {check.claims.length} claims pass.</strong> Every claim has a current, approved, in-scope source with an owner
+              <strong className="font-semibold text-pass">{check.claims.length === 1 ? "The only claim passes." : `All ${check.claims.length} claims pass.`}</strong> Every claim has a current, approved, in-scope source with an owner
               {check.emailChecks?.length ? ", and every required email element is present" : ""}.
             </div>
           )}
@@ -195,7 +195,7 @@ export function ApproveStep({
                 </p>
               ) : (
                 <>
-                  <p className="max-w-[70ch] text-sm leading-6 text-ink-soft">Resolve them in Step 4 (apply a fix, or get the owner to approve and re-check) — or override below with a written justification. Overrides are logged.</p>
+                  <p className="max-w-[70ch] text-sm leading-6 text-ink-soft">Resolve {unresolved.length === 1 ? "it" : "them"} in Step 4 (apply a fix, or get the owner to approve and re-check) — or override below with a written justification. Overrides are logged.</p>
                   <label className="flex min-h-10 items-center gap-2 pt-1 text-sm font-medium text-ink">
                     <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} className="size-4 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" />
                     Override with written justification
@@ -273,11 +273,11 @@ export function ApproveStep({
               {persona?.kind === "marketer" && persona.propertyIds?.includes(prop?.id ?? "") && (
                 <div className="pt-2 flex flex-wrap items-center gap-2">
                   {submission?.status === "returned" ? (
-                    <Button onClick={onResubmit} disabled={stale || submitting}>
+                    <Button onClick={onResubmit} disabled={stale || submitting} busy={submitting}>
                       {submitting ? "Resubmitting revision…" : `Resubmit revision (Rev ${submission.revision + 1})`}
                     </Button>
                   ) : (
-                    <Button onClick={onSubmitForReview} disabled={stale || submitting}>
+                    <Button onClick={onSubmitForReview} disabled={stale || submitting} busy={submitting}>
                       {submitting ? "Submitting…" : "Submit for brand review"}
                     </Button>
                   )}
@@ -366,6 +366,7 @@ export function ApproveStep({
                       size="sm"
                       variant="danger"
                       disabled={submitting || returnText.trim().length < 3}
+                      busy={submitting}
                       onClick={() => {
                         onReturnSubmission?.(returnText.trim());
                         setShowReturnModal(false);
@@ -397,6 +398,7 @@ export function ApproveStep({
           <Button
             onClick={() => onApprove(unresolved.length ? justification : null)}
             disabled={!canApprove || approving}
+            busy={approving}
             title={disabledReason}
             variant={unresolved.length && override && !legalCount ? "danger" : "primary"}
           >

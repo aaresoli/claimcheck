@@ -182,7 +182,7 @@ export function CheckStep({
 
   if (!check) {
     return checking ? (
-      <EmptyState title="Checking every claim…">Extracting prices, fees, offers, perks and hotel facts, then verifying each against the authority registry.</EmptyState>
+      <CheckingSheet campaign={campaign} draft={draft} />
     ) : (
       <EmptyState title="Not checked yet" action={<Button onClick={onRecheck}>Run the check</Button>} />
     );
@@ -216,7 +216,7 @@ export function CheckStep({
             <span className="min-w-0 flex-1">
               <strong className="font-semibold text-clarify">Stale: re-check needed.</strong> The draft or campaign changed. The results below describe the previous version; approval stays locked until you re-check.
             </span>
-            <Button size="sm" onClick={onRecheck} disabled={checking}>
+            <Button size="sm" onClick={onRecheck} disabled={checking} busy={checking}>
               {checking ? "Checking…" : "Re-check now"}
             </Button>
           </div>
@@ -252,7 +252,7 @@ export function CheckStep({
               Request all from owners
             </Button>
           )}
-          {!stale && <Button size="sm" variant="secondary" onClick={onRecheck} disabled={checking}>
+          {!stale && <Button size="sm" variant="secondary" onClick={onRecheck} disabled={checking} busy={checking}>
             {checking ? "Checking…" : "Re-check"}
           </Button>}
           </div>
@@ -495,9 +495,10 @@ export function CheckStep({
           ) : (
             <ClaimsScroller>
             <ul className="space-y-2" aria-label={stale ? "Claims from the last check (stale)" : "Claims"}>
-              {rows.map(({ claim, verdict }) => (
+              {rows.map(({ claim, verdict }, i) => (
                 <ClaimCard
                   key={`${claim.id}-${check.checkedAt}`}
+                  order={i}
                   claim={claim}
                   verdict={verdict}
                   sources={check.sources}
@@ -522,6 +523,44 @@ export function CheckStep({
 }
 
 type CoverageData = ReturnType<typeof coverageForCampaign>;
+
+/**
+ * The first check of a draft, while it runs: the email already sits where its results will appear, read under a moving
+ * rule, so the page does not jump when the verdicts land. In LLM mode this wait is several seconds.
+ */
+function CheckingSheet({ campaign, draft }: { campaign: Campaign; draft: EmailDraft }) {
+  const propertyName = properties.find((p) => p.id === campaign.propertyId)?.name ?? "";
+  return (
+    <div className="space-y-6" aria-busy="true">
+      <div className="rounded-xl border border-line-strong bg-paper">
+        <p role="status" className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 py-4 text-sm leading-6 text-ink-soft">
+          <span className="flex items-center gap-2 font-heading text-base text-ink">
+            <span aria-hidden className="busy-mark text-accent" />
+            Checking every claim…
+          </span>
+          <span>Extracting prices, fees, offers, perks and hotel facts, then verifying each against the authority registry.</span>
+        </p>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="reading-rule min-w-0 lg:col-span-7">
+          <EmailPreview draft={draft} claims={[]} verdicts={new Map()} focusedId={null} onFocus={() => {}} propertyName={propertyName} />
+        </div>
+        <div aria-hidden className="min-w-0 space-y-2 lg:col-span-5">
+          <div className="mb-3 h-7 w-28 rounded-sm bg-line/70" />
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="space-y-3 rounded-xl border border-line bg-paper px-5 py-4">
+              <div className="flex gap-2">
+                <div className="h-4 w-16 rounded-[3px] bg-line/80" />
+                <div className="h-4 w-24 rounded-sm bg-line/50" />
+              </div>
+              <div className="h-5 w-3/5 rounded-sm bg-line/60" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function passScopeFor(claim: CheckResponse["claims"][number], verdict: CheckResponse["verdicts"][number], check: CheckResponse, coverage: CoverageData) {
   const scope = claimSentenceScope(claim, check.claims, coverage);

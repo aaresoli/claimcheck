@@ -1,7 +1,7 @@
 "use client";
 
 import { refreshNavCounts } from "@/lib/nav-refresh";
-import { useCallback, useEffect, useState, useTransition, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type MouseEvent } from "react";
 import type { Scenario } from "@/data/scenarios";
 import type { Persona } from "@/data/personas";
 import { can } from "@/lib/auth/permissions";
@@ -127,6 +127,16 @@ export function ReviewWorkspace({
   const [pendingOverride, setPendingOverride] = useState<{ requestId: string; message: string; key: string } | null>(null);
   const [modeNote, setModeNote] = useState<string | undefined>();
   const [appliedFixesResult, setAppliedFixesResult] = useState<{ applied: AppliedFix[]; remaining: RemainingItem[] } | null>(null);
+  /**
+   * Which run this is. Start over, a scenario and Resume each begin a new run; a server answer that arrives after that
+   * (a slow model draft or check) belongs to the old run and is dropped, so it can never replace the new run's draft or
+   * results. `latest` is the state as last rendered, for answers that must also match the campaign they were asked for.
+   */
+  const run = useRef(0);
+  const latest = useRef(state);
+  useEffect(() => {
+    latest.current = state;
+  });
   // Persist the in-progress review (so you can visit the owner inbox and come back).
   useEffect(() => {
     if (submission) return;
@@ -153,12 +163,15 @@ export function ReviewWorkspace({
 
   const loadScope = useCallback((campaign: Campaign) => {
     if (!can(persona, "scope", { propertyId: campaign.propertyId }).ok) return; // banner below offers the switch
+    const r = run.current;
     setBusyWhat("scope");
     startTransition(async () => {
       try {
         const scope = await scopeAction(campaign);
+        if (r !== run.current) return;
         setState((s) => ({ ...s, scope, scopeKey: keyOf(campaign) }));
       } catch {
+        if (r !== run.current) return;
         setError("Couldn't load the sources for this hotel. Check who you're signed in as, then try again.");
       }
       setBusyWhat(null);
@@ -167,20 +180,24 @@ export function ReviewWorkspace({
 
   /** Run the check and store its result; never throws (a failure shows the inline error). Callers own the busy state. */
   const checkNow = useCallback(async (campaign: Campaign, draft: EmailDraft) => {
+    const r = run.current;
     try {
       const check = await checkAction({ campaign, draft });
+      if (r !== run.current) return;
       setState((s) => ({ ...s, check, checkedKey: keyOf(campaign, draft) }));
     } catch {
+      if (r !== run.current) return;
       setError("The check failed. Please try again.");
     }
   }, []);
 
   const runCheck = useCallback((campaign: Campaign, draft: EmailDraft) => {
+    const r = run.current;
     setBusyWhat("check");
     setError(null);
     startTransition(async () => {
       await checkNow(campaign, draft);
-      setBusyWhat(null);
+      if (r === run.current) setBusyWhat(null);
     });
   }, [checkNow]);
 
@@ -213,6 +230,7 @@ export function ReviewWorkspace({
 
   const go = (step: Step) => {
     const s = state;
+    if (busyWhat === "generate" && step !== s.step) return; // the new draft lands on Step 3
     setError(null);
     if (step === 2 && s.scopeKey !== keyOf(s.campaign)) loadScope(s.campaign);
     if (step === 4) {
@@ -228,6 +246,7 @@ export function ReviewWorkspace({
   };
 
   const reachable = (step: Step) => {
+    if (busyWhat === "generate" && step !== state.step) return false;
     if (step === 1) return true;
     if (step === 2) return CampaignSchema.safeParse(state.campaign).success;
     if (step === 3) return Boolean(state.scope);
@@ -240,6 +259,8 @@ export function ReviewWorkspace({
    * Generate's mode note, the "applied safe fixes" summary, a co-sign request, the submission banner and any error.
    */
   const resetRunUi = () => {
+    run.current += 1;
+    setBusyWhat(null);
     setModeNote(undefined);
     setAppliedFixesResult(null);
     setPendingOverride(null);
@@ -253,14 +274,22 @@ export function ReviewWorkspace({
     const fresh = initialState(s.campaign);
     setState({ ...fresh, reviewer: state.reviewer, scenarioId: s.id, draft: s.draft, draftOrigin: "scenario", step: 2 });
     loadScope(s.campaign);
+    // The scenario cards sit low on Step 1; Step 2 starts at the top of the page, like every other step change.
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const onGenerate = (risk: RiskKind | null, regenerate: boolean) => {
     const campaign = state.campaign;
+    const r = run.current;
     setBusyWhat("generate");
     startTransition(async () => {
       try {
         const g = await generateAction({ campaign, risk, useLlm: true, regenerate });
+        // A draft for an earlier run, or for a campaign changed since, is not this review's draft.
+        if (r !== run.current || keyOf(latest.current.campaign) !== keyOf(campaign)) {
+          if (r === run.current) setBusyWhat(null);
+          return;
+        }
         setModeNote(g.modeNote);
         patch({
           draft: g.draft,
@@ -268,6 +297,7 @@ export function ReviewWorkspace({
           generator: { usedSourceIds: g.usedSourceIds, notes: g.notes, injected: g.injected, generator: g.generator, campaignKey: keyOf(campaign) },
         });
       } catch {
+        if (r !== run.current) return;
         setError("Couldn't draft the email. Check who you're signed in as, then try again.");
       }
       setBusyWhat(null);
@@ -286,19 +316,22 @@ export function ReviewWorkspace({
   const onApplyAllFixes = () => {
     const s = state;
     if (!s.check) return;
+    const r = run.current;
     setBusyWhat("check");
     setError(null);
     startTransition(async () => {
       try {
         const res = await applyAllSafeFixesAction({ campaign: s.campaign, draft: s.draft });
+        if (r !== run.current) return;
         setAppliedFixesResult({ applied: res.applied, remaining: res.remaining });
         patch({ draft: res.draft });
         // Re-check inside this same transition so "Checking…" stays on until the new results are in.
         await checkNow(s.campaign, res.draft);
       } catch {
+        if (r !== run.current) return;
         setError("Couldn't apply all safe fixes. Please try again.");
       }
-      setBusyWhat(null);
+      if (r === run.current) setBusyWhat(null);
     });
   };
 
@@ -323,6 +356,7 @@ export function ReviewWorkspace({
     if (!s.check || i < 0) return;
     const c = s.check.claims[i];
     const v = s.check.verdicts[i];
+    const r = run.current;
     startTransition(async () => {
       let t: Awaited<ReturnType<typeof createTicketAction>>;
       try {
@@ -341,15 +375,17 @@ export function ReviewWorkspace({
         });
         refreshNavCounts();
       } catch {
-        setError("Couldn't send the request. Only the hotel's marketer or a brand reviewer can ask an owner.");
+        if (r === run.current) setError("Couldn't send the request. Only the hotel's marketer or a brand reviewer can ask an owner.");
         return;
       }
+      if (r !== run.current) return;
       setState((st) => ({ ...st, tickets: { ...st.tickets, [ticketKey(c, v.reasonCode)]: { id: t.id, kind } } }));
     });
   };
 
   const onApprove = (justification: string | null) => {
     const s = state;
+    const r = run.current;
     setBusyWhat("approve");
     setError(null);
     startTransition(async () => {
@@ -365,6 +401,7 @@ export function ReviewWorkspace({
           submissionId: s.submissionId ?? undefined,
         });
         refreshNavCounts();
+        if (r !== run.current) return;
         if (res.ok) {
           patch({ approval: res, approvedKey: keyOf(s.campaign, s.draft), timer: { startedAt: s.timer.startedAt, stoppedAt: Date.now() } });
           setSubmissionRecord((prev) =>
@@ -377,6 +414,7 @@ export function ReviewWorkspace({
           setError(res.error);
         }
       } catch (err: unknown) {
+        if (r !== run.current) return;
         setError(err instanceof Error ? err.message : "Approval was refused. Approval needs a brand reviewer.");
       }
       setBusyWhat(null);
@@ -386,6 +424,7 @@ export function ReviewWorkspace({
   const onSubmitForReview = () => {
     const s = state;
     if (!s.check?.textHash) return;
+    const r = run.current;
     setBusyWhat("submit");
     setError(null);
     startTransition(async () => {
@@ -397,6 +436,7 @@ export function ReviewWorkspace({
           checkedDigest: s.check!.resultDigest,
         });
         refreshNavCounts();
+        if (r !== run.current) return;
         if (res.ok) {
           patch({ submissionId: res.submission.id });
           setSubmissionRecord(res.submission);
@@ -404,6 +444,7 @@ export function ReviewWorkspace({
           setError(res.error);
         }
       } catch (err: unknown) {
+        if (r !== run.current) return;
         setError(err instanceof Error ? err.message : "Failed to submit for brand review.");
       }
       setBusyWhat(null);
@@ -413,6 +454,7 @@ export function ReviewWorkspace({
   const onResubmit = () => {
     const s = state;
     if (!s.submissionId || !s.check?.textHash) return;
+    const r = run.current;
     setBusyWhat("submit");
     setError(null);
     startTransition(async () => {
@@ -425,12 +467,14 @@ export function ReviewWorkspace({
           checkedDigest: s.check!.resultDigest,
         });
         refreshNavCounts();
+        if (r !== run.current) return;
         if (res.ok) {
           setSubmissionRecord(res.submission);
         } else {
           setError(res.error);
         }
       } catch (err: unknown) {
+        if (r !== run.current) return;
         setError(err instanceof Error ? err.message : "Failed to resubmit revision.");
       }
       setBusyWhat(null);
@@ -440,6 +484,7 @@ export function ReviewWorkspace({
   const onReturnSubmission = (comment: string) => {
     const s = state;
     if (!s.submissionId) return;
+    const r = run.current;
     setBusyWhat("return");
     setError(null);
     startTransition(async () => {
@@ -449,6 +494,7 @@ export function ReviewWorkspace({
           comment,
         });
         refreshNavCounts();
+        if (r !== run.current) return;
         if (res.ok) {
           setSubmissionRecord((prev) =>
             prev
@@ -466,6 +512,7 @@ export function ReviewWorkspace({
           setError(res.error);
         }
       } catch (err: unknown) {
+        if (r !== run.current) return;
         setError(err instanceof Error ? err.message : "Failed to return submission.");
       }
       setBusyWhat(null);
@@ -501,6 +548,14 @@ export function ReviewWorkspace({
       : null;
 
   const offerResume = previous && state.step === 1 && !hasProgress(state);
+
+  // Moving between steps slides the new panel in from the side you are heading to; the first panel just appears.
+  const [shownStep, setShownStep] = useState(state.step);
+  const [stepMotion, setStepMotion] = useState<"forward" | "back" | null>(null);
+  if (shownStep !== state.step) {
+    setStepMotion(state.step > shownStep ? "forward" : "back");
+    setShownStep(state.step);
+  }
 
   return (
     <div onClickCapture={onLinkClickCapture}>
@@ -640,6 +695,7 @@ export function ReviewWorkspace({
             </Button>
           </div>
         )}
+        <div key={state.step} data-step-motion={stepMotion ?? undefined}>
         {state.step === 1 && (
           <CampaignStep
             campaign={state.campaign}
@@ -714,6 +770,7 @@ export function ReviewWorkspace({
             onNew={onNew}
           />
         )}
+        </div>
         {error && state.step !== 5 && (
           <p className="mt-4 rounded-lg bg-escalate-soft px-4 py-3 text-sm text-escalate ring-1 ring-escalate-line ring-inset" role="alert">
             {error}

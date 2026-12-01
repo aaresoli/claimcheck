@@ -215,6 +215,7 @@ export function QueueList({
                               variant="primary"
                               size="sm"
                               disabled={pending}
+                              busy={pending}
                               onClick={() => handleCosign(req.id)}
                             >
                               {pending ? "Co-signing…" : "Confirm Co-sign"}
@@ -248,6 +249,7 @@ export function QueueList({
                               variant="danger"
                               size="sm"
                               disabled={pending || rejectNote.trim().length < 3}
+                              busy={pending}
                               onClick={() => handleReject(req.id)}
                             >
                               {pending ? "Rejecting…" : "Reject override"}
@@ -517,6 +519,7 @@ export function QueueList({
                           size="sm"
                           onClick={() => handleReturnSubmit(item.submission.id)}
                           disabled={pending || returnComment.trim().length < 3}
+                          busy={pending}
                         >
                           {pending ? "Returning…" : "Return to marketer"}
                         </Button>

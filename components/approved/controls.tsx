@@ -76,6 +76,7 @@ export function RunMonitoringButton({ persona }: { persona?: Persona }) {
       variant="secondary"
       size="md"
       disabled={pending || !perm.ok}
+      busy={pending}
       title={!perm.ok ? perm.reason : "Check all approved emails for drift, expiring send windows and staleness"}
       onClick={() =>
         start(async () => {

@@ -24,7 +24,10 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const field =
-  "w-full rounded-md border border-control bg-paper px-3 py-2 text-sm text-ink focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
+  "w-full rounded-md border border-control bg-paper px-3 py-2 text-sm text-ink transition-[background-color,border-color,box-shadow] focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
+
+/** A field the generator is about to replace: a quiet well, still legible, so typing can't be lost. */
+const locked = "bg-canvas! text-ink-soft!";
 
 export function DraftStep({
   campaign,
@@ -195,11 +198,12 @@ export function DraftStep({
                 role="tab"
                 type="button"
                 aria-selected={tab === t}
+                disabled={generating && tab !== t}
                 onClick={() => {
                   setTab(t);
                   if (t === "paste") onPasteMode();
                 }}
-                className={cn("min-h-10 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent first:border-r first:border-control", tab === t ? "bg-accent font-medium text-white" : "text-ink-soft hover:bg-canvas hover:text-ink")}
+                className={cn("min-h-10 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent first:border-r first:border-control", tab === t ? "bg-accent font-medium text-white" : "text-ink-soft not-disabled:hover:bg-canvas not-disabled:hover:text-ink disabled:cursor-not-allowed disabled:text-muted")}
               >
                 {t === "generate" ? "Generate from sources" : "Paste my own"}
               </button>
@@ -223,7 +227,7 @@ export function DraftStep({
                   </select>
                 </div>
               </details>
-              <Button onClick={() => onGenerate(risk || null, repeat && byModel)} disabled={generating} className="w-full">
+              <Button onClick={() => onGenerate(risk || null, repeat && byModel)} disabled={generating} busy={generating} className="w-full">
                 {generating ? "Generating…" : !repeat ? "Generate draft" : byModel ? "Regenerate draft" : "Reset to template draft"}
               </Button>
               {repeat && !byModel && !generating && (
@@ -268,12 +272,13 @@ export function DraftStep({
               aria-expanded={showPasteHtml}
               aria-controls="paste-html-panel"
               onClick={() => setShowPasteHtml((prev) => !prev)}
+              disabled={generating}
               size="sm"
             >
               {showPasteHtml ? "Hide HTML" : "Paste HTML"}
             </Button>
         </CardHeader>
-        <CardBody className="space-y-5 px-5 py-5 sm:px-6">
+        <CardBody className="space-y-5 px-5 py-5 sm:px-6" aria-busy={generating || undefined}>
 
           {showPasteHtml && (
             <div id="paste-html-panel" className="space-y-3 rounded-lg bg-canvas px-4 py-4">
@@ -321,13 +326,13 @@ export function DraftStep({
             <label htmlFor="subject" className="font-label mb-1.5 block text-[0.8125rem] text-ink-soft">
               Subject
             </label>
-            <input id="subject" ref={subjectRef} className={field} value={draft.subject} onChange={(e) => onDraft({ ...draft, subject: e.target.value })} />
+            <input id="subject" ref={subjectRef} className={cn(field, generating && locked)} readOnly={generating} value={draft.subject} onChange={(e) => onDraft({ ...draft, subject: e.target.value })} />
           </div>
           <div>
             <label htmlFor="preheader" className="font-label mb-1.5 block text-[0.8125rem] text-ink-soft">
               Preheader
             </label>
-            <input id="preheader" ref={preheaderRef} className={field} value={draft.preheader} onChange={(e) => onDraft({ ...draft, preheader: e.target.value })} />
+            <input id="preheader" ref={preheaderRef} className={cn(field, generating && locked)} readOnly={generating} value={draft.preheader} onChange={(e) => onDraft({ ...draft, preheader: e.target.value })} />
           </div>
           <div>
             <label htmlFor="body" className="font-label mb-1.5 block text-[0.8125rem] text-ink-soft">
@@ -337,17 +342,18 @@ export function DraftStep({
               id="body"
               ref={bodyRef}
               rows={16}
-              className={cn(field, "font-sans text-[0.9375rem] leading-7")}
+              readOnly={generating}
+              className={cn(field, "font-sans text-[0.9375rem] leading-7", generating && locked)}
               value={draft.body}
               onChange={(e) => onDraft({ ...draft, body: e.target.value })}
             />
           </div>
         </CardBody>
         <div className="flex justify-between gap-3 border-t border-line-strong bg-canvas px-5 py-3 sm:px-6">
-            <Button variant="secondary" onClick={onBack}>
+            <Button variant="secondary" onClick={onBack} disabled={generating}>
               Back to sources
             </Button>
-            <Button onClick={onNext} disabled={empty}>
+            <Button onClick={onNext} disabled={empty || generating} title={generating ? "Wait for the new draft, then check it" : undefined}>
               Check every claim
             </Button>
         </div>
@@ -420,6 +426,7 @@ export function DraftStep({
                               size="sm"
                               variant="secondary"
                               onClick={() => insertBlock(block.text)}
+                              disabled={generating}
                               className="shrink-0"
                             >
                               Insert

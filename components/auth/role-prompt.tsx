@@ -40,6 +40,7 @@ export function RolePrompt({
               // A long persona name wraps instead of running out of a narrow panel.
               className="h-auto min-h-8 max-w-full py-1.5 text-left whitespace-normal"
               disabled={pending}
+              busy={pending}
               onClick={() => {
                 startTransition(async () => {
                   await switchPersonaAction(id);

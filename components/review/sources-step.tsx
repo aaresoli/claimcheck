@@ -56,12 +56,37 @@ function SourceRow({ s, overridden, reasons }: { s: Source; overridden: boolean;
 export function SourcesStep({ scope, loading, onBack, onNext }: { scope: ScopeResponse | null; loading: boolean; onBack: () => void; onNext: () => void }) {
   const [showAll, setShowAll] = useState(false);
   if (loading || !scope) {
+    // The panel the sources will fill, with its nine content types already in place, so nothing jumps when they arrive.
     return (
-      <Card>
-        <CardBody className="py-12 text-center text-sm text-ink-soft" aria-busy="true">
-          Pulling approved sources for this hotel, region and dates…
-        </CardBody>
-      </Card>
+      <div className="grid gap-6 lg:grid-cols-5" aria-busy="true">
+        <Card className="lg:col-span-3">
+          <CardHeader>
+            <CardTitle>Step 2 · In-scope approved sources</CardTitle>
+            <p role="status" className="mt-1 flex items-center gap-2 text-sm leading-6 text-ink-soft">
+              <span aria-hidden className="busy-mark text-accent" />
+              Pulling approved sources for this hotel, region and dates…
+            </p>
+          </CardHeader>
+          <CardBody className="py-2">
+            <ul aria-hidden>
+              {ORDER.map((t) => (
+                <li key={t} className="flex items-center gap-3 border-t border-line py-3.5 first:border-t-0">
+                  <span className="font-heading text-[0.9375rem] text-muted">{CLAIM_TYPE_LABEL[t]}</span>
+                  <span className="h-3 w-32 rounded-sm bg-line/70" />
+                </li>
+              ))}
+            </ul>
+          </CardBody>
+        </Card>
+        <div className="lg:col-span-2">
+          <div className="flex flex-wrap justify-between gap-3 border-b border-line-strong pb-5">
+            <Button variant="secondary" onClick={onBack}>
+              Back to campaign
+            </Button>
+            <Button disabled>Draft the email</Button>
+          </div>
+        </div>
+      </div>
     );
   }
   const overridden = new Set(scope.overriddenIds);

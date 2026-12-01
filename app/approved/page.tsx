@@ -107,8 +107,9 @@ export default async function ApprovedPage() {
         <Figure label="Drifted" value={count("drifted")} note="A claim no longer passes — re-check" tone={count("drifted") ? "escalate" : undefined} />
         <div className="min-w-0">
           <dt className="font-label text-[0.8125rem] leading-5 text-ink-soft">Audit trail (HMAC-keyed)</dt>
-          <dd className={cn("mt-1.5 font-heading text-base leading-6", !chain.ok ? "text-escalate" : partlyVerified ? "text-clarify" : "text-pass")}>
-            <span aria-hidden>{!chain.ok ? "✗ " : partlyVerified ? "! " : "✓ "}</span>
+          {/* An empty chain has nothing to verify yet: neutral, not a green tick. */}
+          <dd className={cn("mt-1.5 font-heading text-base leading-6", !chain.ok ? "text-escalate" : partlyVerified ? "text-clarify" : chain.length ? "text-pass" : "text-ink-soft")}>
+            <span aria-hidden>{!chain.ok ? "✗ " : partlyVerified ? "! " : chain.length ? "✓ " : ""}</span>
             {!chain.ok ? "Chain broken" : partlyVerified ? "Chain intact, not fully verified" : chain.length ? "Chain intact (HMAC verified)" : "No sealed records yet"}
           </dd>
           <dd className="mt-2 text-[0.8125rem] leading-5 text-muted">
