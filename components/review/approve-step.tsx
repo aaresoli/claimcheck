@@ -155,7 +155,8 @@ export function ApproveStep({
               </div>
             </div>
           )}
-          {check && unresolved.length === 0 && (
+          {/* Not while stale: the count describes the text as last checked, and the text has changed since. */}
+          {check && !stale && unresolved.length === 0 && (
             <div className="rounded-lg bg-pass-soft px-4 py-3 text-sm leading-6 text-ink ring-1 ring-pass-line ring-inset">
               <strong className="font-semibold text-pass">{check.claims.length === 1 ? "The only claim passes." : `All ${check.claims.length} claims pass.`}</strong> Every claim has a current, approved, in-scope source with an owner
               {check.emailChecks?.length ? ", and every required email element is present" : ""}.
@@ -298,11 +299,20 @@ export function ApproveStep({
                 </div>
                 <Badge tone="clarify">Pending Brand Approval</Badge>
               </div>
-              {selfApprovalBlocked && (
-                <p className="leading-6 font-medium text-escalate">
-                  Approver cannot be the same persona as the submitter (approver ≠ submitter separation of duties). Switch to Brand marketing reviewer to approve.
-                </p>
-              )}
+              {selfApprovalBlocked &&
+                (permission.ok ? (
+                  <p className="leading-6 font-medium text-escalate">
+                    Approver cannot be the same persona as the submitter (approver ≠ submitter separation of duties). Switch to Brand marketing reviewer to approve.
+                  </p>
+                ) : (
+                  // The marketer who just submitted: this is the submission going through, not an error.
+                  <p role="status" data-testid="submitted-notice" className="rounded-lg bg-pass-soft px-4 py-3 leading-6 text-ink ring-1 ring-pass-line ring-inset">
+                    <strong className="font-semibold text-pass">Submitted for brand review.</strong> A brand reviewer approves this exact text or returns it with comments.{" "}
+                    <Link href="/queue" className="font-medium text-accent underline underline-offset-2">
+                      Open review queue
+                    </Link>
+                  </p>
+                ))}
               {submission.history.length > 0 && (
                 <div className="space-y-2 border-t border-line pt-3">
                   <div className="flex items-center justify-between">

@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, 
 import path from "node:path";
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Source } from "@/lib/domain/schemas";
+import { withoutPending } from "@/data/sources";
 import { emptyState, RuntimeState, type ActivityEvent } from "./types";
 import { demoNow, rearmClock } from "./clock";
 import { runtimeDir } from "./paths";
@@ -125,9 +126,13 @@ export function applyOverrides(sources: Source[], state: RuntimeState): Source[]
   return sources.map((s) => {
     const o = state.overrides[s.id];
     if (!o) return s;
+    const status = o.status ?? s.status;
     return {
       ...s,
-      status: o.status ?? s.status,
+      // A draft record is titled "… (pending)". Once its owner approves it, a claim that passes against it, the ticket
+      // and the registry must not go on calling it pending.
+      title: s.status === "draft" && status !== "draft" ? withoutPending(s.title) : s.title,
+      status,
       publishWindow: o.publishWindow ?? s.publishWindow,
       bookingWindow: o.bookingWindow ?? s.bookingWindow,
       stayWindow: o.stayWindow ?? s.stayWindow,

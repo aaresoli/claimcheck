@@ -8,6 +8,7 @@ import type { Ticket } from "@/lib/runtime/types";
 import { REASON_LABEL } from "@/lib/domain/labels";
 import { formatWindow } from "@/lib/dates";
 import { properties } from "@/data/properties";
+import { withoutPending } from "@/data/sources";
 import { resolveTicketAction } from "@/app/actions/registry";
 import { VerdictChip } from "@/components/verdict";
 import { Badge } from "@/components/ui/badge";
@@ -47,7 +48,8 @@ export function TicketCard({
     start(async () => {
       await resolveTicketAction({
         ticketId: t.id,
-        note: note.trim() || (approve ? `Approved ${draftSource?.title}` : "Reviewed and resolved"),
+        // The record stops being "(pending)" the moment this goes through, so the note doesn't call it that.
+        note: note.trim() || (approve ? `Approved ${withoutPending(draftSource?.title ?? "the source")}` : "Reviewed and resolved"),
         approveSourceId: approve ? draftSource!.id : null,
         by: ownerRole,
       });

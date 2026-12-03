@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { QueueItem } from "@/lib/review/queue";
 import type { Persona } from "@/data/personas";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +50,8 @@ export function QueueList({
   const [rejectNote, setRejectNote] = useState("");
   const [overrideError, setOverrideError] = useState<string | null>(null);
   const [targetRequestId, setTargetRequestId] = useState<string | null>(null);
+  /** What the last co-sign or rejection did. Without it the request just vanishes from the list. */
+  const [outcome, setOutcome] = useState<{ kind: "cosigned" | "rejected"; subject: string; auditId?: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
   const isReviewer = persona?.kind === "reviewer";
@@ -65,6 +68,7 @@ export function QueueList({
 
   const handleCosign = (requestId: string) => {
     setOverrideError(null);
+    const subject = overrideRequests.find((r) => r.id === requestId)?.draft.subject ?? "";
     startTransition(async () => {
       try {
         const res = await cosignOverrideAction({
@@ -74,6 +78,7 @@ export function QueueList({
         if (res.ok) {
           setCosigningId(null);
           setCosignNote("");
+          setOutcome({ kind: "cosigned", subject, auditId: res.audit.id });
           router.refresh();
         } else {
           setOverrideError(res.error);
@@ -90,6 +95,7 @@ export function QueueList({
       return;
     }
     setOverrideError(null);
+    const subject = overrideRequests.find((r) => r.id === requestId)?.draft.subject ?? "";
     startTransition(async () => {
       try {
         const res = await rejectOverrideAction({
@@ -99,6 +105,7 @@ export function QueueList({
         if (res.ok) {
           setRejectingId(null);
           setRejectNote("");
+          setOutcome({ kind: "rejected", subject });
           router.refresh();
         } else {
           setOverrideError(res.error);
@@ -146,6 +153,32 @@ export function QueueList({
               Escalation overrides require a second reviewer before sending
             </span>
           </div>
+
+          {outcome && (
+            <p
+              role="status"
+              data-testid="override-outcome"
+              className={cn(
+                "rounded-lg px-4 py-3 text-sm leading-6 text-ink ring-1 ring-inset",
+                outcome.kind === "cosigned" ? "bg-pass-soft ring-pass-line" : "bg-canvas ring-line-strong",
+              )}
+            >
+              {outcome.kind === "cosigned" ? (
+                <>
+                  <strong className="font-semibold text-pass">Override co-signed.</strong> &ldquo;{outcome.subject}&rdquo; is approved for send with both
+                  reviewers on the record{outcome.auditId && <> · <span className="font-mono text-xs text-ink-soft">{outcome.auditId}</span></>}.{" "}
+                  <Link href="/approved" className="font-medium text-accent underline underline-offset-2">
+                    Open approved emails
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <strong className="font-semibold text-ink">Override rejected.</strong> &ldquo;{outcome.subject}&rdquo; stays blocked, and your note is
+                  on the record.
+                </>
+              )}
+            </p>
+          )}
 
           {pendingOverrides.length === 0 ? (
             <p className="text-sm leading-6 text-ink-soft">No overrides awaiting co-sign.</p>

@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { plural } from "@/lib/format";
+import { withoutPending } from "@/data/sources";
 import { z } from "zod";
 import { DateWindow, SourceStatus } from "@/lib/domain/schemas";
 import { staticRegistry } from "@/lib/domain/registry";
@@ -11,6 +13,7 @@ import { demoIso, demoNow } from "@/lib/runtime/clock";
 import type { RuntimeState, SourceOverride } from "@/lib/runtime/types";
 import { impactOf } from "@/lib/review/drift";
 import { currentPersona } from "@/lib/auth/session";
+import { PERSONA_COOKIE } from "@/lib/auth/session-cookie";
 import { can, PermissionDeniedError } from "@/lib/auth/permissions";
 
 /** Demo editing of the registry. Writes runtime overrides to /.runtime — never to /data. */
@@ -191,7 +194,7 @@ export async function resolveTicketAction(input: unknown): Promise<{ ok: true }>
           by,
           byId,
         };
-        logActivity(st, "override", `${by} approved ${base.id} ("${base.title}")`);
+        logActivity(st, "override", `${by} approved ${base.id} ("${withoutPending(base.title)}")`);
         approvedAny = true;
         primarySourceId = base.id;
       }
@@ -210,7 +213,7 @@ export async function resolveTicketAction(input: unknown): Promise<{ ok: true }>
               by,
               byId,
             };
-            logActivity(st, "override", `${by} approved ${other.id} ("${other.title}")`);
+            logActivity(st, "override", `${by} approved ${other.id} ("${withoutPending(other.title)}")`);
             approvedAny = true;
             if (!primarySourceId) primarySourceId = other.id;
           }
@@ -259,6 +262,13 @@ export async function resetDemoAction(): Promise<{ ok: true }> {
   if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
 
   resetState();
+  // A reset demo starts where the demo script does: signed in as the default persona again, not as whoever the last
+  // run ended on (an owner or reviewer left over from a rehearsal changes which role prompts each scene shows).
+  try {
+    (await cookies()).delete(PERSONA_COOKIE);
+  } catch {
+    /* called outside a request (unit tests): there is no cookie to clear */
+  }
   revalidatePath("/", "layout");
   return { ok: true };
 }

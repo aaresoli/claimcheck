@@ -10,6 +10,11 @@ import { properties } from "./properties";
  * SAMPLE unless provenance is PUBLIC. Dates are inclusive. Empty scope arrays mean "applies to all".
  */
 
+/** A draft record's title ends with this until its owner approves it (the runtime drops it then: lib/runtime/store.ts). */
+export const PENDING_SUFFIX = " (pending)";
+/** The title a draft record carries once it is approved. */
+export const withoutPending = (title: string): string => (title.endsWith(PENDING_SUFFIX) ? title.slice(0, -PENDING_SUFFIX.length) : title);
+
 const W = "w-riverton";
 const CY = "courtyard-riverton-downtown";
 const CYA = "courtyard-riverton-airport";
@@ -134,7 +139,7 @@ function rate(
     id,
     claimType: "rate",
     inventoryId: "INV-RATES",
-    title: `${p.name} — ${roomType}, ${period}${status === "draft" ? " (pending)" : ""}`,
+    title: `${p.name} — ${roomType}, ${period}${status === "draft" ? PENDING_SUFFIX : ""}`,
     ownerId: routeOwner("rate", p.operatingModel),
     scope: scope([p.brandId], [p.id], [p.region]),
     ...windows,
@@ -190,7 +195,7 @@ export const sources: Source[] = [
     id: "SRC-RATE-WRV-STD-2612",
     claimType: "rate",
     inventoryId: "INV-RATES",
-    title: `W ${CITY} — Wonderful King, December 2026 (pending)`,
+    title: `W ${CITY} — Wonderful King, December 2026${PENDING_SUFFIX}`,
     ownerId: "own-revenue",
     scope: scope(["w-hotels"], [W], ["US"]),
     publishWindow: w("2026-11-01", "2026-12-31"),
@@ -262,7 +267,7 @@ export const sources: Source[] = [
     id: "SRC-RATE-CYR-KING-2612",
     claimType: "rate",
     inventoryId: "INV-RATES",
-    title: `Courtyard ${CITY} Downtown — King, December 2026 (pending)`,
+    title: `Courtyard ${CITY} Downtown — King, December 2026${PENDING_SUFFIX}`,
     ownerId: "own-revenue-fr",
     scope: scope(["courtyard"], [CY], ["US"]),
     publishWindow: w("2026-11-01", "2026-12-31"),

@@ -678,3 +678,29 @@ with nothing on screen. See DECISIONS "Final-demo polish".
 - [x] FD.4 Motion that answers an action: verdict stamps land in turn and highlights ink in when results arrive; step
   panels slide from the direction of travel; one chevron for every native disclosure, sections unfold; masthead menus
   drop in; pressed buttons sink a pixel. Off under reduced motion. No verifier, extraction, data or result-file change.
+
+## Final check before the demo (Dec 3)
+
+Branch `polish/final-check`, from `main`. The demo script was walked scene by scene in a real browser on a production
+build (1440×900 and 1280×720), with the optional extensions, the typed-claim examples and every page at four widths.
+Every "Expected" figure in `DEMO_SCRIPT.md` was right in sample-data mode. Seven rough edges found and fixed; see
+DECISIONS "Final check before the demo". No verifier, extraction or registry-value change.
+
+- [x] FC.1 Request clarification / Escalate: the form opens under the buttons, scrolled into view with the message
+  focused (it opened below the card's evidence, outside the claims list's scroll window, so the click seemed to do
+  nothing). After sending, the card says who it went to, the ticket id, and links to the owner inbox.
+- [x] FC.2 Step 5 after a marketer's submit shows "Submitted for brand review" (it showed the red separation-of-duties
+  line, which read as an error). A stale check no longer shows the green "All N claims pass" beside the lock.
+- [x] FC.3 Claims list starts at its first card after a fix, a re-check or a tab change (it kept the old scroll
+  offset, cutting the first card off).
+- [x] FC.4 Reset demo signs the presenter back in as the default persona, so a rehearsal that ended as an owner or
+  reviewer doesn't change the next run's role prompts.
+- [x] FC.5 A draft source its owner approved is no longer titled "(pending)" on the passing claim, in the inbox
+  resolution, the registry or the activity log.
+- [x] FC.6 `/queue`: co-signing or rejecting an override says what happened (and links to `/approved`); the request
+  used to vanish from the list with no word.
+- Checks: typecheck and lint clean, Vitest 1,366/1,366 (138 files), build clean, Playwright 79/79; verdict snapshot
+  0 claim-level differences; each fix measured and looked at in the browser at both viewports, no console errors.
+  Local-model mode was not exercised in this pass (the Ollama service was stopped).
+- [ ] Merge `polish/final-check` into `main` and push: the owner's decision. After a merge, rebuild before any demo
+  service is started.

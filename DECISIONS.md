@@ -2433,3 +2433,37 @@ button shows a turning mark. Nothing moves on hover or page load, and `prefers-r
 ### Left as is
 The local model's latency itself (extraction and voice scoring already run in parallel; anything faster would change
 the model path the blind results were measured on), and the server's response time.
+
+## Final check before the demo (Dec 3, 2026, branch `polish/final-check`)
+
+A last pass the day before the demo: walk `DEMO_SCRIPT.md` in a browser as the audience will see it, fix what reads
+as broken or unfinished, and change nothing that could move a verdict.
+
+### The request form opens where the click was
+The Check step's claims list scrolls inside its own window. The clarification form rendered after the card's evidence
+section, below that window's edge, so on a projector "Request clarification" appeared to do nothing. The form now sits
+directly under the action buttons, is scrolled into view (`block: "nearest"`, so it doesn't move when already visible;
+instant under reduced motion) and takes focus. The sent state is a notice on the card with the owner, the ticket id and
+a link to the inbox, instead of only a disabled button.
+
+### A successful submit is not an error
+After a franchised hotel's marketer pressed "Submit for brand review", Step 5 showed "Approver cannot be the same
+persona as the submitter" in red. That line is for a reviewer who is also the submitter; for the marketer, who cannot
+approve at all and already sees the role prompt, the step now confirms the submission. Likewise the green "All N claims
+pass" banner is hidden while the check is stale: it described a text that is no longer the one on screen.
+
+### Reset demo resets who you are
+Reset cleared the runtime state and the clock but left the persona cookie, so a rehearsal that ended as the brand lead
+or an owner started the next run with different role prompts from the script. `resetDemoAction` now deletes the cookie
+(the default persona applies). Outside a request there is no cookie, and the call is a no-op.
+
+### An approved source is not "(pending)"
+Draft records carry "(pending)" in their static title. `applyOverrides` drops the suffix when an override moves the
+record off draft, so the passing claim, the registry and the ticket resolution name the record as approved. The static
+data is untouched, the audit record stores whatever title was in force at approval, and the verdict snapshot is
+unchanged (titles take no part in a verdict).
+
+### Left as is
+The Demo-path cards sit below the fold on Step 1 at 1440×900, so each scene starts with a short scroll. Scenario send
+dates fall before the demo clock, which `/approved` states plainly. Neither is wrong, and moving either the day before
+the demo risks more than it gains. The override rejection note is stored but not yet shown to the requester.

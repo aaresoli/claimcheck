@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import type { Claim, Owner, Source, VerdictRecord } from "@/lib/domain/schemas";
 import { CLAIM_TYPE_LABEL, linkLabel, REASON_LABEL } from "@/lib/domain/labels";
 import { DECISION_TABLE } from "@/lib/verify/decision-table";
@@ -83,6 +84,19 @@ export function ClaimCard({
   const matched = verdict.matchedSourceIds.map((id) => sources[id]).filter(Boolean);
   const style = VERDICT_STYLE[verdict.result];
   const showScope = verdict.result === "PASS" && passScope !== undefined;
+
+  // The request form opens under the buttons that asked for it. The claim list scrolls inside its own region, so bring
+  // the whole form (down to its Send button) into view and put the caret at the end of the suggested note.
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const form = formRef.current;
+    if (!composing || !form) return;
+    const field = form.querySelector("textarea");
+    field?.focus({ preventScroll: true });
+    field?.setSelectionRange(field.value.length, field.value.length);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    form.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [composing]);
 
   const startTicket = (kind: "clarification" | "escalation") => {
     setComposing(kind);
@@ -207,6 +221,43 @@ export function ClaimCard({
             </div>
           )}
 
+          {composing && (
+            <form
+              ref={formRef}
+              // Room under the Send button, clear of the list's bottom fade.
+              className="scroll-mb-10 space-y-3 rounded-lg bg-canvas px-4 py-3.5 ring-1 ring-line ring-inset group-data-stale/card:bg-paper"
+              onSubmit={(e) => {
+                e.preventDefault();
+                onTicket(composing, note);
+                setComposing(null);
+              }}
+            >
+              <label htmlFor={`note-${claim.id}`} className="block font-label text-[0.8125rem] text-ink-soft">
+                {composing === "clarification" ? "Request clarification from" : "Escalate to"} {owner?.role}
+              </label>
+              <textarea id={`note-${claim.id}`} rows={3} value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded-md border border-control bg-paper px-3 py-2 text-sm leading-6 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30" />
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" type="submit">
+                  Send to owner inbox
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setComposing(null)} className="not-disabled:hover:bg-paper">
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {ticket && (
+            <p role="status" data-testid="ticket-sent" className="rounded-lg bg-accent-soft px-4 py-3 text-sm leading-6 text-ink ring-1 ring-accent/30 ring-inset">
+              <strong className="font-semibold text-accent">{ticket.kind === "clarification" ? "Clarification sent" : "Escalated"}</strong> to {owner?.role ?? "the owner"}
+              {" · "}
+              <span className="font-mono text-xs text-ink-soft">{ticket.id}</span>.{" "}
+              <Link href="/inbox" className="font-medium text-accent underline underline-offset-2">
+                Open owner inbox
+              </Link>
+            </p>
+          )}
+
           <details className="border-t border-line pt-4 text-sm">
             <summary className="cursor-pointer font-label text-[0.8125rem] text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-sm:py-2.5">Evidence and check details</summary>
             <div className="mt-3 space-y-3">
@@ -259,29 +310,6 @@ export function ClaimCard({
             </div>
           </details>
 
-          {composing && (
-            <form
-              className="space-y-3 rounded-lg bg-canvas px-4 py-3.5 ring-1 ring-line ring-inset group-data-stale/card:bg-paper"
-              onSubmit={(e) => {
-                e.preventDefault();
-                onTicket(composing, note);
-                setComposing(null);
-              }}
-            >
-              <label htmlFor={`note-${claim.id}`} className="block font-label text-[0.8125rem] text-ink-soft">
-                {composing === "clarification" ? "Request clarification from" : "Escalate to"} {owner?.role}
-              </label>
-              <textarea id={`note-${claim.id}`} rows={3} value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded-md border border-control bg-paper px-3 py-2 text-sm leading-6 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30" />
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" type="submit">
-                  Send to owner inbox
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setComposing(null)} className="not-disabled:hover:bg-paper">
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          )}
         </div>
       )}
     </li>

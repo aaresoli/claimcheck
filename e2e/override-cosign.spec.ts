@@ -69,6 +69,8 @@ test("escalation override co-signing flow: brand reviewer requests override -> p
   // Co-sign the override request
   await page.getByRole("button", { name: "Co-sign" }).click();
   await page.getByRole("button", { name: "Confirm Co-sign" }).click();
+  // The request leaves the list, so the page says what happened and where the email went.
+  await expect(page.getByTestId("override-outcome")).toContainText("Override co-signed.");
 
   // 4. Verify email appears on /approved
   await page.goto("/approved");

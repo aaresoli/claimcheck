@@ -121,21 +121,35 @@ test("December rates: clarify → owner approves → re-check passes → approve
   await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(summary(page)).toContainText(/2\s*clarify/i);
 
+  // The request form opens right under the button that opened it, in view and ready to type in: not below the card's
+  // evidence, outside the claims list's scroll window.
   await page.getByRole("button", { name: "Request clarification" }).first().click();
+  await expect(page.getByRole("button", { name: "Send to owner inbox" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("textbox", { name: /Request clarification from/ })).toBeFocused();
   await page.getByRole("button", { name: "Send to owner inbox" }).click();
   await expect(page.getByText("Clarification sent").first()).toBeVisible();
+  await expect(page.getByTestId("ticket-sent").first()).toBeInViewport({ ratio: 1 });
 
   await page.goto("/inbox");
   await page.getByRole("button", { name: /Act as Owner.s Revenue Manager/i }).first().click();
   await page.getByRole("button", { name: "Approve draft source & resolve" }).click();
+  // Once approved, the record is no longer called pending: not in the resolution, not on the claim that now passes.
+  await expect(page.getByText(/Approved .*December 2026 — source approved/)).toBeVisible();
+  await expect(page.getByText(/Approved .*\(pending\)/)).toHaveCount(0);
   await page.getByRole("link", { name: /Back to the review to re-check/ }).click();
   await page.getByRole("button", { name: "Re-check" }).click();
   await expect(summary(page)).toContainText(/0\s*clarify/i);
   await expect(summary(page)).toContainText(/0\s*escalate/i);
+  await page.getByRole("tab", { name: /^Pass/ }).click();
+  await expect(page.getByRole("list", { name: "Claims", exact: true })).toContainText("King, December 2026");
+  await expect(page.getByRole("list", { name: "Claims", exact: true })).not.toContainText("(pending)");
 
   await page.getByRole("button", { name: "Continue to approval" }).click();
   await page.getByRole("button", { name: /Act as Property marketer/i }).click();
   await page.getByRole("button", { name: "Submit for brand review" }).click();
+  // A successful submit reads as one: a confirmation, not the red separation-of-duties line.
+  await expect(page.getByTestId("submitted-notice")).toContainText("Submitted for brand review.");
+  await expect(page.getByText(/Approver cannot be the same persona/)).toHaveCount(0);
   await page.getByRole("button", { name: /Act as Brand marketing reviewer/i }).click();
   await page.getByRole("button", { name: "Approve for send" }).click();
   await expect(page.getByText(/Approved for send by/).first()).toBeVisible();
@@ -209,11 +223,26 @@ test("edit after check: results go stale, approval locks, re-check escalates the
   await expect(page.locator("mark").filter({ hasText: "Valet parking is free" })).toBeVisible();
   await page.getByRole("button", { name: "Continue to approval" }).click();
   await expect(page.getByRole("button", { name: "Approve for send" })).toBeDisabled();
+  // The last check no longer describes this text, so Step 5 must not show its green "all claims pass" beside the lock.
+  await expect(page.getByText(/All \d+ claims pass\./)).toHaveCount(0);
 
   await page.getByRole("button", { name: "Back to check" }).click();
   await page.getByRole("button", { name: "Re-check now" }).click();
   await expect(summary(page)).toContainText(/1\s*escalate/i);
   await expect(page.getByText("What to do next").first()).toBeVisible();
+});
+
+test("Reset demo signs the presenter back in as the default persona", async ({ page }) => {
+  await page.goto("/inbox");
+  const acting = page.getByRole("button", { name: /Acting as:/ });
+  const before = (await acting.textContent()) ?? "";
+  await acting.click();
+  await page.getByRole("button", { name: "Brand marketing lead" }).click();
+  await expect(acting).toContainText("Brand marketing lead");
+  await page.getByRole("button", { name: "Reset demo" }).click();
+  await page.getByRole("button", { name: "Yes, reset" }).click();
+  await expect(acting).not.toContainText("Brand marketing lead");
+  await expect(acting).toHaveText(before);
 });
 
 test("hand edit after a check: going back to the draft, changing the text and pressing Check verifies the new text", async ({ page }) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -493,7 +493,7 @@ export function CheckStep({
               {filter === "attention" ? "Every claim has a current, approved, in-scope source." : check.claims.length === 0 ? "No prices, fees, offers, perks or hotel facts were found." : null}
             </EmptyState>
           ) : (
-            <ClaimsScroller>
+            <ClaimsScroller resetKey={`${check.checkedAt}|${filter}`}>
             <ul className="space-y-2" aria-label={stale ? "Claims from the last check (stale)" : "Claims"}>
               {rows.map(({ claim, verdict }, i) => (
                 <ClaimCard
@@ -638,10 +638,16 @@ function CoverageLine({ totals, aiRead, on, onToggle }: { totals: CoverageData["
  * toolbar is sticky, so the region is shorter: its bottom edge stays on screen under the toolbar and heading. The region
  * fades at an edge while there is more in that direction (`scroll-shade` in globals.css), keeps a little room under the
  * last card, and takes keyboard focus only while it actually scrolls, so it can be scrolled with the arrow keys.
+ * A new set of results or another filter is a new list (`resetKey`): it starts at its first card, not wherever the
+ * last list was scrolled to (after a fix, that left the first card cut off under the top edge).
  */
-function ClaimsScroller({ children }: { children: ReactNode }) {
+function ClaimsScroller({ resetKey, children }: { resetKey: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [scrollable, setScrollable] = useState(false);
+  // Before paint, and before a clicked highlight scrolls its card into view on the next frame.
+  useLayoutEffect(() => {
+    if (ref.current) ref.current.scrollTop = 0;
+  }, [resetKey]);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
