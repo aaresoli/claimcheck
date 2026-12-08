@@ -48,14 +48,21 @@ export function changedParts(checked: EmailDraft, current: EmailDraft): EmailPar
   return PARTS.filter((p) => checked[p] !== current[p]);
 }
 
-/** A scripted marketer edit used by a demo scenario: insert text right after an anchor in the body. */
+/** A scripted marketer edit used by a demo scenario: insert text right after (or before) an anchor in the body. */
 export interface ScenarioEdit {
   label: string;
-  after: string;
+  after?: string;
+  before?: string;
   insert: string;
 }
 
 export function applyScenarioEdit(draft: EmailDraft, edit: ScenarioEdit): EmailDraft {
-  if (!draft.body.includes(edit.after) || draft.body.includes(edit.insert)) return draft;
-  return { ...draft, body: draft.body.replace(edit.after, edit.after + edit.insert) };
+  if (draft.body.includes(edit.insert)) return draft;
+  if (edit.after && draft.body.includes(edit.after)) {
+    return { ...draft, body: draft.body.replace(edit.after, edit.after + edit.insert) };
+  }
+  if (edit.before && draft.body.includes(edit.before)) {
+    return { ...draft, body: draft.body.replace(edit.before, edit.insert + edit.before) };
+  }
+  return draft;
 }

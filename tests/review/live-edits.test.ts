@@ -33,7 +33,27 @@ describe("live-run marketer edits (data/live-edits.ts)", () => {
 
   it("offers nothing for a draft without an anchor sentence or for a hotel without edits", () => {
     const draft = { subject: "Hello", preheader: "", body: "A short note with no anchor." };
-    for (const e of liveEditsFor("w-riverton")) expect(applyScenarioEdit(draft, e)).toBe(draft);
+    for (const id of Object.keys(liveEdits)) {
+      for (const e of liveEditsFor(id)) expect(applyScenarioEdit(draft, e)).toBe(draft);
+    }
     expect(liveEditsFor("no-such-hotel")).toEqual([]);
+  });
+
+  it("covers every hotel in the registry and trips multiple controls on each hotel's template draft", () => {
+    const campaigns = [
+      scenarios.find((s) => s.id === "w-upgrade-wrong-audience")!.campaign,
+      scenarios.find((s) => s.id === "cy-retired-name")!.campaign,
+      scenarios.find((s) => s.id === "cy-airport-park-fly")!.campaign,
+      scenarios.find((s) => s.id === "eu-guarantee")!.campaign,
+    ];
+    for (const campaign of campaigns) {
+      const draft = generateDraft(campaign, { risk: null, registry: staticRegistry }).draft;
+      const edit = liveEditsFor(campaign.propertyId).find((e) => applyScenarioEdit(draft, e) !== draft);
+      expect(edit, `expected an edit for ${campaign.propertyId}`).toBeDefined();
+      const edited = applyScenarioEdit(draft, edit!);
+      expect(applyScenarioEdit(edited, edit!)).toBe(edited);
+      const { verdicts } = checkEmail(edited, campaign, staticRegistry);
+      expect(verdicts.filter((v) => v.result === "ESCALATE").length, `expected escalations for ${campaign.propertyId}`).toBeGreaterThanOrEqual(2);
+    }
   });
 });

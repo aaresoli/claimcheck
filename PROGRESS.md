@@ -733,3 +733,13 @@ DECISIONS "Final check before the demo". No verifier, extraction or registry-val
   changes vs b0619c2. Doc fixes applied: DEMO_SCRIPT's rules-only backup numbers (safe fixes (2), 19 pass, 3 alerts),
   its preamble and warm-up for the one-run, README demo line, FEEDBACK_TRACE F1/A2 and the handoff note for the removed
   Overview panels; the live-run e2e test now also checks the edit is not offered again after a fix.
+- [x] LD.6 Live multi-scenario stress test (`nemotron-3.5-lightning:30b` across all 4 hotels, US & EU, managed &
+  franchised, varied segments/dates/profiles) found and fixed four issues: `verifyCandidateFix` now covers the full
+  replacement span and `applyAllSafeFixes` stops if a round does not reduce non-PASS claims (prevented a 5-round
+  qualifier loop on contradictory tier sentences); `draftAcceptance` / `rejectionBrief` check required email elements
+  and first `Generate draft` retries rejected drafts up to `REDRAFT_ATTEMPTS` (attempt 1 still temp=0; 7/8 diverse
+  scenarios now produce verified, footer-compliant LLM drafts); `candidates.ts` falls through to named package offers
+  when `role === "package"` and a feature-price match is empty (fixed Courtyard Airport `Park, Sleep & Fly` $199);
+  `data/live-edits.ts` and `ScenarioEdit` (`before` anchor) now cover all four hotels while keeping W Riverton's
+  scripted anchors first. Checks: typecheck, lint, Vitest 1373/1373, build, Playwright 79/79, verdict snapshot 0
+  differences; demo services on ports 3000 and 3001 rebuilt and restarted.

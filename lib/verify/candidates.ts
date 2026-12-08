@@ -514,11 +514,13 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
         const matchingOffers = ofType(ctx, "offer").filter(
           (s) => s.value.includes.includes(v.featureId!) && s.value.packagePrice?.amount === v.amount,
         );
-        return matchingOffers.map((s) => ({
-          source: s,
-          relation: "match" as const,
-          sourceValue: `${s.value.offerName} includes ${featureById.get(v.featureId!)?.label}`,
-        }));
+        if (matchingOffers.length > 0 || v.role !== "package") {
+          return matchingOffers.map((s) => ({
+            source: s,
+            relation: "match" as const,
+            sourceValue: `${s.value.offerName} includes ${featureById.get(v.featureId!)?.label}`,
+          }));
+        }
       }
 
       const fee = mandatoryFee(ctx);

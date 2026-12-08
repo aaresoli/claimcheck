@@ -163,16 +163,24 @@ export function applyAllSafeFixes(
     // Re-check after this round's edits
     const checkAfter = checkEmail(roundDraft, campaign, registry, extraClaims, { links });
 
-    // Verify whether any previously passing claim failed
+    // Verify whether any previously passing claim failed, or the round failed to resolve any non-PASS claim
     let roundMadePassingFail = false;
 
+    const nonPassBefore = checkBefore.verdicts.filter((v) => v.result !== "PASS").length;
+    const nonPassAfter = checkAfter.verdicts.filter((v) => v.result !== "PASS").length;
+    if (nonPassAfter >= nonPassBefore) {
+      roundMadePassingFail = true;
+    }
+
     // 1. Email-level checks
-    for (const ecBefore of checkBefore.emailChecks) {
-      if (ecBefore.status === "pass") {
-        const ecAfter = checkAfter.emailChecks.find((c) => c.id === ecBefore.id);
-        if (ecAfter && ecAfter.status === "fail") {
-          roundMadePassingFail = true;
-          break;
+    if (!roundMadePassingFail) {
+      for (const ecBefore of checkBefore.emailChecks) {
+        if (ecBefore.status === "pass") {
+          const ecAfter = checkAfter.emailChecks.find((c) => c.id === ecBefore.id);
+          if (ecAfter && ecAfter.status === "fail") {
+            roundMadePassingFail = true;
+            break;
+          }
         }
       }
     }

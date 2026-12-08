@@ -11,8 +11,10 @@ import { wHoliday } from "../helpers";
 let server: Server;
 const asked: Array<{ temperature?: number }> = [];
 const prompts: string[] = [];
-const CLEAN = "Hello from the hotel.";
-const INVENTED = "Hello from the hotel. Valet parking is free all weekend.";
+const FOOTER = "\n\nW Riverton · 100 Harbor Street, Riverton\nTerms and conditions apply.\nUnsubscribe";
+const CLEAN = `Hello from the hotel.${FOOTER}`;
+const INVENTED = `Hello from the hotel. Valet parking is free all weekend.${FOOTER}`;
+const NO_FOOTER = "Hello from the hotel.";
 let replies: string[] = [];
 const KEYS = ["CLAIMCHECK_LLM", "OLLAMA_URL", "ANTHROPIC_API_KEY", "CLAIMCHECK_LLM_CACHE_DIR"] as const;
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
@@ -88,13 +90,26 @@ describe("Regenerate asks the local model for a different draft", () => {
     expect(g.modeNote).toBe(`The LLM wrote ${REDRAFT_ATTEMPTS} drafts and each had a claim without a valid approved source, so they were discarded; used the template generator.`);
   });
 
-  it("a first draft the check rejects is not retried", async () => {
+  it("a first draft the check rejects is retried with the rejection brief and returns the corrected draft", async () => {
     const { generateAction } = await import("@/app/actions/review");
+    const { REDRAFT_TEMPERATURE } = await import("@/lib/llm/client");
     replies = [INVENTED, CLEAN];
     const g = await generateAction({ campaign: wHoliday, risk: null, useLlm: true });
-    expect(asked).toHaveLength(1);
-    expect(g.generator).toBe("template");
-    expect(g.modeNote).toMatch(/^The LLM draft had \d+ claims? without a valid approved source/);
+    expect(asked.map((o) => o.temperature)).toEqual([0, REDRAFT_TEMPERATURE]);
+    expect(g.generator).toBe("llm");
+    expect(g.draft.body).toBe(CLEAN);
+    expect(prompts[1]).toContain("Your previous draft was rejected by the fact checker.");
+    expect(prompts[1]).toMatch(/- "[^"]*[Vv]alet[^"]*": \S/);
+  });
+
+  it("a draft missing required legal or brand email elements (footer, unsubscribe, terms) is rejected and retried", async () => {
+    const { generateAction } = await import("@/app/actions/review");
+    replies = [NO_FOOTER, CLEAN];
+    const g = await generateAction({ campaign: wHoliday, risk: null, useLlm: true });
+    expect(asked).toHaveLength(2);
+    expect(g.generator).toBe("llm");
+    expect(g.draft.body).toBe(CLEAN);
+    expect(prompts[1]).toContain("Missing required email element");
   });
 
   it("a planted mistake uses the template, so no model call is made even on a repeat", async () => {

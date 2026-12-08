@@ -65,32 +65,28 @@ export async function generateAction(input: unknown): Promise<GeneratedDraft & {
   if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
   const registry = effectiveRegistry();
   if (useLlm && llmConfigured() && !risk) {
-    // A Regenerate click samples (redraftOptions), and a sampled draft fails the check more often, so it gets a few
-    // tries; each discarded draft goes back to the model with what the check refused.
-    const opts = regenerate ? redraftOptions() : {};
-    const tries = opts.temperature === undefined ? 1 : REDRAFT_ATTEMPTS;
-    let unsupported = 0;
+    // First Generate starts at temperature 0 for repeatability; Regenerate samples right away (redraftOptions).
+    // If the deterministic verifier rejects a draft (unsupported claim or missing legal/brand footer), retry up to
+    // REDRAFT_ATTEMPTS with the exact rejection reasons so the model can correct itself before falling back.
+    const tries = REDRAFT_ATTEMPTS;
     let rejected: string | undefined;
     for (let attempt = 1; attempt <= tries; attempt++) {
+      const opts = regenerate || attempt > 1 ? redraftOptions() : {};
       const res = await llmGenerateDraft(campaign, registry, rejected ? { ...opts, rejected } : opts);
       if (!res.ok) return { ...generateDraft(campaign, { risk, registry }), modeNote: `LLM drafting unavailable (${res.error}); used the template generator.` };
-      // Defense in depth: the LLM draft must pass the deterministic verifier (placeholders aside), or it is not offered.
-      const { claims, verdicts } = checkEmail(res.value.draft, campaign, registry);
-      const accept = draftAcceptance(verdicts);
+      // Defense in depth: the LLM draft must pass the deterministic verifier (placeholders aside) and required email checks, or it is not offered.
+      const { claims, verdicts, emailChecks } = checkEmail(res.value.draft, campaign, registry);
+      const accept = draftAcceptance(verdicts, emailChecks);
       if (accept.ok) {
         return accept.placeholders
           ? { ...res.value, modeNote: `The LLM left ${plural(accept.placeholders, "[NEEDS SOURCE] placeholder")} instead of guessing; each needs an owner's answer before approval.` }
           : res.value;
       }
-      unsupported = accept.unsupported;
-      rejected = rejectionBrief(res.value.draft, claims, verdicts);
+      rejected = rejectionBrief(res.value.draft, claims, verdicts, emailChecks);
     }
     return {
       ...generateDraft(campaign, { risk, registry }),
-      modeNote:
-        tries === 1
-          ? `The LLM draft had ${plural(unsupported, "claim")} without a valid approved source, so it was discarded; used the template generator.`
-          : `The LLM wrote ${tries} drafts and each had a claim without a valid approved source, so they were discarded; used the template generator.`,
+      modeNote: `The LLM wrote ${tries} drafts and each had a claim without a valid approved source, so they were discarded; used the template generator.`,
     };
   }
   return generateDraft(campaign, { risk, registry });

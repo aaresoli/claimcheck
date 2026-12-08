@@ -711,8 +711,13 @@ export function verifyCandidateFix(
   const regionEnd = after.length - suffix;
 
   // Verdicts of the edited email are computed only as the checks below ask for them (each `some` stops at its first hit).
+  // For replacement fixes, always include the full replacement span [claim.start, claim.start + replacement.length] —
+  // when a replacement starts with the original claim text (e.g. an audience qualifier appended after "4 pm"), trimming
+  // the common prefix skips past the original claim and would miss that it still fails.
   const { claims: editedClaims, verdictAt } = ctx.recheck(editedDraft);
-  const touched = editedClaims.flatMap((c, i) => (c.part === claim.part && c.start <= regionEnd && c.end >= regionStart ? [i] : []));
+  const checkStart = cand.kind === "replace" ? Math.min(regionStart, claim.start) : regionStart;
+  const checkEnd = cand.kind === "replace" ? Math.max(regionEnd, claim.start + cand.replacement.length) : regionEnd;
+  const touched = editedClaims.flatMap((c, i) => (c.part === claim.part && c.start <= checkEnd && c.end >= checkStart ? [i] : []));
   if (touched.some((i) => verdictAt(i).result !== "PASS")) return manual;
 
   // Invariant check on replacement fixes (R6.3 item 6):

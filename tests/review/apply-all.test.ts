@@ -96,6 +96,51 @@ Wonderful King rooms are $289 per night — $324 per night total, including the 
     expect(result.remaining[0].claimText).toBe("complimentary breakfast");
   });
 
+  it("never loops when an audience-qualifier replacement cannot resolve a contradictory tier mention", () => {
+    const campaign = {
+      brandId: "w-hotels" as const,
+      propertyId: "w-riverton",
+      region: "US" as const,
+      audience: "Marriott Bonvoy Gold Elite members",
+      audienceSegment: { kind: "min_tier" as const, minTier: "Gold" as const },
+      offerIntent: "Holiday Weekend Takeover",
+      sendDate: "2026-11-10",
+      bookingWindow: { start: "2026-11-10", end: "2026-12-15" },
+      stayWindow: { start: "2026-12-18", end: "2027-01-03" },
+    };
+    const draft = {
+      subject: "Holiday getaway",
+      preheader: "",
+      body: "As a Gold Elite member, enjoy 4 pm late checkout.\n\nW Riverton · 100 Harbor Street, Riverton\nTerms apply.\nUnsubscribe",
+    };
+
+    const checked = checkEmail(draft, campaign, staticRegistry);
+    const fourPmIndex = checked.claims.findIndex((c) => c.text === "4 pm");
+    expect(fourPmIndex).toBeGreaterThanOrEqual(0);
+    expect(checked.verdicts[fourPmIndex].result).toBe("ESCALATE");
+    expect(checked.verdicts[fourPmIndex].reasonCode).toBe("AUDIENCE_NOT_ELIGIBLE");
+    // Adding "for Platinum Elite members and above" after "4 pm" inside "As a Gold Elite member..." still fails, so
+    // verifyCandidateFix must downgrade it to manual rewrite rather than offering a broken replace fix.
+    expect(checked.verdicts[fourPmIndex].fix.kind).toBe("none");
+
+    const result = applyAllSafeFixes(draft, campaign, staticRegistry);
+    expect(result.applied).toHaveLength(0);
+    expect(result.draft.body).toBe(draft.body);
+  });
+
+  it("verifies a named package price even when an included feature like self-parking sits right before the amount", () => {
+    const sc = scenarios.find((s) => s.id === "cy-airport-park-fly")!;
+    const draft = {
+      subject: sc.draft.subject,
+      preheader: "",
+      body: "Book the Park, Sleep & Fly offer and get one night plus seven days of self-parking for $199.\n\nCourtyard Riverton Airport · 8 Runway Drive, Riverton\nTerms and conditions apply.\nUnsubscribe",
+    };
+    const checked = checkEmail(draft, sc.campaign, staticRegistry);
+    const priceIdx = checked.claims.findIndex((c) => c.text === "$199");
+    expect(priceIdx).toBeGreaterThanOrEqual(0);
+    expect(checked.verdicts[priceIdx].result).toBe("PASS");
+  });
+
   describe("applyAllSafeFixesAction", () => {
     beforeEach(() => {
       asPersona("rev-brand");
