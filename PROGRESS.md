@@ -743,3 +743,7 @@ DECISIONS "Final check before the demo". No verifier, extraction or registry-val
   `data/live-edits.ts` and `ScenarioEdit` (`before` anchor) now cover all four hotels while keeping W Riverton's
   scripted anchors first. Checks: typecheck, lint, Vitest 1373/1373, build, Playwright 79/79, verdict snapshot 0
   differences; demo services on ports 3000 and 3001 rebuilt and restarted.
+- [x] LD.7 Check step layout (Dec 8, before the final demo): the **Applied safe fixes** notice moved out of the sticky
+  verdict toolbar to just below it. On a laptop-sized window the notice made the pinned bar about 520 of 909 px tall,
+  so the claim cards slid under it; the bar now stays about 125 px. Layout only, no logic change. Checks: typecheck,
+  Vitest 1373/1373, build, Playwright 56/56 (live-run, smoke, batch fixes, page polish, a11y); demo services rebuilt.

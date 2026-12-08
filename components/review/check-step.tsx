@@ -266,49 +266,6 @@ export function CheckStep({
             </Button>
           </div>
         </div>
-        {appliedFixesResult && (
-          <div className="space-y-2 rounded-lg bg-paper px-4 py-3 text-sm leading-6 text-ink ring-1 ring-line ring-inset" role="status">
-            <div className="flex items-center justify-between gap-2">
-              <strong className="text-ink">
-                Applied safe {appliedFixesResult.applied.length === 1 ? "fix" : "fixes"} ({appliedFixesResult.applied.length}):
-              </strong>
-              {onDismissAppliedFixes && (
-                <button
-                  type="button"
-                  onClick={onDismissAppliedFixes}
-                  className="text-sm text-ink-soft underline hover:text-ink max-sm:min-h-10"
-                >
-                  Dismiss
-                </button>
-              )}
-            </div>
-            {appliedFixesResult.applied.length > 0 && (
-              <ul className="list-disc space-y-1 pl-4 text-ink-soft">
-                {appliedFixesResult.applied.map((a, idx) => (
-                  <li key={idx}>
-                    <span className="font-semibold text-ink">{a.part}:</span> &ldquo;{a.before}&rdquo; &rarr; &ldquo;{a.after}&rdquo; ({a.description})
-                  </li>
-                ))}
-              </ul>
-            )}
-            {appliedFixesResult.remaining.length > 0 ? (
-              <div className="mt-2 pt-2 border-t border-line">
-                <strong className="text-ink">
-                  Remaining ({appliedFixesResult.remaining.length}) needing human review:
-                </strong>
-                <ul className="mt-1 list-disc space-y-1 pl-4 text-ink-soft">
-                  {appliedFixesResult.remaining.map((r, idx) => (
-                    <li key={idx}>
-                      <span className="font-semibold text-ink">&ldquo;{r.claimText}&rdquo;</span> ({r.result}): {r.why}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <p className="font-semibold text-pass">All safe fixes applied. No remaining issues.</p>
-            )}
-          </div>
-        )}
         {/* Portalled to <body>: the sticky toolbar's backdrop-blur would otherwise trap this fixed overlay inside it. */}
         {showBatchModal && createPortal(
           <div
@@ -421,6 +378,50 @@ export function CheckStep({
         {check.modeNote && <p className="text-sm leading-6 text-clarify">{check.modeNote}</p>}
         </div>
       </div>
+      {/* Below the sticky toolbar, not inside it: a long list here made the pinned bar cover the claim cards on laptop screens. */}
+      {appliedFixesResult && (
+        <div className="space-y-2 rounded-lg bg-paper px-4 py-3 text-sm leading-6 text-ink ring-1 ring-line ring-inset" role="status">
+          <div className="flex items-center justify-between gap-2">
+            <strong className="text-ink">
+              Applied safe {appliedFixesResult.applied.length === 1 ? "fix" : "fixes"} ({appliedFixesResult.applied.length}):
+            </strong>
+            {onDismissAppliedFixes && (
+              <button
+                type="button"
+                onClick={onDismissAppliedFixes}
+                className="text-sm text-ink-soft underline hover:text-ink max-sm:min-h-10"
+              >
+                Dismiss
+              </button>
+            )}
+          </div>
+          {appliedFixesResult.applied.length > 0 && (
+            <ul className="list-disc space-y-1 pl-4 text-ink-soft">
+              {appliedFixesResult.applied.map((a, idx) => (
+                <li key={idx}>
+                  <span className="font-semibold text-ink">{a.part}:</span> &ldquo;{a.before}&rdquo; &rarr; &ldquo;{a.after}&rdquo; ({a.description})
+                </li>
+              ))}
+            </ul>
+          )}
+          {appliedFixesResult.remaining.length > 0 ? (
+            <div className="mt-2 pt-2 border-t border-line">
+              <strong className="text-ink">
+                Remaining ({appliedFixesResult.remaining.length}) needing human review:
+              </strong>
+              <ul className="mt-1 list-disc space-y-1 pl-4 text-ink-soft">
+                {appliedFixesResult.remaining.map((r, idx) => (
+                  <li key={idx}>
+                    <span className="font-semibold text-ink">&ldquo;{r.claimText}&rdquo;</span> ({r.result}): {r.why}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="font-semibold text-pass">All safe fixes applied. No remaining issues.</p>
+          )}
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="min-w-0 space-y-6 lg:col-span-7">
