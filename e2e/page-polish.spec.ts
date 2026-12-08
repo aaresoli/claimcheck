@@ -17,10 +17,10 @@ test("main nav fits on one row at 1280 px with every primary link visible", asyn
 
 test("on a phone the active primary link is scrolled into view", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/evaluate");
+  await page.goto("/sources");
   const nav = page.getByRole("navigation", { name: "Main" });
   const active = nav.locator('[aria-current="page"]');
-  await expect(active).toHaveText("Evaluate");
+  await expect(active).toHaveText("Registry");
   await expect
     .poll(async () => {
       const [n, a] = await Promise.all([nav.boundingBox(), active.boundingBox()]);

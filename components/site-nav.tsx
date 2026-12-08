@@ -12,7 +12,7 @@ import { NAV_COUNTS_EVENT } from "@/lib/nav-refresh";
 import { NavProgress } from "@/components/nav-progress";
 import { preloadReviewWorkspace } from "@/components/review/review-loader";
 
-/** Primary pages in workflow order: write and check → owners answer → approved emails stay watched → governance → evidence. */
+/** The live demo's pages in workflow order: write and check → franchise queue → owners answer → approved emails stay watched → the sources behind it all. */
 const links = [
   { href: "/", label: "Overview" },
   { href: "/review", label: "Review" },
@@ -20,20 +20,17 @@ const links = [
   { href: "/inbox", label: "Owner inbox" },
   { href: "/approved", label: "Approved" },
   { href: "/sources", label: "Registry" },
-  { href: "/data-sources", label: "Data sources" },
-  { href: "/evaluate", label: "Evaluate" },
 ];
 
-/** Explanatory pages. */
+/**
+ * Backup pages for questions. What the deck already explains (how it works, why it matters, brand definitions, impact,
+ * research notes, the integration API) is left out of the menu; those routes still answer by URL.
+ */
 const more = [
   { href: "/rollout", label: "Rollout check", note: "One email, every hotel: see where the same words pass and where they don't" },
-  { href: "/how-it-works", label: "How it works", note: "Architecture, decision table, authority map" },
-  { href: "/brand", label: "Brand voice & fidelity", note: "Definitions and the two voice profiles" },
   { href: "/voice", label: "Same facts, different voice", note: "W and Courtyard side by side; wording by reader; what stays locked" },
-  { href: "/why", label: "Why it matters", note: "The public cases behind the risk" },
-  { href: "/impact", label: "Impact model", note: "Review time and cost under stated assumptions" },
-  { href: "/research", label: "Research notes", note: "Intervals, first runs, ablation, robustness, limits" },
-  { href: "/api-docs", label: "Integration API", note: "Pre-send gate for email platforms (JSON API, plus a monitoring trigger)" },
+  { href: "/evaluate", label: "Evaluate", note: "Catch rate, false alarms and failure modes by test set" },
+  { href: "/data-sources", label: "Data sources", note: "Inventory, freshness, authority map and owners" },
 ];
 
 /** Which live count each workflow link carries, and how it reads aloud and on hover. Drift is the one that is a problem, so it gets the warm tone. */

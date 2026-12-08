@@ -52,7 +52,7 @@ Use this after Scene 4, or on its own when the question is about brand voice. It
 
 ## 5:05–6:00 · Architecture and close
 
-Open `/how-it-works` and point to the **Control matrix**. Say: “These are proposed source connections, their refresh controls, owners, and failure routes. The demo uses a local sample registry; it is not a live hotel integration. AI can help draft or extract claims, but the deterministic verifier makes the claim decisions, and a human approves the exact text. The pre-send gate checks the current source state again.”
+Go back to the deck (slide 11, behind the screen; control matrix in appendix A6). How it works is no longer in the menu, so the app stays on the live workflow; `/how-it-works` still opens by URL if someone asks. Say: “These are proposed source connections, their refresh controls, owners, and failure routes. The demo uses a local sample registry; it is not a live hotel integration. AI can help draft or extract claims, but the deterministic verifier makes the claim decisions, and a human approves the exact text. The pre-send gate checks the current source state again.”
 
 ## If someone asks to type in a claim (about 60 seconds)
 

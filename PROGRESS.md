@@ -704,3 +704,14 @@ DECISIONS "Final check before the demo". No verifier, extraction or registry-val
   Local-model mode was not exercised in this pass (the Ollama service was stopped).
 - [ ] Merge `polish/final-check` into `main` and push: the owner's decision. After a merge, rebuild before any demo
   service is started.
+
+## Lean final demo (Dec 7, 2026)
+
+- [x] LD.1 The app trimmed to what the live demo uses, since the final deck already carries the rest. Overview keeps
+  only the headline, the checked sample email and **Start a review** (Situation → Complication → Question, review flow,
+  verdict key, registry counts and the five-target scorecard removed; they are slides 4, 10, 11 and 15). The masthead
+  keeps Overview, Review, Queue, Owner inbox, Approved and Registry; **More** keeps Rollout check, Same facts different
+  voice, Evaluate and Data sources. How it works, Brand voice, Why it matters, Impact, Research notes and Integration API
+  leave the menu but still open by URL. Unused `flow-steps`, `verdict-legend` and `targets-scorecard` components and the
+  overview scorecard e2e test removed; `lib/eval/targets.ts` stays for `/evaluate` and its unit test. DEMO_SCRIPT's
+  close now returns to the deck.

@@ -3,8 +3,8 @@ import { formatInterval, wilson } from "./stats";
 
 /**
  * The five targets the team committed to in its evaluation plan (BUILD_BRIEF.md §1), each with the evidence the
- * repository actually holds and an honest status. Pure: the caller loads the result files, so the overview and the
- * tests read the same rows. A target is "met" only when its evidence clears it; a catch rate whose 95% interval
+ * repository actually holds and an honest status. Pure: the caller loads the result files, so any page and the
+ * tests read the same rows. (The overview showed these rows until Dec 7, 2026; the deck now carries them.) A target is "met" only when its evidence clears it; a catch rate whose 95% interval
  * straddles the target is "not shown to be met". The three targets that need people (telling the brands apart, time
  * per review, usefulness) are "out of scope": the team left the human reviewer study out of this project.
  */
@@ -38,8 +38,7 @@ const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 
 /**
  * A catch rate against the 85% target, judged by its 95% Wilson interval: met when the interval clears the target,
- * below when the whole interval is under it, otherwise not shown to be met. The overview's scorecard and the headline
- * figure on /evaluate both use it, so a point estimate above 85% with a wide interval is never shown as met.
+ * below when the whole interval is under it, otherwise not shown to be met. The headline figure on /evaluate uses it, so a point estimate above 85% with a wide interval is never shown as met.
  */
 export function catchRateStatus(caught: number, planted: number): "met" | "below" | "not_shown" {
   const ci = wilson(caught, planted);
