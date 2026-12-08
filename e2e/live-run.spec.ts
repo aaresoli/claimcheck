@@ -29,4 +29,7 @@ test("live run: a generated draft passes, Simulate the edit adds four risky line
   await expect(summary(page)).toContainText(/2\s*clarify/i);
   // Offered once per run: not again for the edited draft, nor after the edit is fixed.
   await expect(page.getByRole("button", { name: "Simulate the edit" })).toHaveCount(0);
+  await page.getByRole("button", { name: /Apply all safe fixes/ }).click();
+  await expect(summary(page)).toContainText(/1\s*escalate/i);
+  await expect(page.getByRole("button", { name: "Simulate the edit" })).toHaveCount(0);
 });

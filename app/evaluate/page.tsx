@@ -72,7 +72,7 @@ function llmRunLabel(file: EvalFile): string {
   return file.provider === "ollama" ? "Local-model evaluation" : file.provider === "anthropic" ? "Hosted-model evaluation" : "Historical local-model test";
 }
 
-/** The catch rate against the 85% target by its 95% interval, the same rule as the overview's scorecard (lib/eval/targets.ts). */
+/** The catch rate against the 85% target by its 95% interval, the rule in lib/eval/targets.ts. */
 function TargetBadge({ caught, planted }: { caught: number; planted: number }) {
   if (!planted) return null;
   const status = catchRateStatus(caught, planted);

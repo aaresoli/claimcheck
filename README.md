@@ -134,7 +134,7 @@ A second instance from the same checkout (for example LLM mode beside rules-only
 
 | Page | What it shows |
 |---|---|
-| `/` Overview | The one-line claim, a checked sample email with its sources in the margin, and **Start a review**. Kept lean for the final demo: the problem framing, flow, verdict key, registry counts and evaluation targets are on the slides |
+| `/` Overview | The one-line claim, a checked sample email with its sources in the margin, and **Start a review**. Kept lean for the final demo: the problem framing, flow, verdict key, registry counts and blind-test results are on the slides; the five-target breakdown is in DEMO_SCRIPT's evidence points |
 | Masthead | Six links for the live workflow (Overview, Review, Queue, Owner inbox, Approved, Registry) and **More** with four backup pages (Rollout check, Same facts different voice, Evaluate, Data sources). `/research`, `/api-docs`, `/brand`, `/how-it-works`, `/why` and `/impact` are out of the menu but still open by URL. |
 | Live counts | **Live workflow counts** on Queue (waiting on this persona), Owner inbox (open tickets and alerts) and Approved (emails that have drifted, re-checked by the verifier), refreshed on every navigation from `GET /api/nav-counts` |
 | `/login` | Access-code gate for hosted demos, only when `CLAIMCHECK_ACCESS_CODE` is set (issues a signed `cc_access` cookie) |
@@ -165,7 +165,7 @@ a unified-memory machine, keep weights + KV cache well under total RAM and cap `
 
 ## Demo
 
-See **[DEMO_SCRIPT.md](DEMO_SCRIPT.md)** for the six-minute path. The **Demo path** on Review has exactly four scenes:
+See **[DEMO_SCRIPT.md](DEMO_SCRIPT.md)** for the one-run live demo (about eight minutes). The **Demo path** on Review has four scenes, kept as its backup:
 
 1. **W elite perks: same email, two audiences** → audience mismatch escalates; Gold Elite eligibility resolves it.
 2. **W November rooms — destination fee missing** → missing total price escalates; the sourced fix passes.

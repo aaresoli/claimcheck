@@ -1,8 +1,8 @@
 import type { ScenarioEdit } from "@/lib/review/staleness";
 
 /**
- * Marketer edits for the live one-run demo (DEMO_SCRIPT): after a clean check of a generated draft (no scenario
- * chosen), the Check step offers "Simulate the edit" with the first edit whose anchor sentence is in the draft. One
+ * Marketer edits for the live one-run demo (DEMO_SCRIPT): after a check of a generated draft (no scenario chosen),
+ * the Check step offers "Simulate the edit" with the first edit whose anchor sentence is in the draft. One
  * edit adds four risky lines, one per control: an elite perk promised to every member (audience), a room price without
  * its mandatory fee (legal total price), free valet (contradicts the property record) and a bonus-points offer that is
  * not valid on these dates (temporal authority).
