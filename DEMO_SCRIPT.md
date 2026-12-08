@@ -16,11 +16,11 @@
 
 One W Riverton email, written live by the local model, then "improved" by a marketer with four risky lines, then fixed, sent to an owner, approved and monitored. Every result below was walked through in a browser in local-model mode on Dec 7, 2026, twice from a clean reset, with identical results at every step.
 
-**Keep this block in your notes to copy** (paste it, don't type it: the model's reading depends on the exact text):
+The marketer's edit is one click: after the first check, the Check step offers **Simulate the edit**, which adds four prepared lines (`data/live-edits.ts`) as their own paragraph:
 
-```
-As a Marriott Bonvoy member, you will also enjoy 2 pm late checkout. Rooms from $289 per night. Valet parking is free all weekend. Earn 1,000 bonus points on every stay.
-```
+> As a Marriott Bonvoy member, you will also enjoy 2 pm late checkout. Rooms from $289 per night. Valet parking is free all weekend. Earn 1,000 bonus points on every stay.
+
+If the button doesn't appear (the AI draft came out different), click **Edit draft** and paste those lines as their own paragraph just before **Book direct**; the results are the same.
 
 **1 · Campaign (30 s).** On `/review` Step 1 keep the defaults: W Riverton (managed), US, Marriott Bonvoy members, November weekend rooms, send Oct 20, booking Oct 20 – Nov 20, stay Nov 7 – 22. Say: “Every promise has to be true on three dates: when we send, when the guest books, when the guest stays.” Click **Pull approved sources**.
 
@@ -30,7 +30,7 @@ As a Marriott Bonvoy member, you will also enjoy 2 pm late checkout. Rooms from 
 
 **4 · First check (60 s).** Click **Check every claim** (about 15 s). **Expected:** **12 pass, 0 clarify, 0 escalate**, **Brand fidelity ✓ facts ✓ compliance voice 4.9/5**, and the line **10 of 16 sentences carry no checkable fact (… according to the AI reading) and were not checked against sources.** Open one PASS card: it names the source and its owner (for example **$324 per night** → *W Riverton — Wonderful King, November 2026 · Marriott Revenue Management*). Scroll down to **Email-level checks** (unsubscribe, sender footer, terms) and **Send window** (**Sendable Oct 15 – Nov 20**). Say: “Every pass names its source and owner. The voice score is advisory; the facts are not.”
 
-**5 · The marketer “improves” it (60 s).** Click **Edit draft**. Click just before **Book direct**, paste the block, then press **Enter** twice so it is its own paragraph. Point to **Pre-flight** on the right, which updates as you type: **6 of 18 claims need attention**. Click **Check every claim** (about 20 s). **Expected:** **12 pass, 2 clarify, 4 escalate**:
+**5 · The marketer “improves” it (60 s).** Under the results: **Demo: the marketer adds four lines (late checkout for every member, a room price, free valet and bonus points) after this check.** Click **Simulate the edit**. **Expected:** **Stale: re-check needed**, the four new lines highlighted in the email, and approval locked. Say: “Any edit after a check invalidates it.” Click **Re-check now** (about 20 s). **Expected:** **12 pass, 2 clarify, 4 escalate**:
 - ESCALATE **“2 pm”** and **“late checkout”**: *Perk promised to an audience that isn't eligible* (owner: Marriott Bonvoy Loyalty)
 - ESCALATE **“$289 per night”**: *Total price with mandatory fee not shown* (owner: Legal & Compliance; a legal rule, so it can never be overridden)
 - ESCALATE **“Valet parking”**: *Contradicts an approved source* (owner: Property Operations; valet is $55 a night)
@@ -48,7 +48,7 @@ Say: “Four lines, six problems, one rule each, applied in order: legal first, 
 
 **After the run:** **Reset demo → Yes, reset** (Owner inbox, Registry or Approved) clears the ticket, the approval and the registry change.
 
-**If you are short on time:** stop after step 7, and say what steps 8 and 9 do. **If a step looks different** (for example an extra CLARIFY the model found), say so: “the model flagged a sentence it thinks is a claim; rules judged it; a person decides.” That is the design, not a failure. **Backup:** the four scripted scenes below show the same controls one at a time, and run on the rules-only copy (port 3001) if the model is down.
+**If you are short on time:** stop after step 7, and say what steps 8 and 9 do. **If a step looks different** (for example an extra CLARIFY the model found), say so: “the model flagged a sentence it thinks is a claim; rules judged it; a person decides.” That is the design, not a failure. **Backup:** if the model is down, run the same one-run on the rules-only copy (port 3001): the template writes a different draft (**16 pass**), **Simulate the edit** adds the same four lines, and the check shows **3 escalate, 2 clarify** (no fee flag there, because the template's own price line already shows the $324 total); the rest of the run is the same and every step is instant. The four scripted scenes below show the controls one at a time.
 
 ## Backup: the four scripted scenes
 

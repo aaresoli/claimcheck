@@ -3,6 +3,7 @@
 import { refreshNavCounts } from "@/lib/nav-refresh";
 import { useCallback, useEffect, useRef, useState, useTransition, type MouseEvent } from "react";
 import type { Scenario } from "@/data/scenarios";
+import { liveEditsFor } from "@/data/live-edits";
 import type { Persona } from "@/data/personas";
 import { can } from "@/lib/auth/permissions";
 import { RolePrompt } from "@/components/auth/role-prompt";
@@ -294,6 +295,7 @@ export function ReviewWorkspace({
         patch({
           draft: g.draft,
           draftOrigin: "generated",
+          liveEditApplied: false,
           generator: { usedSourceIds: g.usedSourceIds, notes: g.notes, injected: g.injected, generator: g.generator, campaignKey: keyOf(campaign) },
         });
       } catch {
@@ -542,10 +544,12 @@ export function ReviewWorkspace({
   };
 
   const scenario = scenarios.find((x) => x.id === state.scenarioId);
-  const scenarioEdit =
-    scenario?.edit && state.check && !stale && applyScenarioEdit(state.draft, scenario.edit) !== state.draft
-      ? { label: scenario.edit.label, onApply: () => patch({ draft: applyScenarioEdit(state.draft, scenario.edit!) }) }
-      : null;
+  // A scenario's scripted edit, or, for a generated draft with no scenario, the hotel's live-run edit (once per run).
+  const editChoices = scenario ? (scenario.edit ? [scenario.edit] : []) : state.draftOrigin === "generated" && !state.liveEditApplied ? liveEditsFor(state.campaign.propertyId) : [];
+  const editToOffer = state.check && !stale ? editChoices.find((e) => applyScenarioEdit(state.draft, e) !== state.draft) : undefined;
+  const scenarioEdit = editToOffer
+    ? { label: editToOffer.label, onApply: () => patch({ draft: applyScenarioEdit(state.draft, editToOffer), ...(scenario ? {} : { liveEditApplied: true }) }) }
+    : null;
 
   const offerResume = previous && state.step === 1 && !hasProgress(state);
 

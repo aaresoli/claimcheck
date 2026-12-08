@@ -32,6 +32,8 @@ export interface ReviewState {
   /** `keyOf(campaign, draft)` when approved: an approval covers that exact text and campaign only. */
   approvedKey?: string | null;
   submissionId: string | null;
+  /** The live-run marketer edit (data/live-edits.ts) was applied in this run, so it is not offered again after fixes. */
+  liveEditApplied?: boolean;
 }
 
 /** Bumped when the saved review's shape changes (v2: authority and routing; v3: checked text + hash, next steps). */

@@ -725,3 +725,7 @@ DECISIONS "Final check before the demo". No verifier, extraction or registry-val
   12 PASS → paste-in block → 4 ESCALATE + 2 CLARIFY → owner answers in the inbox → Apply all safe fixes + two Remove
   sentence → 16 PASS → reviewer approval → monitoring alerts and registry drift). Walked through in a browser twice
   from a clean reset, identical at every step; the four scripted scenes stay as the backup.
+- [x] LD.4 The live run's marketer edit is a button: after a clean check of a generated draft (no scenario), the Check
+  step offers **Simulate the edit** with the hotel's prepared lines (`data/live-edits.ts`, anchors for the local
+  model's draft and the template draft), once per run. Browser-verified: local model twice (identical to the pasted
+  version at every step) and rules only once; unit test `tests/review/live-edits.test.ts`.
