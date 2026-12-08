@@ -1,4 +1,4 @@
-# ClaimCheck — live demo (local-model mode, about seven minutes)
+# ClaimCheck — live demo (one run, local-model mode, about eight minutes)
 
 **Mode.** The final demo runs in **local-model mode**: the app on port 3000 with `CLAIMCHECK_LLM=ollama` (masthead pill **Local LLM**). The model drafts and reads the email for extra claims; the rules still decide every result. A rules-only copy runs on port 3001 as a backup (see **If something goes wrong**). Every "Expected" below was checked in local-model mode on Dec 7, 2026, three runs each, with identical results.
 
@@ -6,18 +6,51 @@
 
 **Warm the model:** about five minutes before you start, load it once so the first click isn't a cold start: `curl -s localhost:11434/api/generate -d '{"model":"nemotron-3.5-lightning:30b","keep_alive":"6h"}'` (it returns at once when the model is loaded; `ollama ps` shows it with its unload time). After that, every request ClaimCheck sends keeps the model loaded for another 6 hours (`CLAIMCHECK_OLLAMA_KEEP_ALIVE` in the service's env file). Then run each of the four scenes once and **Reset demo**, so nothing on stage is a first call.
 
-**Timing in this mode:** each **Check every claim** or **Re-check now** takes about 8–12 seconds, and an AI draft about 15. Talk through the wait: say what the screen is about to show. Don't click twice.
+**Timing in this mode:** an AI draft takes about 8–15 seconds; a check, a re-check, **Apply all safe fixes** or **Remove sentence** about 15–25 seconds, because the model re-reads the email each time. Talk through the wait: say what the screen is about to show. Don't click twice.
 
 **One-line story:** “A marketer can draft quickly, but every factual claim still needs an approved source valid for this hotel, audience, region, and date.”
 
 **What the check screen shows now.** Beside the PASS / CLARIFY / ESCALATE counts there is a neutral **not examined** count, and above the email a line such as “3 of 5 sentences were not examined — no claim was found in them. Read these yourself.” Those sentences are highlighted in the email (**Highlight unexamined text** turns this off and on). Each PASS card says what it covers: “Confirms “…” against …”, and, if the rest of its sentence has no claim, “Other wording in this sentence was not checked.” On **Continue to approval** the same count reappears: “N sentences were not examined by ClaimCheck. Approving confirms you have read them.” In local-model mode the AI reading also looks at those sentences, so the line reads, for example, “2 of 5 sentences carry no checkable fact (a question with no figure, or according to the AI reading) and were not checked against sources.” The counts below are for local-model mode.
 
-## Optional opener (about 45 seconds) · AI drafts, rules decide
+## The one-run demo (about eight minutes) · one email, every control
 
-1. On `/review` Step 1, leave the defaults (W Riverton, Marriott Bonvoy members, November weekend rooms) and click **Pull approved sources** → **Draft the email** → **Generate draft**, leaving **Mistake to add** empty (about 15 seconds). **Expected:** subject **“Riverton, after hours”**, a short W-voice email whose price line reads **$324 per night … including the $35 nightly destination fee**.
-2. Click **Check every claim** (about 12 seconds). **Expected:** **12 PASS, 0 CLARIFY, 0 ESCALATE**.
-3. Say: “The model wrote this from approved facts only, and the same rules that check a marketer's copy checked it. If an AI draft had a claim without a source, ClaimCheck would have thrown it away and used the template.” This is slide 16 live.
-4. Do **not** click **Regenerate**: regenerated drafts are sampled and can pick up a CLARIFY (“November weekend rooms are on sale now.”). Click **Start over** and go to Scene 1.
+One W Riverton email, written live by the local model, then "improved" by a marketer with four risky lines, then fixed, sent to an owner, approved and monitored. Every result below was walked through in a browser in local-model mode on Dec 7, 2026, twice from a clean reset, with identical results at every step.
+
+**Keep this block in your notes to copy** (paste it, don't type it: the model's reading depends on the exact text):
+
+```
+As a Marriott Bonvoy member, you will also enjoy 2 pm late checkout. Rooms from $289 per night. Valet parking is free all weekend. Earn 1,000 bonus points on every stay.
+```
+
+**1 · Campaign (30 s).** On `/review` Step 1 keep the defaults: W Riverton (managed), US, Marriott Bonvoy members, November weekend rooms, send Oct 20, booking Oct 20 – Nov 20, stay Nov 7 – 22. Say: “Every promise has to be true on three dates: when we send, when the guest books, when the guest stays.” Click **Pull approved sources**.
+
+**2 · Sources (45 s).** **Expected:** **In-scope approved sources (62)** grouped by type with their owner (rate, fee, offer, loyalty, property fact, brand rule, legal, link, partner marks) and, on the right, **Temporal authority** with **Excluded sources (51)**: 46 on dates or status, 5 on scope. Click **Show reasons** and read one. Say: “This is the authority registry. Only these records can make a claim pass in this email; everything else is excluded, with the reason.”
+
+**3 · AI draft (30 s).** Click **Draft the email** → **Generate draft** (leave **Mistake to add** empty). **Expected after about 10 s:** subject **“Riverton, after hours”**, a short W-voice email whose price line reads **$324 per night — Wonderful King, including the $35 nightly destination fee**. Say: “The model wrote this from the approved facts only. An AI draft with any claim that isn't backed is thrown away before you ever see it.” Do **not** click **Regenerate draft** (regenerated drafts are sampled and can differ).
+
+**4 · First check (60 s).** Click **Check every claim** (about 15 s). **Expected:** **12 pass, 0 clarify, 0 escalate**, **Brand fidelity ✓ facts ✓ compliance voice 4.9/5**, and the line **10 of 16 sentences carry no checkable fact (… according to the AI reading) and were not checked against sources.** Open one PASS card: it names the source and its owner (for example **$324 per night** → *W Riverton — Wonderful King, November 2026 · Marriott Revenue Management*). Scroll down to **Email-level checks** (unsubscribe, sender footer, terms) and **Send window** (**Sendable Oct 15 – Nov 20**). Say: “Every pass names its source and owner. The voice score is advisory; the facts are not.”
+
+**5 · The marketer “improves” it (60 s).** Click **Edit draft**. Click just before **Book direct**, paste the block, then press **Enter** twice so it is its own paragraph. Point to **Pre-flight** on the right, which updates as you type: **6 of 18 claims need attention**. Click **Check every claim** (about 20 s). **Expected:** **12 pass, 2 clarify, 4 escalate**:
+- ESCALATE **“2 pm”** and **“late checkout”**: *Perk promised to an audience that isn't eligible* (owner: Marriott Bonvoy Loyalty)
+- ESCALATE **“$289 per night”**: *Total price with mandatory fee not shown* (owner: Legal & Compliance; a legal rule, so it can never be overridden)
+- ESCALATE **“Valet parking”**: *Contradicts an approved source* (owner: Property Operations; valet is $55 a night)
+- CLARIFY **“1,000 bonus points”**: *Source not yet valid*, and CLARIFY **“every stay”**: *No source found*
+
+Say: “Four lines, six problems, one rule each, applied in order: legal first, then conflicts, then gaps. ESCALATE means it's wrong or needs a named exception; CLARIFY means ClaimCheck won't guess.” Open the **$289** card to show **What to do next**, the owner, the sample SLA and the **Suggested fix** (**$289 per night → $324 per night total, including the $35 nightly destination fee**).
+
+**6 · Temporal authority and the owner (75 s).** Open **“1,000 bonus points”**. **Expected:** the only matching record is **Spring Getaway Bonus — 2,500 bonus points**, valid Feb – Apr 2027, so it is *not valid yet* and the value differs. Say: “The offer is real, just not for these dates. That's temporal authority.” Click **Request clarification** → **Send to owner inbox** (**Clarification sent**). Open **Owner inbox** → **Act as Marriott Bonvoy Loyalty** → type a note (for example “Not for these dates: the bonus-points offer starts in spring. Please take it out.”) → **Resolve with note**. **Expected:** **Resolved by Marriott Bonvoy Loyalty …** and **Answered within SLA**. Then click **Review** in the menu → **Resume last review**, open **Acting as** and pick **Property marketer · W Riverton**.
+
+**7 · Fix (75 s).** Click **Apply all safe fixes (3)** (about 25 s). **Expected:** the notice **Applied safe fixes (3)**: “late checkout” → “late checkout for Gold Elite members and above”, the same for “2 pm”, and “$289 per night” → the $324 all-in total, leaving **16 pass, 2 clarify, 1 escalate**. Say: “Only fixes built from approved values are applied; each round is re-checked.” Open **Valet parking** → **Remove sentence** (about 20 s; **0 escalate**), then **every stay** → **Remove sentence** (about 20 s). **Expected:** **16 pass, 0 clarify, 0 escalate**, voice still 4.9/5.
+
+**8 · Human approval (45 s).** Click **Continue to approval**. **Expected:** **All 16 claims pass**, **10 sentences were not examined … Approving confirms you have read them**, and **Approval needs a brand reviewer. The marketer who wrote the email can't approve it.** Click **Act as Brand marketing reviewer** → **Approve for send**. **Expected:** **Approved for send by Brand marketing reviewer**, an audit ID, the **Approved text SHA-256** (“any later edit no longer matches this record”), **Approval valid until Nov 20, 2026**, and the downloads (email HTML, audit JSON / Markdown, printable audit). Say: “ClaimCheck never sends. Approval binds to this exact text.”
+
+**9 · After approval (45 s).** Open **Approved**: **Still valid 1**, **Audit trail ✓ Chain intact**. Click **Run monitoring now**. **Expected:** **2 new alerts**: the November rate and the destination fee records are past their 1-day re-verify rule, owner Marriott Revenue Management. Then show drift: open **Registry**, type **Winter WET** in the search box and open the record (or go straight to `/sources?source=SRC-OFF-WRV-WINTERWET`) (**Relied on by approved emails: “Riverton, after hours”**), **Act as Regional / Property Marketing**, set **Status** to **Retired**, **Save override**, and go back to **Approved**. **Expected:** **Drifted 1 · re-check before sending**, with the claims that passed at approval and no longer do. Say: “Approval is a point in time; the registry keeps moving, and ClaimCheck keeps checking until the send date.”
+
+**After the run:** **Reset demo → Yes, reset** (Owner inbox, Registry or Approved) clears the ticket, the approval and the registry change.
+
+**If you are short on time:** stop after step 7, and say what steps 8 and 9 do. **If a step looks different** (for example an extra CLARIFY the model found), say so: “the model flagged a sentence it thinks is a claim; rules judged it; a person decides.” That is the design, not a failure. **Backup:** the four scripted scenes below show the same controls one at a time, and run on the rules-only copy (port 3001) if the model is down.
+
+## Backup: the four scripted scenes
 
 ## 0:00–1:15 · Scene 1 — the right perk, wrong audience
 
@@ -61,7 +94,7 @@ Use this after Scene 4, or on its own when the question is about brand voice. It
 
 **Live version of step 3:** on `/review`, Step 1 has a **Traveler profile** field. Choose a scenario, set it to **Business traveler**, then **Draft the email**; the draft note reads “Wording written for: Business traveler. The facts are the same as in the standard draft.”
 
-## 5:05–6:00 · Architecture and close
+## Close (one minute)
 
 Go back to the deck (slide 11, behind the screen; control matrix in appendix A6). How it works is no longer in the menu, so the app stays on the live workflow; `/how-it-works` still opens by URL if someone asks. Say: “These are proposed source connections, their refresh controls, owners, and failure routes. The demo uses a local sample registry; it is not a live hotel integration. AI can help draft or extract claims, but the deterministic verifier makes the claim decisions, and a human approves the exact text. The pre-send gate checks the current source state again.”
 

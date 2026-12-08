@@ -721,3 +721,7 @@ DECISIONS "Final check before the demo". No verifier, extraction or registry-val
   defaults is the same each time and checks 12/12 PASS (a sampled Regenerate can pick up one CLARIFY). DEMO_SCRIPT
   rewritten for this mode (expected counts, coverage wording, timing, optional AI-draft opener, fallback to a
   rules-only backup on port 3001) and its links to pages that left the menu fixed.
+- [x] LD.3 One-run demo: DEMO_SCRIPT's main path is now a single W Riverton email in local-model mode (AI draft →
+  12 PASS → paste-in block → 4 ESCALATE + 2 CLARIFY → owner answers in the inbox → Apply all safe fixes + two Remove
+  sentence → 16 PASS → reviewer approval → monitoring alerts and registry drift). Walked through in a browser twice
+  from a clean reset, identical at every step; the four scripted scenes stay as the backup.
