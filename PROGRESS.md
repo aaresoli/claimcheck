@@ -715,3 +715,9 @@ DECISIONS "Final check before the demo". No verifier, extraction or registry-val
   leave the menu but still open by URL. Unused `flow-steps`, `verdict-legend` and `targets-scorecard` components and the
   overview scorecard e2e test removed; `lib/eval/targets.ts` stays for `/evaluate` and its unit test. DEMO_SCRIPT's
   close now returns to the deck.
+- [x] LD.2 Final demo in local-model mode. The four scenes were checked with `nemotron-3.5-lightning:30b` (three runs,
+  identical): same results as rules only except Scene 1, where the AI reading adds the preheader as a fourth ESCALATE
+  that clears with the Gold Elite segment; Scene 2's fix re-checks to 11 PASS; the first AI draft for the Step 1
+  defaults is the same each time and checks 12/12 PASS (a sampled Regenerate can pick up one CLARIFY). DEMO_SCRIPT
+  rewritten for this mode (expected counts, coverage wording, timing, optional AI-draft opener, fallback to a
+  rules-only backup on port 3001) and its links to pages that left the menu fixed.
