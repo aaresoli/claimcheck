@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/cn";
 import { ClaimCard } from "./claim-card";
+import { countFlaggedSentences } from "@/lib/review/apply-fix";
 import { brandFidelity, VOICE_FLOOR } from "@/lib/voice/fidelity";
 import { DiffPreview, EmailPreview } from "./email-preview";
 import { VerdictCounts } from "./verdict-counts";
@@ -38,6 +39,7 @@ export function CheckStep({
   onRecheck,
   onApplyFix,
   onApplyAllFixes,
+  onRemoveFlaggedSentences,
   appliedFixesResult,
   onDismissAppliedFixes,
   onRequestAllFromOwners,
@@ -58,6 +60,8 @@ export function CheckStep({
   onRecheck: () => void;
   onApplyFix: (claimId: string) => void;
   onApplyAllFixes?: () => void;
+  /** Remove every sentence the checker suggests removing, then re-check once. */
+  onRemoveFlaggedSentences?: () => void;
   appliedFixesResult?: { applied: AppliedFix[]; remaining: RemainingItem[] } | null;
   onDismissAppliedFixes?: () => void;
   onRequestAllFromOwners?: (note: string) => Promise<void>;
@@ -129,6 +133,8 @@ export function CheckStep({
       return acc;
     }, 0);
   }, [check]);
+
+  const flaggedSentenceCount = useMemo(() => (check ? countFlaggedSentences(draft, check.claims, check.verdicts) : 0), [check, draft]);
 
   const ownersBreakdown = useMemo(() => {
     if (!check) return [];
@@ -245,6 +251,11 @@ export function CheckStep({
           {safeFixCount > 0 && onApplyAllFixes && (
             <Button size="sm" variant="secondary" onClick={onApplyAllFixes} disabled={checking}>
               Apply all safe fixes ({safeFixCount})
+            </Button>
+          )}
+          {flaggedSentenceCount > 0 && onRemoveFlaggedSentences && (
+            <Button size="sm" variant="secondary" onClick={onRemoveFlaggedSentences} disabled={checking || stale}>
+              Remove flagged {flaggedSentenceCount === 1 ? "sentence" : "sentences"} ({flaggedSentenceCount})
             </Button>
           )}
           {attention > 0 && onRequestAllFromOwners && (

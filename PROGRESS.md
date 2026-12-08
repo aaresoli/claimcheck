@@ -747,3 +747,9 @@ DECISIONS "Final check before the demo". No verifier, extraction or registry-val
   verdict toolbar to just below it. On a laptop-sized window the notice made the pinned bar about 520 of 909 px tall,
   so the claim cards slid under it; the bar now stays about 125 px. Layout only, no logic change. Checks: typecheck,
   Vitest 1373/1373, build, Playwright 56/56 (live-run, smoke, batch fixes, page polish, a11y); demo services rebuilt.
+- [x] LD.8 One-click removal for the live demo (Dec 8): **Remove flagged sentences (N)** on the Check step removes
+  every sentence whose non-PASS claim suggests "remove sentence" (once per sentence) and re-checks once, instead of one
+  re-check per card; applying any manual fix now clears the out-of-date Applied safe fixes notice. Helper
+  `removeFlaggedSentences` in `lib/verify/apply-fix.ts`, unit test `tests/verify/remove-flagged-sentences.test.ts`. Live
+  run: local model 16 pass, 0 clarify, 0 escalate after one 19 s check; rules only 19/0/0. Checks: typecheck, Vitest
+  1375/1375, build, Playwright 79/79. DEMO_SCRIPT step 7 and the backup paragraph updated.

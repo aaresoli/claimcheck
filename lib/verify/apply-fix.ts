@@ -32,3 +32,51 @@ export function applyFix(draft: EmailDraft, claim: Claim, fix: SuggestedFix): Em
   }
   return draft;
 }
+
+/**
+ * Every sentence the checker suggests removing (a non-PASS claim whose fix is "remove_sentence"), once per sentence even
+ * when several claims share it. Removal stays a person's click; this only lets them make it once, with one re-check.
+ */
+function sentencesToRemove(draft: EmailDraft, claims: Claim[], verdicts: { result: string; fix: SuggestedFix }[]) {
+  const seen = new Set<string>();
+  const picks: { claim: Claim; fix: SuggestedFix; start: number }[] = [];
+  claims.forEach((claim, i) => {
+    const v = verdicts[i];
+    if (!v || v.result === "PASS" || v.fix.kind !== "remove_sentence") return;
+    const s = splitSentences(draft[claim.part]).find((x) => claim.start >= x.start && claim.start < x.end);
+    if (!s || seen.has(`${claim.part}:${s.start}`)) return;
+    seen.add(`${claim.part}:${s.start}`);
+    picks.push({ claim, fix: v.fix, start: s.start });
+  });
+  return picks;
+}
+
+/** How many distinct sentences `removeFlaggedSentences` would remove. */
+export function countFlaggedSentences(draft: EmailDraft, claims: Claim[], verdicts: { result: string; fix: SuggestedFix }[]): number {
+  return sentencesToRemove(draft, claims, verdicts).length;
+}
+
+/**
+ * Remove every flagged sentence in one pass (see `sentencesToRemove`), last sentence first within each part so the
+ * earlier claims' offsets stay valid. A claim whose text no longer matches is skipped, as `applyFix` does. Returns the new
+ * draft and how many sentences were removed; the caller re-checks once.
+ */
+export function removeFlaggedSentences(
+  draft: EmailDraft,
+  claims: Claim[],
+  verdicts: { result: string; fix: SuggestedFix }[],
+): { draft: EmailDraft; removed: number } {
+  const picks = sentencesToRemove(draft, claims, verdicts).sort((a, b) =>
+    a.claim.part === b.claim.part ? b.start - a.start : a.claim.part.localeCompare(b.claim.part),
+  );
+  let next = draft;
+  let removed = 0;
+  for (const p of picks) {
+    const after = applyFix(next, p.claim, p.fix);
+    if (after !== next) {
+      next = after;
+      removed++;
+    }
+  }
+  return { draft: next, removed };
+}

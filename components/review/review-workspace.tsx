@@ -9,7 +9,7 @@ import { can } from "@/lib/auth/permissions";
 import { RolePrompt } from "@/components/auth/role-prompt";
 import { Campaign as CampaignSchema, type Campaign, type EmailDraft } from "@/lib/domain/schemas";
 import type { RiskKind } from "@/lib/generate/template";
-import { applyFix } from "@/lib/review/apply-fix";
+import { applyFix, removeFlaggedSentences } from "@/lib/review/apply-fix";
 import { applyScenarioEdit, diffSegments } from "@/lib/review/staleness";
 import {
   applyAllSafeFixesAction,
@@ -311,6 +311,18 @@ export function ReviewWorkspace({
     const i = s.check?.claims.findIndex((c) => c.id === claimId) ?? -1;
     if (!s.check || i < 0) return;
     const next = applyFix(s.draft, s.check.claims[i], s.check.verdicts[i].fix);
+    setAppliedFixesResult(null); // its "remaining" list would now be out of date
+    patch({ draft: next });
+    runCheck(s.campaign, next);
+  };
+
+  /** One click for every "Remove sentence" suggestion, and one re-check instead of one per sentence. */
+  const onRemoveFlaggedSentences = () => {
+    const s = state;
+    if (!s.check) return;
+    const { draft: next, removed } = removeFlaggedSentences(s.draft, s.check.claims, s.check.verdicts);
+    if (removed === 0) return;
+    setAppliedFixesResult(null); // its "remaining" list would now be out of date
     patch({ draft: next });
     runCheck(s.campaign, next);
   };
@@ -742,6 +754,7 @@ export function ReviewWorkspace({
             onRecheck={() => runCheck(state.campaign, state.draft)}
             onApplyFix={onApplyFix}
             onApplyAllFixes={onApplyAllFixes}
+            onRemoveFlaggedSentences={onRemoveFlaggedSentences}
             appliedFixesResult={appliedFixesResult}
             onDismissAppliedFixes={() => setAppliedFixesResult(null)}
             onRequestAllFromOwners={onRequestAllFromOwners}
