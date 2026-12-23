@@ -111,7 +111,7 @@ const PER_STAY_NOUNS = new Set(["stay", "booking", "reservation", "visit"]);
 const EARNING = new Set(["points", "multiplier", "percent"]);
 
 /**
- * Wording accounted for by what a verified claim already is, with no text to compare (see DECISIONS.md):
+ * Wording accounted for by what a verified claim already is, with no text to compare (see docs/DECISIONS.md):
  * - a fact about the whole hotel (its fact sheet, or a partner agreement for the property) holds for every room, guest
  *   and stay, so "free Wi-Fi in every room" adds nothing the Wi-Fi claim did not check;
  * - a loyalty benefit, or an earning or saving a promotion gives, applies on each eligible night or stay, so "every

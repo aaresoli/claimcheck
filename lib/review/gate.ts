@@ -21,7 +21,7 @@ export function findCheck<T extends { hash: string; campaignKey: string; resultD
 export const MIN_JUSTIFICATION = 20;
 
 /**
- * Override policy (DECISIONS.md, "Override policy"). A written justification can waive an information gap (CLARIFY), a
+ * Override policy (docs/DECISIONS.md, "Override policy"). A written justification can waive an information gap (CLARIFY), a
  * conflict or contradiction, or a missing brand-standard element: a person may know something the registry doesn't
  * yet, and the override is logged and reported by the pre-send API. It cannot waive a legal requirement: a claim the
  * decision table escalates on a legal row (a region's legal rule, the US fee-disclosure rule) or a missing element the

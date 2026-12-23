@@ -783,3 +783,6 @@ The capstone is delivered; this work makes the repo stand on its own for a reade
 - [x] TD.9 Found by trying every sample email on the desk: true claims alone read as "ready" for an email with no
   opt-out. The desk now also reports the email-level checks and an audience that isn't set, and offers every elite tier.
 - [x] Checks: typecheck, lint, Vitest 1437/1437, both builds, Playwright 89/89, 250 emails byte-identical to `333320a`.
+- [x] TD.10 Repo root tidied: `DECISIONS.md` is now `docs/DECISIONS.md` and the nine briefs, plans, logs and scripts are in
+  `docs/project/`, indexed by `docs/README.md`. Pointers in code, pages and guides updated; the documents' own text is
+  unchanged, and the frozen test-set protocols weren't touched.

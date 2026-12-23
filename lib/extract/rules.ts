@@ -77,7 +77,7 @@ const NET_FACILITY = /\bour\s+(?:[\w-]+\s+){0,2}?(?:pool|spa|gym|sauna|tub|loung
 /**
  * The noun list above is closed, so "access to our helipad" passed silently. A sentence that offers guests access to
  * "our <anything>" promises a facility whatever it is called (people, channels and the hotel itself excepted).
- * Release 4, from a mutation-test survivor; measured on held-out words and sentence frames (DECISIONS.md).
+ * Release 4, from a mutation-test survivor; measured on held-out words and sentence frames (docs/DECISIONS.md).
  */
 const NET_OUR_ACCESS =
   /\b(?:access to|use of|enjoy|relax (?:in|at|by)|unwind (?:in|at|by)|visit|explore|try)\s+our\s+(?!(?:team|staff|crew|people|guests?|members?|website|site|app|newsletter|emails?|hotels?|city|town|neighbou?rhood|hospitality|welcome)\b)[a-z][\w-]*/i;

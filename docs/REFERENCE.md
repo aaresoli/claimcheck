@@ -171,7 +171,7 @@ a unified-memory machine, keep weights + KV cache well under total RAM and cap `
 
 ## Demo
 
-See **[DEMO_SCRIPT.md](../DEMO_SCRIPT.md)** for the one-run live demo (about eight minutes). The **Demo path** on Review has four scenes, kept as its backup:
+See **[DEMO_SCRIPT.md](project/DEMO_SCRIPT.md)** for the one-run live demo (about eight minutes). The **Demo path** on Review has four scenes, kept as its backup:
 
 1. **W elite perks: same email, two audiences** → audience mismatch escalates; Gold Elite eligibility resolves it.
 2. **W November rooms — destination fee missing** → missing total price escalates; the sourced fix passes.
@@ -374,7 +374,7 @@ reserved `.example` domains. Brand voice is the team's interpretation of public 
   street") is not flagged. A new facility joined to a verified one in the same phrase (the rooftop pool "and private
   beach") passes on the verified one; that PASS card says the rest of its sentence was not checked. These are the two
   misses left in the Nov 18 live-edit probe: 49 of 51 invented false statements typed into the demo emails are flagged
-  (45 before the audit's fixes); see `AUDIT_REPORT.md` section 10.
+  (45 before the audit's fixes); see `docs/project/AUDIT_REPORT.md` section 10.
 - The "from" price rule checks the lowest approved comparable rate for the whole stay, but the registry has no
   live room inventory to prove that enough rooms are actually bookable at that price.
 - Legacy corpus campaigns lack `audienceSegment`, so their eligibility check is `na`. Freshness thresholds and
@@ -414,10 +414,5 @@ pack lists the open questions; `docs/TECHNICAL_REPORT.md` §10 sketches a pilot.
 
 ## Project documents
 
-- `BUILD_BRIEF.md` — original specification · `SUPPLEMENT_BRIEF.md` — audit + sponsor-feedback brief
-- `AUDIT_REPORT.md` — audit of items 1–17 with evidence and fixes, before/after metrics
-- `FEEDBACK_TRACE.md` — each sponsor-feedback item (and each Release 4 addition) mapped to files, pages and tests
-- `PROGRESS.md` — checklists · `DECISIONS.md` — every design decision with its rationale
-- `DEMO_SCRIPT.md` — presentation script · `docs/ADD_A_BRAND.md` — adding a brand pack
-- `docs/TECHNICAL_REPORT.md` — the write-up: formal definition, design, evaluation protocol, results with intervals,
-  first contact, ablation, mutation testing, threats to validity, NIST AI RMF mapping, risk register, path to production
+[`docs/README.md`](README.md) lists every document: the technical report, the decisions log, the test-set protocols and, in
+`docs/project/`, the briefs, plans, audit, feedback trace, demo script and progress log of the capstone.

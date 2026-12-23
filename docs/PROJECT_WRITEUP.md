@@ -229,7 +229,8 @@ Empty scope arrays mean "applies to all"; an absent booking or stay window means
 /tests          Vitest files + fixtures (example third brand) + helpers   /e2e  Playwright
 /eval-results   committed results (§12)   /docs  TECHNICAL_REPORT, ADD_A_BRAND, this file
 ```
-Root project documents: `BUILD_BRIEF.md` (original spec, M0–M10), `SUPPLEMENT_BRIEF.md` (audit items 1–17 and sponsor
+Project documents (`docs/project/`, except `docs/DECISIONS.md` and the last three, at the root):
+`BUILD_BRIEF.md` (original spec, M0–M10), `SUPPLEMENT_BRIEF.md` (audit items 1–17 and sponsor
 feedback F1–F15), `PROGRESS.md`, `DECISIONS.md`, `AUDIT_REPORT.md`, `FEEDBACK_TRACE.md`, `NEXT_RUN_PLAN.md`,
 `DEMO_SCRIPT.md`, `README.md`, `CLAUDE.md`, `AGENTS.md`.
 

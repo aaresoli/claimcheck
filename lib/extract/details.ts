@@ -1,5 +1,5 @@
 /**
- * Unverified detail beside a claim (safety net, see DECISIONS.md): wording that adds a schedule, a universal or exclusive
+ * Unverified detail beside a claim (safety net, see docs/DECISIONS.md): wording that adds a schedule, a universal or exclusive
  * promise, an inclusion or a bare quantity to a sentence whose other claims are checked. A claim is verified on its
  * matched term ("rooftop pool"); what the sentence adds about it ("open 24 hours a day") is a separate fact.
  *

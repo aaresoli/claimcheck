@@ -142,7 +142,7 @@ describe("email-level checks (CAN-SPAM, ePrivacy, brand standard)", () => {
     const gate = approvalGate(verdicts, null, emailChecks);
     expect(gate).toMatchObject({ ok: false, unresolved: 1 });
     expect(!gate.ok && gate.error).toMatch(/required email element/);
-    // Override policy: a legally required element is fixed in the copy, never approved around (DECISIONS.md).
+    // Override policy: a legally required element is fixed in the copy, never approved around (docs/DECISIONS.md).
     const overridden = approvalGate(verdicts, "Footer is added by the email platform on send.", emailChecks);
     expect(overridden).toMatchObject({ ok: false, unresolved: 1 });
     expect(!overridden.ok && overridden.error).toMatch(/can't be overridden/);

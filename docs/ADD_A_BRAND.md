@@ -77,7 +77,7 @@ empty scopes. To join an enterprise campaign, add an `opted_in` record to `data/
 - Approved past emails (`data/past-emails.ts`, voice examples only, no prices or dated offers).
 - One-click demo scenarios (`data/scenarios.ts`).
 - Test emails with ground truth in a new `data/corpus/<set>/` folder (written before any extractor change, per the
-  anti-overfitting rules in `BUILD_BRIEF.md`).
+  anti-overfitting rules in `docs/project/BUILD_BRIEF.md`).
 
 ## 6. Check it
 

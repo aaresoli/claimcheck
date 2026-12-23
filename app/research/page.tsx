@@ -479,7 +479,7 @@ export default function ResearchPage() {
                           )}
                         </>
                       )}{" "}
-                      The intervals overlap with the first run&apos;s, so neither the fall in false alarms nor any lost catch is established. This is not a first run, and Holdout P is no longer untouched in the strict sense, for three reasons recorded in DECISIONS.md: the redesign took its direction from Holdout P&apos;s aggregate first-run counts by reason code, a test counted how many of its verdicts one hypothesis changed (none), and a verdict comparison printed a few of its lines. No change was made in response to any of these. The frozen first runs above stay Holdout P&apos;s blind result; a further blind set is needed for any later claim of generalization{holdoutRFirst ? ", and Holdout R, above, is that set" : ""}.
+                      The intervals overlap with the first run&apos;s, so neither the fall in false alarms nor any lost catch is established. This is not a first run, and Holdout P is no longer untouched in the strict sense, for three reasons recorded in docs/DECISIONS.md: the redesign took its direction from Holdout P&apos;s aggregate first-run counts by reason code, a test counted how many of its verdicts one hypothesis changed (none), and a verdict comparison printed a few of its lines. No change was made in response to any of these. The frozen first runs above stay Holdout P&apos;s blind result; a further blind set is needed for any later claim of generalization{holdoutRFirst ? ", and Holdout R, above, is that set" : ""}.
                     </p>
                   </div>
                 )}
@@ -650,7 +650,7 @@ export default function ResearchPage() {
                         ))}
                       </ul>
                       <p className="mt-3 max-w-[78ch] border-t border-line pt-3 text-[0.8125rem] leading-5 text-ink-soft">
-                        Pre-fix baselines are kept in saved test results (<code>eval-results/mutation-baseline.json</code>, before the fix, and <code>mutation-baseline-e8.json</code>, before the sentence-checking update). The fixes they measured, and why the new vocabulary held-out rows did not move while the sentence-checking ones did, are logged in the change history (DECISIONS.md, Release 4). The neutral-wording control flagged &ldquo;feel free&rdquo; on its first run; the idiom exclusion added afterwards is post-hoc, so that row is no longer an unseen-data number (idiom filter). Each held-out list is now spent for the fix it measured: a later fix needs a fresh one.
+                        Pre-fix baselines are kept in saved test results (<code>eval-results/mutation-baseline.json</code>, before the fix, and <code>mutation-baseline-e8.json</code>, before the sentence-checking update). The fixes they measured, and why the new vocabulary held-out rows did not move while the sentence-checking ones did, are logged in the change history (docs/DECISIONS.md, Release 4). The neutral-wording control flagged &ldquo;feel free&rdquo; on its first run; the idiom exclusion added afterwards is post-hoc, so that row is no longer an unseen-data number (idiom filter). Each held-out list is now spent for the fix it measured: a later fix needs a fresh one.
                       </p>
                     </div>
                   </div>

@@ -2501,3 +2501,8 @@ email already checked. Its workflow has no push trigger: putting the project in 
 ### The README is short; the reference is complete
 The old README had grown to 8,600 words. It moved unchanged, apart from its links and the new pages, to
 `docs/REFERENCE.md`. Older documents that cite README sections or line numbers mean that text.
+
+### The root holds what a visitor needs
+Ten working documents sat beside the README and buried it. The decisions log is now in `docs/`, the rest in
+`docs/project/`, unedited. They still name each other by file name alone, as they did when they shared a folder.
+`SECURITY.md`, `CLAUDE.md` and `AGENTS.md` stay at the root, where GitHub and coding agents look for them.

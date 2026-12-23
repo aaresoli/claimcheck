@@ -1,7 +1,7 @@
 # ClaimCheck — production container (optional). Runs fully offline in mock mode; pass ANTHROPIC_API_KEY to enable LLM mode.
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
-# npm 11, as in CI: the lockfile is written with it and npm 10 crashes on dependency changes (DECISIONS.md, Nov 17).
+# npm 11, as in CI: the lockfile is written with it and npm 10 crashes on dependency changes (docs/DECISIONS.md, Nov 17).
 RUN npm install -g npm@11.21.2
 COPY package.json package-lock.json ./
 RUN npm ci

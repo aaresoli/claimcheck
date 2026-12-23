@@ -201,7 +201,7 @@ export interface DraftOptions extends CallOptions {
 /**
  * Sampling temperature for a repeat draft on the local model. Measured on Nov 16, 2026 with the default local model,
  * 15 drafts per temperature over three sample campaigns: every draft differed at 0.3, 0.5 and 0.7, and the check
- * accepted 3, 3 and 1 of them. So the lowest of the three, with a few tries per click (see DECISIONS.md).
+ * accepted 3, 3 and 1 of them. So the lowest of the three, with a few tries per click (see docs/DECISIONS.md).
  */
 export const REDRAFT_TEMPERATURE = 0.3;
 /**

@@ -101,6 +101,6 @@ Stack: TypeScript (strict), Next.js 16, React 19, Tailwind 4, Zod, Vitest, Playw
 
 [Reference](docs/REFERENCE.md) (every page, command and setting), [technical report](docs/TECHNICAL_REPORT.md),
 [adding a brand](docs/ADD_A_BRAND.md) (config, no code), [MCP server](docs/MCP.md), [security](SECURITY.md),
-[decisions](DECISIONS.md).
+[decisions](docs/DECISIONS.md), [everything else](docs/README.md).
 
 Team: Aahan Bajaj, Toluwalase Iyelolu, Sphoorthi Malladad and Aashish Solipuram (technical lead).

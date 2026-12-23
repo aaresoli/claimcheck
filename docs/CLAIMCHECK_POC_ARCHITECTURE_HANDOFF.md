@@ -255,7 +255,7 @@ The practical production path is to connect the authority inventory to revenue, 
 3. **Rate record awaiting approval.** A Courtyard franchise promo uses a December rate that is still a draft source. The checker clarifies, routes to the franchisee revenue owner, and the marketer rechecks after the owner approves the source. The marketer then submits the revision to the brand review queue.
 4. **Edit after check.** A marketer adds a free-valet promise after a clean check. The text hash changes, so approval is disabled. A new check finds the promise contradicts the property record.
 
-The live demo script in `DEMO_SCRIPT.md` gives the precise click path. These stories are useful slide examples because each isolates one control: **audience**, **legal total**, **owner authority**, and **exact-text approval**.
+The live demo script in `docs/project/DEMO_SCRIPT.md` gives the precise click path. These stories are useful slide examples because each isolates one control: **audience**, **legal total**, **owner authority**, and **exact-text approval**.
 
 ## 12. Suggested slide structure and reusable context
 
@@ -284,7 +284,7 @@ The live demo script in `DEMO_SCRIPT.md` gives the precise click path. These sto
 
 | Topic | Primary files |
 |---|---|
-| Product and demo | `README.md`, `DEMO_SCRIPT.md`, `data/scenarios.ts` |
+| Product and demo | `README.md`, `docs/project/DEMO_SCRIPT.md`, `data/scenarios.ts` |
 | Domain and authority | `lib/domain/schemas.ts`, `lib/domain/registry.ts`, `lib/scope/assess.ts`, `lib/authority/map.ts`, `data/sources.ts` |
 | Extraction and verdicts | `lib/pipeline.ts`, `lib/extract/*`, `lib/verify/verify.ts`, `lib/verify/decision-table.ts`, `lib/verify/email-checks.ts` |
 | Review and governance | `app/actions/review.ts`, `app/actions/registry.ts`, `lib/review/gate.ts`, `lib/review/chain.ts`, `lib/review/drift.ts`, `lib/review/monitor.ts` |

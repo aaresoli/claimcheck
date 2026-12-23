@@ -2,7 +2,7 @@ import { TARGETS } from "./harness";
 import { formatInterval, wilson } from "./stats";
 
 /**
- * The five targets the team committed to in its evaluation plan (BUILD_BRIEF.md §1), each with the evidence the
+ * The five targets the team committed to in its evaluation plan (docs/project/BUILD_BRIEF.md §1), each with the evidence the
  * repository actually holds and an honest status. Pure: the caller loads the result files, so any page and the
  * tests read the same rows. (The overview showed these rows until Dec 7, 2026; the deck now carries them.) A target is "met" only when its evidence clears it; a catch rate whose 95% interval
  * straddles the target is "not shown to be met". The three targets that need people (telling the brands apart, time

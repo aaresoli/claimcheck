@@ -60,7 +60,7 @@ function llmRunProvenance(file: EvalFile, mock: EvalFile | null) {
         {file.model ? (
           <>LLM-mode run with model {file.model}{file.provider ? ` via ${file.provider === "ollama" ? "Ollama" : "Anthropic"}` : ""}.</>
         ) : (
-          <>This results file does not record its model. DECISIONS.md documents the committed run as a local model served by Ollama (see the change history); no hosted-model run is recorded.</>
+          <>This results file does not record its model. docs/DECISIONS.md documents the committed run as a local model served by Ollama (see the change history); no hosted-model run is recorded.</>
         )}{" "}
         Run {new Date(file.generatedAt).toLocaleDateString("en-US", { dateStyle: "medium" })}.
         {missing.length > 0 && <> It predates and has no results for: {missing.join(", ")}.</>}
@@ -567,7 +567,7 @@ function evalTabs(file: EvalFile): EvalTab[] {
     : "";
   const pSecond = loadHoldoutPSecondRun();
   const pSecondNote = pSecond
-    ? ` Its second run, after source linking, is not a first run (scored once per mode at ${pSecond.checkerCommit}; see DECISIONS.md "Source linking"). The set was then read on Nov 14 to find the cause of its date false alarms, so the numbers on this tab, at the final checker, are a development score.`
+    ? ` Its second run, after source linking, is not a first run (scored once per mode at ${pSecond.checkerCommit}; see docs/DECISIONS.md "Source linking"). The set was then read on Nov 14 to find the cause of its date false alarms, so the numbers on this tab, at the final checker, are a development score.`
     : "";
   const rFirst = loadHoldoutRFirstRun();
   const rFirstLlm = loadHoldoutRLlmFirstRun();

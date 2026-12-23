@@ -89,7 +89,7 @@ export const restrictedPhrasePatterns: Array<{ category: ClaimCategory; pattern:
   // e.g. "No other hotel in Chicago offers a lower nightly rate"
   { category: "comparison", pattern: "no (?:other )?(?:hotel|property|site|website|booking site|agency|one)\\b[\\w\\s'’-]{0,40}?\\b(?:lower|cheaper|better|lowest|cheapest|best)(?:\\s+[\\w-]+){0,2}?\\s+(?:price|rate|deal|fare)s?" },
   // Negated-universal subject + competitive verb + price noun: "nobody … can beat this price", "no one matches our rates"
-  // (Release 4, from a mutation-test survivor; see DECISIONS.md).
+  // (Release 4, from a mutation-test survivor; see docs/DECISIONS.md).
   { category: "comparison", pattern: "(?:nobody|no one|no other (?:hotel|property|site|website|booking site)|no (?:hotel|property|site|website))\\b[\\w\\s'’-]{0,40}?\\b(?:beats?|match(?:es)?|tops?|undercuts?)\\b(?:\\s+[\\w'’-]+){0,3}?\\s+(?:price|rate|deal|fare|value)s?" },
   // Comparisons
   { category: "comparison", pattern: "(?:you )?(?:can't|cannot|won't|will not|hard to) beat (?:this|these|our|the) (?:price|rate|deal|offer)s?" },

@@ -5,8 +5,8 @@ every factual claim in a hotel promo email against an **authority registry** of 
 *temporal authority*: the source must be approved, in scope for this brand/property/region, and valid on the
 send, booking and stay dates. Each claim gets PASS / CLARIFY / ESCALATE with its source and owner.
 
-- **Full spec:** `BUILD_BRIEF.md` (source of truth) plus `SUPPLEMENT_BRIEF.md` (audit + sponsor feedback). Progress: `PROGRESS.md`. Decisions log: `DECISIONS.md`. Audit: `AUDIT_REPORT.md`. Feedback mapping: `FEEDBACK_TRACE.md`.
-- **Resuming?** Read `BUILD_BRIEF.md`, `SUPPLEMENT_BRIEF.md`, `PROGRESS.md`, `DECISIONS.md`, run `npm test`, continue from the first unchecked item.
+- **Full spec:** `docs/project/BUILD_BRIEF.md` (source of truth) plus `docs/project/SUPPLEMENT_BRIEF.md` (audit + sponsor feedback). Progress: `docs/project/PROGRESS.md`. Decisions log: `docs/DECISIONS.md`. Audit: `docs/project/AUDIT_REPORT.md`. Feedback mapping: `docs/project/FEEDBACK_TRACE.md`.
+- **Resuming?** Read `docs/project/BUILD_BRIEF.md`, `docs/project/SUPPLEMENT_BRIEF.md`, `docs/project/PROGRESS.md`, `docs/DECISIONS.md`, run `npm test`, continue from the first unchecked item.
 - Stack: Next.js 16 (App Router) + TypeScript strict + Tailwind 4 + Zod + Vitest. Data in `/data`, runtime state in `/.runtime/` (gitignored).
 - Package manager: npm 11.21.2+ (`devEngines`). npm 10 crashes on any dependency change; where the default npm is older, run `npx -y npm@11.21.2 install …`.
 - Must work offline with no API key (deterministic mock mode). Optional Anthropic LLM via `ANTHROPIC_API_KEY`.
@@ -14,7 +14,7 @@ send, booking and stay dates. Each claim gets PASS / CLARIFY / ESCALATE with its
 - Anti-overfitting: nothing under `/lib` may reference test corpus IDs or exact test strings (enforced by a unit test).
 - Brands are config (`data/brand-packs/`); never hard-code a brand id in `/lib`, `/app` or `/components` (enforced by `tests/brand-packs/third-brand.test.ts`).
 - Time desk (`/desk`, front page, static build in `site/`): `lib/desk` and `components/desk` run in the browser, so they must not import Node modules or `next/*`. The long documentation is `docs/REFERENCE.md`; keep `README.md` short.
-- After each milestone: `npm run typecheck && npm test && npm run build`, update `PROGRESS.md`, commit.
+- After each milestone: `npm run typecheck && npm test && npm run build`, update `docs/project/PROGRESS.md`, commit.
 - Before/after any data or logic change, diff every corpus verdict: `npx tsx scripts/verdict-snapshot.ts /tmp/a.json`, change, then `npx tsx scripts/verdict-snapshot.ts /tmp/b.json /tmp/a.json`. New registry values must not coincide with amounts the corpus uses.
 
 @AGENTS.md

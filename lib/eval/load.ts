@@ -184,7 +184,7 @@ export const loadHoldoutPLlmFirstRun = () => readResult<FrozenFirstRun>("first-r
 
 /**
  * Holdout P scored once more per mode after source linking (commit 86d7b7d), totals only. Not a first run: the redesign
- * knew P's aggregate first-run counts (see DECISIONS.md "Source linking"). The frozen first runs above stay P's blind result.
+ * knew P's aggregate first-run counts (see docs/DECISIONS.md "Source linking"). The frozen first runs above stay P's blind result.
  */
 export const loadHoldoutPSecondRun = () => readResult<FrozenFirstRun>("second-run-p.json");
 
