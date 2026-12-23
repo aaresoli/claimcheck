@@ -2493,3 +2493,11 @@ the brand and region come from the hotel list, not from the link.
 The headline names the weekdays on which the sample email fails and passes, read off the check, so it cannot go stale
 without the page changing. The email is picked by its results, never by a scenario or brand id. The blind result
 (Holdout R, rules only) is shown square by square with its misses, false alarms and intervals.
+
+### The public page is a static build, published by hand
+`site/` reuses the app's components and engine, so there is one desk, not two. The page is rendered at build time with its
+email already checked. Its workflow has no push trigger: putting the project in public is a person's decision.
+
+### The README is short; the reference is complete
+The old README had grown to 8,600 words. It moved unchanged, apart from its links and the new pages, to
+`docs/REFERENCE.md`. Older documents that cite README sections or line numbers mean that text.

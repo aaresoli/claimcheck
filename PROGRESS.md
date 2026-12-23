@@ -773,3 +773,11 @@ The capstone is delivered; this work makes the repo stand on its own for a reade
   a strip per claim over every send date, draggable campaign and record dates, live editing, map of dates, share link in
   the URL fragment. The front page's headline is computed from the check. Old proof-sheet panel removed.
 - [x] Checks: typecheck, lint, Vitest, build, Playwright 88/88 (8 new, with axe on both pages).
+- [x] TD.6 Static build (`npm run build:site`, `site/`): the desk as one prerendered page that needs no server, tested from
+  a subfolder with a content policy of `connect-src 'none'`. The GitHub Pages workflow runs only when started by hand.
+- [x] TD.7 Reader's way in: short README with a recording; the long one is now `docs/REFERENCE.md`. `/evaluate` answers its
+  question with the blind result before listing the sets. The blind result names its author as the model that helped
+  build the checker.
+- [x] TD.8 Dependency patches: `hono`, `cross-spawn`, `semver` and transitive packages (npm audit: 0). `vite` is now a
+  direct dev dependency at the version Vitest already used.
+- [x] Checks: typecheck, lint, Vitest 1418/1418, both builds, Playwright 88/88, 250 emails byte-identical to `333320a`.

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
+import { BlindResult } from "@/components/overview/blind-result";
 import { LinkedFigure } from "@/components/linked-figure";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Figure, FigureRow } from "@/components/ui/figures";
@@ -99,6 +100,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
       </>
     );
   }
+  const blind = loadHoldoutRFirstRun()?.report.metrics;
   const usingHosted = mode === "hosted" || !latest;
   const file = usingHosted && hosted ? hosted : latest!.file;
   const origin = usingHosted ? "committed" : latest!.origin;
@@ -159,6 +161,14 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
           </>
         }
       />
+
+      {/* Opened without choosing a set, the page answers its own question before it lists the evidence. */}
+      {!set && !mode && blind && (
+        <div className="mb-14 border-b border-line-strong pb-12">
+          <BlindResult emails={blind.emails} caught={blind.caught} planted={blind.plantedTotal} flagged={blind.falsePositives} correct={blind.correctTotal} />
+        </div>
+      )}
+      {!set && !mode && blind && <h2 className="mb-2 font-heading text-2xl text-ink">Every test set</h2>}
 
       <div role="tablist" aria-label="Evaluation mode" className={modeTablistClass}><Link href="/evaluate" className={modeLinkClass(!usingHosted)} role="tab" aria-selected={!usingHosted}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className={modeLinkClass(usingHosted)} role="tab" aria-selected={usingHosted}>{hosted ? `${llmRunLabel(hosted)} · ${hosted.model ?? "model not recorded"}` : "LLM-assisted evaluation · not run"}</Link></div>
       {usingHosted && hosted && llmRunProvenance(hosted, committedMock)}

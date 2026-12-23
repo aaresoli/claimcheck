@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "site/dist/**",
     "next-env.d.ts",
     // Local, untracked audit probes (excluded from git in .git/info/exclude):
     ".local-artifacts/**",

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:site": "tsx scripts/build-site.tsx",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
@@ -46,6 +47,7 @@
     "tailwindcss": "4.3.3",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
+    "vite": "8.3.8",
     "vitest": "5.0.5"
   },
   "engines": {
@@ -59,7 +61,7 @@
     }
   },
   "overrides": {
-    "hono": "4.13.18",
+    "hono": "4.13.26",
     "@hono/node-server": "2.1.8",
     "typescript-eslint": "8.73.0"
   },

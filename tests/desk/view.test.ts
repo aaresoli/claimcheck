@@ -5,7 +5,7 @@ import { calendarFor, scaleOf, ticksOf } from "@/lib/desk/calendar";
 import { runDesk, type DeskInput } from "@/lib/desk/engine";
 import { decodeDesk, encodeDesk } from "@/lib/desk/share";
 import { deskHotels, turningOpening } from "@/lib/desk/start";
-import { carryRange, nextWorkingDay, outlookOf, verdictAt } from "@/lib/desk/view";
+import { carryRange, followClaim, nextWorkingDay, outlookOf, verdictAt } from "@/lib/desk/view";
 
 const inputFor = (id: string): DeskInput => {
   const { draft, campaign } = scenarios.find((s) => s.id === id)!;
@@ -54,6 +54,19 @@ describe("desk view", () => {
     expect(at(cheaper, carryRange(before, cheaper, pool))).toBe("pool");
     expect(carryRange(before, "", pool)).toBeNull();
     expect(carryRange(before, before, pool)).toBe(pool);
+  });
+
+  it("keeps the selected claim through an edit before it, and lets it go when it is edited away", () => {
+    const input = inputFor("w-holiday-clean");
+    const before = runDesk(input);
+    const claim = before.claims.filter((c) => c.part === "body").at(-1)!;
+    const edited = (body: string) => runDesk({ ...input, draft: { ...input.draft, body } });
+    const longer = edited(`Hello there. ${input.draft.body}`);
+    const now = longer.claims.find((c) => c.id === followClaim(claim.id, before, longer))!;
+    expect([now.text, now.start]).toEqual([claim.text, claim.start + 13]);
+    expect(followClaim(claim.id, before, edited(input.draft.body.slice(0, claim.start)))).toBeNull();
+    expect(followClaim(claim.id, before, before)).toBe(claim.id);
+    expect(followClaim(null, before, before)).toBeNull();
   });
 
   it("lays every day of the calendar inside its width, in order", () => {

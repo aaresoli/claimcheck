@@ -1,6 +1,6 @@
 import { addDays } from "@/lib/dates";
 import type { DateWindow, EmailDraft, EmailPart, Verdict } from "@/lib/domain/schemas";
-import type { DeskClaim, DeskRun } from "./engine";
+import type { DeskClaim, DeskResult, DeskRun } from "./engine";
 
 /**
  * What the desk can say between two answers from the engine. A claim's strip already holds its verdict for every send
@@ -55,6 +55,14 @@ export function carryRange(before: string, after: string, range: { start: number
     return { start: range.start + by, end: range.end + by };
   }
   return null;
+}
+
+/** The claim that was selected, in the next answer: a claim's id is its place in the text, which an edit before it moves. */
+export function followClaim(id: string | null, before: Pick<DeskResult, "draft" | "claims">, after: Pick<DeskResult, "draft" | "claims">): string | null {
+  const was = before.claims.find((c) => c.id === id);
+  if (!was) return after.claims.some((c) => c.id === id) ? id : null;
+  const at = carryRange(before.draft[was.part], after.draft[was.part], was);
+  return after.claims.find((c) => c.part === was.part && c.start === at?.start && c.text === was.text)?.id ?? null;
 }
 
 export const PARTS: EmailPart[] = ["subject", "preheader", "body"];

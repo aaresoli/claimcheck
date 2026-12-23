@@ -1,0 +1,14 @@
+@import "../app/globals.css";
+
+/* The app loads Archivo through next/font (app/fonts.ts); here the same files are declared by hand. */
+@font-face {
+  font-family: "Archivo";
+  src: url("../app/fonts/archivo-latin-wdth-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+:root {
+  --font-archivo: "Archivo";
+}

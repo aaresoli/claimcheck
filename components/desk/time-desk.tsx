@@ -6,7 +6,7 @@ import type { Campaign, EmailDraft } from "@/lib/domain/schemas";
 import type { DeskClaim, DeskInput, DeskPlane, DeskResult, WhatIf } from "@/lib/desk/engine";
 import { calendarFor, scaleOf, type CalendarView } from "@/lib/desk/calendar";
 import { AUDIENCES, decodeDesk, encodeDesk } from "@/lib/desk/share";
-import { nextWorkingDay, outlookOf, runAt, sameDraft, verdictAt } from "@/lib/desk/view";
+import { followClaim, nextWorkingDay, outlookOf, runAt, sameDraft, verdictAt } from "@/lib/desk/view";
 import { plural } from "@/lib/format";
 import { applyFix } from "@/lib/verify/apply-fix";
 import { buttonClass } from "@/components/ui/button-class";
@@ -62,6 +62,7 @@ export function TimeDesk({ start, examples, hotels, onOpenFull }: { start: DeskS
   const plot = useRef<HTMLDivElement>(null);
   /** The newest state asked for, which every change builds on; `input` follows it, at once or with the answer. */
   const latest = useRef(start.input);
+  const answered = useRef(start.result);
   const checker = useRef<ReturnType<typeof openChannel<"check">> | null>(null);
   const glide = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -78,11 +79,13 @@ export function TimeDesk({ start, examples, hotels, onOpenFull }: { start: DeskS
     const channel = openChannel(
       "check",
       (r) => {
+        const before = answered.current;
+        answered.current = r;
         setInput(latest.current);
         setResult(r);
         setLive(true);
         setProblem(null);
-        setSelected((id) => (r.claims.some((c) => c.id === id) ? id : firstOpen(r)));
+        setSelected((id) => followClaim(id, before, r) ?? firstOpen(r));
       },
       setProblem,
     );

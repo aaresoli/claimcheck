@@ -1,0 +1,40 @@
+name: Publish the time desk
+
+# Puts the static time desk (site/, no server, sample data) on GitHub Pages. It runs only when someone starts it from the
+# Actions tab, because a published page is public. Pages must first be set to "GitHub Actions" in the repository settings.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+      - run: npm install -g npm@11.21.2
+      - run: npm ci
+      - run: npx vitest run tests/desk tests/temporal
+      - run: npm run build:site
+        env:
+          SITE_REPO_URL: ${{ github.event.repository.private && '' || format('{0}/{1}', github.server_url, github.repository) }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

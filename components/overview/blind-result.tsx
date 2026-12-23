@@ -40,7 +40,7 @@ export function BlindResult({ emails, caught, planted, flagged, correct }: Blind
         How often it’s right
       </h2>
       <p className="mt-2 max-w-[70ch] text-base leading-7 text-ink-soft">
-        Another model wrote {emails} emails from the registry, with {planted} mistakes planted in them. They were committed before the checker saw them, and scored once.
+        An AI model wrote {emails} emails from the registry, without seeing the checker, and planted {planted} mistakes in them. The emails were committed before the checker saw them, and scored once.
       </p>
       <div className="mt-7 grid gap-x-12 gap-y-9 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Result headline="Planted mistakes caught" k={caught} n={planted}>
@@ -53,7 +53,7 @@ export function BlindResult({ emails, caught, planted, flagged, correct }: Blind
         </Result>
       </div>
       <p className="mt-7 max-w-[70ch] text-base leading-7 text-ink-soft">
-        So it sorts work for a reviewer and can’t replace one. The catch rate is just under the team’s goal of 85%, on a set that is small, synthetic and written by an AI.
+        So it sorts work for a reviewer and can’t replace one. The catch rate is just under the team’s goal of 85%, on a set that is small, synthetic and written by the same model that helped build the checker.
       </p>
     </section>
   );

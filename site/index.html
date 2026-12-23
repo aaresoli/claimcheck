@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The page may load its own files and nothing else; scripts in it can't call out. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>ClaimCheck: is every claim in this email true on the day it goes out?</title>
+    <meta
+      name="description"
+      content="Drag the send date of a marketing email and watch each price, offer and hotel fact turn true or false. The checker runs in your browser."
+    />
+    <meta name="theme-color" content="#0e1226" />
+    <link rel="icon" href="../app/favicon.ico" />
+  </head>
+  <body>
+    <div id="app"><!--app--></div>
+    <script id="data" type="application/json"><!--data--></script>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>
