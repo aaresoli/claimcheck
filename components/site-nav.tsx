@@ -12,9 +12,10 @@ import { NAV_COUNTS_EVENT } from "@/lib/nav-refresh";
 import { NavProgress } from "@/components/nav-progress";
 import { preloadReviewWorkspace } from "@/components/review/review-loader";
 
-/** The live demo's pages in workflow order: write and check → franchise queue → owners answer → approved emails stay watched → the sources behind it all. */
+/** The time desk, then the live demo's pages in workflow order: write and check → franchise queue → owners answer → approved emails stay watched → the sources behind it all. */
 const links = [
   { href: "/", label: "Overview" },
+  { href: "/desk", label: "Time desk" },
   { href: "/review", label: "Review" },
   { href: "/queue", label: "Queue" },
   { href: "/inbox", label: "Owner inbox" },
@@ -22,14 +23,12 @@ const links = [
   { href: "/sources", label: "Registry" },
 ];
 
-/**
- * Backup pages for questions. What the deck already explains (how it works, why it matters, brand definitions, impact,
- * research notes, the integration API) is left out of the menu; those routes still answer by URL.
- */
+/** Pages for questions. Why it matters, brand definitions, impact and research notes are left out; those routes still answer by URL. */
 const more = [
   { href: "/rollout", label: "Rollout check", note: "One email, every hotel: see where the same words pass and where they don't" },
   { href: "/voice", label: "Same facts, different voice", note: "W and Courtyard side by side; wording by reader; what stays locked" },
   { href: "/evaluate", label: "Evaluate", note: "Catch rate, false alarms and failure modes by test set" },
+  { href: "/how-it-works", label: "How it works", note: "The pipeline, the decision table and what each part is trusted with" },
   { href: "/data-sources", label: "Data sources", note: "Inventory, freshness, authority map and owners" },
 ];
 

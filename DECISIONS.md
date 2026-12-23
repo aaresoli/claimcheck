@@ -2467,3 +2467,29 @@ unchanged (titles take no part in a verdict).
 The Demo-path cards sit below the fold on Step 1 at 1440×900, so each scene starts with a short scroll. Scenario send
 dates fall before the demo clock, which `/approved` states plainly. Neither is wrong, and moving either the day before
 the demo risks more than it gains. The override rejection note is stored but not yet shown to the requester.
+
+## Time desk (Dec 23, 2026)
+
+### The checker runs in the reader's browser
+The verifier is pure TypeScript with static data, so the desk ships it in a Web Worker rather than calling an API. A
+dragged date or a keystroke is answered in tens of milliseconds, nothing typed leaves the tab (a Playwright test asserts
+that no request is made), and the same bundle can be hosted as static files. It uses the registry as shipped, not
+approvals made in the demo's runtime state.
+
+### Strips first, checks second
+Each claim's strip already holds its verdict for every send date, so dragging the date reads the strips and needs no new
+check; only the explanation follows a moment later. Typing, and moving booking or stay dates, do ask the checker, one
+question at a time with only the newest kept.
+
+### What-if changes never touch the registry
+Withdrawing a record, moving its last day or changing its amount applies to a copy inside the engine. The page says how
+many changes are being tried and offers one undo.
+
+### A shared desk is input
+The link holds the email in the URL fragment, which browsers don't send to servers. It is decoded with explicit checks;
+the brand and region come from the hotel list, not from the link.
+
+### The front page argues with one email
+The headline names the weekdays on which the sample email fails and passes, read off the check, so it cannot go stale
+without the page changing. The email is picked by its results, never by a scenario or brand id. The blind result
+(Holdout R, rules only) is shown square by square with its misses, false alarms and intervals.

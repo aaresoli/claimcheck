@@ -1,5 +1,5 @@
 import { CLAIM_TYPE_LABEL, REASON_LABEL } from "@/lib/domain/labels";
-import { findProperty, getOwner, staticRegistry, type Registry } from "@/lib/domain/registry";
+import { getOwner, staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Campaign, Claim, DateWindow, EmailDraft, EmailPart, ReasonCode, Source, SuggestedFix, Verdict } from "@/lib/domain/schemas";
 import { extractClaims } from "@/lib/extract";
 import { authorityPlane, nearestCleanDates, type AuthorityPlane } from "@/lib/temporal/authority-plane";
@@ -173,6 +173,8 @@ export function runDesk(input: DeskInput, base: Registry = staticRegistry): Desk
 }
 
 export interface DeskPlane extends AuthorityPlane {
+  /** The claims the cells' indices refer to. */
+  texts: string[];
   nearest: ReturnType<typeof nearestCleanDates>;
   ms: number;
 }
@@ -180,21 +182,7 @@ export interface DeskPlane extends AuthorityPlane {
 export function runDeskPlane(input: DeskInput, base: Registry = staticRegistry): DeskPlane {
   const started = performance.now();
   const registry = applyWhatIf(base, input.whatIf);
-  const plane = authorityPlane(claimsOf(input, registry), input.campaign, registry, input.calendar);
-  return { ...plane, nearest: nearestCleanDates(plane, input.campaign), ms: performance.now() - started };
+  const claims = claimsOf(input, registry);
+  const plane = authorityPlane(claims, input.campaign, registry, input.calendar);
+  return { ...plane, texts: claims.map((c) => c.text), nearest: nearestCleanDates(plane, input.campaign), ms: performance.now() - started };
 }
-
-/** The months the desk shows for a campaign: from six weeks before it is sent to the end of its stay, in whole months, at most ten. */
-export function calendarFor(campaign: Campaign): DateWindow {
-  const month = (iso: string, add: number) => {
-    const at = Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1 + add;
-    return `${Math.floor(at / 12)}-${String((at % 12) + 1).padStart(2, "0")}-01`;
-  };
-  const start = month(campaign.sendDate, Number(campaign.sendDate.slice(8)) > 14 ? -1 : -2);
-  const last = [campaign.stayWindow.end, campaign.bookingWindow.end, campaign.sendDate].sort().at(-1)!;
-  const end = [month(last, 1), month(start, 10)].sort()[0];
-  return { start, end: new Date(Date.parse(`${end}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10) };
-}
-
-/** The region a hotel's emails are judged under. */
-export const regionOf = (propertyId: string) => findProperty(propertyId)?.region;

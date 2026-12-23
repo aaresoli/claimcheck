@@ -45,7 +45,8 @@ for (const [title, headline] of [
 
 test("every page renders", async ({ page }) => {
   for (const [route, heading] of [
-    ["/", "Making AI sound like the brand is easy"],
+    ["/", "This email is wrong on Tuesday and right on Friday."],
+    ["/desk", "Time desk"],
     ["/review", "Check a promotional email before it goes out"],
     ["/sources", "Every approved source a claim can rely on"],
     ["/inbox", "Clarifications and escalations"],

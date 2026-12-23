@@ -40,6 +40,18 @@ export function isValidCoverage(c: Coverage): boolean {
 
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** "2026-11-24" → "Tuesday". */
+export function weekdayName(iso: string): string {
+  return WEEKDAYS[new Date(`${iso}T00:00:00Z`).getUTCDay()];
+}
+
+/** "2026-11-24" → "Tue, Nov 24". */
+export function formatDay(iso: string): string {
+  return `${weekdayName(iso).slice(0, 3)}, ${formatApprovedDate(iso)}`;
+}
+
 /** "2026-12-18" → "Dec 18, 2026". A full ISO timestamp is formatted by its date part. */
 export function formatDate(iso: string): string {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);

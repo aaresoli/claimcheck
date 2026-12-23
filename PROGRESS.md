@@ -753,3 +753,23 @@ DECISIONS "Final check before the demo". No verifier, extraction or registry-val
   `removeFlaggedSentences` in `lib/verify/apply-fix.ts`, unit test `tests/verify/remove-flagged-sentences.test.ts`. Live
   run: local model 16 pass, 0 clarify, 0 escalate after one 19 s check; rules only 19/0/0. Checks: typecheck, Vitest
   1375/1375, build, Playwright 79/79. DEMO_SCRIPT step 7 and the backup paragraph updated.
+
+## Time desk (Dec 23, 2026, after the final demo; branch `feat/time-desk`)
+
+The capstone is delivered; this work makes the repo stand on its own for a reader without the deck.
+
+- [x] TD.1 Verifier speed. Suggested-fix re-checks re-extract only the edited part of the email and reuse verdicts whose
+  inputs didn't change (`lib/extract/incremental.ts`, `lib/verify/recheck.ts`), so a check grows linearly with length:
+  10,000 characters 2,560 → 486 ms, 20,000 characters 6,595 → 962 ms, demo emails (median) 9.4 → 6.2 ms
+  (`npm run bench`, same machine, fastest of N). Proof that nothing changed: `scripts/verdict-bytes.ts` compares every
+  claim and verdict on 250 development emails byte for byte (identical), and 17,575 random edits agreed with a full
+  extraction.
+- [x] TD.2 `judgeClaims`: result, reason and sources without the prose, checks and fixes, for sweeps over many dates.
+- [x] TD.3 Bug found and fixed: the send-date report skipped dates on which wording counted from the send date turns
+  true or false, so it could be a day or two out for such claims. No development email was affected.
+- [x] TD.4 Authority plane (`lib/temporal/authority-plane.ts`): send date by stay period, exact, one verifier run per
+  rectangle. 27,750 random single-day comparisons on 232 emails: 0 wrong.
+- [x] TD.5 Time desk (`/desk`, and on the front page): the extractor and verifier run in a Web Worker in the browser tab;
+  a strip per claim over every send date, draggable campaign and record dates, live editing, map of dates, share link in
+  the URL fragment. The front page's headline is computed from the check. Old proof-sheet panel removed.
+- [x] Checks: typecheck, lint, Vitest, build, Playwright 88/88 (8 new, with axe on both pages).

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { scenarios } from "@/data/scenarios";
 import { addDays } from "@/lib/dates";
 import { staticRegistry as registry } from "@/lib/domain/registry";
-import { applyWhatIf, calendarFor, runDesk, runDeskPlane, type DeskInput } from "@/lib/desk/engine";
+import { calendarFor } from "@/lib/desk/calendar";
+import { applyWhatIf, runDesk, runDeskPlane, type DeskInput } from "@/lib/desk/engine";
 import { checkEmail } from "@/lib/pipeline";
 
 const byId = (id: string) => scenarios.find((s) => s.id === id)!;
@@ -78,7 +79,8 @@ describe("time desk engine", () => {
     for (const { campaign } of scenarios) {
       const c = calendarFor(campaign);
       expect(c.start < campaign.sendDate && campaign.bookingWindow.end <= c.end).toBe(true);
-      expect(c.start.endsWith("-01") && addDays(c.end, 1).endsWith("-01")).toBe(true);
+      const whole = calendarFor(campaign, "campaign");
+      expect(whole.start.endsWith("-01") && addDays(whole.end, 1).endsWith("-01") && whole.start <= c.start && c.end <= whole.end).toBe(true);
     }
   });
 

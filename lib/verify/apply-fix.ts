@@ -6,7 +6,7 @@ import { splitSentences } from "@/lib/extract/text";
  * "replace_sentence" swaps the claim's sentence for approved copy; "remove_sentence" deletes the sentence containing
  * the claim. Returns a new draft; the caller re-checks it.
  */
-export function applyFix(draft: EmailDraft, claim: Claim, fix: SuggestedFix): EmailDraft {
+export function applyFix(draft: EmailDraft, claim: Pick<Claim, "part" | "start" | "end" | "text">, fix: SuggestedFix): EmailDraft {
   const text = draft[claim.part];
   if (text.slice(claim.start, claim.end) !== claim.text) return draft; // stale claim; caller must re-check first
   if (fix.kind === "replace") {

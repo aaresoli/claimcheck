@@ -278,6 +278,27 @@ body {
     0 14px 30px -12px rgb(23 28 51 / 0.2);
 }
 
+/*
+ * The time desk: every row is a label beside a stretch of one shared calendar, so a date is the same distance from the
+ * left edge in the ruler, the campaign's windows, the claims' strips and the records' windows. On small screens the label
+ * goes above its stretch and the calendar takes the full width.
+ */
+@utility desk-row {
+  display: grid;
+  @media (min-width: 40rem) {
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+}
+
+/* The hairline and its flag glide between days; under a dragging pointer they follow it at once. */
+.desk-cursor-x {
+  transition: left 0.15s linear;
+}
+[data-dragging] .desk-cursor-x {
+  transition: none;
+}
+
 /* The masthead link just clicked takes the underline at once (site-nav.tsx marks it); the page follows a round trip later. */
 nav[data-navigating] a[aria-current="page"]:not([data-clicked]) {
   color: var(--color-on-ink-soft);
