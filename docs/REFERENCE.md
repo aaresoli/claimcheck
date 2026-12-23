@@ -87,7 +87,7 @@ and date.
 | `npm run build && npm start` | Production build and server (fastest for a live demo) |
 | `npm test` | Run the Vitest suite |
 | `npm run typecheck` / `npm run lint` | TypeScript strict check / ESLint |
-| `npm run build:site` | The time desk as static files in `site/dist` (no server; publish by hand with the "Publish the time desk" workflow) |
+| `npm run build:site` | The time desk as static files in `site/dist` (no server). [Live copy](https://aaresoli.github.io/claimcheck/), updated by starting the "Publish the time desk" workflow by hand |
 | `npm run bench` | Time of a check by email length |
 | `npm run eval` | Evaluation over every test set → prints metrics, writes `eval-results/latest.json` |
 | `npm run eval:ablation` | Ablation: what each verification layer contributes → `eval-results/ablation.json` |

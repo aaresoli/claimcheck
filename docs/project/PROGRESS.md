@@ -786,3 +786,5 @@ The capstone is delivered; this work makes the repo stand on its own for a reade
 - [x] TD.10 Repo root tidied: `DECISIONS.md` is now `docs/DECISIONS.md` and the nine briefs, plans, logs and scripts are in
   `docs/project/`, indexed by `docs/README.md`. Pointers in code, pages and guides updated; the documents' own text is
   unchanged, and the frozen test-set protocols weren't touched.
+- [x] TD.11 Merged to `main` and published at https://aaresoli.github.io/claimcheck/ (Dec 23). Checked live at 1440 and 390 px:
+  40 fresh loads without an error, dates drag, invented claims are flagged, and typing sends nothing. Republishing stays manual.

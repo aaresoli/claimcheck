@@ -2,7 +2,10 @@
 
 **Is every claim in this marketing email true on the day it goes out?**
 
-![Dragging an email's send date from Tuesday to Friday: nine amber claims turn green. Then two invented claims are typed in and turn red at once.](docs/images/time-desk.gif)
+**[Try it in your browser](https://aaresoli.github.io/claimcheck/)**: drag the send date, or edit the email. Nothing to install, and what
+you type stays in the tab.
+
+[![Dragging an email's send date from Tuesday to Friday: nine amber claims turn green. Then two invented claims are typed in and turn red at once.](docs/images/time-desk.gif)](https://aaresoli.github.io/claimcheck/)
 
 An offer, a room rate or a loyalty perk is only true for certain dates, hotels and guests. An email can be written well,
 approved, and still be wrong on the day it's sent. ClaimCheck reads the finished email, finds the approved record behind
@@ -21,7 +24,7 @@ of its eleven claims can't go out, and on Friday all of them can.
 > MSIS capstone, Indiana University Kelley School of Business. Sponsor: Accenture. Sample data only: not Marriott data or
 > systems. ClaimCheck never sends email.
 
-## Try it
+## Run the full app
 
 Node 20 or newer. No API key, database or network needed.
 
