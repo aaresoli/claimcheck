@@ -8,7 +8,7 @@ import {
 } from "@/data/lexicon";
 import type { Brand, Currency, Feature, NormalizedValue, Source } from "@/lib/domain/schemas";
 import { dateRole, findDates } from "./dates";
-import { escapeRegExp, findPhrase, parseCount, parseNumberWords, type Sentence } from "./text";
+import { cachedRegExp, escapeRegExp, findPhrase, parseCount, parseNumberWords, type Sentence } from "./text";
 import { PRIORITY } from "./priorities";
 
 /**
@@ -930,7 +930,7 @@ export function extractGenericFree(text: string, features: Feature[]): RawClaim[
     while (words.length && ["of", "a", "an"].includes(words.at(-1)!.toLowerCase())) words.pop();
     if (!words.length) continue;
     const phrase = words.join(" ").toLowerCase();
-    if (synonyms.some(({ syn }) => new RegExp(`(?<![\\w])${escapeRegExp(syn)}(?![\\w])`, "i").test(phrase))) continue;
+    if (synonyms.some(({ syn }) => cachedRegExp(`(?<![\\w])${escapeRegExp(syn)}(?![\\w])`, "i").test(phrase))) continue;
     if (/\b(?:cancellation|cancellations|cancel)\b/i.test(phrase)) continue;
     const start = m.index!;
     const end = text.indexOf(words.at(-1)!, start + m[1].length) + words.at(-1)!.length;
@@ -958,7 +958,7 @@ export function extractGenericFree(text: string, features: Feature[]): RawClaim[
     const np = words.slice(i).filter((w) => !LEAD_STOP.has(w.toLowerCase()));
     if (!np.length) continue;
     const phrase = np.join(" ").toLowerCase();
-    if (synonyms.some(({ syn }) => new RegExp(`(?<![\\w])${escapeRegExp(syn)}(?![\\w])`, "i").test(phrase))) continue; // handled by extractFeatures
+    if (synonyms.some(({ syn }) => cachedRegExp(`(?<![\\w])${escapeRegExp(syn)}(?![\\w])`, "i").test(phrase))) continue; // handled by extractFeatures
     if (/\b(?:tax|taxes|fee|fees|gratuity|cancellation|booking|registration|enrollment|membership|sign-?up)\b/i.test(phrase)) continue;
     const start = m.index! + m[1].lastIndexOf(np[0]);
     const end = m.index! + m[0].length;

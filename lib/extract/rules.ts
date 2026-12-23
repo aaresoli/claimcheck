@@ -349,6 +349,10 @@ function conjunctMonth(clause: string, start: number, end: number, sendDate: str
   return own;
 }
 
+const LIST_LINE = /^\s*(?:[-•*·✔]\s*)?[^:]{1,40}:\s*\S/;
+/** A line of a list ("King: $159"), which may take its month from the heading that opens the list (`listLeadIn`). */
+export const isListLine = (sentence: string) => LIST_LINE.test(sentence);
+
 /**
  * For a price on a line of a list ("King: $159"), the line ending in a colon that opens the list ("November rates,
  * before taxes:"): the lines in between must follow one another with no blank line and each be a list line itself.
@@ -361,7 +365,7 @@ function listLeadIn(text: string, sentences: Sentence[], si: number): string | u
     if (!isLine(k) || !follows(k)) return undefined;
     const prev = sentences[k - 1].text;
     if (/:\s*$/.test(prev)) return prev.replace(/:\s*$/, "");
-    if (!/^\s*(?:[-•*·✔]\s*)?[^:]{1,40}:\s*\S/.test(prev)) return undefined;
+    if (!isListLine(prev)) return undefined;
   }
   return undefined;
 }
@@ -599,10 +603,21 @@ function findEmailOfferIds(draftOrText: EmailDraft | string, sources: Source[]):
   return [...offerIds];
 }
 
+/** What each claims array returned by a plain `extractClaims(draft, { campaign, registry })` was extracted from. */
+const extractions = new WeakMap<readonly Claim[], { draft: EmailDraft; campaign: Campaign; registry: Registry }>();
+
 /** Extract every claim from subject, preheader and body. Deterministic. */
 export function extractClaims(draft: EmailDraft, opts: ExtractOptions): Claim[] {
   const registry = opts.registry ?? staticRegistry;
   const emailOfferIds = opts.emailOfferIds ?? findEmailOfferIds(draft, registry.sources);
   const partOpts = { ...opts, emailOfferIds };
-  return PARTS.flatMap((part) => extractPart(draft[part], part, partOpts));
+  const claims = PARTS.flatMap((part) => extractPart(draft[part], part, partOpts));
+  if (opts.campaign && !opts.referenceDate && !opts.emailOfferIds && opts.safetyNet !== false) extractions.set(claims, { draft, campaign: opts.campaign, registry });
+  return claims;
+}
+
+/** Is this very array what `extractClaims(draft, { campaign, registry })` returned? */
+export function isExtractionOf(claims: readonly Claim[], draft: EmailDraft, campaign: Campaign, registry: Registry): boolean {
+  const from = extractions.get(claims);
+  return Boolean(from) && from!.campaign === campaign && from!.registry === registry && PARTS.every((p) => from!.draft[p] === draft[p]);
 }

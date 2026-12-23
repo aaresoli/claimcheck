@@ -3,7 +3,7 @@ import type { PartnerAgreementValue, ProtectedMarkValue, SourceOf } from "@/lib/
 import type { Registry } from "@/lib/domain/registry";
 import type { RawClaim } from "./families";
 import { PRIORITY } from "./priorities";
-import { escapeRegExp } from "./text";
+import { cachedRegExp, escapeRegExp } from "./text";
 
 const key = (s: string) => s.normalize("NFKC").toLowerCase().trim();
 const CAPITALIZED_ENTITY = /^\p{Lu}[\p{L}\p{M}\d'’.-]*(?:[ \t]+(?:(?:&|and)[ \t]+)?\p{Lu}[\p{L}\p{M}\d'’.-]*)*/u;
@@ -30,7 +30,7 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
   // Spans of approved alternatives that should NEVER be extracted as IP claims
   const alternativeSpans: Array<{ start: number; end: number }> = [];
   for (const alt of approvedAlternatives) {
-    const re = new RegExp(`\\b${escapeRegExp(alt)}\\b`, "gi");
+    const re = cachedRegExp(`\\b${escapeRegExp(alt)}\\b`, "gi");
     for (const m of text.matchAll(re)) {
       alternativeSpans.push({ start: m.index!, end: m.index! + m[0].length });
     }
@@ -68,7 +68,7 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
   ].map(key));
 
   const cuePattern = AFFILIATION_CUES.map((c) => escapeRegExp(c).replace(/ +/g, "\\s+")).join("|");
-  const cueRe = new RegExp(`\\b(${cuePattern})\\s+`, "gi");
+  const cueRe = cachedRegExp(`\\b(${cuePattern})\\s+`, "gi");
 
   for (const cm of text.matchAll(cueRe)) {
     const cueStart = cm.index!;
@@ -80,7 +80,7 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
 
     // Check if remainder starts with a known entity
     for (const ent of uniqueEntities) {
-      const entRe = new RegExp(`^${escapeRegExp(ent)}(?![\\w])`, "i");
+      const entRe = cachedRegExp(`^${escapeRegExp(ent)}(?![\\w])`, "i");
       const em = remainder.match(entRe);
       if (em) {
         entity = em[0];
@@ -172,7 +172,7 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
     const val = s.value as PartnerAgreementValue;
     // Exact approvedCopy
     if (val.approvedCopy) {
-      const re = new RegExp(`(?<![\\w])${escapeRegExp(val.approvedCopy)}(?![\\w])`, "gi");
+      const re = cachedRegExp(`(?<![\\w])${escapeRegExp(val.approvedCopy)}(?![\\w])`, "gi");
       for (const m of text.matchAll(re)) {
         const start = m.index!;
         const end = start + m[0].length;
@@ -200,7 +200,7 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
       .sort((a, b) => b.length - a.length);
 
     for (const pTerm of partnerTerms) {
-      const re = new RegExp(`(?<![\\w])${escapeRegExp(pTerm)}(?![\\w])`, "gi");
+      const re = cachedRegExp(`(?<![\\w])${escapeRegExp(pTerm)}(?![\\w])`, "gi");
       for (const m of text.matchAll(re)) {
         const start = m.index!;
         const end = start + m[0].length;
@@ -249,7 +249,7 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
       .sort((a, b) => b.length - a.length);
 
     for (const term of terms) {
-      const re = new RegExp(`(?<![\\w])${escapeRegExp(term)}(?![\\w])`, "gi");
+      const re = cachedRegExp(`(?<![\\w])${escapeRegExp(term)}(?![\\w])`, "gi");
       for (const m of text.matchAll(re)) {
         const start = m.index!;
         const end = start + m[0].length;
@@ -280,7 +280,7 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
       .sort((a, b) => b.length - a.length);
 
     for (const term of terms) {
-      const re = new RegExp(`(?<![\\w])${escapeRegExp(term)}(?![\\w])`, "gi");
+      const re = cachedRegExp(`(?<![\\w])${escapeRegExp(term)}(?![\\w])`, "gi");
       for (const m of text.matchAll(re)) {
         const start = m.index!;
         const end = start + m[0].length;
@@ -304,7 +304,7 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
 
   // 5. Unregistered third-party consumer brands
   for (const brand of UNREGISTERED_THIRD_PARTY_BRANDS) {
-    const re = new RegExp(`(?<![\\w])${escapeRegExp(brand)}(?![\\w])`, "gi");
+    const re = cachedRegExp(`(?<![\\w])${escapeRegExp(brand)}(?![\\w])`, "gi");
     for (const m of text.matchAll(re)) {
       const start = m.index!;
       const end = start + m[0].length;

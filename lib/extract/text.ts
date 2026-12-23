@@ -59,11 +59,32 @@ export function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 }
 
+const compiled = new Map<string, RegExp>();
+/** The registry's phrases number in the hundreds; past this, arbitrary phrases are being looked up, so start over. */
+const COMPILED_LIMIT = 5_000;
+
+/**
+ * A pattern compiled once and shared. The extractors look for every registry phrase in every text, so compiling per call
+ * cost more than matching did. Callers must not leave `lastIndex` set: use `matchAll` (it copies the pattern), a
+ * pattern without the "g" flag, or reset it as `findPhrase` does.
+ */
+export function cachedRegExp(source: string, flags: string): RegExp {
+  const key = `${flags}/${source}`;
+  let re = compiled.get(key);
+  if (!re) {
+    if (compiled.size >= COMPILED_LIMIT) compiled.clear();
+    compiled.set(key, (re = new RegExp(source, flags)));
+  }
+  return re;
+}
+
 /** Case-insensitive whole-phrase matches of `phrase` in `text`. */
 export function findPhrase(text: string, phrase: string): Array<{ start: number; end: number }> {
-  const re = new RegExp(`(?<![\\w&])${escapeRegExp(phrase)}(?![\\w&])`, "gi");
   const out: Array<{ start: number; end: number }> = [];
-  for (const m of text.matchAll(re)) out.push({ start: m.index!, end: m.index! + m[0].length });
+  if (!phrase) return out;
+  const re = cachedRegExp(`(?<![\\w&])${escapeRegExp(phrase)}(?![\\w&])`, "gi");
+  re.lastIndex = 0;
+  for (let m = re.exec(text); m; m = re.exec(text)) out.push({ start: m.index, end: m.index + m[0].length });
   return out;
 }
 

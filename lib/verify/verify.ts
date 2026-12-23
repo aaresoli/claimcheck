@@ -1,4 +1,4 @@
-import { extractClaims, LLM_SENTENCE_VALUE, UNREVIEWED_LLM_VALUE } from "@/lib/extract";
+import { isExtractionOf, LLM_SENTENCE_VALUE, UNREVIEWED_LLM_VALUE } from "@/lib/extract";
 import { formatApprovedWindow, formatDate, formatWindow, isValidCoverage, type Coverage } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { CLAIM_TYPE_LABEL } from "@/lib/domain/labels";
@@ -18,6 +18,7 @@ import { normalizeUrl } from "@/lib/extract/families";
 import { nextStepsFor } from "./next-steps";
 import { analyzeDetail, explainDetail } from "./detail";
 import { claimsInSentence } from "./claim-index";
+import { createRecheck } from "./recheck";
 import { describeAudience, eligibleVia, promisesBenefit, requiredAudience, type EligibleVia } from "./audience";
 
 export type { VerifyContext } from "./candidates";
@@ -1094,11 +1095,18 @@ export function verifyClaims(
   const base: VerifyContext = { campaign, registry, claims, draft, skipFixVerification: true };
   const raw = verifyPass(claims, base);
   if (options?.skipFixVerification || !draft) return raw;
-  // The same result as `verifyClaims(editedClaims, campaign, registry, edited, { skipFixVerification: true })`, one
-  // verdict at a time: fix verification often needs only a few of them (lib/verify/fix.ts).
+  // Built on the first fix that needs proving; most emails have none. When these claims are the ones extracted from this
+  // draft, their verdicts are the starting point; otherwise (claims from the AI reading) the draft is extracted afresh.
+  let recheckEdited: ReturnType<typeof createRecheck> | undefined;
   const recheck = (edited: EmailDraft) => {
-    const editedClaims = extractClaims(edited, { registry, campaign });
-    return { claims: editedClaims, verdictAt: lazyPass(editedClaims, { campaign, registry, claims: editedClaims, draft: edited, skipFixVerification: true }) };
+    recheckEdited ??= createRecheck(
+      draft,
+      campaign,
+      registry,
+      (editedClaims) => lazyPass(editedClaims, { campaign, registry, claims: editedClaims, skipFixVerification: true }),
+      isExtractionOf(claims, draft, campaign, registry) ? { claims, verdicts: raw } : undefined,
+    );
+    return recheckEdited(edited);
   };
   // `verdicts` stays index-aligned with `claims` (every claim, dates included), so the re-check can tell new problems
   // from ones the email already had.

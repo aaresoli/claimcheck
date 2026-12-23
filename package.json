@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "monitor": "tsx scripts/monitor.ts",
     "mcp": "tsx mcp/claimcheck-server.ts",
+    "bench": "tsx scripts/bench.ts",
     "eval": "tsx scripts/eval.ts",
     "export:drafter-prompt": "tsx scripts/export-drafter-prompt.ts",
     "eval:fabrication": "tsx scripts/fabrication.ts",

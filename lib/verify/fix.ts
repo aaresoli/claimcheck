@@ -1,7 +1,7 @@
 import { formatApprovedDate, formatApprovedWindow, formatWindow } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { defaultOwnerFor, findBrand, findProperty, getOwner } from "@/lib/domain/registry";
-import type { BrandFallbacks, Claim, ReasonCode, Source, SourceOf, SuggestedFix } from "@/lib/domain/schemas";
+import type { BrandFallbacks, Claim, ReasonCode, Source, SourceOf, SuggestedFix, VerdictRecord } from "@/lib/domain/schemas";
 import { ofType, type Candidate, type VerifyContext } from "./candidates";
 import { assessWebLinkPolicy, formatPhoneNumber, linkSources, suggestLink } from "./links";
 import { normalizeUrl } from "@/lib/extract/families";
@@ -665,6 +665,15 @@ function rawSuggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx
 
 const DIGIT = /^\p{Nd}$/u;
 
+const flaggedByVerdicts = new WeakMap<VerdictRecord[], Set<string>>();
+/** The claims of the unedited email that don't pass, keyed by part and text; the same for every fix of one check. */
+function alreadyFlagged({ claims, verdicts }: VerifyContext): Set<string> {
+  if (!verdicts) return new Set();
+  let flagged = flaggedByVerdicts.get(verdicts);
+  if (!flagged) flaggedByVerdicts.set(verdicts, (flagged = new Set(claims.flatMap((c, i) => (verdicts[i] && verdicts[i].result !== "PASS" ? [`${c.part}:${c.text}`] : [])))));
+  return flagged;
+}
+
 export function verifyCandidateFix(
   claim: Claim,
   cand: SuggestedFix,
@@ -714,7 +723,7 @@ export function verifyCandidateFix(
   // For replacement fixes, always include the full replacement span [claim.start, claim.start + replacement.length] —
   // when a replacement starts with the original claim text (e.g. an audience qualifier appended after "4 pm"), trimming
   // the common prefix skips past the original claim and would miss that it still fails.
-  const { claims: editedClaims, verdictAt } = ctx.recheck(editedDraft);
+  const { claims: editedClaims, verdictAt, stillPasses } = ctx.recheck(editedDraft);
   const checkStart = cand.kind === "replace" ? Math.min(regionStart, claim.start) : regionStart;
   const checkEnd = cand.kind === "replace" ? Math.max(regionEnd, claim.start + cand.replacement.length) : regionEnd;
   const touched = editedClaims.flatMap((c, i) => (c.part === claim.part && c.start <= checkEnd && c.end >= checkStart ? [i] : []));
@@ -758,10 +767,8 @@ export function verifyCandidateFix(
   }
 
   // Claims that were already non-PASS (keyed by part and text) may stay non-PASS; anything else must still pass.
-  const alreadyFlagged = new Set(
-    ctx.claims.flatMap((c, i) => (ctx.verdicts?.[i] && ctx.verdicts[i].result !== "PASS" ? [`${c.part}:${c.text}`] : [])),
-  );
-  const newProblem = editedClaims.some((c, i) => !alreadyFlagged.has(`${c.part}:${c.text}`) && verdictAt(i).result !== "PASS");
+  const flagged = alreadyFlagged(ctx);
+  const newProblem = editedClaims.some((c, i) => !stillPasses(i) && !flagged.has(`${c.part}:${c.text}`) && verdictAt(i).result !== "PASS");
   if (newProblem) return manual;
   return cand;
 }

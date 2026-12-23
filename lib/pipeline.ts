@@ -36,6 +36,7 @@ export function checkEmail(
 
 /** Add claims from another extractor (e.g., the optional LLM pass) that don't overlap rule-based ones. */
 export function mergeClaims(base: Claim[], extra: Claim[]): Claim[] {
+  if (!extra.length) return base;
   const out = [...base];
   for (const c of extra) {
     if (out.some((b) => b.part === c.part && c.start < b.end && b.start < c.end)) continue;

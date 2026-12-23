@@ -65,7 +65,7 @@ function fromPriceTest(claim: Claim, ctx: VerifyContext): { reason: FromPriceRea
 }
 
 /** Nights a price claim covers: explicit in the claim, else from a linked package, else one night. */
-export function nightsFor(claim: Claim, ctx: VerifyContext): number {
+export function nightsFor(claim: Claim, ctx: Pick<VerifyContext, "registry">): number {
   if (claim.value.kind !== "money") return 1;
   if (claim.value.nights) return claim.value.nights;
   if (claim.value.per === "night") return 1;
@@ -89,6 +89,19 @@ function addsFeeInSentence(claim: Claim, money: Extract<Claim["value"], { kind: 
   );
 }
 
+/** Words that make a total elsewhere in the email the total of a stay, not of something else. */
+const NAMES_A_STAY = /\b(room|rooms|night|nightly|stay|destination|resort)\b/i;
+
+type MoneyClaim = Claim & { value: Extract<Claim["value"], { kind: "money" }> };
+/** A claim that states a total room or package price: the only kind that can disclose another claim's fee. */
+const isStatedTotal = (c: Claim): c is MoneyClaim =>
+  c.extractor !== "llm" && c.value.kind === "money" && PRICE_ROLES.has(c.value.role) && c.value.qualifier === "total" && !c.value.featureId;
+
+/** Everything `statesTotal` can read from claims outside its own sentence, as comparable keys. */
+export function totalPriceKeys(claims: readonly Claim[], registry: Registry): Set<string> {
+  return new Set(claims.filter(isStatedTotal).map((c) => [c.value.amount, c.value.currency, nightsFor(c, { registry }), NAMES_A_STAY.test(c.text)].join("|")));
+}
+
 /** Does the email state a total price (including the mandatory fee) for this price claim? */
 function statesTotal(claim: Claim, ctx: VerifyContext, feePerNight: number): boolean {
   if (claim.value.kind !== "money") return true;
@@ -99,14 +112,10 @@ function statesTotal(claim: Claim, ctx: VerifyContext, feePerNight: number): boo
   return ctx.claims.some(
     (c) =>
       c.id !== claim.id &&
-      c.extractor !== "llm" &&
-      c.value.kind === "money" &&
-      PRICE_ROLES.has(c.value.role) &&
-      c.value.qualifier === "total" &&
-      !c.value.featureId &&
+      isStatedTotal(c) &&
       c.value.currency === claimMoney.currency &&
       nightsFor(c, ctx) === nightsFor(claim, ctx) &&
-      (c.sentenceId === claim.sentenceId || /\b(room|rooms|night|nightly|stay|destination|resort)\b/i.test(c.text)) &&
+      (c.sentenceId === claim.sentenceId || NAMES_A_STAY.test(c.text)) &&
       Math.abs(c.value.amount - expected) < 0.005,
   );
 }
