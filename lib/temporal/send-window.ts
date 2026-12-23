@@ -1,7 +1,7 @@
 import { addDays } from "@/lib/dates";
 import type { Registry } from "@/lib/domain/registry";
-import type { Campaign, Claim, DateWindow, EmailDraft, EmailPart, LinkProposal, ReasonCode, Verdict, VerdictRecord } from "@/lib/domain/schemas";
-import { verifyClaims } from "@/lib/verify/verify";
+import type { Campaign, Claim, DateWindow, EmailDraft, EmailPart, LinkProposal, ReasonCode, Verdict } from "@/lib/domain/schemas";
+import { judgeClaims, verifyClaims, type Judgement } from "@/lib/verify/verify";
 import { applyLinks } from "@/lib/link/apply";
 import { freshnessPolicy, staleFrom } from "./staleness";
 
@@ -17,10 +17,10 @@ import { freshnessPolicy, staleFrom } from "./staleness";
  * person-attested record (`lastVerified + maxAgeDays`, E12), and a deadline stated in the copy (a date claim whose end
  * is before the send date has passed, `isPastDeadline` in lib/verify/verify.ts). So the report evaluates the start of
  * the range plus every date where a publish window opens (its start) or has just closed (its end + 1), a record first
- * becomes too old, or the day after a stated date range ends. These are the send-date dependencies known today; a
- * test compares the result with a day-by-day sweep on several scenarios and an email with an early deadline, but a new
- * send-date rule in the verifier must add its own breakpoint here. Claims are extracted once: the text doesn't change
- * with the send date, only the date it is judged on.
+ * becomes too old, or the day after a stated date range ends, plus every date when the copy counts from its own send date.
+ * These are the send-date dependencies known today; tests compare the result with a day-by-day sweep, but a new
+ * send-date rule in the verifier must add its own breakpoint to `sendDateBreakpoints`. Claims are extracted once: the
+ * text doesn't change with the send date, only the date it is judged on.
  *
  * Some problems don't depend on the send date at all (a missing fee disclosure, restricted wording, a contradicted
  * price): a claim that fails on every date in the range is reported as `persistent`, and the send window is computed
@@ -81,7 +81,10 @@ export { worstOf } from "@/lib/domain/severity";
 /**
  * Dates on which verdicts can change, inside (start, end]: a publish window opening, the day after one closes, the
  * first day a person-attested record is too old to rely on (`lastVerified + maxAgeDays + 1`, E12), or the day after a
- * date range stated in the copy ends (its deadline has passed).
+ * date range stated in the copy ends (its deadline has passed). Wording that is itself measured from the send date adds
+ * its own: a last-call line or a named weekday becomes true a few days before the deal ends, and a claim of recent
+ * renovation stops being true some months after the work, on dates no window marks, so every date is judged; a price tied to a
+ * month reads the send date's month, which changes on the first.
  */
 export function sendDateBreakpoints(registry: Registry, start: string, end: string, claims: readonly Claim[] = []): string[] {
   const points = new Set<string>([start]);
@@ -92,13 +95,17 @@ export function sendDateBreakpoints(registry: Registry, start: string, end: stri
     const stale = freshnessPolicy(s)?.maintainedBy === "person" ? staleFrom(s) : null;
     for (const d of [s.publishWindow.start, addDays(s.publishWindow.end, 1), ...(stale ? [stale] : [])]) add(d);
   }
-  for (const c of claims) if (c.value.kind === "date_range" && !c.value.invalid) add(addDays(c.value.end, 1));
+  for (const { value: v } of claims) {
+    if (v.kind === "date_range" && !v.invalid) add(addDays(v.end, 1));
+    if ((v.kind === "urgency" && !v.scarcity) || v.kind === "renovation") for (let d = start; d <= end; d = addDays(d, 1)) add(d);
+    if (v.kind === "money" && v.stayMonth) for (let d = start; d <= end; d = addDays(d, 1)) if (d.endsWith("-01")) add(d);
+  }
   return [...points].sort();
 }
 
-const sameVerdicts = (a: VerdictRecord[], b: VerdictRecord[]) => a.every((v, i) => v.result === b[i].result && v.reasonCode === b[i].reasonCode);
+const sameVerdicts = (a: Judgement[], b: Judgement[]) => a.every((v, i) => v.result === b[i].result && v.reasonCode === b[i].reasonCode);
 
-function changesBetween(claims: Claim[], before: VerdictRecord[], after: VerdictRecord[], date: string, registry: Registry, skip: Set<string>): SendWindowChange[] {
+function changesBetween(claims: Claim[], before: Judgement[], after: Judgement[], date: string, registry: Registry, skip: Set<string>): SendWindowChange[] {
   const out: SendWindowChange[] = [];
   claims.forEach((c, i) => {
     const a = before[i];
@@ -132,14 +139,13 @@ export function sendWindowReport(
   const bookingEnd = campaign.bookingWindow.end;
   const end = bookingEnd <= horizonEnd ? bookingEnd : horizonEnd;
   const dates = sendDateBreakpoints(registry, start, end, claims);
-  const runs = dates.map((sendDate) => {
+  const runs = dates.map((sendDate): Judgement[] => {
     const dated = { ...campaign, sendDate };
-    const verdicts = verifyClaims(claims, dated, registry);
-    return draft && links?.length ? applyLinks(draft, dated, registry, claims, verdicts, links).verdicts : verdicts;
+    return draft && links?.length ? applyLinks(draft, dated, registry, claims, verifyClaims(claims, dated, registry), links).verdicts : judgeClaims(claims, dated, registry);
   });
 
   // Merge consecutive evaluations with identical verdicts; keep each run's first and last verdicts for its edges.
-  const segs: Array<SendWindowSegment & { first: VerdictRecord[]; last: VerdictRecord[] }> = [];
+  const segs: Array<SendWindowSegment & { first: Judgement[]; last: Judgement[] }> = [];
   dates.forEach((d, i) => {
     const segEnd = i + 1 < dates.length ? addDays(dates[i + 1], -1) : end;
     const prev = segs.at(-1);

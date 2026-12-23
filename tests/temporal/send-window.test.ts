@@ -61,6 +61,20 @@ describe("send-window analysis (verdicts across send dates)", () => {
     }
   }, 60_000);
 
+  it("is exact for wording measured from the send date, which turns true on a day no window marks", () => {
+    // The deal books through Dec 20: "last chance" is true in its final week, "ends tomorrow" on its last days.
+    const s = byId("w-holiday-clean");
+    const campaign = { ...s.campaign, sendDate: "2026-12-16", bookingWindow: { start: "2026-12-01", end: "2026-12-20" } };
+    for (const line of ["Last chance: the Holiday Weekend Takeover ends soon.", "The Holiday Weekend Takeover ends tomorrow.", "The Holiday Weekend Takeover ends Sunday."]) {
+      const { claims, r } = report({ subject: "This week", preheader: "", body: line }, campaign);
+      expect((r.window ?? r.nearest)!.start > "2026-12-01", line).toBe(true);
+      for (const d of days(r.range.start, r.range.end)) {
+        const seg = r.segments.find((x) => x.start <= d && d <= x.end)!;
+        expect(verifyClaims(claims, { ...campaign, sendDate: d }, staticRegistry).map((v) => v.reasonCode), `${line} on ${d}`).toEqual(seg.reasons);
+      }
+    }
+  });
+
   it("segments tile the range with no gaps or overlaps, and never run past the booking window", () => {
     for (const s of scenarios) {
       const { r } = report(s.draft, s.campaign);

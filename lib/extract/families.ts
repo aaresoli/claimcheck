@@ -62,7 +62,20 @@ const URL_RE =
 const URL_TRAILING = /[.,;:!?'"\u2019\u201d]+$/;
 
 /** Canonical form for matching against the link repository: https, lower-case host without "www.", no query, fragment or trailing slash. */
-export function normalizeUrl(raw: string): { url: string; host: string; key: string } | null {
+export function normalizeUrl(raw: string): NormalizedUrl | null {
+  let known = normalizedUrls.get(raw);
+  if (known === undefined) {
+    if (normalizedUrls.size >= 2_000) normalizedUrls.clear();
+    normalizedUrls.set(raw, (known = parseLink(raw)));
+  }
+  return known;
+}
+
+type NormalizedUrl = Readonly<{ url: string; host: string; key: string }>;
+/** The link repository's addresses are compared with every link of every check; each is parsed once. */
+const normalizedUrls = new Map<string, NormalizedUrl | null>();
+
+function parseLink(raw: string): NormalizedUrl | null {
   const trimmed = raw.replace(URL_TRAILING, "");
   try {
     if (/^(?:javascript:|data:|file:)/i.test(trimmed)) {

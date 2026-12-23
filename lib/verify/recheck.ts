@@ -1,5 +1,5 @@
 import type { Registry } from "@/lib/domain/registry";
-import type { Campaign, Claim, EmailDraft, VerdictRecord } from "@/lib/domain/schemas";
+import type { Campaign, Claim, EmailDraft, Verdict } from "@/lib/domain/schemas";
 import { extractClaims } from "@/lib/extract";
 import { IncrementalExtractor } from "@/lib/extract/incremental";
 import { claimsInSentence, referencedIds } from "./claim-index";
@@ -8,13 +8,14 @@ import { totalPriceKeys } from "./legal";
 /** An edited email, checked again without computing any fixes. */
 export interface Recheck {
   claims: Claim[];
-  /** The verdict `verifyClaims` gives `claims[index]`, computed on first use. */
-  verdictAt: (index: number) => Pick<VerdictRecord, "result">;
+  /** The result `verifyClaims` gives `claims[index]`, computed on first use. */
+  verdictAt: (index: number) => Judged;
   /** True when claim `index` is known to pass without judging it again; false says nothing. */
   stillPasses: (index: number) => boolean;
 }
 
-type LazyPass = (claims: Claim[]) => (index: number) => VerdictRecord;
+type Judged = { result: Verdict };
+type LazyPass = (claims: Claim[]) => (index: number) => Judged;
 
 const PASSED = { result: "PASS" } as const;
 
@@ -31,7 +32,7 @@ const PASSED = { result: "PASS" } as const;
  * A new email-wide input to a verdict must be added here; the differential test in tests/verify/incremental.test.ts
  * compares every kept PASS with a full verification.
  */
-export function createRecheck(draft: EmailDraft, campaign: Campaign, registry: Registry, lazyPass: LazyPass, known?: { claims: Claim[]; verdicts: VerdictRecord[] }): (edited: EmailDraft) => Recheck {
+export function createRecheck(draft: EmailDraft, campaign: Campaign, registry: Registry, lazyPass: LazyPass, known?: { claims: Claim[]; verdicts: Judged[] }): (edited: EmailDraft) => Recheck {
   const base = known?.claims ?? extractClaims(draft, { campaign, registry });
   const verdictOf = known ? (i: number) => known.verdicts[i] : lazyPass(base);
   const extractor = new IncrementalExtractor(draft, base, campaign, registry);
@@ -50,7 +51,7 @@ export function createRecheck(draft: EmailDraft, campaign: Campaign, registry: R
     const editedTotals = totalPriceKeys(claims, registry);
     const settled = editedRefs.length === refs.size && editedRefs.every((id) => refs.has(id)) && [...totals].every((t) => editedTotals.has(t));
     const stillPasses = (i: number) => settled && origin[i] >= 0 && passes(origin[i]);
-    let judge: ((index: number) => VerdictRecord) | undefined;
+    let judge: ReturnType<LazyPass> | undefined;
     return { claims, stillPasses, verdictAt: (i) => (stillPasses(i) ? PASSED : (judge ??= lazyPass(claims))(i)) };
   };
 }

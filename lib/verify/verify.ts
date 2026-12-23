@@ -938,11 +938,24 @@ function explainReason(claim: Claim, analysis: Analysis, reasonCode: VerdictReco
   }
 }
 
-export function verifyClaim(claim: Claim, emailCtx: VerifyContext): VerdictRecord {
+/** What a check decides about a claim, before anything is written about it. */
+export type Judgement = Pick<VerdictRecord, "result" | "reasonCode" | "matchedSourceIds">;
+
+function judge(claim: Claim, emailCtx: VerifyContext) {
   // The checks and explanation describe the campaign as this claim sees it, the same one its sources were judged by.
   const ctx = withClaimCampaign(claim, emailCtx);
   const analysis = analyzeClaim(claim, ctx);
   const decision = decide(analysis.flags);
+  const matchedSourceIds = [
+    ...analysis.matched.flatMap((m) => (m.inputSources?.length ? m.inputSources.map((s) => s.id) : [m.source.id])),
+    ...(analysis.feeSource ? [analysis.feeSource.id] : []),
+    ...(analysis.legalSource && decision.reasonCode !== "VERIFIED" ? [analysis.legalSource.id] : []),
+  ].filter((id, i, arr) => arr.indexOf(id) === i);
+  return { ctx, analysis, decision, matchedSourceIds };
+}
+
+export function verifyClaim(claim: Claim, emailCtx: VerifyContext): VerdictRecord {
+  const { ctx, analysis, decision, matchedSourceIds } = judge(claim, emailCtx);
   const reg = ctx.registry;
   const auth = authorityFor(analysis.category);
 
@@ -961,12 +974,6 @@ export function verifyClaim(claim: Claim, emailCtx: VerifyContext): VerdictRecor
     routing.because = `It names ${entity.kind === "property" ? "another hotel" : "another brand"}, and brand naming is decided by the brand's standards owner.`;
   }
   const ownerId = routing.ownerId;
-
-  const matchedSourceIds = [
-    ...analysis.matched.flatMap((m) => (m.inputSources?.length ? m.inputSources.map((s) => s.id) : [m.source.id])),
-    ...(analysis.feeSource ? [analysis.feeSource.id] : []),
-    ...(analysis.legalSource && decision.reasonCode !== "VERIFIED" ? [analysis.legalSource.id] : []),
-  ].filter((id, i, arr) => arr.indexOf(id) === i);
 
   let fix = suggestFix(claim, analysis, decision.reasonCode, ctx) satisfies SuggestedFix;
   if (claim.value.kind === "date_range" && fix.kind === "replace") {
@@ -1037,18 +1044,18 @@ const DATABLE_TYPES = new Set(["offer", "loyalty_perk", "rate"]);
  * other claims of its own sentence (`sentenceSources`, read in candidates.ts), so those claims are verified first.
  * Fix verification (lib/verify/fix.ts) often needs only a few verdicts of an edited email, which is why this is lazy.
  */
-function lazyPass(claims: Claim[], ctx: VerifyContext): (index: number) => VerdictRecord {
+function lazyPass<V extends Judgement>(claims: Claim[], ctx: VerifyContext, verify: (claim: Claim, ctx: VerifyContext) => V): (index: number) => V {
   // A verdict is stored under its claim's id: the last date claim with that id, else the last other claim with it
   // (ids are spans, so they are unique in practice).
   const lastDate = new Map<string, Claim>();
   const lastOther = new Map<string, Claim>();
   for (const c of claims) (c.value.kind === "date_range" ? lastDate : lastOther).set(c.id, c);
-  const done = new Map<Claim, VerdictRecord>();
+  const done = new Map<Claim, V>();
   const sentenceSources = new Map<string, string[]>();
   const dateCtx: VerifyContext = { ...ctx, sentenceSources };
   const nonDate = (c: Claim) => {
     let v = done.get(c);
-    if (!v) done.set(c, (v = verifyClaim(c, ctx)));
+    if (!v) done.set(c, (v = verify(c, ctx)));
     return v;
   };
   return (index) => {
@@ -1068,15 +1075,29 @@ function lazyPass(claims: Claim[], ctx: VerifyContext): (index: number) => Verdi
       }
       sentenceSources.set(c.sentenceId, [...new Set(ids)]);
     }
-    done.set(c, (v = verifyClaim(c, dateCtx)));
+    done.set(c, (v = verify(c, dateCtx)));
     return v;
   };
 }
 
 /** Every verdict of one pass, index-aligned with `claims`. */
 function verifyPass(claims: Claim[], ctx: VerifyContext): VerdictRecord[] {
-  const verdictAt = lazyPass(claims, ctx);
+  const verdictAt = lazyPass(claims, ctx, verifyClaim);
   return claims.map((_, i) => verdictAt(i));
+}
+
+const judgement = (claim: Claim, ctx: VerifyContext): Judgement => {
+  const { decision, matchedSourceIds } = judge(claim, ctx);
+  return { result: decision.result, reasonCode: decision.reasonCode, matchedSourceIds };
+};
+
+/**
+ * The result, reason and sources `verifyClaims` gives each claim, without the explanations, checks and fixes: what a
+ * sweep over many campaign dates (lib/temporal) or a fix re-check needs, at a fraction of the cost.
+ */
+export function judgeClaims(claims: Claim[], campaign: Campaign, registry: Registry = staticRegistry): Judgement[] {
+  const at = lazyPass(claims, { campaign, registry, claims }, judgement);
+  return claims.map((_, i) => at(i));
 }
 
 /**
@@ -1103,7 +1124,7 @@ export function verifyClaims(
       draft,
       campaign,
       registry,
-      (editedClaims) => lazyPass(editedClaims, { campaign, registry, claims: editedClaims, skipFixVerification: true }),
+      (editedClaims) => lazyPass(editedClaims, { campaign, registry, claims: editedClaims }, judgement),
       isExtractionOf(claims, draft, campaign, registry) ? { claims, verdicts: raw } : undefined,
     );
     return recheckEdited(edited);
