@@ -56,12 +56,14 @@ export interface Tick {
 
 export function ticksOf(scale: Scale): Tick[] {
   const daily = scale.days <= 100;
+  // A name needs about an eighth of the calendar; at its right edge there is no room for one.
+  const roomForName = (i: number) => scale.days - i > scale.days / 8;
   const ticks: Tick[] = [];
   for (let i = 0; i < scale.days; i++) {
     const date = scale.dateAt(i);
     const day = Number(date.slice(8));
     // A calendar that opens inside a month names it at its edge, if there is room before the next name.
-    if (day === 1 || (i === 0 && day < 26)) ticks.push({ date, kind: "month", label: MONTHS[Number(date.slice(5, 7)) - 1] });
+    if (day === 1 || (i === 0 && day < 26)) ticks.push({ date, kind: "month", ...(roomForName(i) ? { label: MONTHS[Number(date.slice(5, 7)) - 1] } : {}) });
     else if (day % 7 === 1 && i > 1) ticks.push({ date, kind: "week", ...(daily ? { label: String(day) } : {}) });
     else if (daily) ticks.push({ date, kind: "day" });
   }

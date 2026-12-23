@@ -12,7 +12,7 @@ test("the front page's email turns from wrong to right on the day its headline n
   await page.getByRole("button", { name: "Move the send date to Fri, Nov 27" }).click();
   await expect(says(page)).toHaveText("All 11 claims hold on Fri, Nov 27.");
   await expect(sendDate(page)).toHaveAttribute("aria-valuetext", "Friday, Nov 27, 2026");
-  await expect(page.getByText("It works from Nov 27 to Dec 1.")).toBeVisible();
+  await expect(page.getByText("They hold from Nov 27 to Dec 1.")).toBeVisible();
 });
 
 test("the send date moves by keyboard and by dragging, and stops when booking closes", async ({ page }) => {
@@ -82,6 +82,20 @@ test("a suggested fix, a withdrawn record and an amount change each change the v
   await expect(page.getByRole("button", { name: /(Escalate|Clarify): \$289 per night/ })).toBeVisible();
 });
 
+test("true claims are not enough: the desk says what the email itself still lacks", async ({ page }) => {
+  await page.goto("/desk");
+  await ready(page);
+  await page.getByLabel("Email", { exact: true }).selectOption({ label: "Franchise template without an opt-out" });
+  await expect(says(page)).toHaveText("All 9 claims hold on Tue, Oct 20, but the email isn’t ready.");
+  await expect(page.getByRole("listitem").filter({ hasText: /missing\./ })).toHaveCount(1);
+  await page.getByLabel("Email", { exact: true }).selectOption({ label: "Ambassador-only perk without segment" });
+  await expect(page.getByText("Audience: not set.")).toBeVisible();
+  await page.getByLabel("Sent to").selectOption({ label: "Marriott Bonvoy members" });
+  // The sentence limits the perk itself, so once an audience is set nothing is left open.
+  await expect(page.getByText("Audience: not set.")).toHaveCount(0);
+  await expect(says(page)).toHaveText("All 3 claims hold on Tue, Nov 10.");
+});
+
 test("a desk travels in its link, and the map moves the campaign to dates that work", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/desk");
@@ -120,7 +134,7 @@ test("a blank desk says what to do, and a damaged link is ignored", async ({ pag
   await page.getByLabel("Email", { exact: true }).selectOption({ label: "Start with a blank email" });
   await expect(says(page)).toContainText("No claims yet.");
   await page.getByRole("textbox", { name: "Body" }).fill("The rooftop pool is open all year.");
-  await expect(says(page)).toContainText("1 claim");
+  await expect(says(page)).toContainText("The one claim holds on");
 });
 
 test("the desk fits a phone, and its strips can be read as a table", async ({ page }) => {

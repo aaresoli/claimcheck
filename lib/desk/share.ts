@@ -1,4 +1,4 @@
-import type { AudienceSegment, Campaign, DateWindow, EmailDraft } from "@/lib/domain/schemas";
+import type { AudienceSegment, Campaign, DateWindow, EliteTier, EmailDraft } from "@/lib/domain/schemas";
 import { calendarFor } from "./calendar";
 import type { DeskInput, WhatIf } from "./engine";
 
@@ -77,10 +77,11 @@ function segmentIn(v: unknown): { audienceSegment: AudienceSegment } | null {
   return segment ? { audienceSegment: segment } : null;
 }
 
+// Typed against the schema rather than read from it, so the page doesn't load the validator.
+const TIERS: Record<EliteTier, true> = { Silver: true, Gold: true, Platinum: true, Titanium: true, Ambassador: true };
+
 export const AUDIENCES: ReadonlyArray<{ id: string; label: string; segment: AudienceSegment }> = [
   { id: "all_guests", label: "All guests", segment: { kind: "all_guests" } },
   { id: "members", label: "Marriott Bonvoy members", segment: { kind: "members" } },
-  { id: "Silver", label: "Silver Elite and above", segment: { kind: "min_tier", minTier: "Silver" } },
-  { id: "Gold", label: "Gold Elite and above", segment: { kind: "min_tier", minTier: "Gold" } },
-  { id: "Platinum", label: "Platinum Elite and above", segment: { kind: "min_tier", minTier: "Platinum" } },
+  ...(Object.keys(TIERS) as EliteTier[]).map((minTier) => ({ id: minTier, label: minTier === "Ambassador" ? "Ambassador Elite" : `${minTier} Elite and above`, segment: { kind: "min_tier" as const, minTier } })),
 ];

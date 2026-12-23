@@ -33,7 +33,7 @@ export function DatePlane({
   const { nearest, texts } = plane;
   const [over, setOver] = useState<{ send: string; stay: string; x: number; y: number } | null>(null);
   const never = useMemo(() => new Set(plane.never), [plane]);
-  const months = useMemo(() => ticksOf(scale).filter((t) => t.kind === "month"), [scale]);
+  const months = useMemo(() => ticksOf(scale).filter((t) => t.kind === "month" && t.label), [scale]);
   const failingAt = (send: string, stay: string) => plane.cells[sameRun(plane.stays, stay)]?.[sameRun(plane.sends, send)];
   const at = (e: PointerEvent) => {
     const box = track.current!.getBoundingClientRect();

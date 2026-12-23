@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { addDays, formatApprovedDate, formatDay, formatWindow, windowDays } from "@/lib/dates";
-import type { Campaign, EmailDraft } from "@/lib/domain/schemas";
+import type { Campaign, EmailDraft, Verdict } from "@/lib/domain/schemas";
 import type { DeskClaim, DeskInput, DeskPlane, DeskResult, WhatIf } from "@/lib/desk/engine";
 import { calendarFor, scaleOf, type CalendarView } from "@/lib/desk/calendar";
 import { AUDIENCES, decodeDesk, encodeDesk } from "@/lib/desk/share";
@@ -16,7 +16,7 @@ import { ClaimDetail } from "./claim-detail";
 import { EmailEditor } from "./email-editor";
 import { DatePlane } from "./plane";
 import { DeskRow, Ruler, SendFlag, WindowBar } from "./ruler";
-import { ClaimStrip, describeRun, StripKey, StripTable } from "./strips";
+import { ClaimStrip, describeRun, StampSign, StripKey, StripTable } from "./strips";
 
 export interface DeskHotel {
   id: string;
@@ -143,6 +143,13 @@ export function TimeDesk({ start, examples, hotels, onOpenFull }: { start: DeskS
   const current = result.claims.findIndex((c) => c.id === selected);
   const marks = result.claims.map((c, i) => ({ id: c.id, part: c.part, start: c.start, end: c.end, verdict: verdicts[i] }));
   const hotel = hotels.find((h) => h.id === campaign.propertyId);
+  // What is wrong with the email rather than with a claim in it.
+  const gaps: Array<{ id: string; verdict: Verdict; title: string; detail: string }> = !result.draft.body.trim()
+    ? []
+    : [
+        ...result.missing.map((m) => ({ id: m.id, verdict: "ESCALATE" as const, title: `${m.label}:`, detail: m.detail.replace(/^Missing\. /, "missing. ") })),
+        ...(campaign.audienceSegment ? [] : [{ id: "audience", verdict: "CLARIFY" as const, title: "Audience: not set.", detail: "Until it is, perks can’t be checked against the people who get this email." }]),
+      ];
   const tried = changesIn(whatIf);
 
   const load = (id: string) => {
@@ -245,8 +252,8 @@ export function TimeDesk({ start, examples, hotels, onOpenFull }: { start: DeskS
             {total === 0
               ? "No claims yet. Write a price, an offer or a hotel fact and its strip appears here."
               : failing === 0
-                ? `All ${total} claims hold on ${formatDay(send)}.`
-                : `${failing} of ${total} claims can’t go out on ${formatDay(send)}.`}
+                ? `${total === 1 ? "The one claim holds" : `All ${total} claims hold`} on ${formatDay(send)}${gaps.length ? ", but the email isn’t ready" : ""}.`
+                : `${total === 1 ? "The one claim" : `${failing} of ${total} claims`} can’t go out on ${formatDay(send)}.`}
           </p>
           {target && (
             <button type="button" className={buttonClass("primary", "md")} onClick={() => glideTo(target)}>
@@ -255,11 +262,26 @@ export function TimeDesk({ start, examples, hotels, onOpenFull }: { start: DeskS
           )}
           {!target && worksNow && failing === 0 && (
             <p className="text-sm text-ink-soft">
-              {worksNow.start === worksNow.end ? "It works on this day only." : `It works from ${formatApprovedDate(worksNow.start)} to ${formatApprovedDate(worksNow.end)}.`}
+              {worksNow.start === worksNow.end ? "On this day only." : `${total === 1 ? "It holds" : "They hold"} from ${formatApprovedDate(worksNow.start)} to ${formatApprovedDate(worksNow.end)}.`}
             </p>
           )}
           {!target && failing > 0 && <p className="max-w-64 text-sm leading-5 text-ink-soft">No send date fixes {failing === 1 ? "it" : "them"}: the wording or the record has to change.</p>}
         </div>
+
+        {gaps.length > 0 && (
+          <ul className="mb-4 space-y-1.5 text-sm leading-6 text-ink-soft">
+            {gaps.map((g) => (
+              <li key={g.id} className="flex gap-2">
+                <span className="mt-[3px]">
+                  <StampSign verdict={g.verdict} />
+                </span>
+                <span className="min-w-0">
+                  <span className="font-medium text-ink">{g.title}</span> {g.detail}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {tried > 0 && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-l-4 border-accent bg-accent-soft px-3 py-2 text-[0.8125rem] text-ink">

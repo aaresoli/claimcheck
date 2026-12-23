@@ -780,4 +780,6 @@ The capstone is delivered; this work makes the repo stand on its own for a reade
   build the checker.
 - [x] TD.8 Dependency patches: `hono`, `cross-spawn`, `semver` and transitive packages (npm audit: 0). `vite` is now a
   direct dev dependency at the version Vitest already used.
-- [x] Checks: typecheck, lint, Vitest 1418/1418, both builds, Playwright 88/88, 250 emails byte-identical to `333320a`.
+- [x] TD.9 Found by trying every sample email on the desk: true claims alone read as "ready" for an email with no
+  opt-out. The desk now also reports the email-level checks and an audience that isn't set, and offers every elite tier.
+- [x] Checks: typecheck, lint, Vitest 1437/1437, both builds, Playwright 89/89, 250 emails byte-identical to `333320a`.

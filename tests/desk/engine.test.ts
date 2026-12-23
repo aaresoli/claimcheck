@@ -19,6 +19,12 @@ describe("time desk engine", () => {
     expect(runDesk(inputFor(id)).claims.map((c) => [c.text, c.verdict, c.reason])).toEqual(claims.map((c, i) => [c.text, verdicts[i].result, verdicts[i].reasonCode]));
   });
 
+  it.each(scenarios.map((s) => [s.id] as const))("%s: reports the email-level gaps the product's own check reports", (id) => {
+    const { draft, campaign } = byId(id);
+    const failed = checkEmail(draft, campaign, registry).emailChecks.filter((c) => c.status === "fail");
+    expect(runDesk(inputFor(id)).missing.map((m) => m.id)).toEqual(failed.map((c) => c.id));
+  });
+
   it("draws strips that agree with moving the send date there, and cover the calendar up to the end of booking", () => {
     for (const id of ["w-black-friday-early", "w-holiday-clean", "cy-december-rates"]) {
       const input = inputFor(id);

@@ -70,12 +70,14 @@ describe("desk view", () => {
   });
 
   it("lays every day of the calendar inside its width, in order", () => {
-    const scale = scaleOf({ start: "2026-10-20", end: "2026-12-05" });
-    expect([scale.days, scale.left(scale.start), scale.right(scale.end)]).toEqual([47, 0, 100]);
+    const scale = scaleOf({ start: "2026-10-20", end: "2026-12-08" });
+    expect([scale.days, scale.left(scale.start), scale.right(scale.end)]).toEqual([50, 0, 100]);
     expect(scale.left("2025-01-01")).toBe(0);
     expect(scale.right("2030-01-01")).toBe(100);
     for (let i = 0; i < scale.days; i++) expect(scale.index(scale.dateAt(i))).toBe(i);
     expect(ticksOf(scale).filter((t) => t.kind === "month").map((t) => t.label)).toEqual(["October", "November", "December"]);
+    // A month that starts at the right edge gets its line but not its name.
+    expect(ticksOf(scaleOf({ start: "2026-10-20", end: "2026-12-03" })).filter((t) => t.kind === "month").map((t) => t.label)).toEqual(["October", "November", undefined]);
   });
 });
 

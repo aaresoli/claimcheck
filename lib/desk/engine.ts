@@ -5,6 +5,7 @@ import { extractClaims } from "@/lib/extract";
 import { authorityPlane, nearestCleanDates, type AuthorityPlane } from "@/lib/temporal/authority-plane";
 import { sendWindowReport } from "@/lib/temporal/send-window";
 import { windowDays } from "@/lib/dates";
+import { emailChecks } from "@/lib/verify/email-checks";
 import { verifyClaims } from "@/lib/verify/verify";
 
 /**
@@ -84,6 +85,8 @@ export interface DeskResult {
   next: DateWindow | null;
   /** Claims no send date fixes. */
   stuck: number;
+  /** What the email as a whole still lacks, such as an opt-out: it can't go out without it, however true its claims are. */
+  missing: Array<{ id: string; label: string; detail: string }>;
   records: number;
   ms: number;
 }
@@ -137,6 +140,7 @@ export function runDesk(input: DeskInput, base: Registry = staticRegistry): Desk
   const report = sendWindowReport(claims, campaign, registry, {
     horizon: { before: daysBetween(calendar.start, campaign.sendDate), after: daysBetween(campaign.sendDate, calendar.end) },
   });
+  const missing = emailChecks(draft, campaign, registry).flatMap((c) => (c.status === "fail" ? [{ id: c.id, label: c.label, detail: c.detail }] : []));
   const ms = performance.now() - started;
 
   const byId = new Map(registry.sources.map((s) => [s.id, s]));
@@ -169,7 +173,7 @@ export function runDesk(input: DeskInput, base: Registry = staticRegistry): Desk
       strip,
     };
   });
-  return { draft, campaign, claims: described, counts, works: report.window, next: report.nearest, stuck: report.persistent.length, records: registry.sources.length, ms };
+  return { draft, campaign, claims: described, counts, works: report.window, next: report.nearest, stuck: report.persistent.length, missing, records: registry.sources.length, ms };
 }
 
 export interface DeskPlane extends AuthorityPlane {
