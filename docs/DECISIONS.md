@@ -2514,6 +2514,17 @@ The second reader's reports become notes beside the verdicts. The function that 
 input and has no way to return one. An unanswered question blocks approval as a CLARIFY does, and a person's reason for
 dismissing it goes into the audit record.
 
+### Questions belong to the text, answers too
+A model can answer differently, or not at all, when the same text is checked twice. So a check takes over the questions its
+newest earlier check of the same text and campaign asked, with their answers, and they count in the results fingerprint, the
+gate, the queue and the audit record. Approving from an older check that never asked them is refused. An answer doesn't
+survive an edit: a reason such as "the total is stated below" can be made untrue by a change elsewhere, and only a person can
+tell. The old reason is filled in, so confirming it takes one click. An agreement with a flagged claim isn't turned into a
+question when the owner's record later settles that claim.
+
+A franchise submission is compared on the rules' results alone. The marketer's and the reviewer's readings may differ, and
+every question from either has to be answered.
+
 ### Its words are not shown
 The screen shows the email's own text, a problem from a fixed list and the registry record. A quote that isn't in the email
 is dropped and counted. A fluent explanation would invite more trust than a guess deserves.
@@ -2524,7 +2535,9 @@ the untrained model.
 
 ### Linking has its own model setting
 `CLAIMCHECK_LINK_MODEL` applies to one step and is off by default. The trained prompt goes with it, because a fine-tuned
-model asked in other words is a different experiment. The rules that decide whether a proposed record counts are unchanged.
+model asked in other words is a different experiment. The rules that decide whether a proposed record counts are unchanged. If it
+runs on another server, that server gets its own key: the main server's key goes only to the scheme, host and port of
+`CLAIMCHECK_VLLM_URL`.
 
 ### Prompts are checked against the ones the experiments used
 The second reader's prompt was compared with the experiment's own exporter on 78 development emails and matched exactly.
@@ -2541,4 +2554,5 @@ It prints totals only, so a blind set can be scored without being read.
 
 ### The model card can't overstate
 `data/model-card.json` holds counts and ranges. Percentages, "better", "worse" and "no clear difference" are worked out from
-them, and a change counts only when its 95% range leaves out zero. Round 1, which failed, stays on the page.
+them, and a change counts only when its 95% range leaves out zero. A card whose conclusion about the whole checker isn't the
+difference between its own rows is refused. Round 1, which failed, stays on the page.

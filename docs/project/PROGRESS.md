@@ -804,6 +804,13 @@ The capstone is delivered; this work makes the repo stand on its own for a reade
 - [x] SR.6 `docs/SECOND_READER.md`.
 - [x] Checks: typecheck, lint, Vitest 1537 passed and 6 skipped (they compare with files outside the repo), both builds,
   Playwright 95/95; every corpus verdict byte-identical to `e9f409e` with the feature off.
-- [ ] SR.7 Run against the real model. Everything above used a stand-in server with fixed answers, so there are no accuracy
-  numbers for the second reader yet.
+- [x] SR.9 Independent review of the branch: 13 findings fixed, each with a test that failed first. The main ones: a re-check
+  could drop an open question; the vLLM key went to the linking model's server; franchise approval failed when two readings
+  differed; an answer outlived the edit that made it untrue; an error could print email text. Also closed: approving from an
+  older check that never asked the question.
+- [x] Checks after SR.9: typecheck, lint, Vitest 1575 passed and 6 skipped (the 6 pass with the outside files named), build,
+  Playwright 98/98; every corpus verdict still byte-identical to `e9f409e` with the feature off.
+- [ ] SR.7 Measure the app with the real model at its default settings. Its tests use a stand-in server with fixed answers.
+  The choice of `medium` reasoning rests on an experiment outside the app (99 against 98 of 100 mistakes caught on 36
+  development emails, within noise).
 - [ ] SR.8 Fill in round 2 and the whole-checker rows in `data/model-card.json`.

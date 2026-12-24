@@ -15,15 +15,21 @@ The model is **Muse Glimmer 1.5 30B as published, with no extra training**. A fi
 - If it points at something the rules already flagged, the claim card says the second reader agrees.
 - If it points at something the rules passed or never examined, that becomes a **question**. The rules' verdict stays on
   screen, and approval waits until a person fixes the text, dismisses the question with a reason, or overrides it with a
-  justification.
+  justification. A quote that covers a flagged claim and a passed one does both.
+- Checking the same text again never drops a question, even if the model says nothing this time, the server is down or the
+  check runs without AI. The new check takes it over, and says where it comes from.
+- A dismissal holds for the exact text it was given for, and lapses when a record it cites changes. After any edit the
+  question is open again, with the earlier reason filled in to confirm or change.
+- Someone co-signing an override sees the questions nobody answered.
 - A report counts only if its quote is really in the email. The screen shows the email's words, a problem from a fixed
   list, and the registry record, never prose the model wrote. Reports that fail this are counted as unusable, not hidden.
 - Answers are stored with the check and replayed at approval, so the model isn't asked twice. Questions, reasons and who
   gave them go into the audit record.
 
-If the server is down, slow or returns nonsense, the check finishes with the rules alone and the screen says so. With no
-model at all, ClaimCheck works as it did before. The rule lives in
-[`lib/second-reader/notes.ts`](../lib/second-reader/notes.ts) and is tested in `tests/second-reader/trust.test.ts`.
+If the server is down, slow or returns nonsense, the check finishes with the rules and any questions already open for that
+text, and the screen says so. With no model at all, ClaimCheck works as it did before. The rules live in
+[`lib/second-reader/notes.ts`](../lib/second-reader/notes.ts) and [`carry.ts`](../lib/second-reader/carry.ts), and are
+tested in `tests/second-reader/trust.test.ts`.
 
 ## Turning it on
 
@@ -51,7 +57,7 @@ To see the screens without a GPU, run the stand-in server, which holds no model 
 | `CLAIMCHECK_VLLM_API_KEY_FILE` | unset | Or a file holding it |
 | `CLAIMCHECK_VLLM_TIMEOUT_MS` | `180000` | Time allowed per call |
 | `CLAIMCHECK_SECOND_READER` | on with `vllm` | `off` keeps the other AI steps and drops the second reader |
-| `CLAIMCHECK_SECOND_READER_EFFORT` | `medium` | How long it reasons: `low` is quicker, `medium` did slightly better on the development sets, within noise |
+| `CLAIMCHECK_SECOND_READER_EFFORT` | `medium` | How long it reasons: `low`, `medium` or `high`. See [Limits](#limits) for what is known about the choice |
 | `CLAIMCHECK_LINK_MODEL` | unset | The fine-tuned linking model's name, for example `tuned` |
 | `CLAIMCHECK_LINK_URL` | `CLAIMCHECK_VLLM_URL` | Its server, if it is a different one |
 | `CLAIMCHECK_LINK_API_KEY` | unset | That server's own key; without one, a different server gets no key |
@@ -83,7 +89,8 @@ claims the rules found.
   ranges. Verdict and reason are counted apart. Results per email go to files in `.runtime-eval/`.
 - Model answers are kept in `.runtime-eval-cache/`, so `--replay` repeats a finished run with no server.
 - Name each adapter with `--tuned-tag round-2`. Two adapters served under one name would otherwise share answers.
-- If a call failed, the run says `NOT COMPLETE`. The same command then asks only for what is missing.
+- If a call failed, the run says `NOT COMPLETE` and which step it was. The same command then asks only for what is missing.
+- Errors name a file and a field, never its text. Anything unexpected is written to `error.txt` beside the results.
 
 A question counts exactly as a rule's flag does: touching a planted mistake is a catch, touching a true claim is a false
 alarm, and one that touches both is both. The output also says how many catches named a problem type that fits the mistake,
@@ -91,9 +98,13 @@ and how many false alarms came from a question that also caught one.
 
 ## Limits
 
-- It has been tested here with a stand-in server and fixed answers. Its accuracy with the real model is **not measured
-  yet**.
+- The app's own accuracy with this reader, at its default settings, is **not measured yet**. Its tests use a stand-in
+  server with fixed answers.
+- The default of `medium` rests on an experiment outside the app: on 36 development emails (sets P and Q), the model alone
+  caught 98 of 100 planted mistakes at `low` and 99 at `medium`. That is one mistake apart, well within noise, and those
+  sets had been read while building.
 - It can be wrong, and each wrong question costs a person time.
+- After an edit made while the server is down, nothing is asked: questions about the earlier text stay with that text.
 - It runs when a person checks an email. Monitoring of approved emails and the pre-send API don't ask it again.
 - A question can't be sent to a record owner as a ticket.
 - It needs the `vllm` provider. With Ollama or Anthropic it stays off.

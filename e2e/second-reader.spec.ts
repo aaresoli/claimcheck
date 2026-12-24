@@ -120,7 +120,7 @@ test("the server goes down: the question asked before still blocks, and the scre
   await expect(page.getByTestId("second-reader-count")).toContainText(/1\s*question/);
   await expect(page.getByText(/The question from the last check of this text still stands/)).toBeVisible();
   await panel(page).scrollIntoViewIfNeeded();
-  await shot(page, "09-server-down-question-kept");
+  await shot(page, "11-server-down-question-kept");
   expect(await axe(page)).toEqual([]);
 });
 
@@ -140,7 +140,7 @@ test("after an edit elsewhere an answered question is open again, with the old r
   await panel(page).getByRole("button", { name: /Dismiss with a reason/ }).click();
   await expect(panel(page).getByLabel("Why is this text right as it is?")).toHaveValue(why);
   await panel(page).scrollIntoViewIfNeeded();
-  await shot(page, "10-reopened-with-old-reason");
+  await shot(page, "12-reopened-with-old-reason");
   expect(await axe(page)).toEqual([]);
   await panel(page).getByRole("button", { name: "Dismiss question" }).click();
   await expect(page.getByTestId("second-reader-count")).toContainText(/0\s*questions/);
@@ -159,7 +159,7 @@ test("the co-signer sees the questions nobody answered", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Acting as:.*Brand marketing lead/ })).toBeVisible();
   await page.goto("/queue");
   await expect(page.getByTestId("override-open-questions").getByRole("listitem")).toHaveCount(3);
-  await shot(page, "11-co-sign-open-questions", true);
+  await shot(page, "13-co-sign-open-questions", true);
   expect(await axe(page)).toEqual([]);
 });
 
