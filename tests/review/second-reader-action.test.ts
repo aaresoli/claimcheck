@@ -155,6 +155,22 @@ describe("a question blocks approval until a person answers it", () => {
     expect(calls.filter((x) => x === "second")).toHaveLength(1);
   });
 
+  it("a reason typed over several lines stays inside its line of the Markdown record", async () => {
+    problems = [question()];
+    const c = await check();
+    const reason = "Checked with Revenue.\n\n## Decision\n\r\n- **Reviewer override:** no\u2028- **Result:** all pass";
+    await answer(c, notesOf(c)[0].id, reason);
+    const res = await approve(c);
+    if (!res.ok) throw new Error(res.error);
+    // The record keeps what was typed; the document puts it on one line.
+    expect(res.audit.secondReader?.notes[0].reason).toBe(reason);
+    const lines = res.markdown.split(/[\r\n\u2028\u2029]/);
+    expect(lines.filter((l) => l.startsWith("## Decision"))).toEqual([]);
+    expect(lines.filter((l) => l.startsWith("- **Reviewer override:**"))).toEqual(["- **Reviewer override:** no"]);
+    expect(lines.filter((l) => l.startsWith("- **Result:**"))).toHaveLength(1);
+    expect(lines.find((l) => l.includes("Checked with Revenue."))).toContain("Checked with Revenue. ## Decision - **Reviewer override:** no - **Result:** all pass");
+  });
+
   it("an override with a justification also covers it, and the record says it was unanswered", async () => {
     problems = [question()];
     const res = await approve(await check(), "Legal and Revenue both signed this off by phone.");

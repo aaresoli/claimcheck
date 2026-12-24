@@ -128,7 +128,7 @@ function auditedReading(claims: Claim[], verdicts: VerdictRecord[], reading: Sec
   };
 }
 
-/** How one of the second reader's notes was settled, in words. */
+/** How one of the second reader's notes was settled, in words. A person's reason may run over several lines. */
 export function secondReaderOutcome(n: NonNullable<AuditRecord["secondReader"]>["notes"][number]): string {
   const from = n.carried ? " (asked at an earlier check of this text)" : "";
   if (n.outcome === "agrees") return "agrees with a flagged claim";
@@ -154,6 +154,8 @@ export function coverageLine(c: NonNullable<AuditRecord["coverage"]>): string {
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** Free text in a list line of the Markdown record: a line break in it could otherwise pass for a line of the record's own. */
+const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 const mdCell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
 
 export function auditToMarkdown(r: AuditRecord): string {
@@ -218,7 +220,7 @@ export function auditToMarkdown(r: AuditRecord): string {
           ...(r.secondReader.notes.length
             ? r.secondReader.notes.map(
                 (n) =>
-                  `- "${n.text}" (${n.part}): ${SECOND_READER_PROBLEM_LABEL[n.problem]}. Records: ${n.records.map((x) => x.sourceId ?? "house rule").join(", ") || "none named"}. ${secondReaderOutcome(n)[0].toUpperCase()}${secondReaderOutcome(n).slice(1)}.`,
+                  oneLine(`- "${n.text}" (${n.part}): ${SECOND_READER_PROBLEM_LABEL[n.problem]}. Records: ${n.records.map((x) => x.sourceId ?? "house rule").join(", ") || "none named"}. ${secondReaderOutcome(n)[0].toUpperCase()}${secondReaderOutcome(n).slice(1)}.`),
               )
             : ["It reported nothing."]),
           "",
