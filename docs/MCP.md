@@ -13,6 +13,20 @@ npm run mcp
 
 The process reserves stdout for MCP messages; a client should launch it and communicate over stdin/stdout. It reads the effective registry and approvals from `.runtime/state.json` under the process working directory, when that file exists. Start it with the repository root as its working directory. It uses the static sample registry when no runtime state exists.
 
+### One file, faster to start
+
+An MCP client starts the server each time it opens. `npm run build:mcp` bundles the server and everything it imports into
+`mcp/dist/claimcheck-server.mjs`, which needs only Node and starts in about a quarter of the time (0.11 s against 0.50 s):
+
+```sh
+npm run build:mcp
+node /path/to/claimcheck/mcp/dist/claimcheck-server.mjs
+```
+
+It can replace `npx tsx /path/to/claimcheck/mcp/claimcheck-server.ts` in every setup below. Build it again after a change to the
+code or to the sample data. Keep the repository root as the working directory, or set `CLAIMCHECK_RUNTIME_DIR` to the app's
+`.runtime` folder, so that it reads the same registry changes and approvals as the app.
+
 ## Claude Desktop
 
 In `claude_desktop_config.json`, add this entry to `mcpServers` (merge with any existing entries). Use absolute paths for your installation:
