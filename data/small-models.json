@@ -1,0 +1,60 @@
+{
+  "updated": "2026-12-24",
+  "summary": "The 30B model is large for a job this narrow. This round fine-tunes much smaller models on the same rows as round 2, to see whether one of them can match claims to records as well as the stock 30B model does, and how much faster it is.",
+  "setup": {
+    "method": "LoRA, rank 16, on the full-precision weights (round 2 trained the 4-bit model)",
+    "data": "The same rows as round 2: 642 synthetic examples about made-up hotels, with a short worked step before each answer",
+    "steps": "pending",
+    "stock": "On the locked tests, once with thinking and once without, at the publisher’s settings; the better of the two counts. On this project’s emails, without thinking.",
+    "timing": "Every model answered the same prompts, 8 at a time. The figure is the total time divided by the number of prompts."
+  },
+  "reference": {
+    "name": "Muse Glimmer 1.5 30B",
+    "paramsB": 30,
+    "tests": {
+      "multi": { "right": 532, "claims": 542, "range": [96.7, 99.4], "wrongAccepted": { "accepted": 3, "of": 323 } },
+      "hard": { "right": 357, "claims": 360, "range": [98.1, 100], "wrongAccepted": { "accepted": 0, "of": 190 } },
+      "pooled": { "right": 889, "claims": 902, "range": [97.6, 99.3], "wrongAccepted": { "accepted": 3, "of": 513 } },
+      "project": { "right": 817, "claims": 922, "range": [85.9, 91.2], "wrongAccepted": { "accepted": 1, "of": 129 } }
+    },
+    "speed": { "secondsPerPrompt": 2.4, "tokensPerSecond": 254 }
+  },
+  "models": [
+    {
+      "name": "Qwen3 0.6B",
+      "paramsB": 0.6,
+      "stock": { "multi": "pending", "hard": "pending", "pooled": "pending", "project": "pending" },
+      "tuned": { "multi": "pending", "hard": "pending", "pooled": "pending", "project": "pending" },
+      "changeRange": { "pooled": "pending", "project": "pending" },
+      "againstReference": { "changeRange": { "pooled": "pending", "project": "pending" } },
+      "trainMinutes": "pending",
+      "speed": "pending"
+    },
+    {
+      "name": "Qwen3 1.7B",
+      "paramsB": 1.7,
+      "stock": { "multi": "pending", "hard": "pending", "pooled": "pending", "project": "pending" },
+      "tuned": { "multi": "pending", "hard": "pending", "pooled": "pending", "project": "pending" },
+      "changeRange": { "pooled": "pending", "project": "pending" },
+      "againstReference": { "changeRange": { "pooled": "pending", "project": "pending" } },
+      "trainMinutes": "pending",
+      "speed": "pending"
+    },
+    {
+      "name": "Qwen3 4B",
+      "paramsB": 4,
+      "stock": { "multi": "pending", "hard": "pending", "pooled": "pending", "project": "pending" },
+      "tuned": { "multi": "pending", "hard": "pending", "pooled": "pending", "project": "pending" },
+      "changeRange": { "pooled": "pending", "project": "pending" },
+      "againstReference": { "changeRange": { "pooled": "pending", "project": "pending" } },
+      "trainMinutes": "pending",
+      "speed": "pending"
+    }
+  ],
+  "limits": [
+    "The locked tests come from the same programs as the training rows, so they suit a model trained on those rows. The project’s own emails, with their longer prompts, are the harder check.",
+    "The best size is picked on the same tests that judge it, which flatters it a little. Each size was trained once, and the ranges don’t cover how a second run might turn out.",
+    "The bar looks at accuracy alone. Accepting a wrong claim lets a mistake through, so read that column beside it.",
+    "Only matching claims to records was tested. The whole checker has not been run with a small model, and the app doesn’t use one."
+  ]
+}

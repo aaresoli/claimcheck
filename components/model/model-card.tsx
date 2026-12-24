@@ -7,6 +7,7 @@ import { rowLabel } from "@/lib/eval/modes";
 import { formatInterval, wilson } from "@/lib/eval/stats";
 import { checkerSentence, headline, PENDING, readModelCard, roundSentence, SETUP_LABEL, type ModelCard, type Round } from "@/lib/model-card";
 import { ComparisonRow } from "./comparison";
+import { SmallModelsSection } from "./small-models";
 
 const TITLE = "What fine-tuning did for source linking";
 const Pending = () => <span className="text-muted">pending</span>;
@@ -64,6 +65,8 @@ export function ModelCardView({ raw }: { raw: unknown }) {
       {card.rounds.map((r) => (
         <RoundSection key={r.name} round={r} />
       ))}
+
+      <SmallModelsSection />
 
       <CheckerTable checker={card.checker} />
 
