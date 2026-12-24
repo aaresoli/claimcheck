@@ -1,0 +1,60 @@
+{
+ "holdout-p": {
+  "unusableAnswers": 2,
+  "rows": {
+   "Rules only": {
+    "planted": 50,
+    "caught": 40,
+    "expectedVerdicts": 35,
+    "expectedReasons": 33,
+    "correct": 297,
+    "falseAlarms": 26
+   },
+   "Rules + AI passes + linking (stock model)": {
+    "planted": 50,
+    "caught": 44,
+    "expectedVerdicts": 41,
+    "expectedReasons": 39,
+    "correct": 297,
+    "falseAlarms": 34
+   },
+   "Rules + AI passes + linking (stock model) + second reader": {
+    "planted": 50,
+    "caught": 50,
+    "expectedVerdicts": 41,
+    "expectedReasons": 39,
+    "correct": 297,
+    "falseAlarms": 36
+   }
+  }
+ },
+ "holdout-q": {
+  "unusableAnswers": 0,
+  "rows": {
+   "Rules only": {
+    "planted": 50,
+    "caught": 39,
+    "expectedVerdicts": 34,
+    "expectedReasons": 33,
+    "correct": 295,
+    "falseAlarms": 27
+   },
+   "Rules + AI passes + linking (stock model)": {
+    "planted": 50,
+    "caught": 45,
+    "expectedVerdicts": 38,
+    "expectedReasons": 37,
+    "correct": 295,
+    "falseAlarms": 27
+   },
+   "Rules + AI passes + linking (stock model) + second reader": {
+    "planted": 50,
+    "caught": 50,
+    "expectedVerdicts": 38,
+    "expectedReasons": 37,
+    "correct": 295,
+    "falseAlarms": 27
+   }
+  }
+ }
+}

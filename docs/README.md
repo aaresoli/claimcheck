@@ -9,6 +9,9 @@ Start with the [project README](../README.md). This folder has the detail.
 | [DECISIONS.md](DECISIONS.md) | Every design decision and its reason, by date |
 | [PROJECT_WRITEUP.md](PROJECT_WRITEUP.md) | The complete system specification |
 | [SECOND_READER.md](SECOND_READER.md) | The local model that reads the whole email: what it may do, how to run and measure it |
+| [LLM_EVALUATION.md](LLM_EVALUATION.md) | How the model's quality is measured: development and blind sets, paired ranges, and the replay gate in CI |
+| [PROMPT_INJECTION.md](PROMPT_INJECTION.md) | Can text in an email talk the model out of reporting a mistake? The guarantee and the measurement |
+| [training/](../training/README.md) | The fine-tuning pipeline: data, trainer, locked tests, results |
 | [ADD_A_BRAND.md](ADD_A_BRAND.md) | Adding a brand as configuration, no code |
 | [MCP.md](MCP.md) | Using the checker as an MCP server |
 | [IP_POLICY.md](IP_POLICY.md) | How partner names and third-party marks are judged |

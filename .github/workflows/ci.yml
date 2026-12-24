@@ -41,6 +41,10 @@ jobs:
       - name: Run typecheck
         run: npm run typecheck
 
+      # Also part of the unit tests; a step of its own so a drop in model quality is visible by name (docs/LLM_EVALUATION.md).
+      - name: LLM regression gate (recorded model answers, no GPU)
+        run: npm run eval:replay
+
       - name: Run unit and integration tests
         run: npx vitest run
 
