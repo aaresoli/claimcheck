@@ -98,8 +98,12 @@ and how many false alarms came from a question that also caught one.
 
 ## Limits
 
-- The app's own accuracy with this reader, at its default settings, is **not measured yet**. Its tests use a stand-in
-  server with fixed answers.
+- On blind set S (30 sealed emails, run once on Dec 24, 2026, `medium` effort) the app caught 95 of 95 planted mistakes with
+  the reader and 88 without it; false alarms were 81 and 79 of 481. The rules alone caught 71, with 50 false alarms. Most of
+  the extra false alarms come from the other AI steps, not from the reader. The set was written by an AI model
+  (Claude Opus 5.6) that also helped build the app, no person has reviewed it, and it has no case of an out-of-date record.
+- On development sets P and Q the app caught 100 of 100 with the reader and stock linking, with 63 false alarms in 592. Those
+  sets had been read while building. Two extraction answers of set P were unusable and were scored as missing.
 - The default of `medium` rests on an experiment outside the app: on 36 development emails (sets P and Q), the model alone
   caught 98 of 100 planted mistakes at `low` and 99 at `medium`. That is one mistake apart, well within noise, and those
   sets had been read while building.

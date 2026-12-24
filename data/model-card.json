@@ -112,15 +112,18 @@
     }
   ],
   "checker": {
-    "set": "pending",
+    "set": "Blind set S: 30 made-up emails, sealed before scoring and scored once",
     "rows": [
-      { "linking": "none", "passes": false, "secondReader": false, "totals": "pending" },
-      { "linking": "stock", "passes": true, "secondReader": false, "totals": "pending" },
-      { "linking": "tuned", "passes": true, "secondReader": false, "totals": "pending" },
-      { "linking": "stock", "passes": true, "secondReader": true, "totals": "pending" },
-      { "linking": "tuned", "passes": true, "secondReader": true, "totals": "pending" }
+      { "linking": "none", "passes": false, "secondReader": false, "totals": { "planted": 95, "caught": 71, "verdictMatches": 57, "reasonMatches": 56, "correct": 481, "falseAlarms": 50 } },
+      { "linking": "stock", "passes": true, "secondReader": false, "totals": { "planted": 95, "caught": 88, "verdictMatches": 66, "reasonMatches": 65, "correct": 481, "falseAlarms": 79 } },
+      { "linking": "tuned", "passes": true, "secondReader": false, "totals": { "planted": 95, "caught": 86, "verdictMatches": 66, "reasonMatches": 65, "correct": 481, "falseAlarms": 80 } },
+      { "linking": "stock", "passes": true, "secondReader": true, "totals": { "planted": 95, "caught": 95, "verdictMatches": 66, "reasonMatches": 65, "correct": 481, "falseAlarms": 81 } },
+      { "linking": "tuned", "passes": true, "secondReader": true, "totals": { "planted": 95, "caught": 95, "verdictMatches": 66, "reasonMatches": 65, "correct": 481, "falseAlarms": 82 } }
     ],
-    "tunedAgainstStock": "pending"
+    "tunedAgainstStock": {
+      "caught": { "change": -0.02105, "low": -0.05195, "high": 0 },
+      "falseAlarms": { "change": 0.00208, "low": -0.0042, "high": 0.01006 }
+    }
   },
   "failures": [
     {
@@ -140,6 +143,7 @@
     "There is little room to improve. With low reasoning effort, the stock model already matched 450 of 469 multi-step claims and 361 of 366 hard single claims.",
     "The training and test questions come from the same programs. The hotels, and in the multi-step test the wordings, are new; the kinds of question mostly are not.",
     "Each round is one training run. The 95% ranges cover which questions happened to be asked, not how a second run might turn out.",
-    "The model only proposes a record. Fixed rules decide whether it counts, so better matching doesn’t have to mean a better checker."
+    "The model only proposes a record. Fixed rules decide whether it counts, so better matching doesn’t have to mean a better checker.",
+    "Blind set S was written by an AI model (Claude Opus 5.6), which also helped build the checker, and no person has reviewed it. It has no case of an out-of-date record."
   ]
 }

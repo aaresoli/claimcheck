@@ -67,6 +67,15 @@ describe("the committed model card", () => {
     expect(text).toContain("Round 2 missed its own bar by one claim, so it stays off");
   });
 
+  it("records the blind run of the whole checker: no clear difference from the tuned model", () => {
+    const { checker } = load();
+    expect(checkerSentence(load())).toBe(
+      "In the whole checker, compared with the stock model, the fine-tuned model made no clear difference to the mistakes caught or to false alarms.",
+    );
+    const caught = checker.rows.map((r) => (r.totals === PENDING ? PENDING : [r.totals.caught, r.totals.falseAlarms]));
+    expect(caught).toEqual([[71, 50], [88, 79], [86, 80], [95, 81], [95, 82]]);
+  });
+
   it("says how much the models were allowed to reason, which was little", () => {
     expect(page(committed)).toContain("Multi-step claims, with low reasoning effort");
     expect(JSON.stringify(committed)).not.toMatch(/normal thinking|usually does|free to reason/);
@@ -125,6 +134,7 @@ describe("conclusions come from the numbers", () => {
 
   it("judges the whole checker apart from the linking tests, where fewer false alarms is better", () => {
     const card = measured(BETTER);
+    card.checker = { ...card.checker, rows: card.checker.rows.map((r) => ({ ...r, totals: PENDING })), tunedAgainstStock: PENDING };
     expect(checkerSentence(card)).toBe("The effect on the whole checker is not measured yet.");
     card.checker = scored({ caught: 40, falseAlarms: 10 }, { caught: 41, falseAlarms: 14 });
     expect(checkerSentence(card)).toBe("The whole checker has been scored with both linking models, but the range of the difference is still pending.");

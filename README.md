@@ -74,6 +74,25 @@ say little about new copy, which is why they aren't the headline. All the number
 [reference](docs/REFERENCE.md#evaluation-results-sample-data-mode-eval-resultslatestjson) and
 [technical report](docs/TECHNICAL_REPORT.md).
 
+### With a local model reading along
+
+The checker can also use a 30-billion-parameter model on a local server, so email text never leaves the building. A
+[second reader](docs/SECOND_READER.md) goes through the whole email and may raise questions, but can't clear a claim or
+change a verdict. Scored once on 30 other sealed emails (95 planted mistakes, 481 true claims):
+
+| | Mistakes caught | True claims flagged |
+|---|---|---|
+| Rules only | 71 of 95 (75%) | 50 of 481 (10%) |
+| Rules and local model | 88 of 95 (93%) | 79 of 481 (16%) |
+| Rules, local model and second reader | 95 of 95 (100%, interval 96–100%) | 81 of 481 (17%) |
+
+"Caught" means a planted mistake was flagged or questioned. The expected verdict matched on 66 of the 95. These emails were
+also written by an AI model that helped build the checker, and no person has reviewed them, so expect less on real copy.
+
+We also fine-tuned copies of that model, twice, to match claims to records. The first round made it worse. The second beat the stock model
+on two locked tests, 900 against 889 of 902 claims, but changed nothing clear in the whole checker and missed a safety bar set
+beforehand by one claim, so it is off by default. The `/model` page in the app has the full record.
+
 ## Worth reading in the code
 
 - **A check that stays linear.** Every suggested fix is itself verified, which used to mean re-checking the whole email per

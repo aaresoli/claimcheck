@@ -810,7 +810,8 @@ The capstone is delivered; this work makes the repo stand on its own for a reade
   older check that never asked the question.
 - [x] Checks after SR.9: typecheck, lint, Vitest 1575 passed and 6 skipped (the 6 pass with the outside files named), build,
   Playwright 98/98; every corpus verdict still byte-identical to `e9f409e` with the feature off.
-- [ ] SR.7 Measure the app with the real model at its default settings. Its tests use a stand-in server with fixed answers.
-  The choice of `medium` reasoning rests on an experiment outside the app (99 against 98 of 100 mistakes caught on 36
-  development emails, within noise).
-- [ ] SR.8 Fill in round 2 and the whole-checker rows in `data/model-card.json`.
+- [x] SR.7 The app measured with the real model at its default settings, once, on blind set S: 95 of 95 mistakes caught against
+  71 for the rules alone, false alarms 81 against 50 of 481.
+- [x] SR.8 Round 2 and the whole-checker rows filled in on the model card. Better than stock on the locked tests, no clear
+  difference in the whole checker (86 against 88 caught without the reader, 95 each with it). It missed the bar set before
+  training by one claim, so it stays off by default.
