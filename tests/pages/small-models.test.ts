@@ -250,6 +250,11 @@ describe("the chart and the table", () => {
     expect(table.match(/fine-tuned/g)).toHaveLength(2);
   });
 
+  it("doesn't mention skipped sizes when none was skipped", () => {
+    expect(words(html(card(LOW, MATCH)))).not.toContain("Not run:");
+    expect(html(card(LOW, MATCH))).not.toContain("Not run:");
+  });
+
   it("keeps the chart when a stock model was not run", () => {
     const text = html(card({ ...MATCH, stock: { ...MATCH.stock, multi: NOT_RUN, hard: NOT_RUN, pooled: NOT_RUN }, changeRange: { pooled: NOT_RUN, project: [20, 60] } }));
     expect(text).toContain("Fake Mid: stock not run, fine-tuned 89.0%");

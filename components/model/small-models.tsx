@@ -111,7 +111,7 @@ function SizeChart({ card }: { card: SmallModels }) {
   const smallest = Math.min(...models.map((m) => m.paramsB));
   const x = (paramsB: number) => `${(9 + (82 * Math.log(paramsB / smallest)) / Math.log(reference.paramsB / smallest)).toFixed(2)}%`;
   const ref = reference.tests.pooled;
-  const label = `Accuracy by model size, on a scale from ${low} to 100%. ${models.map((m) => `${m.name}: stock ${say(m.stock.pooled)}, fine-tuned ${say(m.tuned.pooled)}`).join(". ")}. ${reference.name}: stock ${say(ref)}.${models === card.models ? "" : ` Not run: ${skipped.map((m) => m.name).join(", ")}.`} The table below has the same numbers.`;
+  const label = `Accuracy by model size, on a scale from ${low} to 100%. ${models.map((m) => `${m.name}: stock ${say(m.stock.pooled)}, fine-tuned ${say(m.tuned.pooled)}`).join(". ")}. ${reference.name}: stock ${say(ref)}.${!skipped.length ? "" : ` Not run: ${skipped.map((m) => m.name).join(", ")}.`} The table below has the same numbers.`;
   return (
     <figure className="mt-4">
       <div className="grid grid-cols-[2.5rem_minmax(0,1fr)]">
@@ -164,7 +164,7 @@ function SizeChart({ card }: { card: SmallModels }) {
             <line x1="0" x2="24" y1="8" y2="8" strokeDasharray="5 4" className="stroke-accent" />
           </Key>
         </span>
-        Sizes are in billions of parameters.{models !== card.models && ` Not run: ${skipped.map((m) => m.name).join(", ")}.`}{low > 0 && ` The scale starts at ${low}%, not 0.`}
+        Sizes are in billions of parameters.{skipped.length > 0 && ` Not run: ${skipped.map((m) => m.name).join(", ")}.`}{low > 0 && ` The scale starts at ${low}%, not 0.`}
       </figcaption>
     </figure>
   );
