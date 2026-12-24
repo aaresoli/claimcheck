@@ -78,3 +78,9 @@ export function tunedLinkModel(): { model: string; url: string } | null {
 export function secondReaderEnabled(): boolean {
   return llmProvider() === "vllm" && process.env.CLAIMCHECK_SECOND_READER?.trim().toLowerCase() !== "off";
 }
+
+/** How long the second reader reasons (`CLAIMCHECK_SECOND_READER_EFFORT`: low, medium or high). Medium unless set. */
+export function secondReaderEffort(): "low" | "medium" | "high" {
+  const v = process.env.CLAIMCHECK_SECOND_READER_EFFORT?.trim().toLowerCase();
+  return v === "low" || v === "high" ? v : "medium";
+}

@@ -51,6 +51,7 @@ To see the screens without a GPU, run the stand-in server, which holds no model 
 | `CLAIMCHECK_VLLM_API_KEY_FILE` | unset | Or a file holding it. The key is never logged |
 | `CLAIMCHECK_VLLM_TIMEOUT_MS` | `180000` | Time allowed per call |
 | `CLAIMCHECK_SECOND_READER` | on with `vllm` | `off` keeps the other AI steps and drops the second reader |
+| `CLAIMCHECK_SECOND_READER_EFFORT` | `medium` | How long it reasons: `low` is quicker, `medium` did slightly better on the development sets, within noise |
 | `CLAIMCHECK_LINK_MODEL` | unset | The fine-tuned linking model's name, for example `tuned` |
 | `CLAIMCHECK_LINK_URL` | `CLAIMCHECK_VLLM_URL` | Its server, if it is a different one |
 | `CLAIMCHECK_LINK` | on | `off` turns source linking off, with any model |

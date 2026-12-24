@@ -18,12 +18,16 @@ export interface ChatMessage {
   content: string;
 }
 
+export type ReasoningEffort = "low" | "medium" | "high";
+
 export interface VllmOptions {
   model: string;
   /** Another server for this one model; default CLAIMCHECK_VLLM_URL. */
   url?: string;
   maxTokens: number;
   temperature?: number;
+  /** How long the model reasons before it answers; default "low", which linking and its fine-tuned model were measured with. */
+  effort?: ReasoningEffort;
 }
 
 /** The reasoning comes out of the same output budget as the answer, so a small cap would cut the answer off. */
@@ -53,7 +57,7 @@ const ChatResponse = z.object({
 
 /** One chat call; returns the answer text (the server returns its reasoning separately, and it is ignored). */
 export async function vllmChat(messages: ChatMessage[], opts: VllmOptions): Promise<LlmResult<string>> {
-  const request = { model: opts.model, messages, temperature: opts.temperature ?? 0, max_completion_tokens: opts.maxTokens, reasoning_effort: "low" };
+  const request = { model: opts.model, messages, temperature: opts.temperature ?? 0, max_completion_tokens: opts.maxTokens, reasoning_effort: opts.effort ?? "low" };
   const cache = responseCache({ provider: "vllm", ...request }, opts.model, z.string());
   const hit = cache?.read();
   if (hit) return hit;

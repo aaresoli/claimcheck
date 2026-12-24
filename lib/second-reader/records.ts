@@ -64,7 +64,7 @@ function plainRule(s: SourceOf<"legal_rule">): string | null {
     has("environmental") && 'an environmental claim ("eco-friendly", "sustainable", "climate neutral")',
   ].filter(Boolean);
   if (lines.length > 1) return `House rule: each of these ${need}: ${lines.join("; ")}.`;
-  if (lines.length) return `House rule: ${lines[0]} ${need}.`;
+  if (lines.length) return `House rule: ${lines[0]} ${need}.${has("scarcity") ? " Saying that a free amenity is first come, first served is not such a claim." : ""}`;
   if (has("reference_price"))
     return v.requiresLegalReview
       ? `House rule: a former or regular price next to a lower one ("was", "regularly") ${need}.`
@@ -88,7 +88,8 @@ function houseRules(campaign: Campaign, registry: Registry): ReaderRecord[] {
     `Links: a web link must be on ${[...brand.domains, ...ENTERPRISE_DOMAINS].join(" or ")} and match a registered link of this hotel or the whole group exactly. Only ${ALLOWED_QUERY_PARAMS.some((q) => q.startsWith("utm")) ? "utm_ tracking" : "listed"} parameters may follow it. Any other domain, another brand's domain, an unlisted page, another parameter or http:// breaks this rule.`,
     "Contacts: a phone number or email address must be this hotel's registered contact, however the number is written.",
     "Names: a term reserved for one brand may not appear in another brand's email, and retired names may not be used.",
-    `Renovation: "new", "renovated" or "fresh" rooms only within ${brand.claimPolicies?.renovationClaimMonths ?? 24} months after the completion date on file.`,
+    `Renovation: rooms may be called new or renovated only within ${brand.claimPolicies?.renovationClaimMonths ?? 24} months after the completion date on file. Stating the true completion month or year is always fine.`,
+    `Address: ${hotel.name} is at ${hotel.addressLine.replace(/\s*\(fictional\)/, "")}.`,
   ].map((text, i) => ({ key: `H${i + 1}`, here: true, text: `House rule [approved]: ${text}` }));
 }
 

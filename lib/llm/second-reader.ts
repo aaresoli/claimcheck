@@ -4,7 +4,7 @@ import { SecondReaderProblem, type Campaign, type EmailDraft, type SecondReaderR
 import { secondReaderMessages, type ReaderInput, type ReaderSentence } from "@/lib/second-reader/prompt";
 import { readerInput } from "@/lib/second-reader/records";
 import type { LlmResult } from "./client";
-import { llmModel, secondReaderEnabled } from "./config";
+import { llmModel, secondReaderEffort, secondReaderEnabled } from "./config";
 import { vllmJson } from "./vllm";
 
 /**
@@ -108,7 +108,7 @@ export async function llmSecondReading(draft: EmailDraft, campaign: Campaign, re
   const model = opts.model ?? llmModel();
   const input = readerInput(draft, campaign, registry);
   if (!input.sentences.length) return { ok: true, value: { model, reports: [], unusable: 0, dismissals: [] } };
-  const r = await vllmJson(Answer, secondReaderMessages(input), { model, maxTokens: SECOND_READER_MAX_TOKENS });
+  const r = await vllmJson(Answer, secondReaderMessages(input), { model, maxTokens: SECOND_READER_MAX_TOKENS, effort: secondReaderEffort() });
   if (!r.ok) return r;
   return { ok: true, value: { model, ...readerReports(r.value.problems, draft, input), dismissals: [] } };
 }
