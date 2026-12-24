@@ -615,7 +615,7 @@ function secondReaderOn(claimId: string, notes: SecondReaderNote[]): "agrees" | 
 }
 
 function modeLabel(check: CheckResponse): string {
-  const second = check.secondReader?.ok ? " + second reader" : "";
+  const second = check.secondReader?.ok && !check.secondReader.reading.unanswered ? " + second reader" : "";
   if (check.mode !== "llm") return `Rules${second}`;
   return `${check.sentencePass?.ok ? "LLM + sentence pass + rules" : "LLM + rules"}${second}`;
 }

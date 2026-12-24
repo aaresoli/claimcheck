@@ -26,7 +26,7 @@ vi.mock("@/lib/runtime/store", async (original) => {
 });
 
 import { renderPrintableAudit } from "@/app/api/audit/[id]/print-report";
-import { answerSecondReaderAction, approveAction, checkAction, submitDraftAction } from "@/app/actions/review";
+import { answerSecondReaderAction, approveAction, checkAction, cosignOverrideAction, submitDraftAction } from "@/app/actions/review";
 import { scenarios } from "@/data/scenarios";
 import type { Claim, EmailDraft } from "@/lib/domain/schemas";
 import { staticRegistry } from "@/lib/domain/registry";
@@ -191,15 +191,145 @@ describe("a question blocks approval until a person answers it", () => {
     }
   });
 
-  it("an answer carries over to a re-check after an edit elsewhere, but not to another campaign", async () => {
+  it("an answer holds for the text it was given for: after any edit the question is open again, with the old reason at hand", async () => {
     problems = [question()];
     const first = await check();
     await answer(first, notesOf(first)[0].id, REASON);
-    const edited = await check({ ...draft, subject: `${draft.subject} ` });
-    expect(openQuestions(notesOf(edited))).toEqual([]);
-    expect((await approve(edited)).ok).toBe(true);
+    // The same text again: answered.
+    expect(openQuestions(notesOf(await check()))).toEqual([]);
+
+    // An edit elsewhere can take away what the reason relied on, so a person looks again.
+    const editedDraft = { ...draft, subject: `${draft.subject} ` };
+    const edited = await check(editedDraft);
+    expect(openQuestions(notesOf(edited))).toMatchObject([{ earlierAnswer: { reason: REASON, by: "Brand marketing reviewer" } }]);
+    expect((await approve(edited)).ok).toBe(false);
+    // Still at hand after a re-check, and after another edit.
+    expect(openQuestions(notesOf(await check(editedDraft)))).toMatchObject([{ earlierAnswer: { reason: REASON } }]);
+    const again = await check({ ...draft, subject: `${draft.subject}  ` });
+    expect(openQuestions(notesOf(again))).toMatchObject([{ earlierAnswer: { reason: REASON } }]);
+    await answer(again, notesOf(again)[0].id, "Still true after the edit.");
+    expect((await approve(again)).ok).toBe(true);
+    expect(mem.state!.audits[0].secondReader?.notes).toMatchObject([{ outcome: "dismissed", reason: "Still true after the edit." }]);
+    // Undoing the edit brings back the text the first answer was given for.
+    expect(openQuestions(notesOf(await check()))).toEqual([]);
+
     const other = await checkAction({ campaign: { ...campaign, audience: "Someone else" }, draft });
     expect(openQuestions(notesOf(other))).toHaveLength(1);
+    expect(openQuestions(notesOf(other))[0].earlierAnswer).toBeUndefined();
+  });
+});
+
+describe("checking the same text again never drops an open question", () => {
+  /** The ways a second check of the text can come back without the question. */
+  const RECHECKS: Array<[string, () => Promise<CheckResponse>]> = [
+    ["the server fails", () => ((problems = "fail"), check())],
+    ["the model reports nothing this time", () => ((problems = []), check())],
+    ["the check runs without the AI passes", () => ((problems = "fail"), checkAction({ campaign, draft, useLlm: false }))],
+    ["the second reader is switched off", () => (vi.stubEnv("CLAIMCHECK_SECOND_READER", "off"), check())],
+    ["there is no model any more", () => (vi.stubEnv("CLAIMCHECK_LLM", ""), check())],
+  ];
+
+  it.each(RECHECKS)("%s: it still blocks, can be answered, and is in the queue's count and the audit record", async (_, recheck) => {
+    problems = [question()];
+    const before = await check();
+    const c = await recheck();
+    expect(c.verdicts).toEqual(rules.verdicts);
+    expect(openQuestions(notesOf(c))).toMatchObject([{ text: passedClaim.text, problem: "contradicts", carried: true }]);
+    expect(c.resultDigest).not.toBe(resultDigest(rules.claims, rules.verdicts, rules.emailChecks));
+    expect(await approve(c)).toMatchObject({ ok: false, error: expect.stringContaining("1 second-reader question(s) are unanswered") });
+    // Once more, from the carried one.
+    const again = await recheck();
+    expect(openQuestions(notesOf(again))).toHaveLength(1);
+    await answer(again, notesOf(again)[0].id, REASON);
+    const res = await approve(again);
+    expect(res.ok && res.audit).toMatchObject({ overrideJustification: null, secondReader: { notes: [{ outcome: "dismissed", reason: REASON, carried: true }] } });
+    if (!res.ok) return;
+    expect(res.markdown).toContain("asked at an earlier check of this text");
+    expect(renderPrintableAudit(res.audit)).toContain("asked at an earlier check of this text");
+    expect(before.textHash).toBe(again.textHash);
+  });
+
+  it("a failed reading with nothing to carry is as it was: no reading, no note on the record", async () => {
+    problems = [];
+    await check();
+    problems = "fail";
+    const c = await check();
+    expect(c.secondReader).toEqual({ ok: false });
+    expect(c.resultDigest).toBe(resultDigest(rules.claims, rules.verdicts, rules.emailChecks));
+    expect((await approve(c)).ok).toBe(true);
+  });
+
+  it("a question asked again is not doubled, and an answered one stays answered and on the record", async () => {
+    problems = [question()];
+    const first = await check();
+    expect(notesOf(await check())).toMatchObject([{ kind: "question" }]);
+    await answer(first, notesOf(first)[0].id, REASON);
+    problems = "fail";
+    const c = await check();
+    expect(openQuestions(notesOf(c))).toEqual([]);
+    const res = await approve(c);
+    expect(res.ok && res.audit.secondReader?.notes).toMatchObject([{ outcome: "dismissed", reason: REASON }]);
+  });
+
+  it("another campaign or an edited text starts from its own reading", async () => {
+    problems = [question()];
+    await check();
+    problems = "fail";
+    expect((await check({ ...draft, subject: "Another subject" })).secondReader).toEqual({ ok: false });
+    expect((await checkAction({ campaign: { ...campaign, audience: "Someone else" }, draft })).secondReader).toEqual({ ok: false });
+  });
+
+  it("an answer does not outlive the record it was about, even when the model can't be asked again", async () => {
+    problems = [question()];
+    const first = await check();
+    const { sourceId } = notesOf(first)[0].records[0];
+    expect(sourceId).toBeDefined();
+    await answer(first, notesOf(first)[0].id, REASON);
+    mem.state!.overrides[sourceId!] = { status: "retired", note: "Replaced", updatedAt: "2026-11-10T15:00:00.000Z", by: "Owner" };
+    problems = "fail";
+    const c = await check();
+    expect(openQuestions(notesOf(c))).toMatchObject([{ earlierAnswer: { reason: REASON } }]);
+    expect(notesOf(c)[0].records[0].text).toContain("retired");
+  });
+
+  it("an agreement is not turned into a question when the record's owner settles the claim", async () => {
+    const flaggedDraft = { ...draft, body: draft.body.replace(passedClaim.text, `${passedClaim.text}. Cocktails are free all night`) };
+    const base = checkEmail(flaggedDraft, campaign, staticRegistry);
+    const flagged = base.claims.find((_, i) => base.verdicts[i].result !== "PASS")!;
+    problems = [question(flagged, flaggedDraft)];
+    const first = await check(flaggedDraft);
+    expect(notesOf(first)).toMatchObject([{ kind: "agrees" }]);
+    problems = "fail";
+    // Still flagged: the agreement is carried, and asks for nothing.
+    const c = await check(flaggedDraft);
+    expect(notesOf(c)).toMatchObject([{ kind: "agrees" }]);
+    // What was an agreement when it was made is not an unanswered question once the claim passes.
+    expect(mem.state!.checks[0].secondReader!.asked).toEqual([]);
+  });
+
+  it("naming an older check of the text, made before the question was asked, does not get around it", async () => {
+    const old = await checkAction({ campaign, draft, useLlm: false });
+    problems = [question()];
+    asPersona(`mkt-${campaign.propertyId}`);
+    const newer = await check();
+    asPersona("rev-brand");
+    expect(await approve(old)).toMatchObject({ ok: false, error: expect.stringContaining("A newer check of this text has 1 open second-reader question") });
+    // Answered there, by whoever may answer, it no longer stands in the way.
+    await answer(newer, notesOf(newer)[0].id, REASON);
+    expect((await approve(old)).ok).toBe(true);
+  });
+
+  it("an answer settles the question in every check of that text, and reopening it opens it in all of them", async () => {
+    problems = [question()];
+    const mine = await check();
+    problems = [question(), { ...question(), problem: "rule" }];
+    const theirs = await check();
+    expect(theirs.resultDigest).not.toBe(mine.resultDigest);
+    await answer(mine, notesOf(mine)[0].id, REASON);
+    const open = () => mem.state!.checks.map((c) => openQuestions(secondReaderNotes(rules.claims, rules.verdicts, c.secondReader)).map((n) => n.problem));
+    expect(open()).toEqual([["rule"], []]);
+    await answer(theirs, notesOf(theirs)[0].id, null);
+    expect(open()).toEqual([["contradicts", "rule"], ["contradicts"]]);
   });
 });
 
@@ -233,5 +363,28 @@ describe("the franchise queue", () => {
     expect(sub.ok).toBe(true);
     const [item] = buildQueueItems(mem.state!.submissions, staticRegistry, mem.state!.checks);
     expect(item).toMatchObject({ drift: false, openQuestions: 1 });
+  });
+});
+
+describe("a co-signed override", () => {
+  const escalated: EmailDraft = { ...draft, body: `${draft.body}\n\nEnjoy free valet parking all weekend.` };
+  const base = checkEmail(escalated, campaign, staticRegistry);
+  const JUSTIFICATION = "The general manager confirmed this in writing today.";
+
+  it("is refused when a newer check asked a question it doesn't show", async () => {
+    expect(base.verdicts.map((v) => v.result)).toContain("ESCALATE");
+    const stillPassing = base.claims.find((c, i) => c.part === "body" && base.verdicts[i].result === "PASS")!;
+    problems = [question(stillPassing, escalated)];
+    const c = await check(escalated);
+    const requested = await approve(c, JUSTIFICATION);
+    if (requested.ok || !requested.pending) throw new Error("not sent for co-sign");
+
+    problems = [question(stillPassing, escalated), { ...question(stillPassing, escalated), problem: "rule" }];
+    const newer = await check(escalated);
+    asPersona("rev-lead");
+    expect(await cosignOverrideAction({ requestId: requested.requestId })).toMatchObject({ ok: false, error: expect.stringContaining("A newer check of this text has 1 open second-reader question") });
+    await answer(newer, notesOf(newer).find((n) => n.problem === "rule")!.id, REASON);
+    const signed = await cosignOverrideAction({ requestId: requested.requestId });
+    expect(signed.ok && signed.audit.secondReader?.notes).toMatchObject([{ outcome: "open", problem: "contradicts" }]);
   });
 });

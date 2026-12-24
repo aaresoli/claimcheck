@@ -954,6 +954,15 @@ export const SecondReading = z.object({
   /** Reports that could not be used: the quote is not in the email, or the entry was unreadable. */
   unusable: z.number().int().nonnegative(),
   dismissals: z.array(SecondReaderDismissal).default([]),
+  // The rest is what a check adds when it is stored (lib/second-reader/carry.ts).
+  /** Ids of the reports that were questions at this check. Absent: every report is treated as one. */
+  asked: z.array(z.string()).optional(),
+  /** Ids of the reports taken over from an earlier check of the same text, which this reading did not repeat. */
+  carried: z.array(z.string()).optional(),
+  /** The second reader did not answer at this check: every report is one taken over. */
+  unanswered: z.literal(true).optional(),
+  /** Answers given to these questions before the text or a cited record changed. They answer nothing now. */
+  earlierAnswers: z.array(SecondReaderDismissal).optional(),
 });
 export type SecondReading = z.infer<typeof SecondReading>;
 

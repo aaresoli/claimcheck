@@ -113,7 +113,7 @@ export async function llmSecondReading(draft: EmailDraft, campaign: Campaign, re
   return { ok: true, value: { model, ...readerReports(r.value.problems, draft, input), dismissals: [] } };
 }
 
-/** The note shown under the check when the second reader did not answer. */
-export function secondReaderModeNote(error: string): string {
-  return `Second reader unavailable (${error}); this check ran without it.`;
+/** The note shown under the check when the second reader did not answer. `carried`: questions kept from an earlier check. */
+export function secondReaderModeNote(error: string, carried = 0): string {
+  return `Second reader unavailable (${error}); this check ran without it.${carried ? ` ${carried === 1 ? "The question" : "The questions"} from the last check of this text still ${carried === 1 ? "stands" : "stand"}.` : ""}`;
 }

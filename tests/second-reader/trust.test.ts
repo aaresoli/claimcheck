@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { SecondReaderProblem, SecondReaderReport } from "@/lib/domain/schemas";
+import type { SecondReaderProblem, SecondReaderReport, SecondReading } from "@/lib/domain/schemas";
 import { checkEmail } from "@/lib/pipeline";
-import { carriedDismissals, openQuestions, reportIds, secondReaderNotes } from "@/lib/second-reader/notes";
+import { carryForward } from "@/lib/second-reader/carry";
+import { openQuestions, reportIds, secondReaderNotes } from "@/lib/second-reader/notes";
 import { SecondReaderProblem as Problems } from "@/lib/domain/schemas";
 import { innCampaign as campaign, linkRegistry as registry } from "../link/fixture";
 import { quayDraft as draft, reading, report } from "./fixture";
@@ -116,23 +117,47 @@ describe("a person's answer", () => {
     expect(openQuestions(all)).toHaveLength(2);
   });
 
-  it("holds after an edit elsewhere, and lapses when the sentence, the problem or the cited record changes", () => {
-    const base = { ...reports[0], records: [{ key: "F1", sourceId: "SRC-1", text: "one [approved]: x" }] };
-    const id = reportIds([base])[0];
-    const earlier = [{ secondReader: reading([base], { dismissals: [answer(id)] }) }];
-    const carried = (over: Partial<SecondReaderReport>) => carriedDismissals([{ ...base, ...over }], earlier).length;
-    expect(carried({})).toBe(1);
-    expect(carried({ start: base.start + 40, end: base.end + 40 })).toBe(1);
-    expect(carried({ sentence: "Something else now." })).toBe(0);
-    expect(carried({ problem: "rule" })).toBe(0);
-    expect(carried({ records: [{ key: "F1", sourceId: "SRC-1", text: "one [retired]: x" }] })).toBe(0);
+  const RECORD = { key: "F1", sourceId: "SRC-1", text: "one [approved]: x" };
+  const base = { ...reports[0], records: [RECORD] };
+  const answered = (r: SecondReaderReport, hash = "same") => ({ hash, campaignKey: "k", secondReader: reading([r], { dismissals: [answer(reportIds([r])[0])], asked: reportIds([r]) }) });
+  /** A new check of the text "same" for the campaign "k", after the given earlier ones (newest first). */
+  const next = (fresh: SecondReaderReport[] | null, checks: Array<ReturnType<typeof answered>>, over: Partial<Parameters<typeof carryForward>[0]> = {}) =>
+    carryForward({ fresh: fresh ? reading(fresh) : undefined, hash: "same", campaignKey: "k", checks, claims: check.claims, verdicts: check.verdicts, notesOf: (c) => secondReaderNotes(check.claims, check.verdicts, c.secondReader), records: [RECORD], ...over });
+  const state = (r: SecondReading | undefined) => secondReaderNotes(check.claims, check.verdicts, r).map((n) => (n.dismissal ? "answered" : n.earlierAnswer ? "asked again, with the old reason" : "open"));
+
+  it("holds for the same text only, and lapses when the problem or the cited record changes", () => {
+    const earlier = [answered(base)];
+    expect(state(next([base], earlier))).toEqual(["answered"]);
+    expect(state(next(null, earlier))).toEqual(["answered"]);
+    expect(state(next([base], earlier, { hash: "edited" }))).toEqual(["asked again, with the old reason"]);
+    expect(state(next([{ ...base, start: base.start + 5000, end: base.end + 5000 }], earlier, { hash: "edited" }))).toEqual(["asked again, with the old reason"]);
+    expect(state(next([{ ...base, sentence: "Something else now." }], earlier, { hash: "edited" }))).toEqual(["open"]);
+    expect(state(next([base], earlier, { campaignKey: "another" }))).toEqual(["open"]);
+    // Another problem with the same words is another question; the answered one stays beside it.
+    expect(state(next([{ ...base, problem: "rule" }], earlier))).toEqual(["open", "answered"]);
+    const retired = { ...RECORD, text: "one [retired]: x" };
+    expect(state(next([{ ...base, records: [retired] }], earlier))).toEqual(["asked again, with the old reason"]);
+    expect(state(next(null, earlier, { records: [retired] }))).toEqual(["asked again, with the old reason"]);
+    expect(next(null, earlier, { records: [retired] })!.reports[0].records).toEqual([retired]);
   });
 
-  it("a question reopened in the newest check that asked it stays open", () => {
-    const closed = { secondReader: reading([reports[0]], { dismissals: [answer(first)] }) };
-    const reopened = { secondReader: reading([reports[0]]) };
-    expect(carriedDismissals([reports[0]], [reopened, closed])).toEqual([]);
-    expect(carriedDismissals([reports[0]], [{}, closed, reopened])).toHaveLength(1);
+  it("a question reopened in the newest check of the text stays open", () => {
+    const reopened = { ...answered(base), secondReader: reading([base]) };
+    expect(state(next([base], [reopened, answered(base)]))).toEqual(["open"]);
+    expect(state(next([base], [answered(base), reopened]))).toEqual(["answered"]);
+  });
+
+  it("an edit that is undone brings its answer back", () => {
+    const edited = { ...answered(base, "edited"), secondReader: next([base], [answered(base)], { hash: "edited" })! };
+    expect(state(next([base], [edited, answered(base)]))).toEqual(["answered"]);
+  });
+
+  it("twins keep their own answers when only one of them is reported again", () => {
+    const twin = { ...base, start: base.start + 500, end: base.end + 500 };
+    const ids = reportIds([base, twin]);
+    const both = { hash: "same", campaignKey: "k", secondReader: reading([base, twin], { dismissals: [answer(ids[0])], asked: ids }) };
+    const again = secondReaderNotes(check.claims, check.verdicts, next([twin], [both]));
+    expect(again.map((n) => [n.start === twin.start, Boolean(n.dismissal)])).toEqual([[true, false], [false, true]]);
   });
 
   it("two identical questions in one email are answered one by one", () => {

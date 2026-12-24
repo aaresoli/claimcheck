@@ -16,14 +16,21 @@ import type { Claim, SecondReaderDismissal, SecondReaderReport, SecondReading, V
  */
 
 export interface SecondReaderNote extends SecondReaderReport {
-  /** Stable for the same words, problem and record text, so a person's answer still applies after an edit elsewhere. */
+  /** Stable for the same words, problem and record text (reportIds). */
   id: string;
   kind: "agrees" | "question";
   /** The flagged claims it agrees with, or the passed claims it questions (none: no claim was found in that text). */
   claimIds: string[];
   /** Set when a person dismissed the question. */
   dismissal?: SecondReaderDismissal;
+  /** An open question a person dismissed before the text or a cited record changed. */
+  earlierAnswer?: SecondReaderDismissal;
+  /** Asked at an earlier check of the same text and not repeated by this one's reading (lib/second-reader/carry.ts). */
+  carried?: true;
 }
+
+/** Two reports on the same words of one text, naming the same problem. */
+export const samePlace = (a: SecondReaderReport, b: SecondReaderReport): boolean => a.part === b.part && a.start === b.start && a.end === b.end && a.problem === b.problem;
 
 /** Small non-cryptographic hash (cyrb53): ids only have to differ within one email. */
 function shortHash(text: string): string {
@@ -62,10 +69,12 @@ export function secondReaderNotes(claims: readonly Claim[], verdicts: ReadonlyAr
     const touched = claims.flatMap((c, j) => (c.part === report.part && c.start < report.end && report.start < c.end ? [{ id: c.id, flagged: verdicts[j].result !== "PASS" }] : []));
     const flagged = touched.filter((c) => c.flagged).map((c) => c.id);
     const passed = touched.filter((c) => !c.flagged).map((c) => c.id);
-    const agreement = (own: string): SecondReaderNote => ({ ...report, id: own, kind: "agrees", claimIds: flagged });
+    const shared = { ...report, ...(reading.carried?.includes(id) ? { carried: true as const } : {}) };
+    const agreement = (own: string): SecondReaderNote => ({ ...shared, id: own, kind: "agrees", claimIds: flagged });
     if (flagged.length && !passed.length) return [agreement(id)];
     const dismissal = reading.dismissals.find((d) => d.noteId === id);
-    const question: SecondReaderNote = { ...report, id, kind: "question", claimIds: passed, ...(dismissal ? { dismissal } : {}) };
+    const earlierAnswer = dismissal ? undefined : reading.earlierAnswers?.find((d) => d.noteId === id);
+    const question: SecondReaderNote = { ...shared, id, kind: "question", claimIds: passed, ...(dismissal ? { dismissal } : {}), ...(earlierAnswer ? { earlierAnswer } : {}) };
     return flagged.length ? [agreement(`${id}-agrees`), question] : [question];
   });
 }
@@ -73,15 +82,4 @@ export function secondReaderNotes(claims: readonly Claim[], verdicts: ReadonlyAr
 /** Questions no person has answered yet; each blocks approval as a CLARIFY claim does. */
 export function openQuestions(notes: readonly SecondReaderNote[]): SecondReaderNote[] {
   return notes.filter((n) => n.kind === "question" && !n.dismissal);
-}
-
-/**
- * Answers a person already gave to the same questions for the same campaign, from its newest earlier check that asked them,
- * so a re-check after an edit elsewhere doesn't ask again. A question reopened there stays open.
- */
-export function carriedDismissals(reports: SecondReaderReport[], earlier: ReadonlyArray<{ secondReader?: SecondReading }>): SecondReaderDismissal[] {
-  return reportIds(reports).flatMap((id) => {
-    const asked = earlier.find((c) => c.secondReader && reportIds(c.secondReader.reports).includes(id));
-    return asked?.secondReader?.dismissals.filter((d) => d.noteId === id) ?? [];
-  });
 }

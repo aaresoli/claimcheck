@@ -54,18 +54,22 @@ function Records({ note }: { note: SecondReaderNote }) {
 
 function Question({
   note,
+  asksAgain,
   disabled,
   onAnswer,
   onShowClaim,
 }: {
   note: SecondReaderNote;
+  /** The second reader answered this time and didn't repeat this question, so say where it comes from. */
+  asksAgain: boolean;
   disabled: boolean;
   /** Resolves to an error message, or null when the answer was saved. */
   onAnswer: (noteId: string, reason: string | null) => Promise<string | null>;
   onShowClaim: (claimId: string) => void;
 }) {
   const [composing, setComposing] = useState(false);
-  const [reason, setReason] = useState("");
+  // A reason given before the last change is a starting point, not an answer: the person reads it and sends it again.
+  const [reason, setReason] = useState(note.earlierAnswer?.reason ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -109,6 +113,12 @@ function Question({
             <span className="text-ink-soft">{note.claimIds.length ? "The check passed this claim, and that result stands." : "The check found no claim in these words, so it didn't examine them."}</span>
           </p>
           <Records note={note} />
+          {asksAgain && <p className="mt-2 max-w-[70ch] text-[0.8125rem] leading-5 text-ink-soft">Asked at an earlier check of this same text and not repeated this time. It stays until someone answers it.</p>}
+          {note.earlierAnswer && (
+            <p className="mt-2 max-w-[70ch] text-ink-soft" data-testid="earlier-answer">
+              <span className="font-medium text-ink">Dismissed by {note.earlierAnswer.by} before the last change:</span> “{note.earlierAnswer.reason}” Check that it still holds.
+            </p>
+          )}
         </>
       )}
 
@@ -231,13 +241,18 @@ export function SecondReaderPanel({
         An AI model&apos;s opinion of the whole email. The model ({modelName(reading.model)}) wasn&apos;t trained for this check and is sometimes wrong. It can&apos;t change a result.
         {questions.length > 0 && " Answer each question by fixing the text or dismissing the question with a reason."}
       </p>
+      {reading.unanswered && (
+        <p className="mt-2 max-w-[70ch] text-sm leading-6 text-ink" data-testid="second-reader-unanswered">
+          It didn&apos;t read the email at this check. What follows is from an earlier check of this same text.
+        </p>
+      )}
       <p role="status" className="sr-only">
         {said}
       </p>
       {questions.length > 0 ? (
         <ul className="mt-4 divide-y divide-line border-y border-line" aria-label="Questions from the second reader">
           {[...open, ...questions.filter((n) => n.dismissal)].map((n) => (
-            <Question key={`${n.id}-${n.dismissal ? "dismissed" : "open"}`} note={n} disabled={stale || busy} onAnswer={answer} onShowClaim={onShowClaim} />
+            <Question key={`${n.id}-${n.dismissal ? "dismissed" : "open"}`} note={n} asksAgain={Boolean(n.carried) && !reading.unanswered} disabled={stale || busy} onAnswer={answer} onShowClaim={onShowClaim} />
           ))}
         </ul>
       ) : (

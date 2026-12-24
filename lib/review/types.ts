@@ -27,8 +27,9 @@ export interface CheckResponse {
   sentencePass?: { ok: true; notCheckable: Array<{ part: EmailPart; start: number; end: number }> } | { ok: false };
   /**
    * The second reader's reading of the whole email (vLLM provider only), with the answers people already gave. It changes
-   * no verdict: lib/second-reader/notes.ts turns it into notes beside them. `ok: false` when it was asked and failed;
-   * absent when it is off.
+   * no verdict: lib/second-reader/notes.ts turns it into notes beside them. It may hold questions taken over from an
+   * earlier check of the same text (lib/second-reader/carry.ts). `ok: false` when it was asked, failed, and there was
+   * nothing to take over; absent when it is off.
    */
   secondReader?: { ok: true; reading: SecondReading } | { ok: false };
   checkedAt: string;

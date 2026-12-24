@@ -129,7 +129,14 @@ export const AuditRecord = z.object({
       model: z.string(),
       unusable: z.number().int().nonnegative(),
       notes: z.array(
-        SecondReaderReport.extend({ outcome: z.enum(["agrees", "dismissed", "open"]), reason: z.string().optional(), by: z.string().optional(), at: z.string().optional() }),
+        SecondReaderReport.extend({
+          outcome: z.enum(["agrees", "dismissed", "open"]),
+          reason: z.string().optional(),
+          by: z.string().optional(),
+          at: z.string().optional(),
+          /** Reported at an earlier check of the same text and not repeated at the approved one. */
+          carried: z.literal(true).optional(),
+        }),
       ),
     })
     .optional(),

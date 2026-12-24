@@ -10,17 +10,19 @@ import { scoreVoice } from "@/lib/voice/heuristic";
 import { effectiveRegistry, logActivity, newId, readState, updateState } from "@/lib/runtime/store";
 import { buildAuditRecord, auditToMarkdown, emailToHtml } from "@/lib/review/audit";
 import type { CheckResponse, ScopeResponse } from "@/lib/review/types";
-import type { AuditRecord, OverrideRequest, SubmissionRecord, SubmissionRevision, Ticket, TicketItem } from "@/lib/runtime/types";
+import type { AuditRecord, CheckRecord, OverrideRequest, SubmissionRecord, SubmissionRevision, Ticket, TicketItem } from "@/lib/runtime/types";
 import { applyAllSafeFixes, type ApplyAllSafeFixesResult } from "@/lib/review/apply-all";
 import { REASON_LABEL } from "@/lib/domain/labels";
-import { getOwner } from "@/lib/domain/registry";
+import { getOwner, type Registry } from "@/lib/domain/registry";
 import { properties } from "@/data/properties";
 import { llmConfigured, secondReaderEnabled } from "@/lib/llm/config";
 import { llmGenerateDraft, llmScoreVoice, REDRAFT_ATTEMPTS, redraftOptions } from "@/lib/llm/client";
 import { llmCheckClaims, llmModeNote } from "@/lib/llm/triage";
 import { llmSecondReading, secondReaderModeNote } from "@/lib/llm/second-reader";
 import { linkingEnabled, linkModeNote, linkNoSourceClaims } from "@/lib/link";
-import { carriedDismissals, openQuestions, secondReaderNotes } from "@/lib/second-reader/notes";
+import { carryForward, unseenQuestions } from "@/lib/second-reader/carry";
+import { openQuestions, reportIds, samePlace, secondReaderNotes, type SecondReaderNote } from "@/lib/second-reader/notes";
+import { readerRecords } from "@/lib/second-reader/records";
 import { approvalGate, findCheck, hashLock, MIN_DISMISSAL_REASON, resultsLock } from "@/lib/review/gate";
 import { addBusinessHours, autoEscalate } from "@/lib/runtime/sla";
 import { demoIso, demoNow } from "@/lib/runtime/clock";
@@ -135,6 +137,15 @@ const CheckInput = z.object({
   useLlm: z.boolean().default(true),
 });
 
+/** A stored check's second-reader notes, judged against the given records; the check must be of this text and campaign. */
+const storedNotes =
+  (draft: EmailDraft, campaign: Campaign, registry: Registry) =>
+  (check: CheckRecord): SecondReaderNote[] => {
+    if (!check.secondReader) return [];
+    const { claims, verdicts } = checkEmail(draft, campaign, registry, check.llmClaims, { links: check.links });
+    return secondReaderNotes(claims, verdicts, check.secondReader);
+  };
+
 export async function checkAction(input: unknown): Promise<CheckResponse> {
   const { campaign, draft, useLlm } = CheckInput.parse(input);
   // Every check needs a persona allowed to check this hotel.
@@ -147,7 +158,7 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
   let modeNote: string | undefined;
   let sentencePass: CheckResponse["sentencePass"];
   let reading: SecondReading | undefined;
-  let secondReaderNote: string | undefined;
+  let secondReaderError: string | undefined;
   let voice = scoreVoice(draft, campaign.brandId, registry);
   if (useLlm && llmConfigured()) {
     // The extraction pass and the sentence pass run in parallel (lib/llm/triage.ts); either one alone still counts. The
@@ -158,7 +169,7 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
       secondReaderEnabled() ? llmSecondReading(draft, campaign, registry) : null,
     ]);
     if (second?.ok) reading = second.value;
-    else if (second) secondReaderNote = secondReaderModeNote(second.error);
+    else if (second) secondReaderError = second.error;
     if (ex.ok) {
       extra = ex.value.claims;
       mode = "llm";
@@ -180,7 +191,6 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     const note = linkModeNote(run.summary);
     if (note) modeNote = modeNote ? `${modeNote} ${note}` : note;
   }
-  if (secondReaderNote) modeNote = modeNote ? `${modeNote} ${secondReaderNote}` : secondReaderNote;
   const sources: CheckResponse["sources"] = {};
   const owners: CheckResponse["owners"] = {};
   for (const v of [...verdicts, ...emailChecks.map((c) => ({ matchedSourceIds: c.sourceIds, ownerId: c.ownerId }))]) {
@@ -193,16 +203,21 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
   // Record the check (hash of the exact text + campaign) so approval can insist on a check of the same text (F14), with
   // the LLM-found claims and a fingerprint of the results shown, so approval approves exactly these results.
   const hash = textHash(draft);
-  const digest = resultDigest(claims, verdicts, emailChecks, reading);
-  const checkedAt = await updateState((state) => {
+  const { checkedAt, digest, secondReader } = await updateState((state) => {
     const at = demoIso(state);
     const key = campaignKey(campaign);
-    // A question a person already answered for this campaign isn't asked again unless its sentence or record changed.
-    if (reading) reading = { ...reading, dismissals: carriedDismissals(reading.reports, state.checks.filter((c) => c.campaignKey === key)) };
-    const record = { hash, campaignKey: key, at, mode, llmClaims: extra, links, resultDigest: digest, ...(reading ? { secondReader: reading } : {}) };
+    // Questions the last check of this same text left open stay open, whatever the second reader says now, or if it says
+    // nothing at all; so they are part of the results, the approval gate and the audit record like its own.
+    const secondReader = carryForward({ fresh: reading, hash, campaignKey: key, checks: state.checks, claims, verdicts, notesOf: storedNotes(draft, campaign, registry), records: readerRecords(campaign, registry) });
+    const digest = resultDigest(claims, verdicts, emailChecks, secondReader);
+    const record = { hash, campaignKey: key, at, mode, llmClaims: extra, links, resultDigest: digest, ...(secondReader ? { secondReader } : {}) };
     state.checks = [record, ...state.checks].slice(0, 200);
-    return at;
+    return { checkedAt: at, digest, secondReader };
   });
+  if (secondReaderError) {
+    const note = secondReaderModeNote(secondReaderError, secondReader ? openQuestions(secondReaderNotes(claims, verdicts, secondReader)).length : 0);
+    modeNote = modeNote ? `${modeNote} ${note}` : note;
+  }
   return {
     claims,
     verdicts,
@@ -214,7 +229,7 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     modeNote,
     llmClaims: claims.filter((c) => c.extractor === "llm").length,
     ...(sentencePass ? { sentencePass } : {}),
-    ...(reading ? { secondReader: { ok: true as const, reading } } : secondReaderNote ? { secondReader: { ok: false as const } } : {}),
+    ...(secondReader ? { secondReader: { ok: true as const, reading: secondReader } } : secondReaderError ? { secondReader: { ok: false as const } } : {}),
     checkedAt,
     draft,
     campaign,
@@ -306,17 +321,19 @@ export async function answerSecondReaderAction(input: unknown): Promise<AnswerSe
   return updateState((state): AnswerSecondReaderResult => {
     const issued = findCheck(state.checks, hash, key, a.checkedDigest);
     if (!issued?.secondReader) return { ok: false, error: "There is no second reading on record for this exact text and campaign. Re-check first." };
-    const { claims, verdicts } = checkEmail(a.draft, a.campaign, effectiveRegistry(state), issued.llmClaims, { links: issued.links });
-    const note = secondReaderNotes(claims, verdicts, issued.secondReader).find((n) => n.id === a.noteId);
+    const note = storedNotes(a.draft, a.campaign, effectiveRegistry(state))(issued).find((n) => n.id === a.noteId);
     if (!note || note.kind !== "question") return { ok: false, error: "That question is not part of this check. Re-check to see the current ones." };
-    const others = issued.secondReader.dismissals.filter((d) => d.noteId !== a.noteId);
-    if (a.reason === null) {
-      issued.secondReader.dismissals = others;
-      if (note.dismissal) logActivity(state, "second_reader", `${persona.label} reopened a second-reader question: "${note.text}"`);
-    } else {
-      issued.secondReader.dismissals = [...others, { noteId: a.noteId, reason: a.reason, at: demoIso(state), by: persona.label, byId: persona.id }];
-      logActivity(state, "second_reader", `${persona.label} dismissed a second-reader question: "${note.text}" (reason: ${a.reason})`);
+    const answer = a.reason === null ? null : { reason: a.reason, at: demoIso(state), by: persona.label, byId: persona.id };
+    // The answer is about the text, so it holds in every stored check of this text and campaign that asked the question.
+    for (const { secondReader } of state.checks.filter((c) => c.hash === hash && c.campaignKey === key)) {
+      if (!secondReader) continue;
+      const i = secondReader.reports.findIndex((r) => samePlace(r, note) && JSON.stringify(r.records) === JSON.stringify(note.records));
+      if (i < 0) continue;
+      const noteId = reportIds(secondReader.reports)[i];
+      secondReader.dismissals = [...secondReader.dismissals.filter((d) => d.noteId !== noteId), ...(answer ? [{ noteId, ...answer }] : [])];
     }
+    if (answer) logActivity(state, "second_reader", `${persona.label} dismissed a second-reader question: "${note.text}" (reason: ${answer.reason})`);
+    else if (note.dismissal) logActivity(state, "second_reader", `${persona.label} reopened a second-reader question: "${note.text}"`);
     return { ok: true, dismissals: issued.secondReader.dismissals };
   });
 }
@@ -556,6 +573,8 @@ function sealAuditRecord(params: SealAuditParams): {
   return { record, markdown: auditToMarkdown(record), html: emailToHtml(record) };
 }
 
+const newerQuestions = (n: number) => `A newer check of this text has ${n} open second-reader ${n === 1 ? "question" : "questions"}.`;
+
 export async function approveAction(input: unknown): Promise<ApproveResult> {
   const a = ApproveInput.parse(input);
   const persona = await currentPersona();
@@ -609,7 +628,10 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
     if (matchingSubmission && matchingSubmission.checkDigest !== digest) {
       return { ok: false, error: "Results changed since the franchise submission. Return it to the marketer for a fresh check and resubmission." };
     }
-    const gate = approvalGate(verdicts, a.overrideJustification, emailChecks, openQuestions(secondReaderNotes(claims, verdicts, issued.secondReader)).length);
+    const unseen = unseenQuestions(issued, state.checks, storedNotes(a.draft, a.campaign, registry)).length;
+    if (unseen) return { ok: false, error: `${newerQuestions(unseen)} Re-check to see and answer ${unseen === 1 ? "it" : "them"} before approving.` };
+    const unanswered = openQuestions(secondReaderNotes(claims, verdicts, issued.secondReader));
+    const gate = approvalGate(verdicts, a.overrideJustification, emailChecks, unanswered.length);
     if (!gate.ok) return { ok: false, error: gate.error };
     const { unresolved } = gate;
     const justification = gate.override;
@@ -747,6 +769,9 @@ export async function cosignOverrideAction(input: unknown): Promise<CosignOverri
         return { ok: false, error: "The text or campaign does not match the submitted record. Re-check and re-submit before approving." };
       }
     }
+
+    const unseen = unseenQuestions(issued, state.checks, storedNotes(req.draft, req.campaign, registry)).length;
+    if (unseen) return { ok: false, error: `${newerQuestions(unseen)} This request was made without ${unseen === 1 ? "it" : "them"}: reject it, and ask for a fresh check and request.` };
 
     const gate = approvalGate(verdicts, req.justification, emailChecks, openQuestions(secondReaderNotes(claims, verdicts, issued.secondReader)).length);
     if (!gate.ok) return { ok: false, error: gate.error };

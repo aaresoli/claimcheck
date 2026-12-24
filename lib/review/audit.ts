@@ -114,7 +114,7 @@ function auditedReading(claims: Claim[], verdicts: VerdictRecord[], reading: Sec
   return {
     model: reading.model,
     unusable: reading.unusable,
-    notes: secondReaderNotes(claims, verdicts, reading).map(({ part, start, end, text, sentence, problem, records, kind, dismissal }) => ({
+    notes: secondReaderNotes(claims, verdicts, reading).map(({ part, start, end, text, sentence, problem, records, kind, dismissal, carried }) => ({
       part,
       start,
       end,
@@ -123,15 +123,17 @@ function auditedReading(claims: Claim[], verdicts: VerdictRecord[], reading: Sec
       problem,
       records,
       ...(kind === "agrees" ? { outcome: "agrees" as const } : dismissal ? { outcome: "dismissed" as const, reason: dismissal.reason, by: dismissal.by, at: dismissal.at } : { outcome: "open" as const }),
+      ...(carried ? { carried } : {}),
     })),
   };
 }
 
 /** How one of the second reader's notes was settled, in words. */
 export function secondReaderOutcome(n: NonNullable<AuditRecord["secondReader"]>["notes"][number]): string {
+  const from = n.carried ? " (asked at an earlier check of this text)" : "";
   if (n.outcome === "agrees") return "agrees with a flagged claim";
-  if (n.outcome === "dismissed") return `question dismissed by ${n.by}: "${n.reason}"`;
-  return "question unanswered at approval, covered by the override";
+  if (n.outcome === "dismissed") return `question${from} dismissed by ${n.by}: "${n.reason}"`;
+  return `question${from} unanswered at approval, covered by the override`;
 }
 
 /** What the second reader is, for every record that shows its notes. */
