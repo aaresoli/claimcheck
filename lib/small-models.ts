@@ -157,17 +157,44 @@ export function bestOf(card: SmallModels): { state: "pending" | "partial" | "not
   return { state: "measured", best, score, reference, range };
 }
 
+/** A size with nothing measured and nothing still to come. The page gives it one line, not a row of gaps. */
+export const neverRun = (m: SmallModel) => TESTS.every((t) => m.stock[t] === NOT_RUN && m.tuned[t] === NOT_RUN);
+
 export const meetsBar = (range: Range) => range[0] > -BAR_POINTS;
 
-/** The answer in one line. Meeting the bar on the locked tests never hides a clear loss on the project's own emails. */
+/**
+ * Whether a model accepted clearly more wrong claims than another on the same claims: the extra ones exceed twice the
+ * spread chance gives two such counts, so more > 1.96 × √(a + b). 4 against 0 is clearly more; 2 against 1 is not. The
+ * page gives the counts either way.
+ */
+export const clearlyMore = (a: number, b: number) => a - b > 1.96 * Math.sqrt(a + b);
+
+/**
+ * Wrong claims accepted by the best model and the reference, on each kind of test both have a score for. The bar was set
+ * on accuracy alone, so this can't fail it, but "clearly more" on either kind or over both has to stand beside it.
+ */
+function acceptedWrong(card: SmallModels, best: SmallModel) {
+  const kinds = [
+    { where: "on the locked tests", mine: best.tuned.pooled, theirs: card.reference.tests.pooled },
+    { where: "on this project’s emails", mine: best.tuned.project, theirs: card.reference.tests.project },
+  ].flatMap(({ where, mine, theirs }) => (measured(mine) && measured(theirs) ? [{ where, mine: mine.wrongAccepted.accepted, theirs: theirs.wrongAccepted.accepted, of: mine.wrongAccepted.of }] : []));
+  const sum = (side: "mine" | "theirs") => kinds.reduce((n, k) => n + k[side], 0);
+  return { kinds, more: kinds.some((k) => clearlyMore(k.mine, k.theirs)) || clearlyMore(sum("mine"), sum("theirs")) };
+}
+
+/**
+ * The answer in one line. Meeting the bar on the locked tests never hides a clear loss on the project's own emails, or
+ * clearly more wrong claims accepted.
+ */
 export function smallModelsHeadline(card: SmallModels): string {
   const b = bestOf(card);
   if (b.state !== "measured") return { pending: "Round 3 has no result yet", partial: "Round 3 is only partly measured", "not run": "Round 3 was planned but not run" }[b.state];
   const [small, large] = [`Fine-tuned ${b.best.name}`, `stock ${card.reference.name}`];
   const outcome = outcomeOf(b.range);
-  if (!meetsBar(b.range)) return outcome === "worse" ? `Even the best small model, ${b.best.name}, matched fewer claims than ${large}` : `The tests don’t show that a small model matches ${large}`;
+  if (!meetsBar(b.range)) return outcome === "worse" ? `${small} matched fewer claims than ${large}` : `The tests don’t show that fine-tuned ${b.best.name} matches ${large}`;
   const project = b.best.againstReference.changeRange.project;
-  const but = measured(project) && outcomeOf(project) === "worse" ? ", but not on this project’s emails" : "";
+  const buts = [measured(project) && outcomeOf(project) === "worse" && "not on this project’s emails", acceptedWrong(card, b.best).more && "it accepted more wrong claims"].filter((x): x is string => Boolean(x));
+  const but = buts.length ? `, but ${buts.join(", and ")}` : "";
   if (outcome === "better") return `${small} beat ${large} on the locked tests${but}`;
   if (outcome === "worse") return `${small} came close enough to ${large} to meet the bar on the locked tests${but}`;
   return `${small} matched ${large} on the locked tests${but}`;
@@ -180,9 +207,15 @@ export function smallModelsSentences(card: SmallModels): string[] {
   if (b.state === "measured") {
     const { best, score, reference, range } = b;
     const large = card.reference.name;
+    const wrong = acceptedWrong(card, best);
+    // Straight after the headline, before any mention of the bar.
+    const counts = wrong.kinds.map((k) => `${k.mine} of ${k.of} ${k.where}, against ${k.theirs}`).join("; ");
     out.push(
+      wrong.more
+        ? `It accepted clearly more wrong claims than the ${card.reference.paramsB}B model: ${counts}. Each one is a mistake it would let through.`
+        : `Wrong claims it accepted, against the ${card.reference.paramsB}B model: ${counts}.`,
       `On the two locked tests together it got ${score.right} of ${score.claims} claims right (${pct(accuracy(score))}), against ${reference.right} (${pct(accuracy(reference))}) for the ${card.reference.paramsB}B model.`,
-      `The difference is ${signed(accuracy(score) - accuracy(reference))} points, 95% range ${rangeText(range)}, so the bar is ${meetsBar(range) ? "met" : "not met"}.`,
+      `The difference is ${signed(accuracy(score) - accuracy(reference))} points, 95% range ${rangeText(range)}, so the bar is ${!meetsBar(range) ? "not met" : wrong.more ? "met, but the bar looks at accuracy alone and not at wrong claims accepted" : "met"}.`,
     );
     const [project, projectReference, projectRange] = [best.tuned.project, card.reference.tests.project, best.againstReference.changeRange.project];
     if (measured(project) && measured(projectReference) && measured(projectRange)) {
@@ -191,11 +224,6 @@ export function smallModelsSentences(card: SmallModels): string[] {
     } else {
       out.push(`Its comparison on this project’s emails is ${projectRange === NOT_RUN || project === NOT_RUN ? "missing: it was not run" : "still pending"}.`);
     }
-    const passed = (a: Score, more: string | Score) => (measured(more) ? { accepted: a.wrongAccepted.accepted + more.wrongAccepted.accepted, of: a.wrongAccepted.of + more.wrongAccepted.of } : a.wrongAccepted);
-    // Both sides over the same tests: with or without the project's emails, never one of each.
-    const both = measured(project) && measured(projectReference);
-    const [mine, theirs] = [passed(score, both ? project : PENDING), passed(reference, both ? projectReference : PENDING)];
-    out.push(`${both ? "Over all the tests" : "On the locked tests"} it accepted ${mine.accepted} of ${mine.of} wrong claims, and ${large} accepted ${theirs.accepted}.`);
     if (measured(best.speed) && measured(card.reference.speed)) {
       const [s, r] = [best.speed.secondsPerPrompt, card.reference.speed.secondsPerPrompt];
       const ratio = r / s;
@@ -210,7 +238,8 @@ export function smallModelsSentences(card: SmallModels): string[] {
   const parts = [better.length && `helped ${list(better)}`, worse.length && `hurt ${list(worse)}`, unclear.length && `made no clear difference to ${list(unclear)}`].filter((p): p is string => Boolean(p));
   if (parts.length) out.push(`On the locked tests, training ${list(parts)}.`);
   const skipped = card.models.filter((m) => m.tuned.pooled === NOT_RUN).map((m) => m.name);
-  if (skipped.length && b.state !== "not run") out.push(`${list(skipped)} ${skipped.length === 1 ? "was" : "were"} planned but not run on the locked tests, so the answer covers the others only.`);
+  const ran = card.models.filter((m) => measured(m.tuned.pooled)).map((m) => m.name);
+  if (skipped.length && ran.length) out.push(`${list(skipped)} ${skipped.length === 1 ? "was" : "were"} planned but not run, so the answer covers ${list(ran)} only.`);
   return out;
 }
 

@@ -8,6 +8,7 @@ import {
   barSentence,
   duration,
   measured,
+  neverRun,
   NOT_RUN,
   pct,
   rangeText,
@@ -102,12 +103,15 @@ const say = (s: string | Score) => (measured(s) ? pct(accuracy(s)) : s);
 /** Accuracy by model size on a log scale. Widths are percentages and heights pixels, so the type keeps its size on a phone. */
 function SizeChart({ card }: { card: SmallModels }) {
   const { reference } = card;
-  const all = [reference.tests.pooled, ...card.models.flatMap((m) => [m.stock.pooled, m.tuned.pooled])].filter(measured);
+  const skipped = card.models.filter(neverRun);
+  // If nothing ran, the sizes stay on the axis so there is one to draw.
+  const models = skipped.length < card.models.length ? card.models.filter((m) => !neverRun(m)) : card.models;
+  const all = [reference.tests.pooled, ...models.flatMap((m) => [m.stock.pooled, m.tuned.pooled])].filter(measured);
   const { low, ticks, y } = scaleFor(all);
-  const smallest = Math.min(...card.models.map((m) => m.paramsB));
+  const smallest = Math.min(...models.map((m) => m.paramsB));
   const x = (paramsB: number) => `${(9 + (82 * Math.log(paramsB / smallest)) / Math.log(reference.paramsB / smallest)).toFixed(2)}%`;
   const ref = reference.tests.pooled;
-  const label = `Accuracy by model size, on a scale from ${low} to 100%. ${card.models.map((m) => `${m.name}: stock ${say(m.stock.pooled)}, fine-tuned ${say(m.tuned.pooled)}`).join(". ")}. ${reference.name}: stock ${say(ref)}. The table below has the same numbers.`;
+  const label = `Accuracy by model size, on a scale from ${low} to 100%. ${models.map((m) => `${m.name}: stock ${say(m.stock.pooled)}, fine-tuned ${say(m.tuned.pooled)}`).join(". ")}. ${reference.name}: stock ${say(ref)}.${models === card.models ? "" : ` Not run: ${skipped.map((m) => m.name).join(", ")}.`} The table below has the same numbers.`;
   return (
     <figure className="mt-4">
       <div className="grid grid-cols-[2.5rem_minmax(0,1fr)]">
@@ -123,7 +127,7 @@ function SizeChart({ card }: { card: SmallModels }) {
             <line key={t} x1="0" x2="100%" y1={y(t)} y2={y(t)} className="stroke-line" />
           ))}
           {measured(ref) && <line x1="0" x2="100%" y1={y(accuracy(ref))} y2={y(accuracy(ref))} strokeDasharray="5 4" className="stroke-accent" />}
-          {card.models.map((m) => {
+          {models.map((m) => {
             const [stock, tuned] = [m.stock.pooled, m.tuned.pooled];
             return (
               <svg key={m.name} x={x(m.paramsB)} className="overflow-visible">
@@ -160,7 +164,7 @@ function SizeChart({ card }: { card: SmallModels }) {
             <line x1="0" x2="24" y1="8" y2="8" strokeDasharray="5 4" className="stroke-accent" />
           </Key>
         </span>
-        Sizes are in billions of parameters.{low > 0 && ` The scale starts at ${low}%, not 0.`}
+        Sizes are in billions of parameters.{models !== card.models && ` Not run: ${skipped.map((m) => m.name).join(", ")}.`}{low > 0 && ` The scale starts at ${low}%, not 0.`}
       </figcaption>
     </figure>
   );
@@ -220,7 +224,7 @@ function Changes({ card }: { card: SmallModels }) {
 function Scores({ card }: { card: SmallModels }) {
   const { reference } = card;
   const rows = [
-    ...card.models.flatMap((m) => [
+    ...card.models.filter((m) => !neverRun(m)).flatMap((m) => [
       { name: `${m.name}, stock`, tests: m.stock, speed: null, training: "none" },
       { name: `${m.name}, fine-tuned`, tests: m.tuned, speed: m.speed, training: measured(m.trainMinutes) ? duration(m.trainMinutes) : m.trainMinutes },
     ]),
@@ -256,6 +260,16 @@ function Scores({ card }: { card: SmallModels }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
+            {card.models.filter(neverRun).map((m) => (
+              <tr key={m.name} className="[&>*]:px-4 [&>*]:py-3">
+                <th scope="row" className="font-normal text-ink">
+                  {m.name}
+                </th>
+                <td colSpan={5}>
+                  <Missing value="planned but not run" />
+                </td>
+              </tr>
+            ))}
             {rows.map((r) => (
               <tr key={r.name} className="align-top text-ink tabular-nums [&>*]:px-4 [&>*]:py-3">
                 <th scope="row" className="max-w-[14rem] font-normal">

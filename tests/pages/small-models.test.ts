@@ -6,7 +6,7 @@ import { SmallModelsSection } from "@/components/model/small-models";
 import modelCard from "@/data/model-card.json";
 import committed from "@/data/small-models.json";
 import { PENDING } from "@/lib/model-card";
-import { bestOf, duration, NOT_RUN, readSmallModels, signed, smallModelsHeadline, smallModelsSentences, type Score, type SmallModel, type SmallModels } from "@/lib/small-models";
+import { bestOf, clearlyMore, duration, NOT_RUN, readSmallModels, signed, smallModelsHeadline, smallModelsSentences, type Score, type SmallModel, type SmallModels } from "@/lib/small-models";
 
 /** Round 3 on /model may say only what data/small-models.json shows. The models in these fixtures are made up. */
 const html = (raw?: unknown) => renderToStaticMarkup(createElement(SmallModelsSection, { raw }));
@@ -103,7 +103,7 @@ describe("before the results", () => {
     const skipped = { ...empty("Fake Big", 8), tuned: { multi: NOT_RUN, hard: NOT_RUN, pooled: NOT_RUN, project: NOT_RUN } as const };
     const text = words(html(card(MATCH, skipped)));
     expect(text).toContain("Fine-tuned Fake Mid matched stock Fake Large on the locked tests");
-    expect(text).toContain("Fake Big was planned but not run on the locked tests, so the answer covers the others only.");
+    expect(text).toContain("Fake Big was planned but not run, so the answer covers Fake Mid only.");
     expect(smallModelsHeadline(card(skipped))).toBe("Round 3 was planned but not run");
   });
 });
@@ -115,9 +115,9 @@ describe("the answer comes from the numbers", () => {
     ["Fine-tuned Fake Mid matched stock Fake Large on the locked tests", withGap(tests(90, 88, 88), [-1.9, 1])],
     ["Fine-tuned Fake Mid beat stock Fake Large on the locked tests", withGap(tests(95, 95, 88), [0.1, 8])],
     ["Fine-tuned Fake Mid came close enough to stock Fake Large to meet the bar on the locked tests", withGap(tests(89, 89, 88), [-1.9, -0.1])],
-    ["The tests don’t show that a small model matches stock Fake Large", withGap(tests(90, 88, 88), [-2, 1])],
-    ["The tests don’t show that a small model matches stock Fake Large", withGap(tests(92, 92, 88), [-3, 6])],
-    ["Even the best small model, Fake Mid, matched fewer claims than stock Fake Large", withGap(tests(80, 80, 88), [-15, -5])],
+    ["The tests don’t show that fine-tuned Fake Mid matches stock Fake Large", withGap(tests(90, 88, 88), [-2, 1])],
+    ["The tests don’t show that fine-tuned Fake Mid matches stock Fake Large", withGap(tests(92, 92, 88), [-3, 6])],
+    ["Fine-tuned Fake Mid matched fewer claims than stock Fake Large", withGap(tests(80, 80, 88), [-15, -5])],
     ["Fine-tuned Fake Mid matched stock Fake Large on the locked tests, but not on this project’s emails", withGap(tests(90, 88, 60), [-1.9, 1], [-40, -20])],
   ])("%s", (expected, raw) => {
     expect(smallModelsHeadline(load(raw))).toBe(expected);
@@ -137,9 +137,9 @@ describe("the answer comes from the numbers", () => {
     (mid.tuned.project as Score).wrongAccepted.accepted = 7;
     const text = smallModelsSentences(load(card(mid, { ...LOW, stock: tests(69, 70, 60), changeRange: { pooled: [-3, 4], project: [-3, 3] } }))).join(" ");
     expect(text).toContain("178 of 200 claims right (89.0%), against 180 (90.0%) for the 30B model.");
-    expect(text).toContain("The difference is −1.0 points, 95% range −1.9 to +1.0, so the bar is met.");
+    expect(text).toContain("The difference is −1.0 points, 95% range −1.9 to +1.0, so the bar is met, but the bar looks at accuracy alone and not at wrong claims accepted.");
     expect(text).toContain("it got 88.0% against 90.0%: no clear difference (95% range of the difference −6.0 to +2.0).");
-    expect(text).toContain("Over all the tests it accepted 7 of 150 wrong claims, and Fake Large accepted 0.");
+    expect(text).toContain("It accepted clearly more wrong claims than the 30B model: 0 of 100 on the locked tests, against 0; 7 of 50 on this project’s emails, against 0.");
     expect(text).toContain("It took 2.0 s a prompt against 8.0 s, about 4.0 times as fast.");
     expect(text).toContain("On the locked tests, training helped Fake Mid and made no clear difference to Fake Tiny.");
   });
@@ -148,7 +148,7 @@ describe("the answer comes from the numbers", () => {
     const mid: SmallModel = { ...MATCH, tuned: { ...MATCH.tuned, project: PENDING }, changeRange: { pooled: [20, 60], project: PENDING }, againstReference: { changeRange: { pooled: [-1.9, 1], project: PENDING } }, speed: NOT_RUN };
     const text = smallModelsSentences(load(card(mid))).join(" ");
     expect(text).toContain("Its comparison on this project’s emails is still pending.");
-    expect(text).toContain("On the locked tests it accepted 0 of 100 wrong claims");
+    expect(text).toContain("Wrong claims it accepted, against the 30B model: 0 of 100 on the locked tests, against 0.");
     expect(text).toContain("missing: it was not timed");
   });
 
@@ -156,6 +156,83 @@ describe("the answer comes from the numbers", () => {
     expect(signed(-0.04)).toBe("0.0");
     expect(signed(-1.25)).toMatch(/^−1\.[23]$/);
     expect([0.4, 59.6, 75, 120].map(duration)).toEqual(["under a minute", "1 h", "1 h 15 min", "2 h"]);
+  });
+});
+
+describe("wrong claims accepted are never left out of a match", () => {
+  /** Fake Mid matches on accuracy; the counts are wrong claims accepted on the locked tests and the project's emails. */
+  const accepting = (mine: [number, number], theirs: [number, number], tuned = MATCH) => {
+    const raw = structuredClone(card(tuned));
+    const put = (t: SmallModel["tuned"], [locked, project]: [number, number]) => {
+      (t.multi as Score).wrongAccepted.accepted = locked;
+      (t.pooled as Score).wrongAccepted.accepted = locked;
+      (t.project as Score).wrongAccepted.accepted = project;
+    };
+    put(raw.models[0].tuned, mine);
+    put(raw.reference.tests, theirs);
+    return load(raw);
+  };
+
+  it.each<[string, [number, number], [number, number]]>([
+    ["on the locked tests", [9, 1], [2, 1]],
+    ["on the project's emails", [2, 9], [2, 1]],
+    ["only over both together", [6, 6], [3, 1]],
+  ])("qualifies the headline and gives the counts first when there are clearly more %s", (_where, mine, theirs) => {
+    const raw = accepting(mine, theirs);
+    expect(smallModelsHeadline(raw)).toBe("Fine-tuned Fake Mid matched stock Fake Large on the locked tests, but it accepted more wrong claims");
+    const sentences = smallModelsSentences(raw);
+    expect(sentences[0]).toBe(
+      `It accepted clearly more wrong claims than the 30B model: ${mine[0]} of 100 on the locked tests, against ${theirs[0]}; ${mine[1]} of 50 on this project’s emails, against ${theirs[1]}. Each one is a mistake it would let through.`,
+    );
+    expect(sentences.join(" ")).toContain("so the bar is met, but the bar looks at accuracy alone");
+    expect(sentences.join(" ")).not.toContain("the bar is met.");
+  });
+
+  it("gives the counts without calling it clear when a claim or two could be chance", () => {
+    const raw = accepting([3, 2], [2, 1]);
+    expect(smallModelsHeadline(raw)).toBe("Fine-tuned Fake Mid matched stock Fake Large on the locked tests");
+    expect(smallModelsSentences(raw)[0]).toBe("Wrong claims it accepted, against the 30B model: 3 of 100 on the locked tests, against 2; 2 of 50 on this project’s emails, against 1.");
+    expect(smallModelsSentences(raw).join(" ")).toContain("so the bar is met.");
+  });
+
+  it("joins it to a clear loss on the project's emails", () => {
+    const worse = model("Fake Mid", 4, tests(90, 88, 60), { pooled: [-1.9, 1], project: [-40, -20] });
+    expect(smallModelsHeadline(accepting([9, 9], [0, 0], worse))).toBe("Fine-tuned Fake Mid matched stock Fake Large on the locked tests, but not on this project’s emails, and it accepted more wrong claims");
+  });
+
+  it("draws the line where its comment says", () => {
+    expect([clearlyMore(4, 0), clearlyMore(3, 0), clearlyMore(2, 1), clearlyMore(47, 4), clearlyMore(4, 47)]).toEqual([true, false, false, true, false]);
+  });
+});
+
+describe("only one size was ever trained", () => {
+  const NONE = { multi: NOT_RUN, hard: NOT_RUN, pooled: NOT_RUN, project: NOT_RUN } as const;
+  const gap = { pooled: NOT_RUN, project: NOT_RUN } as const;
+  const skipped = (name: string, paramsB: number): SmallModel => ({ name, paramsB, stock: NONE, tuned: NONE, changeRange: gap, againstReference: { changeRange: gap }, trainMinutes: NOT_RUN, speed: NOT_RUN });
+  const markup = html(card(skipped("Fake Tiny", 0.5), skipped("Fake Small", 1.5), MATCH));
+  const text = words(markup);
+
+  it("answers for that size and names the others once in the text", () => {
+    expect(text).toContain("Fine-tuned Fake Mid matched stock Fake Large on the locked tests");
+    expect(text).toContain("Fake Tiny and Fake Small were planned but not run, so the answer covers Fake Mid only.");
+    expect(text).toContain("training helped Fake Mid.");
+    expect(text).not.toMatch(/NaN|Infinity|undefined|null|\bpending\b.*\bpending\b/);
+  });
+
+  it("gives them one line each in the table and no empty place in the chart", () => {
+    const table = words(markup.slice(markup.indexOf("<table"), markup.indexOf("</table>")));
+    expect(table.match(/planned but not run/g)).toHaveLength(2);
+    expect(table).not.toContain("Fake Tiny, stock");
+    const chart = markup.slice(markup.indexOf("<svg role"), markup.indexOf("</figure>"));
+    expect(chart).toContain("Not run: Fake Tiny, Fake Small. The table below");
+    expect(chart).not.toContain(">0.5B<");
+    expect(chart).toContain(">4B<");
+  });
+
+  it("still draws a chart when no size ran at all", () => {
+    const none = html(card(skipped("Fake Tiny", 0.5), skipped("Fake Small", 1.5)));
+    expect(words(none)).toContain("Round 3 was planned but not run");
+    expect(none).not.toMatch(/NaN|Infinity/);
   });
 });
 
