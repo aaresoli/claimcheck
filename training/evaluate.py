@@ -3,7 +3,8 @@
 evaluate.py --report <out.json>                       report again on saved results, no model needed
 
 The model gets ClaimCheck's own matching prompt. Its answers are scored against the labels that code wrote.
-The server and the model name come from the environment (see llm.py).
+The server and the model name come from the environment (see llm.py). <out.meta.json> records time, tokens and how many
+calls failed; compare.py refuses results with failed calls.
 """
 
 import argparse
@@ -111,16 +112,41 @@ def report(results):
 
 
 def answer(row, effort):
-    """Asks once, and once more if the call or the JSON fails. Returns (results, tokens out, tokens in, error)."""
+    """Asks once, and once more if the call fails or the answer can't be read.
+    Returns (results, tokens out, tokens in, kind of failure, error). The kind matters: an "unreadable" answer is the
+    model's own failure and rightly counts as wrong. A "failed" call says nothing about the model."""
     from llm import ask, parse
 
     for _ in range(2):
+        tokens_out = tokens_in = 0
         try:
             text, usage, _finish = ask(messages(row), effort, 16000, 0)
-            return score(row, parse(text)["links"]), usage["completion_tokens"], usage["prompt_tokens"], None
+            tokens_out, tokens_in = usage["completion_tokens"], usage["prompt_tokens"]
         except Exception as e:
-            error = repr(e)[:200]
-    return score(row, []), 0, 0, error
+            kind, error = "failed", repr(e)[:200]
+            continue
+        try:
+            return score(row, parse(text)["links"]), tokens_out, tokens_in, None, None
+        except Exception as e:
+            kind, error = "unreadable", repr(e)[:200]
+    return score(row, []), tokens_out, tokens_in, kind, error
+
+
+def meta_path(results_path):
+    """x.json -> x.meta.json, the record kept beside the results."""
+    return pathlib.Path(results_path).with_suffix(".meta.json")
+
+
+def failed_calls(results_path):
+    """How many calls to the server failed, or None for an older file without that record."""
+    path = meta_path(results_path)
+    return json.loads(path.read_text()).get("failed_calls") if path.exists() else None
+
+
+def warn_failed(failed, prompts):
+    print(
+        f"!!! {failed} of {prompts} calls FAILED. Their statements are scored as not_covered, so these are not results."
+    )
 
 
 def main():
@@ -132,7 +158,10 @@ def main():
     a = ap.parse_args()
     if a.report:
         with open(a.report) as f:
-            report(json.load(f))
+            results = json.load(f)
+        if failed := failed_calls(a.report):
+            warn_failed(failed, len({x["row"] for x in results}))
+        report(results)
         return
     if not (a.data and a.out):
         ap.error("give <data.jsonl> and <out.json>, or --report <results.json>")
@@ -142,17 +171,34 @@ def main():
     start = time.time()
     with ThreadPoolExecutor(8) as pool:
         answers = list(pool.map(lambda row: answer(row, a.effort), rows))
-    failed = sum(error is not None for *_, error in answers)
+    wall = time.time() - start
     n = len(answers)
-    tokens_out, tokens_in = sum(x[1] for x in answers) // n, sum(x[2] for x in answers) // n
-    print(
-        f"effort {a.effort}, {len(rows)} rows, {time.time() - start:.0f}s, failed calls {failed}, "
-        f"avg tokens in {tokens_in} out {tokens_out}"
+    kinds = [kind for *_, kind, _ in answers]
+    meta = dict(
+        effort=a.effort,
+        prompts=n,
+        wall=round(wall, 1),
+        tokens_in=sum(x[2] for x in answers),
+        tokens_out=sum(x[1] for x in answers),
+        failed_calls=kinds.count("failed"),
+        unreadable=kinds.count("unreadable"),
+        first_error=next((error for *_, error in answers if error), None),
     )
     results = [x for scored, *_ in answers for x in scored]
-    report(results)
+    with open(meta_path(a.out), "w") as f:  # first, so that results never stand without their record
+        json.dump(meta, f, indent=0)
     with open(a.out, "w") as f:
         json.dump(results, f, indent=0)
+
+    if meta["failed_calls"]:
+        warn_failed(meta["failed_calls"], n)
+        print(f"    first error: {meta['first_error']}")
+    print(
+        f"effort {a.effort}, {n} rows, {wall:.0f}s, failed calls {meta['failed_calls']}, "
+        f"unreadable answers {meta['unreadable']}, "
+        f"avg tokens in {meta['tokens_in'] // n} out {meta['tokens_out'] // n}"
+    )
+    report(results)
 
 
 if __name__ == "__main__":

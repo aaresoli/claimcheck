@@ -16,7 +16,7 @@ from collections import defaultdict
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))  # first, so that "evaluate" is ../evaluate.py
 
-from compare import RESAMPLES  # noqa: E402
+import compare  # noqa: E402
 from evaluate import resampled_range  # noqa: E402
 
 SETS = {"multi": "final-multi", "hard": "final-hard", "project": "real-dev"}
@@ -24,10 +24,10 @@ TESTS = {"multi": ["multi"], "hard": ["hard"], "pooled": ["multi", "hard"], "pro
 
 
 def load(path):
+    """The results by claim, or None if the file is missing. Stops if calls failed while it was made."""
     if not path.exists():
         return None
-    with open(path) as f:
-        return {(x["row"], x["n"]): x for x in json.load(f)}
+    return {(x["row"], x["n"]): x for x in compare.load(path)}
 
 
 def gather(side, test, other=None):
@@ -46,7 +46,7 @@ def gather(side, test, other=None):
 
 
 def spread(prompts):
-    return [round(x, 1) + 0.0 for x in resampled_range(list(prompts.values()), RESAMPLES)]
+    return [round(x, 1) + 0.0 for x in resampled_range(list(prompts.values()), compare.RESAMPLES)]
 
 
 def score(side, test):

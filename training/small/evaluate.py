@@ -3,7 +3,8 @@
 
     python small/evaluate.py <data.jsonl> <out.json> --model tuned|stock --mode tuned|think|direct [--parallel 8]
 
-Writes the scored answers to <out.json>, and time, tokens and failures to <out.meta.json>.
+Writes the scored answers to <out.json>, and time, tokens and failures to <out.meta.json>. A cut-off or unreadable
+answer is the model's own failure and counts as wrong. A failed call is not: it ends the run, and nothing is saved.
 The server's key comes from GLIMMER_API_KEY or GLIMMER_API_KEY_FILE.
 """
 
@@ -86,6 +87,7 @@ def main():
         median_seconds=round(statistics.median(seconds for _, _, seconds, _ in got), 2),
         tokens_in=sum(usage["prompt_tokens"] for _, usage, _, _ in got),
         tokens_out=sum(usage["completion_tokens"] for _, usage, _, _ in got),
+        failed_calls=0,  # a failed call raises, so a saved file has none; ../compare.py looks for this
         cut_off=errors.count("cut off"),
         unreadable=errors.count("unreadable answer"),
     )

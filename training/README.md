@@ -102,6 +102,12 @@ model file for this model, which is not in this repository. Then:
 
 `python3 evaluate.py --report <file>` prints a saved result again. `compare.py` compares two saved results.
 
+An answer that cannot be read counts as wrong, because that is the model's own failure. A failed call to the server is
+different. Its statements would be scored as "not covered", and some of those are right by chance. So `evaluate.py`
+records failed calls in a `.meta.json` file beside the results, and `compare.py` refuses such results unless you add
+`--allow-failed`. Results made before this record existed still work, with a note. The run log shows no failed calls in
+round 2's tests.
+
 ## Results
 
 "Fully right" means the right relation and the right record. The 95% range comes from drawing whole prompts again.
@@ -124,7 +130,12 @@ The rule was written before round 2 was trained ([`plans/round-2.md`](plans/roun
 both parts hold:
 
 1. A clear gain on the two locked tests together. **Met:** 889 to 900 of 902, +1.2 points (+0.3 to +2.2).
-2. No more wrong claims accepted than the stock model on the project's own claims. **Missed:** 2 against 1, of 129.
+2. On the project's own claims, both of these:
+   - No drop of more than 1 point. **Met:** +1.1 points (−0.2 to +2.5).
+   - No more wrong claims accepted than the stock model. **Missed:** 2 against 1, of 129.
+
+The plan also asked for the project's claims without those that only name a date. There, 862 claims went from 93.7% to
+94.5%: +0.8 points (−0.6 to +2.3), with 2 wrong claims accepted against 1, of 120.
 
 So it stays off. In the whole app, on a blind set, it made no clear difference either.
 
