@@ -1,7 +1,8 @@
 /**
  * npx tsx e2e/fake-vllm.ts [port] — a stand-in for the vLLM server, for the browser tests and for trying the second
  * reader's screens without a GPU. It holds no model: it answers the second reader's prompt with the fixed opinions below
- * when their words are in the email, and every other prompt with "nothing found".
+ * when their words are in the email, and every other prompt with "nothing found". GET /down makes it fail every question
+ * until GET /up, to see the review without an answer.
  */
 import { createServer } from "node:http";
 
@@ -29,9 +30,15 @@ function readEmail(prompt: string) {
   });
 }
 
+let down = false;
+
 createServer((req, res) => {
   const send = (status: number, body: unknown) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
-  if (req.method === "GET") return void send(200, { data: [] });
+  if (req.method === "GET") {
+    if (req.url === "/down" || req.url === "/up") down = req.url === "/down";
+    return void send(200, { data: [] });
+  }
+  if (down) return void send(500, { error: "down" });
   if (key && req.headers.authorization !== `Bearer ${key}`) return void send(401, { error: "bad key" });
   let raw = "";
   req.on("data", (d: Buffer) => (raw += d.toString("utf8")));

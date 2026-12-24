@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Campaign, Claim, ClaimType, DateWindow, EmailDraft, ISODate, LinkProposal, LinkProvenance, ReasonCode, SecondReaderReport, SecondReading, SourceStatus, Verdict } from "@/lib/domain/schemas";
+import { Campaign, Claim, ClaimType, DateWindow, EmailDraft, ISODate, LinkProposal, LinkProvenance, ReasonCode, SecondReaderProblem, SecondReaderReport, SecondReading, SourceStatus, Verdict } from "@/lib/domain/schemas";
 
 /** Runtime state persisted to /.runtime/state.json (gitignored). Never written to /data. */
 
@@ -317,6 +317,8 @@ export const OverrideRequest = z.object({
   durationMs: z.number().nullable().optional(),
   submissionId: z.string().optional(),
   escalatedItems: z.array(z.object({ claimText: z.string(), reason: z.string() })),
+  /** The second reader's questions still open when the override was requested; absent when there were none. */
+  openQuestions: z.array(z.object({ text: z.string(), problem: SecondReaderProblem })).optional(),
   status: z.enum(["awaiting_cosign", "cosigned", "rejected"]).default("awaiting_cosign"),
   cosignedBy: z.object({ personaId: z.string(), label: z.string() }).optional(),
   cosignedAt: z.string().optional(),

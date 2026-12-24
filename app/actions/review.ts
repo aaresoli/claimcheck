@@ -673,6 +673,7 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
           claimText: x.c.text,
           reason: REASON_LABEL[x.v.reasonCode] ?? x.v.reasonCode,
         })),
+        ...(unanswered.length ? { openQuestions: unanswered.map((n) => ({ text: n.text, problem: n.problem })) } : {}),
         status: "awaiting_cosign",
       };
       state.overrideRequests.unshift(overrideReq);

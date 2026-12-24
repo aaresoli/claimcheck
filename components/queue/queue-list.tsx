@@ -17,6 +17,7 @@ import { cosignOverrideAction, rejectOverrideAction, returnSubmissionAction } fr
 import { properties } from "@/data/properties";
 import type { OverrideRequest } from "@/lib/runtime/types";
 import { cn } from "@/lib/cn";
+import { SECOND_READER_PROBLEM_LABEL } from "@/lib/domain/labels";
 import { VERDICT_STYLE } from "@/components/verdict";
 import type { Verdict } from "@/lib/domain/schemas";
 
@@ -216,6 +217,22 @@ export function QueueList({
                           ))}
                         </ul>
                       </div>
+
+                      {req.openQuestions && req.openQuestions.length > 0 && (
+                        <div data-testid="override-open-questions">
+                          <p className="mb-2 font-label text-[0.8125rem] leading-5 text-ink-soft">
+                            Second-reader questions nobody answered (an AI model&apos;s opinion; the override covers {req.openQuestions.length === 1 ? "it" : "them"} too):
+                          </p>
+                          <ul className="divide-y divide-line border-t border-line-strong text-sm">
+                            {req.openQuestions.map((q, idx) => (
+                              <li key={idx} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5">
+                                <span className="font-medium text-ink">&ldquo;{q.text}&rdquo;</span>
+                                <Badge tone="clarify">{SECOND_READER_PROBLEM_LABEL[q.problem]}</Badge>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
 
                       {overrideError && targetRequestId === req.id && (
                         <p className="rounded-lg bg-escalate-soft px-4 py-3 text-sm font-medium text-escalate ring-1 ring-escalate-line ring-inset" role="alert">

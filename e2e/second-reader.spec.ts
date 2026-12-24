@@ -2,7 +2,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { e2eLlmBaseURL, e2eLlmRuntimeDir } from "./paths";
+import { e2eFakeModelPort, e2eLlmBaseURL, e2eLlmRuntimeDir } from "./paths";
 
 /**
  * The second reader's questions in the review, on the app instance whose model is the fake server in e2e/fake-vllm.ts.
@@ -17,7 +17,10 @@ async function shot(page: Page, name: string, fullPage = false) {
   await page.screenshot({ path: path.join(shots, `${name}.png`), fullPage, animations: "disabled" });
 }
 
-test.beforeEach(async ({ page }) => {
+const fakeModel = `http://127.0.0.1:${e2eFakeModelPort}`;
+
+test.beforeEach(async ({ page, request }) => {
+  await request.get(`${fakeModel}/up`);
   rmSync(e2eLlmRuntimeDir, { recursive: true, force: true });
   await page.goto("/review");
   await page.evaluate(() => localStorage.clear());
@@ -106,6 +109,58 @@ test("an email with mistakes: it agrees on flagged claims, asks about others, an
   await panel(page).getByRole("button", { name: /^Reopen/ }).click();
   await expect(panel(page).getByRole("status")).toHaveText("Question reopened, 3 questions left.");
   await expect(page.getByTestId("second-reader-count")).toContainText(/3\s*questions/);
+});
+
+test("the server goes down: the question asked before still blocks, and the screen says where it is from", async ({ page, request }) => {
+  await checkScenario(page, /W holiday weekend — clean/);
+  await expect(page.getByTestId("second-reader-count")).toContainText(/1\s*question/);
+  await request.get(`${fakeModel}/down`);
+  await page.getByRole("button", { name: "Re-check" }).click();
+  await expect(panel(page).getByTestId("second-reader-unanswered")).toContainText("It didn't read the email at this check.");
+  await expect(page.getByTestId("second-reader-count")).toContainText(/1\s*question/);
+  await expect(page.getByText(/The question from the last check of this text still stands/)).toBeVisible();
+  await panel(page).scrollIntoViewIfNeeded();
+  await shot(page, "09-server-down-question-kept");
+  expect(await axe(page)).toEqual([]);
+});
+
+test("after an edit elsewhere an answered question is open again, with the old reason ready to confirm", async ({ page }) => {
+  await checkScenario(page, /W holiday weekend — clean/);
+  const why = "The promotion covers stays through January 10.";
+  await panel(page).getByRole("button", { name: /Dismiss with a reason/ }).click();
+  await panel(page).getByLabel("Why is this text right as it is?").fill(why);
+  await panel(page).getByRole("button", { name: "Dismiss question" }).click();
+  await expect(page.getByTestId("second-reader-count")).toContainText(/0\s*questions/);
+
+  await page.getByRole("button", { name: "Edit draft" }).first().click();
+  await page.getByLabel("Subject").fill("A holiday weekend at W Riverton");
+  await page.getByRole("button", { name: "Check every claim" }).click();
+  await expect(page.getByTestId("second-reader-count")).toContainText(/1\s*question/);
+  await expect(panel(page).getByTestId("earlier-answer")).toContainText(why);
+  await panel(page).getByRole("button", { name: /Dismiss with a reason/ }).click();
+  await expect(panel(page).getByLabel("Why is this text right as it is?")).toHaveValue(why);
+  await panel(page).scrollIntoViewIfNeeded();
+  await shot(page, "10-reopened-with-old-reason");
+  expect(await axe(page)).toEqual([]);
+  await panel(page).getByRole("button", { name: "Dismiss question" }).click();
+  await expect(page.getByTestId("second-reader-count")).toContainText(/0\s*questions/);
+});
+
+test("the co-signer sees the questions nobody answered", async ({ page }) => {
+  await checkScenario(page, /W pool party — perk not offered/);
+  await page.getByRole("button", { name: "Continue to approval" }).click();
+  await page.getByRole("button", { name: /Act as Brand marketing reviewer/i }).click();
+  await page.getByLabel("Override with written justification").check();
+  await page.locator("#justification").fill("The general manager confirmed both by phone today.");
+  await page.getByRole("button", { name: "Approve with override" }).click();
+  await expect(page.getByText("Sent for co-sign: a second reviewer must confirm the override in the review queue")).toBeVisible();
+  await page.getByRole("button", { name: /Acting as:/ }).click();
+  await page.getByRole("button", { name: "Brand marketing lead" }).click();
+  await expect(page.getByRole("button", { name: /Acting as:.*Brand marketing lead/ })).toBeVisible();
+  await page.goto("/queue");
+  await expect(page.getByTestId("override-open-questions").getByRole("listitem")).toHaveCount(3);
+  await shot(page, "11-co-sign-open-questions", true);
+  expect(await axe(page)).toEqual([]);
 });
 
 test("on a phone nothing overflows", async ({ page }) => {

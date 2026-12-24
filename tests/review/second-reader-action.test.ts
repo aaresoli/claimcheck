@@ -426,13 +426,14 @@ describe("a co-signed override", () => {
   const base = checkEmail(escalated, campaign, staticRegistry);
   const JUSTIFICATION = "The general manager confirmed this in writing today.";
 
-  it("is refused when a newer check asked a question it doesn't show", async () => {
+  it("shows the co-signer the questions still open, and is refused when a newer check asked one it doesn't show", async () => {
     expect(base.verdicts.map((v) => v.result)).toContain("ESCALATE");
     const stillPassing = base.claims.find((c, i) => c.part === "body" && base.verdicts[i].result === "PASS")!;
     problems = [question(stillPassing, escalated)];
     const c = await check(escalated);
     const requested = await approve(c, JUSTIFICATION);
     if (requested.ok || !requested.pending) throw new Error("not sent for co-sign");
+    expect(mem.state!.overrideRequests[0].openQuestions).toEqual([{ text: stillPassing.text, problem: "contradicts" }]);
 
     problems = [question(stillPassing, escalated), { ...question(stillPassing, escalated), problem: "rule" }];
     const newer = await check(escalated);
@@ -441,5 +442,11 @@ describe("a co-signed override", () => {
     await answer(newer, notesOf(newer).find((n) => n.problem === "rule")!.id, REASON);
     const signed = await cosignOverrideAction({ requestId: requested.requestId });
     expect(signed.ok && signed.audit.secondReader?.notes).toMatchObject([{ outcome: "open", problem: "contradicts" }]);
+  });
+
+  it("without a second reader the request is what it always was", async () => {
+    vi.stubEnv("CLAIMCHECK_LLM", "");
+    await approve(await check(escalated), JUSTIFICATION);
+    expect(mem.state!.overrideRequests[0]).not.toHaveProperty("openQuestions");
   });
 });
