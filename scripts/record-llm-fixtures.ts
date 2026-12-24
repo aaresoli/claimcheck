@@ -1,5 +1,5 @@
 /**
- * npm run eval:record [-- --ask-server] [-- --accept-worse]
+ * npm run eval:record [-- --ask-server --accept-worse]
  *
  * Records what the LLM regression gate replays (tests/eval/llm-replay*.test.ts, docs/LLM_EVALUATION.md): the stock model's
  * own answers for the two development sets, one file per set in eval-results/llm-replay, and the baseline scores.
@@ -8,9 +8,10 @@
  * from the committed recording or, failing that, from the evaluation cache (.runtime-eval-cache). The cache also holds
  * answers for blind emails, so it is only ever opened by a request's own key, never listed or copied.
  *
- *   --ask-server     ask the model server for answers found in neither place (set up as in docs/SECOND_READER.md)
- *   --accept-worse   write the baseline even though a score got worse
- *   --cache <dir>    the evaluation cache (default .runtime-eval-cache)
+ *   --ask-server       ask the model server for answers found in neither place (set up as in docs/SECOND_READER.md)
+ *   --accept-worse     write the baseline even though it got worse; what was lost is printed all the same
+ *   --first-recording  there is no baseline to compare with yet. Without this, a missing or unreadable one stops the run
+ *   --cache <dir>      the evaluation cache (default .runtime-eval-cache)
  *
  * Nothing is written while an answer is missing.
  */
@@ -20,14 +21,14 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { z } from "zod";
-import { loadCorpus, type CorpusItem, type CorpusSet } from "@/lib/eval/corpus";
+import { type BLIND_CORPUS_SET, loadCorpus, type CorpusItem, type CorpusSet } from "@/lib/eval/corpus";
 import { failedAnswers, rowLabel, runModes, type ModesResult } from "@/lib/eval/modes";
 import { LINK_SYSTEM_PROMPT } from "@/lib/llm/link";
 import { TRIAGE_SYSTEM_PROMPT } from "@/lib/llm/triage";
 import { SECOND_READER_SYSTEM_PROMPT } from "@/lib/second-reader/prompt";
 
 /** Development sets only: the project has read them, so their answers may be committed. Never a blind set. */
-export const REPLAY_SETS = ["holdout-p", "holdout-q"] as const satisfies readonly CorpusSet[];
+export const REPLAY_SETS = ["holdout-p", "holdout-q"] as const satisfies readonly Exclude<CorpusSet, typeof BLIND_CORPUS_SET>[];
 export type ReplaySet = (typeof REPLAY_SETS)[number];
 
 const STEPS = ["extraction", "sentence pass", "linking", "second reader"] as const;
@@ -45,8 +46,18 @@ export const Fixture = z.object({
 });
 export type Fixture = z.infer<typeof Fixture>;
 
-const RowScore = z.object({ planted: z.number(), caught: z.number(), expectedVerdicts: z.number(), expectedReasons: z.number(), correct: z.number(), falseAlarms: z.number() });
-const SetScore = z.object({
+const RowScore = z.strictObject({
+  planted: z.number(),
+  caught: z.number(),
+  expectedVerdicts: z.number(),
+  expectedReasons: z.number(),
+  correct: z.number(),
+  falseAlarms: z.number(),
+  /** Which mistakes and which true claims, so that losing one and gaining another is not mistaken for no change. */
+  caughtIds: z.array(z.string()),
+  falseAlarmIds: z.array(z.string()),
+});
+const SetScore = z.strictObject({
   /** Recorded answers the app could not use, e.g. JSON of the wrong shape; those emails are scored without that step. */
   unusableAnswers: z.number(),
   rows: z.record(z.string(), RowScore),
@@ -116,6 +127,7 @@ type Fetch = typeof globalThis.fetch;
 type AnswerFor = (request: ReplayRequest, send: () => ReturnType<Fetch>) => string | undefined | Promise<string | undefined>;
 
 export interface Replay {
+  items: CorpusItem[];
   result: ModesResult;
   asked: ReplayRequest[];
   /** Requests nobody recorded an answer to. A step that builds on a missing answer may ask for more once it is there. */
@@ -141,7 +153,7 @@ export async function replayEmails(items: CorpusItem[], answerFor: AnswerFor): P
   };
   setEnv(REPLAY_ENV);
   try {
-    return { result: await runModes(items, { modes: ["stock"], passes: true, reader: true }), asked, missing };
+    return { result: await runModes(items, { modes: ["stock"], passes: true, reader: true }), items, asked, missing };
   } finally {
     setEnv(env);
     globalThis.fetch = realFetch;
@@ -150,13 +162,25 @@ export async function replayEmails(items: CorpusItem[], answerFor: AnswerFor): P
 
 export const answerFrom = (fixture: Fixture) => (r: ReplayRequest) => fixture.answers[r.step]?.[r.key];
 
-export function scoresOf({ result, missing }: Replay): SetScore {
+export function scoresOf({ result, items, missing }: Replay): SetScore {
   return {
     unusableAnswers: failedAnswers(result.failures) - missing.length,
     rows: Object.fromEntries(
-      result.rows.map(({ totals: t }) => [
+      result.rows.map(({ totals: t, emails }) => [
         rowLabel(t),
-        { planted: t.planted, caught: t.caught, expectedVerdicts: t.verdictMatches, expectedReasons: t.reasonMatches, correct: t.correct, falseAlarms: t.falseAlarms },
+        {
+          planted: t.planted,
+          caught: t.caught,
+          expectedVerdicts: t.verdictMatches,
+          expectedReasons: t.reasonMatches,
+          correct: t.correct,
+          falseAlarms: t.falseAlarms,
+          caughtIds: emails.flatMap((e) => e.planted.filter((p) => p.caught).map((p) => p.id)),
+          // A true claim has no id in the truth files, so it is named by its place: the part, the words and, if repeated, which one.
+          falseAlarmIds: emails.flatMap((e, i) =>
+            items[i].truth.correct.filter((_, j) => e.correct[j].falsePositive).map((c) => `${e.id} ${c.part} "${c.text}"${c.occurrence > 1 ? ` #${c.occurrence}` : ""}`),
+          ),
+        },
       ]),
     ),
   };
@@ -191,7 +215,10 @@ const MEASURES = [
   { key: "falseAlarms", name: "false alarms", better: -1 },
 ] as const;
 
-/** Every score that moved against the baseline, sorted into worse and better. */
+/**
+ * Everything that moved against the baseline, sorted into worse and better: each total, and by name each catch and each
+ * false alarm. One catch lost and another gained is worse, although the total stands still.
+ */
 export function compareScores(set: string, now: SetScore, baseline: SetScore): { worse: string[]; better: string[] } {
   const worse: string[] = [];
   const better: string[] = [];
@@ -206,6 +233,11 @@ export function compareScores(set: string, now: SetScore, baseline: SetScore): {
       continue;
     }
     for (const m of MEASURES) moved(`${label}, ${m.name}`, a[m.key], b[m.key], m.better);
+    const named = (to: string[], what: string, ids: string[], notIn: string[]) => to.push(...ids.filter((id) => !notIn.includes(id)).map((id) => `${set}, ${label}, ${what}: ${id}`));
+    named(worse, "catch lost", a.caughtIds, b.caughtIds);
+    named(better, "new catch", b.caughtIds, a.caughtIds);
+    named(worse, "new false alarm", b.falseAlarmIds, a.falseAlarmIds);
+    named(better, "false alarm gone", a.falseAlarmIds, b.falseAlarmIds);
   }
   moved("recorded answers the app can't use", baseline.unusableAnswers, now.unusableAnswers, -1);
   return { worse, better };
@@ -240,6 +272,16 @@ async function askServer(send: () => ReturnType<Fetch>): Promise<string | undefi
   const reply = Reply.safeParse(await response?.json().catch(() => null));
   if (!response?.ok || !reply.success || reply.data.choices[0].finish_reason === "length") return undefined;
   return reply.data.choices[0].message.content.trim() || undefined;
+}
+
+/**
+ * The baseline a new recording is compared with. Without one, worse scores would be written unnoticed, so only an
+ * explicit first recording may go on (null). A baseline that can be read is always compared, whatever the flag says.
+ */
+export function baselineToBeat(firstRecording: boolean, read: () => Baseline = readBaseline): Baseline | null {
+  const before = orNull(read);
+  if (before || firstRecording) return before;
+  throw new Error(`${BASELINE_FILE} is missing or can't be read, so there is nothing to compare the scores with. Restore it from git. If there never was one, add --first-recording.`);
 }
 
 async function record(set: ReplaySet, cache: string, ask: boolean) {
@@ -285,11 +327,16 @@ async function record(set: ReplaySet, cache: string, ask: boolean) {
 
 async function main() {
   const { values: v } = parseArgs({
-    options: { "ask-server": { type: "boolean", default: false }, "accept-worse": { type: "boolean", default: false }, cache: { type: "string", default: ".runtime-eval-cache" } },
+    options: {
+      "ask-server": { type: "boolean", default: false },
+      "accept-worse": { type: "boolean", default: false },
+      "first-recording": { type: "boolean", default: false },
+      cache: { type: "string", default: ".runtime-eval-cache" },
+    },
   });
   loadEnvConfig(process.cwd(), undefined, { info: () => {}, error: console.error });
 
-  const before = orNull(readBaseline);
+  const before = baselineToBeat(v["first-recording"]);
   const baseline = {} as Baseline;
   const fixtures: Fixture[] = [];
   const missing: string[] = [];
@@ -300,7 +347,7 @@ async function main() {
     fixtures.push(fixture);
     baseline[set] = scoresOf(replay);
     console.log(`${set}: ${total} answers, ${added} of them new to the recording`);
-    if (replay.missing.length || !before?.[set]) continue;
+    if (replay.missing.length || !before) continue;
     const change = compareScores(set, baseline[set], before[set]);
     for (const line of change.better) console.log(`  better  ${line}`);
     for (const line of change.worse) console.log(`  WORSE   ${line}`);
@@ -323,4 +370,8 @@ async function main() {
   console.log(`Wrote ${REPLAY_SETS.length} recordings and the baseline to ${FOLDER}. Commit them together.`);
 }
 
-if (path.basename(process.argv[1] ?? "") === "record-llm-fixtures.ts") void main();
+if (path.basename(process.argv[1] ?? "") === "record-llm-fixtures.ts")
+  void main().catch((error: unknown) => {
+    console.error(`Nothing written. ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  });

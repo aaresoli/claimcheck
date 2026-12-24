@@ -2,7 +2,7 @@ import type { LinkRelation, ReasonCode, Verdict } from "@/lib/domain/schemas";
 import { gapFlags, type SourceAssessment } from "@/lib/scope/assess";
 import { decide, NO_FLAGS, type DecisionFlags } from "@/lib/verify/decision-table";
 import type { CatalogEntry } from "./catalog";
-import { checkGuards, plainFigures, sentenceTerms, sharedTerms, statesSameDate, unionGuard, type GuardResult } from "./guards";
+import { checkGuards, sentenceTerms, sharedTerms, unionGuard, type GuardResult } from "./guards";
 
 /**
  * The deterministic half of source linking. The model said which catalog record(s) a CLARIFY / NO_SOURCE statement relies
@@ -10,8 +10,7 @@ import { checkGuards, plainFigures, sentenceTerms, sharedTerms, statesSameDate, 
  * weaker than CLARIFY except through the one narrow PASS below, and the PASS needs every one of these to hold:
  * - the model said "same";
  * - every proposed record shares at least one distinctive term with the sentence (a record that shares none is dropped
- *   before anything else, for every outcome, as if the model had not proposed it); for a statement only the model found
- *   that shares a term with none of them, the date of a dated fact plus any word of that fact will do (`statesSameDate`);
+ *   before anything else, for every outcome, as if the model had not proposed it);
  * - every number, clock time, day and date written in the sentence is in the proposed record(s), "free" in the sentence
  *   is backed by a free fact and no proposed fact carries a charge, no proposed fact says the thing is not offered,
  *   and the sentence does not deny what the proposed facts offer ("guests cannot use the pool");
@@ -41,8 +40,6 @@ export interface LinkInput {
   reference: string;
   relation: LinkRelation;
   proposed: ProposedEntry[];
-  /** The statement was found by the model, not by a rule. What a rule flagged is always read the stricter way. */
-  modelFound?: boolean;
 }
 
 export interface LinkDecision {
@@ -86,12 +83,11 @@ export function decideLink(input: LinkInput): LinkDecision {
   // A record that has no distinctive term in common with the sentence is not the record the sentence relies on, whatever
   // the model said (a heading, a superlative or another amenity's sentence pointed at an unrelated record).
   const terms = sentenceTerms(input.text);
-  const byTerm = input.proposed.filter((p) => sharedTerms(terms, p.entry.terms).length > 0);
-  const proposed = byTerm.length || !input.modelFound ? byTerm : input.proposed.filter((p) => statesSameDate(input.text, input.reference, p.entry));
+  const proposed = input.proposed.filter((p) => sharedTerms(terms, p.entry.terms).length > 0);
   const dropped = input.proposed.filter((p) => !proposed.includes(p));
   if (proposed.length === 0) return { outcome: "unchanged", guards: "passed", focus: [], dropped };
 
-  const guard = checkGuards(input.modelFound ? plainFigures(input.text) : input.text, input.reference, unionGuard(proposed.map((p) => p.entry.guard)));
+  const guard = checkGuards(input.text, input.reference, unionGuard(proposed.map((p) => p.entry.guard)));
   const contentOk = guard.figures && guard.free && guard.available;
   const guards = contentOk ? "passed" : "failed";
 

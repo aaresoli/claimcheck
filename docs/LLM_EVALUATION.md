@@ -46,6 +46,8 @@ It is part of `npm test`, and a CI step of its own called "LLM regression gate".
 
 - fewer mistakes are caught, or fewer expected verdicts or reasons are given, than in `baseline.json`;
 - there are more false alarms, or more recorded answers the app can't use;
+- a mistake the baseline caught is no longer caught, or a true claim is flagged that wasn't before. The baseline lists both by
+  name, so a change that loses one catch and gains another fails although the totals are the same, and the message says which;
 - the app sends a request with no recorded answer. A recording belongs to one exact request, so any change to a prompt, the
   model name, the reasoning effort or a limit ends here. The message names the step and what changed.
 
@@ -55,9 +57,11 @@ A better score passes and prints how to keep it.
 |---|---|
 | Scores got better | `npm run eval:record`, then commit the folder. No server needed |
 | A request has no recorded answer | Start the model server, then `npm run eval:record -- --ask-server`. It asks only for what is missing |
-| Scores got worse on purpose | Add `-- --accept-worse`, and say why in the commit |
+| Something got worse on purpose | `npm run eval:record -- --accept-worse`. It prints what was lost and what was gained; say why in the commit |
 
-`eval:record` writes nothing while an answer is missing. It takes each answer by its request, for P and Q only, so answers to
+`eval:record` writes nothing while an answer is missing, or when `baseline.json` is missing or can't be read: without it, worse
+scores would go unnoticed. The very first recording needs `--first-recording`. The names in the baseline are those of sets P
+and Q, never of a blind set. The recorder takes each answer by its request, for P and Q only, so answers to
 blind emails can't end up in the recording. Each file names the model, the date, and for every step the reasoning effort and a
 fingerprint of its system prompt.
 

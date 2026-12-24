@@ -1,7 +1,7 @@
 import { clockTimeSpans, parseSchedule } from "@/lib/extract/details";
-import { findDates, MONTH_RE, monthNumber } from "@/lib/extract/dates";
+import { findDates } from "@/lib/extract/dates";
 import { numbersWrittenIn } from "@/lib/extract/families";
-import { addDays, formatDate } from "@/lib/dates";
+import { formatDate } from "@/lib/dates";
 
 /**
  * Deterministic guards for source linking (lib/link/decide.ts). The model proposes which record a sentence relies on;
@@ -102,45 +102,6 @@ export function figuresIn(text: string, reference: string): Figures {
     allHours: schedule.allHours,
     everyDay: schedule.everyDay,
   };
-}
-
-/** "one's" is "one is" or "of one": a pronoun, never a count. */
-const PRONOUN_ONE = /\bone['’]s\b/gi;
-const SECONDS = new RegExp(`\\b(?:\\d+|(?:${UNIT_WORDS})(?:[- ](?:${UNIT_WORDS}))?)[- ]seconds?\\b`, "gi");
-
-/**
- * The text with two wordings the figure readers take for something else put plainly: the pronoun "one's" is no figure, and
- * a length in seconds that is a whole number of minutes is that many minutes, the unit the records use.
- */
-export function plainFigures(text: string): string {
-  return text
-    .replace(PRONOUN_ONE, (m) => " ".repeat(m.length))
-    .replace(SECONDS, (m) => {
-      const [n, ...more] = numbersWrittenIn(forNumbers(m));
-      return n && !more.length && n % 60 === 0 ? `${n / 60} minutes` : m;
-    });
-}
-
-const MONTH_NAMED = new RegExp(`\\b${MONTH_RE}(?![\\w])`, "g");
-const YEAR_NAMED = /(?<![\d.,$€£])(?:19|20)\d{2}(?![\d%]|[.,]\d)/g;
-
-/**
- * Whether a sentence is about a dated fact on a hotel's fact sheet: it names the month or year of that fact's date, no
- * other month or year, and at least one of the fact's own words. A month without a year means the last one before the
- * reference date. This is how a dated fact told in other words is recognised ("the lobby was repainted in May").
- */
-export function statesSameDate(text: string, reference: string, entry: { claimType: string; guard: Pick<GuardData, "dates">; words: string[] }): boolean {
-  if (entry.claimType !== "property_fact" || !entry.guard.dates.length) return false;
-  const months = [...text.matchAll(MONTH_NAMED)].map((m) => monthNumber(m[0]));
-  const years = [...text.matchAll(YEAR_NAMED)].map((m) => Number(m[0]));
-  if (!months.length && !years.length) return false;
-  const dated = entry.guard.dates.some(
-    (d) =>
-      months.every((m) => m === Number(d.slice(5, 7))) &&
-      years.every((y) => y === Number(d.slice(0, 4))) &&
-      (years.length > 0 || (d <= reference && d > addDays(reference, -366))),
-  );
-  return dated && sharedTerms(text, entry.words).length > 0;
 }
 
 export const saysFree = (text: string) => FREE_WORDING.test(text);

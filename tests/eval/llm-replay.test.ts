@@ -1,12 +1,12 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ChatMessage } from "@/lib/llm/vllm";
 import { loadCorpus } from "@/lib/eval/corpus";
-import { answerFrom, compareScores, gateSet, missingAnswers, readBaseline, readFixture, REPLAY_SETS, replayEmails, scoresOf, type ReplayRequest } from "../../scripts/record-llm-fixtures";
+import { answerFrom, baselineToBeat, compareScores, gateSet, missingAnswers, readBaseline, readFixture, REPLAY_SETS, replayEmails, scoresOf, type ReplayRequest } from "../../scripts/record-llm-fixtures";
 
 /**
  * The LLM regression gate (docs/LLM_EVALUATION.md): the local model's recorded answers for the two development sets,
  * replayed through today's code with no model server and no network. It fails when a score gets worse than the committed
- * baseline, or when the app asks the model something nobody recorded an answer to, as after a prompt change.
+ * baseline, when a mistake it caught is lost or a new true claim is flagged, or when the app asks the model something nobody recorded an answer to, as after a prompt change.
  *
  * Set Q is in llm-replay-q.test.ts: replaying a set is several seconds of work, and Vitest runs files side by side.
  */
@@ -27,7 +27,16 @@ describe("LLM regression gate", () => {
 
   it("holds recordings of the development sets only, small and free of keys and local paths", () => {
     expect(Object.keys(readBaseline()).sort()).toEqual(["holdout-p", "holdout-q"]);
-    const text = JSON.stringify(REPLAY_SETS.map(readFixture));
+    for (const dev of REPLAY_SETS) {
+      const emails = new Set(loadCorpus(dev).map((i) => i.email.id));
+      for (const row of Object.values(readBaseline()[dev].rows)) {
+        const ids = [...row.caughtIds, ...row.falseAlarmIds];
+        expect(ids.filter((id) => !emails.has(id.split(" ")[0].replace(/-m\d+$/, "")))).toEqual([]);
+        expect(new Set(ids).size).toBe(ids.length);
+        expect([row.caughtIds.length, row.falseAlarmIds.length]).toEqual([row.caught, row.falseAlarms]);
+      }
+    }
+    const text = JSON.stringify([REPLAY_SETS.map(readFixture), readBaseline()]);
     expect(text.length).toBeLessThan(1_000_000);
     expect(text).not.toMatch(/\/home\/|\/Users\/|[A-Z]:\\\\|Bearer |api[-_]?key/i);
   });
@@ -54,13 +63,40 @@ describe("the gate notices", () => {
 
   it("a lost catch, a new false alarm and an unreadable answer", async () => {
     const { items, withReaderAnswer } = await oneEmail();
-    expect((await withReaderAnswer('{"problems": []}')).worse).toContainEqual(expect.stringMatching(/second reader, mistakes caught: \d+ → \d+/));
+    expect((await withReaderAnswer('{"problems": []}')).worse).toEqual(expect.arrayContaining([expect.stringMatching(/second reader, mistakes caught: \d+ → \d+/), expect.stringContaining(`second reader, catch lost: ${items[0].email.id}-m`)]));
 
     const wrong = items[0].truth.correct.map((c) => ({ n: 0, quote: c.text, problem: "contradicts", keys: [] }));
-    expect((await withReaderAnswer(JSON.stringify({ problems: wrong }))).worse).toContainEqual(expect.stringMatching(/second reader, false alarms: \d+ → \d+/));
+    expect((await withReaderAnswer(JSON.stringify({ problems: wrong }))).worse).toEqual(expect.arrayContaining([expect.stringMatching(/second reader, false alarms: \d+ → \d+/), expect.stringContaining(`second reader, new false alarm: ${items[0].email.id} `)]));
 
     expect((await withReaderAnswer("Sorry, no JSON today.")).worse).toContain(`${set}, recorded answers the app can't use: 0 → 1`);
   }, SLOW);
+
+  it("one catch swapped for another, and one false alarm for another, though every total stands still", () => {
+    const now = scoresOf(gate.run);
+    const label = Object.keys(now.rows)[0];
+    const row = now.rows[label];
+    const swapped = (over: Partial<typeof row>) => compareScores(set, now, { ...now, rows: { ...now.rows, [label]: { ...row, ...over } } });
+    expect(swapped({})).toEqual({ worse: [], better: [] });
+    // The baseline had caught HQ-00-m1 and not the first catch of today.
+    expect(swapped({ caughtIds: ["HQ-00-m1", ...row.caughtIds.slice(1)] })).toEqual({
+      worse: [`${set}, ${label}, catch lost: HQ-00-m1`],
+      better: [`${set}, ${label}, new catch: ${row.caughtIds[0]}`],
+    });
+    expect(swapped({ falseAlarmIds: ['HQ-00 body "old"', ...row.falseAlarmIds.slice(1)] })).toEqual({
+      worse: [`${set}, ${label}, new false alarm: ${row.falseAlarmIds[0]}`],
+      better: [`${set}, ${label}, false alarm gone: HQ-00 body "old"`],
+    });
+  });
+
+  it("a baseline that is missing or unreadable, unless this is said to be the first recording", () => {
+    const gone = () => {
+      throw new Error("ENOENT");
+    };
+    expect(() => baselineToBeat(false, gone)).toThrow(/missing or can't be read.*--first-recording/);
+    expect(baselineToBeat(true, gone)).toBeNull();
+    // The flag is no way around a baseline that is there.
+    expect(baselineToBeat(true)).toEqual(readBaseline());
+  });
 
   it("a changed prompt, by name, and says how to record again", async () => {
     const { items, recorded } = await oneEmail();
