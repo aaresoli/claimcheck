@@ -37,7 +37,7 @@ import { currentPersona } from "@/lib/auth/session";
 import { can, checkApproverNotSubmitter, PermissionDeniedError } from "@/lib/auth/permissions";
 import { canonicalizeHtmlEmailWithSummary, type HtmlSummary } from "@/lib/extract/html";
 import { buildClaimLibrary, type ClaimBlock } from "@/lib/generate/claim-library";
-import { bodyTooLarge } from "@/lib/api/v1";
+import { emailTooLong } from "@/lib/domain/email-size";
 
 /**
  * Server actions for the review workspace. Every input is validated; verdicts are always recomputed on the
@@ -113,9 +113,9 @@ export async function canonicalizeHtmlAction(input: unknown): Promise<
   if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
 
   const res = canonicalizeHtmlEmailWithSummary({ subject, preheader, html });
-  // The canonical text is what gets checked, so it is held to the same body limit as the API (B14).
-  const tooLarge = bodyTooLarge(res.draft);
-  if (tooLarge) return { ok: false, error: tooLarge.message };
+  // The canonical text is what gets checked, so it is held to the same limits as the API (B14).
+  const tooLong = emailTooLong(res.draft);
+  if (tooLong) return { ok: false, error: tooLong };
   return { ok: true, ...res };
 }
 
@@ -132,9 +132,15 @@ export async function claimLibraryAction(input: unknown): Promise<ClaimBlock[]> 
   return buildClaimLibrary(campaign, registry);
 }
 
+/** The draft of any action that checks it. The screens say what is too long before they call one; this is the backstop. */
+const DraftInput = EmailDraft.superRefine((draft, ctx) => {
+  const message = emailTooLong(draft);
+  if (message) ctx.addIssue({ code: "custom", message });
+});
+
 const CheckInput = z.object({
   campaign: Campaign,
-  draft: EmailDraft,
+  draft: DraftInput,
   useLlm: z.boolean().default(true),
 });
 
@@ -296,7 +302,7 @@ export async function createTicketAction(input: unknown): Promise<Ticket> {
 
 const AnswerSecondReaderInput = z.object({
   campaign: Campaign,
-  draft: EmailDraft,
+  draft: DraftInput,
   /** The result digest of the person's own check: the answer is stored with that check. */
   checkedDigest: z.string().regex(/^[0-9a-f]{64}$/),
   noteId: z.string().min(1).max(80),
@@ -341,7 +347,7 @@ export async function answerSecondReaderAction(input: unknown): Promise<AnswerSe
 
 const ApplyAllSafeFixesInput = z.object({
   campaign: Campaign,
-  draft: EmailDraft,
+  draft: DraftInput,
   extraClaims: z.array(Claim).optional(),
 });
 
@@ -362,7 +368,7 @@ export async function applyAllSafeFixesAction(input: unknown): Promise<ApplyAllS
 
 const RequestAllFromOwnersInput = z.object({
   campaign: Campaign,
-  draft: EmailDraft,
+  draft: DraftInput,
   note: z.string().max(2000).optional().default(""),
 });
 
@@ -463,7 +469,7 @@ export async function requestAllFromOwnersAction(input: unknown): Promise<Ticket
 
 const ApproveInput = z.object({
   campaign: Campaign,
-  draft: EmailDraft,
+  draft: DraftInput,
   reviewer: z.string().trim().max(120).optional(),
   overrideJustification: z.string().trim().max(2000).nullable(),
   startedAt: z.number().int().positive().nullable(),
@@ -869,7 +875,7 @@ export async function rejectOverrideAction(input: unknown): Promise<RejectOverri
 
 const SubmitDraftInput = z.object({
   campaign: Campaign,
-  draft: EmailDraft,
+  draft: DraftInput,
   checkedHash: z.string().regex(/^[0-9a-f]{64}$/),
   /** The result digest the marketer's own check returned; the submission binds to that check (B8). */
   checkedDigest: z.string().regex(/^[0-9a-f]{64}$/).optional(),
@@ -937,7 +943,7 @@ export async function submitDraftAction(input: unknown): Promise<SubmitDraftResu
 const ResubmitDraftInput = z.object({
   submissionId: z.string().min(1),
   campaign: Campaign,
-  draft: EmailDraft,
+  draft: DraftInput,
   checkedHash: z.string().regex(/^[0-9a-f]{64}$/),
   /** The result digest the marketer's own check returned; the revision binds to that check (B8). */
   checkedDigest: z.string().regex(/^[0-9a-f]{64}$/).optional(),

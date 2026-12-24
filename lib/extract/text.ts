@@ -21,6 +21,7 @@ export const CLAUSE_BREAK = /[,;:()|–—]/;
 export const EDGE_WORDS: ReadonlySet<string> = new Set(["and", "or", "but", "plus", "so", "also", "then", "with", "at", "the", "a", "an", "of", "for", "to", "in", "on", "is", "are", "be", "it", "that", "which"]);
 
 let lastSplit: { text: string; sentences: Sentence[] } | undefined;
+/** The sentences of `text`; the last answer is kept and shared, so callers must not change it. */
 export function splitSentences(text: string): Sentence[] {
   if (lastSplit?.text !== text) lastSplit = { text, sentences: readSentences(text) };
   return lastSplit.sentences;
@@ -71,8 +72,8 @@ const COMPILED_LIMIT = 5_000;
 
 /**
  * A pattern compiled once and shared. The extractors look for every registry phrase in every text, so compiling per call
- * cost more than matching did. Callers must not leave `lastIndex` set: use `matchAll` (it copies the pattern), a
- * pattern without the "g" flag, or reset it as `findPhrase` does.
+ * cost more than matching did. Callers must not leave `lastIndex` set: use `allMatches` (it resets it), or a pattern without
+ * the "g" flag.
  */
 export function cachedRegExp(source: string, flags: string): RegExp {
   const key = `${flags}/${source}`;
@@ -133,7 +134,7 @@ function phrasePatterns(wrap: (escaped: string) => string, flags: string): (phra
   };
 }
 
-const NO_MATCHES: RegExpExecArray[] = [];
+const NO_MATCHES = Object.freeze([]) as unknown as RegExpExecArray[];
 /** `[...text.matchAll(re)]` without the copy of the pattern `matchAll` makes on every call. */
 export function allMatches(text: string, re: RegExp): RegExpExecArray[] {
   re.lastIndex = 0;
@@ -228,10 +229,70 @@ export interface NormalizedText {
  * NBSP/narrow NBSP/figure space to a regular space.
  * Builds an offset map that maps any span in the normalized string back to original character offsets.
  */
-let lastNormalized: { original: string; result: NormalizedText } | undefined;
 export function normalizeTextWithOffsets(original: string): NormalizedText {
-  if (lastNormalized?.original !== original) lastNormalized = { original, result: ASCII_ONLY.test(original) ? unchanged(original) : normalize(original) };
+  if (lastNormalized?.original !== original) lastNormalized = { original, result: shortenSpaces(ASCII_ONLY.test(original) ? unchanged(original) : normalize(original)) };
   return lastNormalized.result;
+}
+let lastNormalized: { original: string; result: NormalizedText } | undefined;
+
+/** The longest run of white space the extractors ever see. No layout needs more, and wording reads the same with less. */
+export const MAX_SPACES = 32;
+const LONG_SPACES = new RegExp(`\\s{${MAX_SPACES + 1},}`, "g");
+
+/**
+ * Cuts every run of white space to `MAX_SPACES` characters. Many patterns allow any amount of white space in several places
+ * ("$189", spaces, "a night"), and matching those against thousands of spaces takes time that grows with the cube of the run:
+ * 2,000 spaces after a price held a check for 6 seconds. A line break inside the part cut off is kept, because it ends a
+ * sentence. Offsets still map to the original text.
+ */
+function shortenSpaces(whole: NormalizedText): NormalizedText {
+  const runs = allMatches(whole.normalized, LONG_SPACES);
+  if (!runs.length) return whole;
+  let normalized = "";
+  /** Where each kept piece starts in the shortened text and in the whole one. */
+  const at: number[] = [];
+  const from: number[] = [];
+  const keep = (start: number, end: number) => {
+    at.push(normalized.length);
+    from.push(start);
+    normalized += whole.normalized.slice(start, end);
+  };
+  let done = 0;
+  for (const { index, 0: run } of runs) {
+    const cut = index + MAX_SPACES - 1;
+    const lineBreak = run.indexOf("\n", MAX_SPACES - 1);
+    keep(done, cut);
+    const last = lineBreak < 0 ? cut : index + lineBreak;
+    keep(last, last + 1);
+    done = index + run.length;
+  }
+  keep(done, whole.normalized.length);
+  const inWhole = (offset: number) => {
+    const p = lastAtOrBefore(at, offset);
+    return from[p] + offset - at[p];
+  };
+  const toOriginalOffset = (offset: number) => whole.toOriginalOffset(inWhole(Math.max(0, offset)));
+  return {
+    normalized,
+    toOriginalOffset,
+    toOriginalSpan: (start, end) => {
+      if (end <= start) return { start: toOriginalOffset(start), end: toOriginalOffset(start) };
+      const last = inWhole(Math.min(normalized.length, end) - 1);
+      return { start: toOriginalOffset(start), end: whole.toOriginalSpan(last, last + 1).end };
+    },
+  };
+}
+
+/** The last index whose value is at or before `offset`, in an ascending list. */
+function lastAtOrBefore(starts: number[], offset: number): number {
+  let lo = 0;
+  let hi = starts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (starts[mid] <= offset) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
 }
 
 /** Plain ASCII text is already normalized: every offset is its own. */
@@ -285,16 +346,7 @@ function normalize(original: string): NormalizedText {
   }
 
   /** The piece that holds this offset of the normalized text. */
-  const pieceAt = (offset: number) => {
-    let lo = 0;
-    let hi = at.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (at[mid] <= offset) lo = mid;
-      else hi = mid - 1;
-    }
-    return lo;
-  };
+  const pieceAt = (offset: number) => lastAtOrBefore(at, offset);
   const toOriginalOffset = (normOffset: number): number => {
     if (normOffset >= normalized.length || !at.length) return original.length;
     const offset = Math.max(0, normOffset);

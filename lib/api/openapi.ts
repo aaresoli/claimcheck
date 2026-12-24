@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { API_VERSION, ApiError, MAX_BODY_CHARS, ApprovalLookupRequest, ApprovalStatus, CheckRequest, CheckResponse, ScopeRequest, ScopeResponse } from "./v1";
+import { MAX_BODY_CHARS } from "@/lib/domain/email-size";
+import { API_VERSION, ApiError, ApprovalLookupRequest, ApprovalStatus, CheckRequest, CheckResponse, ScopeRequest, ScopeResponse } from "./v1";
 
 /**
  * OpenAPI 3.1 description of the v1 API, generated from the same Zod schemas that validate requests and type responses,

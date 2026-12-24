@@ -8,6 +8,7 @@ import { IncrementalExtractor } from "@/lib/extract/incremental";
 import { applyFix } from "@/lib/verify/apply-fix";
 import { createRecheck } from "@/lib/verify/recheck";
 import { verifyClaims } from "@/lib/verify/verify";
+import { random } from "../helpers";
 
 /**
  * Fix verification re-reads only the text around each edit (lib/extract/incremental.ts) and keeps verdicts it can prove
@@ -15,17 +16,6 @@ import { verifyClaims } from "@/lib/verify/verify";
  */
 
 const registry = staticRegistry;
-
-/** Mulberry32: the same edits on every run. */
-function random(seed: number) {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Compare both layers with the full computation; returns how much of the edited email was not read again. */
 function compare(draft: EmailDraft, campaign: Campaign, edits: EmailDraft[]) {
@@ -42,7 +32,7 @@ function compare(draft: EmailDraft, campaign: Campaign, edits: EmailDraft[]) {
     const { claims, origin } = extractor.extract(edited);
     expect(claims).toEqual(full);
     const verdicts = verifyClaims(full, campaign, registry);
-    const again = recheck(edited);
+    const again = recheck(edited)!;
     full.forEach((c, i) => {
       if (again.stillPasses(i)) expect(verdicts[i].result, `${c.part}: ${c.text}`).toBe("PASS");
     });
@@ -77,6 +67,8 @@ const PIECES = [
   "Relax… ",
   "$",
   " 18",
+  " ".repeat(70),
+  "\n ".repeat(40),
   ...scenarios.flatMap((s) => s.draft.body.split(/(?<=[.!?])\s+/).slice(1, 3)),
 ];
 

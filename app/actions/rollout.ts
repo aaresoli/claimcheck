@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Registry } from "@/lib/domain/registry";
 import { effectiveRegistry } from "@/lib/runtime/store";
 import { rolloutCheck, type RolloutCheckResult } from "@/lib/review/rollout";
+import { MAX_BODY_CHARS } from "@/lib/domain/email-size";
 import { AudienceSegment, DateWindow, ISODate } from "@/lib/domain/schemas";
 
 /** The rollout input, with property ids checked against `registry` (the one the check will use). */
@@ -12,7 +13,7 @@ const rolloutInputSchema = (registry: Registry) =>
     template: z.object({
       subject: z.string().max(500, "Subject must be 500 characters or fewer"),
       preheader: z.string().max(500, "Preheader must be 500 characters or fewer"),
-      body: z.string().max(50000, "Body must be 50,000 characters or fewer"),
+      body: z.string().max(MAX_BODY_CHARS, "Body must be 20,000 characters or fewer"),
     }),
     base: z.object({
       sendDate: ISODate,

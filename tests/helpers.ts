@@ -91,3 +91,22 @@ export function sendIntent(campaign: Campaign, sendDate: string = campaign.sendD
 export function asPersona(id: string | null) {
   setTestPersona(id);
 }
+
+/** Mulberry32: the same numbers on every run. */
+export function random(seed: number) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Runs `run` and says how much processor time it took: unlike elapsed time, waiting for a busy machine doesn't count. */
+export function cpuTimed<T>(run: () => T): { result: T; ms: number } {
+  const start = process.cpuUsage();
+  const result = run();
+  const { user, system } = process.cpuUsage(start);
+  return { result, ms: (user + system) / 1_000 };
+}

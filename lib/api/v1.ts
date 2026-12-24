@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { plural } from "@/lib/format";
+import { emailTooLong, MAX_BODY_CHARS } from "@/lib/domain/email-size";
 import { getOwner, type Registry } from "@/lib/domain/registry";
 import { AudienceSegment, Campaign, ClaimType, DateWindow, EmailDraft, EmailPart, ISODate, ReasonCode, SourceStatus, Verdict } from "@/lib/domain/schemas";
 import { checkEmail } from "@/lib/pipeline";
@@ -23,12 +24,6 @@ import { demoNow } from "@/lib/runtime/clock";
  */
 
 export const API_VERSION = "1";
-
-/**
- * Largest email body checked, in characters. A plain-text body is capped by the schema; an HTML draft (whose field may
- * hold up to 65,536 characters) is capped after it is canonicalized to text, since that text is what gets checked.
- */
-export const MAX_BODY_CHARS = 20_000;
 
 /** Plain text promotional email draft. */
 export const TextDraftIn = z.object({
@@ -376,13 +371,10 @@ const ref = (registry: Registry, id: string) => {
   return s ? { id: s.id, title: s.title, version: s.version, status: s.status } : null;
 };
 
-/** The `too_large` error for a body over MAX_BODY_CHARS once canonicalized, or null when it fits (B14). */
-export function bodyTooLarge(draft: EmailDraft): ApiError | null {
-  if (draft.body.length <= MAX_BODY_CHARS) return null;
-  return {
-    error: "too_large",
-    message: `The email body is limited to ${MAX_BODY_CHARS.toLocaleString("en-US")} characters once HTML is converted to text; this one is ${draft.body.length.toLocaleString("en-US")}.`,
-  };
+/** The `too_large` error for an email that is too long to check, measured as text once HTML is converted, or null (B14). */
+export function draftTooLarge(draft: EmailDraft): ApiError | null {
+  const message = emailTooLong(draft);
+  return message ? { error: "too_large", message } : null;
 }
 
 /** The draft a check request checks: the canonical text of an HTML draft, or the plain-text draft as sent. */

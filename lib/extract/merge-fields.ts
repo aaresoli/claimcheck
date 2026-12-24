@@ -1,7 +1,7 @@
-import { allMatches } from "./text";
 import { MERGE_FIELD_SAFE_LIST } from "@/data/lexicon";
 import { PRIORITY } from "./priorities";
 import type { RawClaim } from "./families";
+import { allMatches } from "./text";
 
 const SAFE_SET = new Set(MERGE_FIELD_SAFE_LIST.map((s) => s.toLowerCase()));
 

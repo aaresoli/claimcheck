@@ -719,11 +719,15 @@ export function verifyCandidateFix(
   const regionStart = prefix;
   const regionEnd = after.length - suffix;
 
+  // Without a re-check (an email with thousands of flagged claims, see RECHECK_WORK) the fix is not proven, so not offered.
+  const recheck = ctx.recheck(editedDraft);
+  if (!recheck) return manual;
+  const { claims: editedClaims, verdictAt, stillPasses } = recheck;
+
   // Verdicts of the edited email are computed only as the checks below ask for them (each `some` stops at its first hit).
   // For replacement fixes, always include the full replacement span [claim.start, claim.start + replacement.length] —
   // when a replacement starts with the original claim text (e.g. an audience qualifier appended after "4 pm"), trimming
   // the common prefix skips past the original claim and would miss that it still fails.
-  const { claims: editedClaims, verdictAt, stillPasses } = ctx.recheck(editedDraft);
   const checkStart = cand.kind === "replace" ? Math.min(regionStart, claim.start) : regionStart;
   const checkEnd = cand.kind === "replace" ? Math.max(regionEnd, claim.start + cand.replacement.length) : regionEnd;
   const touched = editedClaims.flatMap((c, i) => (c.part === claim.part && c.start <= checkEnd && c.end >= checkStart ? [i] : []));

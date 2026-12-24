@@ -112,6 +112,8 @@ export interface EditedClaims {
   claims: Claim[];
   /** For each claim, the index of the base claim it is unchanged from, or -1 when its text was extracted again. */
   origin: number[];
+  /** How many characters were extracted again. */
+  read: number;
 }
 
 export class IncrementalExtractor {
@@ -152,11 +154,11 @@ export class IncrementalExtractor {
 
   private full(edited: EmailDraft): EditedClaims {
     const claims = extractClaims(edited, { campaign: this.campaign, registry: this.registry });
-    return { claims, origin: claims.map(() => -1) };
+    return { claims, origin: claims.map(() => -1), read: PARTS.reduce((n, part) => n + edited[part].length, 0) };
   }
 
   private around(edited: EmailDraft): EditedClaims | null {
-    const out: EditedClaims = { claims: [], origin: [] };
+    const out: EditedClaims = { claims: [], origin: [], read: 0 };
     const windows = PARTS.map((part) => (edited[part] === this.draft[part] ? null : this.window(part, edited[part])));
 
     // An offer condition ("two-night minimum") belongs to the one offer an email names, wherever it names it.
@@ -184,6 +186,7 @@ export class IncrementalExtractor {
         keep(claims, 0, 0);
         continue;
       }
+      out.read += w.text.length;
       const offset = chunks[w.from].start;
       const sentences = chunks[w.from].firstSentence;
       const fresh = extractPart(w.text, part, { campaign: this.campaign, registry: this.registry, emailOfferIds }).map((c) => moved(c, offset, sentences));

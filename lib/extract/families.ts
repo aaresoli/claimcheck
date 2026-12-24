@@ -8,7 +8,7 @@ import {
 } from "@/data/lexicon";
 import type { Brand, Currency, Feature, NormalizedValue, Source } from "@/lib/domain/schemas";
 import { dateRole, findDates } from "./dates";
-import { allMatches, sentenceMemo, wordMatches, cachedRegExp, escapeRegExp, findPhrase, parseCount, parseNumberWords, type Sentence } from "./text";
+import { allMatches, sentenceMemo, wordMatches, escapeRegExp, findPhrase, parseCount, parseNumberWords, type Sentence } from "./text";
 import { PRIORITY } from "./priorities";
 
 /**
@@ -115,7 +115,7 @@ export function extractLinks(text: string): RawClaim[] {
 /* Restricted phrases (superlatives, guarantees, comparisons)          */
 /* ------------------------------------------------------------------ */
 
-/** The restricted-phrase patterns, compiled once (matchAll copies the regex, so sharing one is safe). */
+/** The restricted-phrase patterns, compiled once (`allMatches` resets `lastIndex`, so sharing one is safe). */
 const RESTRICTED_RES = restrictedPhrasePatterns.map(({ category, pattern }) => ({ category, re: new RegExp(`(?<![\\w])(?:${pattern})`, "gi") }));
 
 const restrictedIn = sentenceMemo<ReturnType<typeof restrictedPhrases>>();

@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
+import { emailTooLong } from "@/lib/domain/email-size";
 import { CLAIM_TYPE_LABEL, REASON_LABEL } from "@/lib/domain/labels";
 import type { AudienceSegment, DateWindow, EliteTier, EmailDraft } from "@/lib/domain/schemas";
 import { cn } from "@/lib/cn";
@@ -160,6 +161,11 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
   function handleRunCheck() {
     if (selectedHotelIds.length === 0) {
       setError("Please select at least one hotel.");
+      return;
+    }
+    const tooLong = emailTooLong(template);
+    if (tooLong) {
+      setError(tooLong);
       return;
     }
     setError(null);
@@ -317,7 +323,6 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                 rows={6}
                 className={textareaClass}
                 value={template.body}
-                maxLength={50000}
                 onChange={(e) => setTemplate((t) => ({ ...t, body: e.target.value }))}
               />
             </div>

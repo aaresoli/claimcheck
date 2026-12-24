@@ -1,4 +1,3 @@
-import { cachedRegExp } from "@/lib/extract/text";
 import { addDays, formatApprovedWindow, formatDate, formatWindow, nextWeekdayOnOrAfter, windowContains } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { featureById, relatedFeatureIds } from "@/data/features";
@@ -7,6 +6,7 @@ import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
 import type { AmenityFact, Campaign, Claim, DateWindow, EmailDraft, PartnerAgreementValue, Source, SourceOf, VerdictRecord } from "@/lib/domain/schemas";
 import type { Registry } from "@/lib/domain/registry";
 import { roomTypeKey } from "@/lib/extract/rules";
+import { cachedRegExp } from "@/lib/extract/text";
 import { claimsInSentence, referencedIds } from "./claim-index";
 import type { Recheck } from "./recheck";
 
@@ -27,7 +27,7 @@ export interface VerifyContext {
   /** First-pass verdicts, index-aligned with `claims`, so the fix re-check can tell new problems from existing ones. */
   verdicts?: VerdictRecord[];
   /** Check an edited draft again (rules extraction + verification, no fixes); injected by verifyClaims. */
-  recheck?: (draft: EmailDraft) => Recheck;
+  recheck?: (draft: EmailDraft) => Recheck | null;
 }
 
 /** A registry source that talks about the same thing as a claim, and whether it supports or contradicts it. */

@@ -8,7 +8,7 @@ import { checkDraftTool } from "@/mcp/tools";
 import { asPersona } from "../helpers";
 
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
-import { canonicalizeHtmlAction } from "@/app/actions/review";
+import { canonicalizeHtmlAction, checkAction } from "@/app/actions/review";
 
 /** B14: HTML that canonicalises to more than 20,000 characters of body is refused before any check runs. Invented copy. */
 const campaign = scenarios.find((s) => s.campaign.audienceSegment)!.campaign;
@@ -41,6 +41,18 @@ describe("canonical body size cap (B14)", () => {
     asPersona("rev-brand");
     expect(await canonicalizeHtmlAction({ campaign, html: bigHtml, subject: "Size test" })).toMatchObject({ ok: false, error: expect.stringMatching(/20,000 characters/) });
     expect(await canonicalizeHtmlAction({ campaign, html: smallHtml, subject: "Size test" })).toMatchObject({ ok: true, draft: { subject: "Size test" } });
+  });
+
+  it("measures the hidden preheader of an HTML email too", async () => {
+    asPersona("rev-brand");
+    const html = `<div style="display:none">${"filler ".repeat(400)}</div>${smallHtml}`;
+    expect(await canonicalizeHtmlAction({ campaign, html, subject: "Size test" })).toMatchObject({ ok: false, error: expect.stringMatching(/preheader is limited to 2,000/) });
+    expect(checkDraftTool({ campaign, draft: { subject: "Size test", html } }, staticRegistry, new Date("2026-11-10T12:00:00Z")).structuredContent).toMatchObject({ error: "too_large" });
+  });
+
+  it("the review screen's check refuses a typed email over it", async () => {
+    asPersona("rev-brand");
+    await expect(checkAction({ campaign, draft: { subject: "Size test", preheader: "", body: "a".repeat(20_001) }, useLlm: false })).rejects.toThrow(/20,000 characters/);
   });
 
   it("the OpenAPI document states the limit", () => {

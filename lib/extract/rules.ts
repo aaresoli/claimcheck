@@ -31,7 +31,7 @@ import {
   extractUrgency,
 } from "./new-families";
 import { unverifiedDetails } from "./detail-net";
-import { allMatches, pluralMatches, ANY_PRICE_SOURCE, CLAUSE_BREAK, EDGE_WORDS, escapeRegExp, findPhrase, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
+import { allMatches, pluralMatches, ANY_PRICE_SOURCE, CLAUSE_BREAK, EDGE_WORDS, findPhrase, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
 
 interface ExtractOptionsBase {
   registry?: Registry;
@@ -245,8 +245,9 @@ function roomTypeHits(text: string, sentence: Sentence | undefined, roomTypes: s
     .filter((h, i, all) => !all.slice(0, i).some((k) => h.start < k.end && k.start < h.end));
 }
 
-function nearestRoomType(text: string, sentence: Sentence | undefined, offset: number, roomTypes: string[], end = offset): string | undefined {
-  const kept = roomTypeHits(text, sentence, roomTypes);
+type RoomTypeHit = ReturnType<typeof roomTypeHits>[number];
+
+function nearestRoomType(text: string, kept: RoomTypeHit[], offset: number, end: number): string | undefined {
   // "$145 for Two Queens": a room type the price is said to be for, right after it, wins over one named earlier.
   const forAfter = kept.find((h) => h.start >= end && PRICE_FOR_ROOM.test(text.slice(end, h.start)));
   if (forAfter) return forAfter.name;
@@ -270,7 +271,7 @@ const DATE_RANGE_IN = /\d{1,2}\s*(?:st|nd|rd|th)?\s*(?:[–-]|to|through)\s*\d/;
 const PRICE_IN = new RegExp(ANY_PRICE_SOURCE, "iu");
 const PRICES_IN = new RegExp(ANY_PRICE_SOURCE, "giu");
 /** Where a clause splits into conjuncts ("$124 in December and $114 in January"). */
-const CONJUNCT = /\s(?:and|but|while|whereas)\s|\s?&\s|\//i;
+const CONJUNCT = /\s(?:and|but|while|whereas)\s|\s?&\s|\//gi;
 
 /** The months a stretch of text names (1–12), "this month" read as the send date's month; null if it can't be read. */
 function monthsIn(text: string, sendDate: string | undefined): number[] | null {
@@ -300,19 +301,18 @@ function singleMonth(text: string, sendDate: string | undefined): number | undef
  * December, …") or a lead-in before a colon that introduces the prices ("November rates: King $159"); else, for a line
  * of a list, the lead-in line ending in a colon that opens the list (`leadIn`). Undefined when in doubt.
  */
-function monthOfClause(sentence: string, start: number, end: number, sendDate?: string, leadIn?: string): number | undefined {
-  let lo = start;
-  let hi = end;
-  while (lo > 0 && !/[,;:]/.test(sentence[lo - 1])) lo--;
-  while (hi < sentence.length && !/[,;:]/.test(sentence[hi])) hi++;
-  const clause = sentence.slice(lo, hi);
-  if (DATE_RANGE_IN.test(clause)) return undefined;
-  const months = monthsIn(clause, sendDate);
-  if (months === null) return undefined;
-  if (months.length === 1) return months[0];
-  if (months.length > 1) return conjunctMonth(clause, start - lo, end - lo, sendDate);
+function monthOfClause(sentence: string, start: number, end: number, clauses: ClauseMonths, sendDate?: string, leadIn?: string): number | undefined {
+  const lo = start > 0 ? Math.max(...CLAUSE_ENDS.map((ch) => sentence.lastIndexOf(ch, start - 1))) + 1 : 0;
+  const ends = CLAUSE_ENDS.map((ch) => sentence.indexOf(ch, end)).filter((i) => i >= 0);
+  const hi = ends.length ? Math.min(...ends) : sentence.length;
+  const key = `${lo}:${hi}`;
+  let clause = clauses.get(key);
+  if (!clause) clauses.set(key, (clause = readClause(sentence.slice(lo, hi), sendDate)));
+  if (clause.months === null) return undefined;
+  if (clause.months.length === 1) return clause.months[0];
+  if (clause.months.length > 1) return clause.conjuncts?.find((c) => start - lo >= c.lo && end - lo <= c.hi)?.month;
   // A month fronted for the whole sentence: "In December, Kings are $124 a night."
-  const lead = new RegExp(`^\\s*(?:in|for|during|throughout)\\s+(${MONTH_NAMES}|this\\s+month)\\s*,`, "i").exec(sentence);
+  const lead = FRONTED_MONTH.exec(sentence);
   if (lead) return singleMonth(lead[1], sendDate);
   // A lead-in before a colon that introduces the prices: "Rates this month: Kings at $159 and Two Queens at $169."
   const colon = sentence.lastIndexOf(":", start);
@@ -327,21 +327,39 @@ function monthOfClause(sentence: string, start: number, end: number, sendDate?: 
   return leadIn !== undefined ? singleMonth(leadIn, sendDate) : undefined;
 }
 
+const CLAUSE_ENDS = [",", ";", ":"];
+const FRONTED_MONTH = new RegExp(`^\\s*(?:in|for|during|throughout)\\s+(${MONTH_NAMES}|this\\s+month)\\s*,`, "i");
+
+/** What `monthOfClause` needs to know about one clause, whichever of its prices is asked about. */
+interface ClauseMonth {
+  /** The months it names; null when it holds a date range or can't be read. */
+  months: number[] | null;
+  /** With several months: each priced conjunct and its month, or undefined when they can't be told apart. */
+  conjuncts?: Array<{ lo: number; hi: number; month: number }>;
+}
+/** The clauses of one sentence by position, so a clause with many prices is read once. */
+type ClauseMonths = Map<string, ClauseMonth>;
+
+function readClause(clause: string, sendDate: string | undefined): ClauseMonth {
+  if (DATE_RANGE_IN.test(clause)) return { months: null };
+  const months = monthsIn(clause, sendDate);
+  return { months, ...(months && months.length > 1 ? { conjuncts: conjunctMonths(clause, sendDate) } : {}) };
+}
+
 /**
  * Several prices and several months in one clause: each price takes the month of its own conjunct, but only when every
  * conjunct that holds a price names exactly one month and no conjunct names a month without a price.
  */
-function conjunctMonth(clause: string, start: number, end: number, sendDate: string | undefined): number | undefined {
+function conjunctMonths(clause: string, sendDate: string | undefined): ClauseMonth["conjuncts"] {
   const parts: Array<{ lo: number; hi: number; text: string }> = [];
   let at = 0;
-  const re = new RegExp(CONJUNCT.source, "gi");
-  for (const m of allMatches(clause, re)) {
+  for (const m of allMatches(clause, CONJUNCT)) {
     parts.push({ lo: at, hi: m.index!, text: clause.slice(at, m.index!) });
     at = m.index! + m[0].length;
   }
   parts.push({ lo: at, hi: clause.length, text: clause.slice(at) });
   if (parts.length < 2) return undefined;
-  let own: number | undefined;
+  const priced: Array<{ lo: number; hi: number; month: number }> = [];
   for (const p of parts) {
     const prices = (p.text.match(PRICES_IN) ?? []).length;
     const months = monthsIn(p.text, sendDate);
@@ -349,9 +367,9 @@ function conjunctMonth(clause: string, start: number, end: number, sendDate: str
     if (prices === 0 && months.length) return undefined;
     if (prices === 0) continue;
     if (prices !== 1 || months.length !== 1) return undefined;
-    if (start >= p.lo && end <= p.hi) own = months[0];
+    priced.push({ lo: p.lo, hi: p.hi, month: months[0] });
   }
-  return own;
+  return priced;
 }
 
 const LIST_LINE = /^\s*(?:[-•*·✔]\s*)?[^:]{1,40}:\s*\S/;
@@ -407,6 +425,12 @@ function roomTypeAbove(text: string, sentences: Sentence[], si: number, roomType
   if (/\n[ \t]*\n/.test(text.slice(prev.end, sentences[si].start)) || PRICE_IN.test(prev.text)) return undefined;
   const names = allRoomTypes(text, prev, roomTypes);
   return names.length === 1 ? names[0] : undefined;
+}
+
+/** `make()`, worked out on first use and kept. */
+function once<T>(make: () => T): () => T {
+  let made: { value: T } | undefined;
+  return () => (made ??= { value: make() }).value;
 }
 
 function sentenceIndex(sentences: Sentence[], offset: number): number {
@@ -504,9 +528,29 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions)
   validKept.sort((a, b) => a.start - b.start);
 
   const roomTypes = registryTables(registry).roomTypes;
+  const sendDate = opts.campaign?.sendDate ?? opts.referenceDate;
+  // What a sentence says about every claim in it, read once: a line with hundreds of prices was read again for each.
+  const readSentence = (si: number) => {
+    const sentence: Sentence | undefined = sentences[si];
+    const text = sentence?.text ?? "";
+    const tier = TIER_MENTION.exec(text)?.[1];
+    return {
+      sentence,
+      tier,
+      members: Boolean(tier) || MEMBER_MENTION.test(text),
+      clauses: new Map() as ClauseMonths,
+      rooms: once(() => roomTypeHits(normalized, sentence, roomTypes)),
+      roomAbove: once(() => roomTypeAbove(normalized, sentences, si, roomTypes)),
+      lodging: once(() => lodgingNoun(sentence)),
+      leadIn: once(() => listLeadIn(normalized, sentences, si)),
+    };
+  };
+  const read = new Map<number, ReturnType<typeof readSentence>>();
 
   return validKept.map((c) => {
     const si = sentenceIndex(sentences, c.start);
+    let facts = read.get(si);
+    if (!facts) read.set(si, (facts = readSentence(si)));
     const sentenceRefs = refsBySentence.get(si) ?? [];
     let subjectRefs = c.refs?.length ? c.refs : sentenceRefs;
     let value = c.value;
@@ -549,27 +593,25 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions)
     }
     // "Wonderful King rooms are $289": a price is checked against the room type the sentence names.
     if (value.kind === "money" && (value.role === "rate" || value.role === "package" || value.role === "reference" || value.role === "savings")) {
-      const sentence = sentences.find((s) => s.index === si);
+      const { sentence } = facts;
       if (value.range) {
-        const namedTypes = allRoomTypes(normalized, sentence, roomTypes);
+        const namedTypes = [...new Set(facts.rooms().map((h) => h.name))];
         if (namedTypes.length) value = { ...value, roomTypes: namedTypes };
       }
-      const roomType = nearestRoomType(normalized, sentence, c.start, roomTypes, c.end) ?? (value.range ? undefined : roomTypeAbove(normalized, sentences, si, roomTypes));
+      const roomType = nearestRoomType(normalized, facts.rooms(), c.start, c.end) ?? (value.range ? undefined : facts.roomAbove());
       if (roomType) value = { ...value, roomType };
       else if (!value.range) {
-        const roomNoun = lodgingNoun(sentence);
+        const roomNoun = facts.lodging();
         if (roomNoun) value = { ...value, roomNoun };
       }
       if (value.role === "rate" && sentence) {
-        const sendDate = opts.campaign?.sendDate ?? opts.referenceDate;
-        const stayMonth = monthOfClause(sentence.text, c.start - sentence.start, c.end - sentence.start, sendDate, listLeadIn(normalized, sentences, si));
+        const stayMonth = monthOfClause(sentence.text, c.start - sentence.start, c.end - sentence.start, facts.clauses, sendDate, facts.leadIn());
         if (stayMonth) value = { ...value, stayMonth };
       }
     }
     // "Platinum Elite members get …": tier-limited benefits and exception substitutes need the tier the copy names.
     if ((value.kind === "feature" || (value.kind === "money" && value.role === "credit") || (value.kind === "percent" && value.bonusPoints)) && !value.tier) {
-      const tier = TIER_MENTION.exec(sentences.find((s) => s.index === si)?.text ?? "")?.[1];
-      if (tier) value = { ...value, tier };
+      if (facts.tier) value = { ...value, tier: facts.tier };
     }
     if (value.kind === "percent" && value.member) {
       // A named offer in the sentence wins over a generic "member" mention.
@@ -583,9 +625,7 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions)
     const origSpan = toOriginalSpan(c.start, c.end);
     const textSlice = text.slice(origSpan.start, origSpan.end);
     // Who the sentence addresses (E10): a named elite tier, and whether it limits the promise to members at all.
-    const sentenceText = sentences.find((s) => s.index === si)?.text ?? "";
-    const mentionedTier = TIER_MENTION.exec(sentenceText)?.[1];
-    const audienceMention = { ...(mentionedTier ? { tier: mentionedTier } : {}), members: Boolean(mentionedTier) || MEMBER_MENTION.test(sentenceText) };
+    const audienceMention = { ...(facts.tier ? { tier: facts.tier } : {}), members: facts.members };
     return {
       id: `${part}-${origSpan.start}-${origSpan.end}`,
       part,

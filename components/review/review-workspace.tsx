@@ -6,6 +6,7 @@ import type { Scenario } from "@/data/scenarios";
 import { liveEditsFor } from "@/data/live-edits";
 import type { Persona } from "@/data/personas";
 import { can } from "@/lib/auth/permissions";
+import { emailTooLong } from "@/lib/domain/email-size";
 import { RolePrompt } from "@/components/auth/role-prompt";
 import { Campaign as CampaignSchema, type Campaign, type EmailDraft } from "@/lib/domain/schemas";
 import type { RiskKind } from "@/lib/generate/template";
@@ -183,6 +184,11 @@ export function ReviewWorkspace({
   /** Run the check and store its result; never throws (a failure shows the inline error). Callers own the busy state. */
   const checkNow = useCallback(async (campaign: Campaign, draft: EmailDraft) => {
     const r = run.current;
+    const tooLong = emailTooLong(draft);
+    if (tooLong) {
+      setError(tooLong);
+      return;
+    }
     try {
       const check = await checkAction({ campaign, draft });
       if (r !== run.current) return;

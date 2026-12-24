@@ -1,6 +1,7 @@
-import { allMatches } from "./text";
 import { createHash } from "node:crypto";
 import type { EmailDraft } from "@/lib/domain/schemas";
+import { htmlTokens } from "./html-tokens";
+import { allMatches } from "./text";
 
 /**
  * Summary counts extracted during HTML canonicalization for UI display.
@@ -174,10 +175,12 @@ function isHiddenElement(attrs: Record<string, string>): boolean {
  */
 export function normalizeDraftText(text: string): string {
   const decodedNBSP = text.replace(/\u00A0/g, " ");
+  // Every run except a single space, which stays as it is: nested links read the same text again and again.
+  const spaces = /[\t\f\r][ \t\f\r]*| [ \t\f\r]+/g;
   const rawLines = decodedNBSP.split("\n");
   const cleanedLines: string[] = [];
   for (const line of rawLines) {
-    const collapsed = line.replace(/[ \t\f\r]+/g, " ").trim();
+    const collapsed = line.replace(spaces, " ").trim();
     cleanedLines.push(collapsed);
   }
 
@@ -215,6 +218,23 @@ const MERGE_FIELD_RE = /\{\{[^{}]+\}\}|\*\|[^|*]+\|\*|%%[^%]+%%/g;
 function imageRef(src: string): string {
   const hex = createHash("sha256").update(src).digest("hex").slice(0, 16);
   return [...hex].map((h) => String.fromCharCode(97 + parseInt(h, 16))).join("");
+}
+
+/** Removes `<!--[if …]>`, except before `<!-->`. The next "]" is looked for once, however many openings come before it. */
+function withoutConditionOpenings(html: string): string {
+  let out = "";
+  let kept = 0;
+  let close = -1;
+  for (const m of allMatches(html, /<!--\[if\s/gi)) {
+    if (m.index < kept) continue;
+    const from = m.index + m[0].length;
+    if (close < from) close = html.indexOf("]", from);
+    if (close < 0) break;
+    if (html[close + 1] !== ">" || html.startsWith("<!-->", close + 2)) continue;
+    out += html.slice(kept, m.index);
+    kept = close + 2;
+  }
+  return out + html.slice(kept);
 }
 
 /**
@@ -269,17 +289,11 @@ export function canonicalizeHtmlEmailWithSummary(input: {
     }
   }
 
-  // Tokenize comments, doctype, tags, text, and bare '<'
-  const tokenRe =
-    /<!--[\s\S]*?-->|<!DOCTYPE[\s\S]*?>|<\/?[a-zA-Z][a-zA-Z0-9:-]*(?:\s+[^>\s/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*\s*\/?>|[^<]+|<+/gi;
-
   // Outlook-only conditional blocks are one HTML comment but are shown to Outlook readers: unwrap them so their content
   // is checked. The "revealed" form (<!--[if !mso]><!-->…<!--<![endif]-->) is already outside comments.
-  const html = input.html.replace(/<!--\[if\s[^\]]*\]>(?!<!-->)/gi, "").replace(/(?<!<!--)<!\[endif\]-->/gi, "");
+  const html = withoutConditionOpenings(input.html).replace(/(?<!<!--)<!\[endif\]-->/gi, "");
 
-  for (const m of allMatches(html, tokenRe)) {
-    const raw = m[0];
-
+  for (const raw of htmlTokens(html)) {
     // Comments and DOCTYPE are discarded
     if (raw.startsWith("<!--") || /^<!doctype/i.test(raw)) {
       continue;

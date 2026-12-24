@@ -1,6 +1,6 @@
-import { allMatches } from "./text";
 import { PRIORITY } from "./priorities";
 import type { RawClaim } from "./families";
+import { allMatches } from "./text";
 
 /**
  * Contact points extraction (R6.7 item 2).

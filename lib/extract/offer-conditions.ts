@@ -1,7 +1,6 @@
-import { allMatches } from "./text";
 import type { DayOfWeek, Source } from "@/lib/domain/schemas";
 import type { RawClaim } from "./families";
-import type { Sentence } from "./text";
+import { allMatches, type Sentence } from "./text";
 
 const DAY_MAP: Record<string, DayOfWeek> = {
   sunday: "sun",

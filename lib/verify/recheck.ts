@@ -14,6 +14,15 @@ export interface Recheck {
   stillPasses: (index: number) => boolean;
 }
 
+/**
+ * How much work the re-checks of one email may take. The unit is one character read again; each claim of the edited email
+ * counts as 5, and one that was extracted again as 50 more. A normal email of the largest size (20,000 characters)
+ * uses about 1 million. One made of thousands of prices would use hundreds of millions, a check that runs for hours; past the limit
+ * its fixes are not proven, so they are not offered. This counts work, not time, so an email gets the same answer on
+ * every machine.
+ */
+export const RECHECK_WORK = 4_000_000;
+
 type Judged = { result: Verdict };
 type LazyPass = (claims: Claim[]) => (index: number) => Judged;
 
@@ -31,8 +40,10 @@ const PASSED = { result: "PASS" } as const;
  *    as long as none was lost.
  * A new email-wide input to a verdict must be added here; the differential test in tests/verify/incremental.test.ts
  * compares every kept PASS with a full verification.
+ *
+ * Returns null once the re-checks before it have used up RECHECK_WORK.
  */
-export function createRecheck(draft: EmailDraft, campaign: Campaign, registry: Registry, lazyPass: LazyPass, known?: { claims: Claim[]; verdicts: Judged[] }): (edited: EmailDraft) => Recheck {
+export function createRecheck(draft: EmailDraft, campaign: Campaign, registry: Registry, lazyPass: LazyPass, known?: { claims: Claim[]; verdicts: Judged[] }): (edited: EmailDraft) => Recheck | null {
   const base = known?.claims ?? extractClaims(draft, { campaign, registry });
   const verdictOf = known ? (i: number) => known.verdicts[i] : lazyPass(base);
   const extractor = new IncrementalExtractor(draft, base, campaign, registry);
@@ -45,8 +56,11 @@ export function createRecheck(draft: EmailDraft, campaign: Campaign, registry: R
     return claimsInSentence(base, base[i].sentenceId).every((c) => verdictOf(indexOf.get(c)!).result === "PASS");
   };
 
+  let work = 0;
   return (edited) => {
-    const { claims, origin } = extractor.extract(edited);
+    if (work >= RECHECK_WORK) return null;
+    const { claims, origin, read } = extractor.extract(edited);
+    work += read + 5 * claims.length + 50 * origin.filter((o) => o < 0).length;
     const editedRefs = referencedIds(claims);
     const editedTotals = totalPriceKeys(claims, registry);
     const settled = editedRefs.length === refs.size && editedRefs.every((id) => refs.has(id)) && [...totals].every((t) => editedTotals.has(t));

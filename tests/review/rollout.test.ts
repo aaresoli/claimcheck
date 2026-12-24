@@ -269,10 +269,10 @@ describe("Rollout check (multi-hotel email verification)", () => {
       }),
     ).rejects.toThrow();
 
-    // Reject oversize body (> 50,000 chars)
+    // Reject oversize body (> 20,000 chars)
     await expect(
       rolloutAction({
-        template: { subject: "Subj", preheader: "Pre", body: "c".repeat(50001) },
+        template: { subject: "Subj", preheader: "Pre", body: "c".repeat(20_001) },
         base: {
           sendDate: "2026-11-10",
           bookingWindow: { start: "2026-11-10", end: "2026-11-20" },
