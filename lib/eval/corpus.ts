@@ -106,7 +106,7 @@ export const SpanRef = z.object({
 export type SpanRef = z.infer<typeof SpanRef>;
 
 export const CorpusEmail = z.object({
-  id: z.string().regex(/^(TE-[WC]\d{2}|CTL-[WC]\d|HO-\d{2}|HB-\d{2}|HC-\d{2}|V2-\d{2}|HV-\d{2}|HE-\d{2}|HF-\d{2}|HD-\d{2}|HI-\d{2}|HJ-\d{2}|HK-\d{2}|HL-\d{2}|HM-\d{2}|HN-\d{2}|HP-\d{2}|HQ-\d{2}|HR-\d{2}|HS-\d{2}|HT-\d{2})$/),
+  id: z.string().regex(/^(TE-[WC]\d{2}|CTL-[WC]\d|HO-\d{2}|HB-\d{2}|HC-\d{2}|V2-\d{2}|HV-\d{2}|HE-\d{2}|HF-\d{2}|HD-\d{2}|HI-\d{2}|HJ-\d{2}|HK-\d{2}|HL-\d{2}|HM-\d{2}|HN-\d{2}|HP-\d{2}|HQ-\d{2}|HR-\d{2}|HS-\d{2}|HT-\d{2}|HU-\d{2})$/),
   kind: z.enum(["planted", "control", "holdout"]),
   brandId: BrandId,
   campaign: Campaign,

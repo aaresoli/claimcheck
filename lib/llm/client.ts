@@ -9,6 +9,7 @@ import { extractClaims, numbersWrittenIn, UNREVIEWED_LLM_VALUE } from "@/lib/ext
 import { findDates } from "@/lib/extract/dates";
 import { findPhrase, splitSentences } from "@/lib/extract/text";
 import { formatWindow } from "@/lib/dates";
+import { assessSource } from "@/lib/scope/assess";
 import type { GeneratedDraft } from "@/lib/generate/template";
 import { assembleVoice, scoreMechanics, type VoiceDimension, type VoiceScore } from "@/lib/voice/heuristic";
 import { filterSuggestion } from "@/lib/voice/suggestion";
@@ -290,6 +291,21 @@ const restrictedCue = new RegExp(
   "i",
 );
 
+/**
+ * A capitalised name that a record valid for this campaign uses word for word in an offer's name or terms ("Early Bird
+ * Best Rate") is a name, not a claim to be the best. Only the model's reading is set aside: wording the rules restrict is
+ * flagged by the rules themselves, whatever a record calls it.
+ */
+function isRecordedName(quote: string, campaign: Campaign, registry: Registry): boolean {
+  const name = quote.trim().replace(/[.,;:!?]+$/, "");
+  const words = name.split(/\s+/);
+  if (words.length < 2 || !words.every((w) => /^\p{Lu}/u.test(w))) return false;
+  const whole = new RegExp(`(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "u");
+  return registry.sources.some(
+    (s) => s.claimType === "offer" && whole.test(`${s.value.offerName}. ${s.value.terms}`) && assessSource(s, campaign, registry.participation).valid,
+  );
+}
+
 /** Bodies longer than this go to the extraction pass in paragraph-aligned pieces of at most about this many characters. */
 export const EXTRACT_PIECE_CHARS = 2000;
 
@@ -383,7 +399,7 @@ export async function llmExtractClaims(draft: EmailDraft, campaign: Campaign, re
     const si = sentences.find((s) => start >= s.start && start < s.end)?.index ?? 0;
     if (value.kind === "feature" && value.featureId && !featureById.has(value.featureId)) continue;
     // The LLM's label is not trusted on its own: restricted language must actually appear in the quote.
-    if (value.kind === "restricted_phrase" && !restrictedCue.test(c.quote)) continue;
+    if (value.kind === "restricted_phrase" && (!restrictedCue.test(c.quote) || isRecordedName(c.quote, campaign, registry))) continue;
 
     let claimValue = value;
     let claimType = c.claimType;

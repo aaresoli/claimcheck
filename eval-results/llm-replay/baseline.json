@@ -16,7 +16,7 @@
     "expectedVerdicts": 41,
     "expectedReasons": 39,
     "correct": 297,
-    "falseAlarms": 34
+    "falseAlarms": 30
    },
    "Rules + AI passes + linking (stock model) + second reader": {
     "planted": 50,
@@ -24,7 +24,7 @@
     "expectedVerdicts": 41,
     "expectedReasons": 39,
     "correct": 297,
-    "falseAlarms": 36
+    "falseAlarms": 32
    }
   }
  },
@@ -45,7 +45,7 @@
     "expectedVerdicts": 38,
     "expectedReasons": 37,
     "correct": 295,
-    "falseAlarms": 27
+    "falseAlarms": 25
    },
    "Rules + AI passes + linking (stock model) + second reader": {
     "planted": 50,
@@ -53,7 +53,7 @@
     "expectedVerdicts": 38,
     "expectedReasons": 37,
     "correct": 295,
-    "falseAlarms": 27
+    "falseAlarms": 25
    }
   }
  }

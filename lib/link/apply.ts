@@ -11,6 +11,7 @@ import { nextStepsFor } from "@/lib/verify/next-steps";
 import { describeScope, temporalProblem, windowCheck } from "@/lib/verify/verify";
 import { factCatalog, findEntry, type CatalogEntry } from "./catalog";
 import { decideLink, type LinkDecision, type ProposedEntry } from "./decide";
+import { restatedPrice, restatedVerdict } from "./restated";
 
 /**
  * Source linking, applied: turn the model's stored answers into adjusted verdicts. Deterministic and replayable: the
@@ -284,6 +285,11 @@ export function applyLinks(
   const bySource = new Map(registry.sources.map((s) => [s.id, s]));
   const out = [...verdicts];
   for (const t of targets) {
+    const price = restatedPrice(t.claim, claims, verdicts);
+    if (price !== undefined) {
+      out[t.index] = restatedVerdict(verdicts[t.index], claims[price], verdicts[price]);
+      continue;
+    }
     const proposal = proposals.find((p) => sameStatement(p, t));
     if (!proposal) continue;
     const proposed: ProposedEntry[] = [];
@@ -295,7 +301,7 @@ export function applyLinks(
       if (proposed.some((p) => p.entry === entry)) continue;
       proposed.push({ ...proposedEntry(t.claim, entry, bySource.get(entry.sourceId)!, campaign, registry), ...(here ? { replaces: found } : {}) });
     }
-    const d = decideLink({ text: t.guardText, reference: campaign.sendDate, relation: proposal.relation, proposed });
+    const d = decideLink({ text: t.guardText, reference: campaign.sendDate, relation: proposal.relation, proposed, modelFound: t.claim.extractor === "llm" });
     if (d.outcome === "unchanged") continue;
     out[t.index] = linkedVerdict(verdicts[t.index], t.claim, d, proposal, campaign, registry);
     if (d.outcome === "passed") counts.passed += 1;

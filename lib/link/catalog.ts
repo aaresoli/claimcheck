@@ -38,6 +38,8 @@ export interface CatalogEntry {
    * the name of the hotel or brand it belongs to.
    */
   terms: string[];
+  /** Every content word of the fact, also the ones many records use ("room"). Counts only beside a shared date. */
+  words: string[];
 }
 
 /**
@@ -259,6 +261,7 @@ export function factCatalog(campaign: Pick<Campaign, "sendDate">, registry: Regi
         guard: guardOf(f, campaign.sendDate),
         backsFacts: f.backsFacts ?? true,
         terms: [],
+        words: [...new Set(f.words.flatMap(wordTerms))],
       });
       raw.push(candidateTerms(f, registry));
       seen.push(new Set([...raw.at(-1)!, ...wordTerms(f.body)]));
