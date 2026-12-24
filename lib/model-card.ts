@@ -74,17 +74,46 @@ const share = z.number().min(-1).max(1);
 const Change = z.object({ change: share, low: share, high: share }).refine((c) => c.low <= c.change && c.change <= c.high, "the range doesn't contain the change");
 export type Change = z.infer<typeof Change>;
 
+type CheckerRows = Array<{ linking: string; passes: boolean; secondReader: boolean; totals: typeof PENDING | z.infer<typeof CheckerTotals> }>;
+
+/** The whole checker's scores with fine-tuned and with stock linking, everything else equal, where both are measured. */
+function linkingPairs(rows: CheckerRows) {
+  return rows.flatMap(({ linking, totals: tuned, passes, secondReader }) => {
+    const stock = rows.find((r) => r.linking === "stock" && r.passes === passes && r.secondReader === secondReader)?.totals;
+    return linking === "tuned" && tuned !== PENDING && stock && stock !== PENDING ? [{ tuned, stock }] : [];
+  });
+}
+
+/** Shares are written out in full, but a change rounded to a tenth of a point still counts as the same number. */
+const sameShare = (a: number, b: number) => Math.abs(a - b) <= 0.00051;
+
+const Checker = z
+  .object({
+    set: orPending(text),
+    rows: z.array(z.object({ linking: z.enum(LINKING_MODES), passes: z.boolean(), secondReader: z.boolean(), totals: orPending(CheckerTotals) })).min(1),
+    /** Fine-tuned against stock linking, everything else equal: the "comparedWith" entry of the fine-tuned row. */
+    tunedAgainstStock: orPending(z.object({ caught: Change, falseAlarms: Change })),
+  })
+  // The page's conclusion comes from tunedAgainstStock, so it has to be the difference its own rows show.
+  .refine(
+    ({ rows, tunedAgainstStock: c }) =>
+      c === PENDING ||
+      linkingPairs(rows).some(
+        ({ tuned, stock }) =>
+          tuned.planted === stock.planted &&
+          tuned.correct === stock.correct &&
+          sameShare(c.caught.change, (percent(tuned.caught, tuned.planted) - percent(stock.caught, stock.planted)) / 100) &&
+          sameShare(c.falseAlarms.change, (percent(tuned.falseAlarms, tuned.correct) - percent(stock.falseAlarms, stock.correct)) / 100),
+      ),
+    { path: ["tunedAgainstStock"], message: "not the difference between a fine-tuned row and the stock row beside it" },
+  );
+
 export const ModelCard = z.object({
   updated: z.iso.date(),
   model: z.object({ name: text, note: text }),
   rounds: z.array(Round).min(1),
   /** The whole checker scored with each linking model, on emails that played no part in the training. */
-  checker: z.object({
-    set: orPending(text),
-    rows: z.array(z.object({ linking: z.enum(LINKING_MODES), passes: z.boolean(), secondReader: z.boolean(), totals: orPending(CheckerTotals) })).min(1),
-    /** Fine-tuned against stock linking, everything else equal: the "comparedWith" entry of the fine-tuned row. */
-    tunedAgainstStock: orPending(z.object({ caught: Change, falseAlarms: Change })),
-  }),
+  checker: Checker,
   failures: z.array(z.object({ title: text, text })).min(1),
   limits: z.array(text).min(1),
 });
@@ -151,7 +180,11 @@ export function headline(card: ModelCard): string {
 /** Whether better linking made a better checker, which is the question that matters. */
 export function checkerSentence(card: ModelCard): string {
   const c = card.checker.tunedAgainstStock;
-  if (c === PENDING) return "The effect on the whole checker is not measured yet.";
+  if (c === PENDING) {
+    return linkingPairs(card.checker.rows).length
+      ? "The whole checker has been scored with both linking models, but the range of the difference is still pending."
+      : "The effect on the whole checker is not measured yet.";
+  }
   const caught = outcomeOf([c.caught.low, c.caught.high]);
   const alarms = outcomeOf([c.falseAlarms.low, c.falseAlarms.high], "lower");
   const what =

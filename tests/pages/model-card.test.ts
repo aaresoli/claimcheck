@@ -34,12 +34,18 @@ const measured = (...results: Array<Result | "pending">): ModelCard => {
   return card;
 };
 
+/** The whole checker scored with stock and fine-tuned linking, over 50 mistakes and 100 correct claims. */
+const scored = (stock: { caught: number; falseAlarms: number }, tuned: { caught: number; falseAlarms: number }): ModelCard["checker"] => {
+  const totals = (t: typeof stock) => ({ planted: 50, verdictMatches: 20, reasonMatches: 20, correct: 100, ...t });
+  return { set: "A test set", rows: [{ linking: "stock", passes: true, secondReader: false, totals: totals(stock) }, { linking: "tuned", passes: true, secondReader: false, totals: totals(tuned) }], tunedAgainstStock: PENDING };
+};
+
 describe("the committed model card", () => {
   it("fits the schema", () => {
     expect(readModelCard(committed)).toMatchObject({ ok: true });
   });
 
-  it("records round 1 as it was measured: no clear gain at once, a large loss with normal thinking", () => {
+  it("records round 1 as it was measured: no clear gain at once, a large loss when it may reason", () => {
     const round = load().rounds[0];
     expect(roundSentence(round)).toBe("Round 1: worse on 1 test and no clear difference on 3 tests.");
     const text = page(committed);
@@ -49,6 +55,11 @@ describe("the committed model card", () => {
     expect(text).toContain("96.6%");
     expect(text).toContain("67.5%");
     expect(text).toContain("Change −29.1 points, 95% range −33.8 to −24.1.");
+  });
+
+  it("says how much the models were allowed to reason, which was little", () => {
+    expect(page(committed)).toContain("Multi-step claims, with low reasoning effort");
+    expect(JSON.stringify(committed)).not.toMatch(/normal thinking|usually does|free to reason/);
   });
 
   it("says plainly that the second reader is the stock model and was not fine-tuned", () => {
@@ -104,7 +115,11 @@ describe("conclusions come from the numbers", () => {
 
   it("judges the whole checker apart from the linking tests, where fewer false alarms is better", () => {
     const card = measured(BETTER);
+    expect(checkerSentence(card)).toBe("The effect on the whole checker is not measured yet.");
+    card.checker = scored({ caught: 40, falseAlarms: 10 }, { caught: 41, falseAlarms: 14 });
+    expect(checkerSentence(card)).toBe("The whole checker has been scored with both linking models, but the range of the difference is still pending.");
     card.checker.tunedAgainstStock = { caught: { change: 0.02, low: -0.03, high: 0.07 }, falseAlarms: { change: 0.04, low: 0.01, high: 0.08 } };
+    expect(readModelCard(card)).toMatchObject({ ok: true });
     expect(checkerSentence(card)).toBe("In the whole checker, compared with the stock model, the fine-tuned model made no clear difference to the mistakes caught and raised more false alarms.");
     card.checker.tunedAgainstStock.falseAlarms = { change: 0, low: -0.02, high: 0.02 };
     expect(checkerSentence(card)).toBe("In the whole checker, compared with the stock model, the fine-tuned model made no clear difference to the mistakes caught or to false alarms.");
@@ -126,6 +141,24 @@ describe("a card that doesn't add up is refused whole", () => {
     expect(broken(change).ok).toBe(false);
   });
 
+  it("a conclusion about the whole checker that its own rows contradict", () => {
+    const wrong = (tunedAgainstStock: ModelCard["checker"]["tunedAgainstStock"], checker = scored({ caught: 40, falseAlarms: 10 }, { caught: 30, falseAlarms: 10 })) => {
+      const card = measured(BETTER);
+      card.checker = { ...checker, tunedAgainstStock };
+      return readModelCard(card);
+    };
+    const NONE = { change: 0, low: -0.05, high: 0.05 };
+    // Fine-tuned 30 of 50, stock 40 of 50: the card can't say it caught more.
+    expect(wrong({ caught: { change: 0.2, low: 0.05, high: 0.35 }, falseAlarms: NONE })).toMatchObject({ ok: false, problems: [expect.stringContaining("checker.tunedAgainstStock")] });
+    expect(wrong({ caught: { change: -0.2, low: -0.35, high: -0.05 }, falseAlarms: NONE })).toMatchObject({ ok: true });
+    expect(wrong({ caught: { change: -0.2, low: -0.35, high: -0.05 }, falseAlarms: { change: -0.1, low: -0.2, high: -0.01 } })).toMatchObject({ ok: false });
+    // No measured pair to compare, or two rows over different emails.
+    expect(wrong({ caught: NONE, falseAlarms: NONE }, { ...load().checker })).toMatchObject({ ok: false });
+    const other = scored({ caught: 40, falseAlarms: 10 }, { caught: 40, falseAlarms: 10 });
+    (other.rows[1].totals as { planted: number }).planted = 60;
+    expect(wrong({ caught: NONE, falseAlarms: NONE }, other)).toMatchObject({ ok: false });
+  });
+
   it("names the field and shows none of the card", () => {
     const bad = structuredClone(committed) as unknown as { rounds: Array<{ comparisons: Array<{ result: unknown }> }> };
     bad.rounds[1].comparisons[0].result = "about 90%";
@@ -137,7 +170,12 @@ describe("a card that doesn't add up is refused whole", () => {
   it("takes a row and a comparison as npm run eval:modes writes them", () => {
     const card = load() as unknown as { checker: { set: string; rows: unknown[]; tunedAgainstStock: unknown } };
     const totals = { label: "Rules only", linking: "none", passes: false, secondReader: false, emails: 24, planted: 40, caught: 33, verdictMatches: 30, worstVerdictMatches: 29, reasonMatches: 28, correct: 90, falseAlarms: 7, otherFlags: 3, comparedWith: [] };
-    card.checker = { set: "A test set", rows: [{ linking: "none", passes: false, secondReader: false, totals }], tunedAgainstStock: { from: "Rules + AI passes + linking (stock model)", caught: { change: 0, low: -0.05, high: 0.05 }, falseAlarms: { change: 0, low: 0, high: 0 } } };
+    const linked = (linking: string, caught: number) => ({ linking, passes: true, secondReader: false, totals: { ...totals, linking, passes: true, caught } });
+    card.checker = {
+      set: "A test set",
+      rows: [{ linking: "none", passes: false, secondReader: false, totals }, linked("stock", 35), linked("tuned", 36)],
+      tunedAgainstStock: { from: "Rules + AI passes + linking (stock model)", caught: { change: 1 / 40, low: -0.05, high: 0.08 }, falseAlarms: { change: 0, low: 0, high: 0 } },
+    };
     const text = page(card);
     expect(text).toContain("82.5% (33/40)");
     expect(text).toContain("7.8% (7/90)");

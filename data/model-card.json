@@ -51,8 +51,8 @@
           }
         },
         {
-          "test": "Multi-step claims, with normal thinking",
-          "detail": "The first 20 prompts of the first test, with the model free to reason as it usually does.",
+          "test": "Multi-step claims, with low reasoning effort",
+          "detail": "The first 20 prompts of the first test. The model reasons briefly before it answers, as it does in the app.",
           "result": {
             "claims": 234,
             "stock": { "right": 226, "range": [94.8, 98.3] },
@@ -76,17 +76,17 @@
       },
       "comparisons": [
         {
-          "test": "Multi-step claims, with normal thinking",
+          "test": "Multi-step claims, with low reasoning effort",
           "detail": "New questions, about hotels that are not in the training data.",
           "result": "pending"
         },
         {
-          "test": "Hard single claims, with normal thinking",
+          "test": "Hard single claims, with low reasoning effort",
           "detail": "New questions, about hotels that are not in the training data.",
           "result": "pending"
         },
         {
-          "test": "Claims from this project’s test emails, with normal thinking",
+          "test": "Claims from this project’s test emails, with low reasoning effort",
           "detail": "Taken from the development sets, which had been read before.",
           "result": "pending"
         }
@@ -107,7 +107,7 @@
   "failures": [
     {
       "title": "Round 1 unlearned how to think",
-      "text": "Every training answer came without working, so the model stopped working things out. With normal thinking switched on, it went from almost always right to wrong on about one claim in three, and it accepted wrong claims the stock model had refused."
+      "text": "Every training answer came without working, so the model stopped working things out. Allowed to reason again, at low effort, it went from almost always right to wrong on about one claim in three, and it accepted wrong claims the stock model had refused."
     },
     {
       "title": "Round 1 saw under a third of its data",
@@ -115,7 +115,7 @@
     }
   ],
   "limits": [
-    "There is little room to improve. With normal thinking, the stock model already matched 450 of 469 multi-step claims and 361 of 366 hard single claims.",
+    "There is little room to improve. With low reasoning effort, the stock model already matched 450 of 469 multi-step claims and 361 of 366 hard single claims.",
     "The training and test questions come from the same programs. The hotels, and in the multi-step test the wordings, are new; the kinds of question mostly are not.",
     "Each round is one training run. The 95% ranges cover which questions happened to be asked, not how a second run might turn out.",
     "The model only proposes a record. Fixed rules decide whether it counts, so better matching doesn’t have to mean a better checker."
