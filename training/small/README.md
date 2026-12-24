@@ -67,13 +67,13 @@ repository. The untrained small models answer them without thinking.
 | Model | Stock | Tuned | Tuned minus stock 30B, 95% range | Wrong claims accepted, stock | Wrong claims accepted, tuned |
 | --- | --- | --- | --- | --- | --- |
 | Muse Glimmer 1.5 30B (reference) | 817 | – | – | 1 of 129 | – |
-| Qwen3 4B | pending | pending | pending | pending | pending |
+| Qwen3 4B | 766 | 669 | −20.3 to −11.6 | 108 of 129 | 13 of 129 |
 | Qwen3 1.7B | pending | pending | pending | pending | pending |
 | Qwen3 0.6B | pending | pending | pending | pending | pending |
 
 | Model | Training steps | Training time | Peak GPU memory |
 | --- | --- | --- | --- |
-| Qwen3 4B | pending | pending | pending |
+| Qwen3 4B | 146 | 29 min | 33.5 GiB |
 | Qwen3 1.7B | pending | pending | pending |
 | Qwen3 0.6B | pending | pending | pending |
 

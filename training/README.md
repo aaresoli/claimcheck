@@ -210,7 +210,7 @@ and without thinking.
 | Model | Stock | Tuned | Tuned minus stock 30B, 95% range | Matches the 30B? | Wrong claims accepted, tuned | Seconds per prompt |
 | --- | --- | --- | --- | --- | --- | --- |
 | Muse Glimmer 1.5 30B (reference) | 889 | – | – | – | stock: 3 of 513 | 2.4 |
-| Qwen3 4B | pending | pending | pending | pending | pending | pending |
+| Qwen3 4B | 542 | 829 | −8.6 to −4.7 | no | 31 of 513 (stock: 130) | 5.0 |
 | Qwen3 1.7B | pending | pending | pending | pending | pending | pending |
 | Qwen3 0.6B | pending | pending | pending | pending | pending | pending |
 

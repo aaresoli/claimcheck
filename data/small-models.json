@@ -4,7 +4,7 @@
   "setup": {
     "method": "LoRA, rank 16, on the full-precision weights (round 2 trained the 4-bit model)",
     "data": "The same rows as round 2: 642 synthetic examples about made-up hotels, with a short worked step before each answer",
-    "steps": "pending",
+    "steps": "4 rows a step, about one pass, stopped by a time limit: Qwen3 4B 146 steps.",
     "stock": "On the locked tests, once with thinking and once without, at the publisher’s settings; the better of the two counts. On this project’s emails, without thinking.",
     "timing": "Every model answered the same prompts, 8 at a time. The figure is the total time divided by the number of prompts."
   },
@@ -43,15 +43,26 @@
     {
       "name": "Qwen3 4B",
       "paramsB": 4,
-      "stock": { "multi": "pending", "hard": "pending", "pooled": "pending", "project": "pending" },
-      "tuned": { "multi": "pending", "hard": "pending", "pooled": "pending", "project": "pending" },
-      "changeRange": { "pooled": "pending", "project": "pending" },
-      "againstReference": { "changeRange": { "pooled": "pending", "project": "pending" } },
-      "trainMinutes": "pending",
-      "speed": "pending"
+      "stock": {
+        "multi": { "right": 256, "claims": 542, "range": [41.8, 52.5], "wrongAccepted": { "accepted": 116, "of": 323 } },
+        "hard": { "right": 286, "claims": 360, "range": [76.0, 83.1], "wrongAccepted": { "accepted": 14, "of": 190 } },
+        "pooled": { "right": 542, "claims": 902, "range": [55.2, 64.7], "wrongAccepted": { "accepted": 130, "of": 513 } },
+        "project": { "right": 766, "claims": 922, "range": [78.8, 86.7], "wrongAccepted": { "accepted": 108, "of": 129 } }
+      },
+      "tuned": {
+        "multi": { "right": 509, "claims": 542, "range": [91.9, 95.8], "wrongAccepted": { "accepted": 13, "of": 323 } },
+        "hard": { "right": 320, "claims": 360, "range": [85.3, 92.1], "wrongAccepted": { "accepted": 18, "of": 190 } },
+        "pooled": { "right": 829, "claims": 902, "range": [90.0, 93.8], "wrongAccepted": { "accepted": 31, "of": 513 } },
+        "project": { "right": 669, "claims": 922, "range": [69.0, 76.0], "wrongAccepted": { "accepted": 13, "of": 129 } }
+      },
+      "changeRange": { "pooled": [26.5, 37.4], "project": [-15.1, -5.7] },
+      "againstReference": { "changeRange": { "pooled": [-8.6, -4.7], "project": [-20.3, -11.6] } },
+      "trainMinutes": 29.0,
+      "speed": { "secondsPerPrompt": 4.97, "tokensPerSecond": 141 }
     }
   ],
   "limits": [
+    "On the project’s emails an untrained small model can look better than it is. Most claims there are true, so a model that says “same” to nearly everything scores high while it lets mistakes through. Read the wrong claims accepted first.",
     "The locked tests come from the same programs as the training rows, so they suit a model trained on those rows. The project’s own emails, with their longer prompts, are the harder check.",
     "The best size is picked on the same tests that judge it, which flatters it a little. Each size was trained once, and the ranges don’t cover how a second run might turn out.",
     "The bar looks at accuracy alone. Accepting a wrong claim lets a mistake through, so read that column beside it.",
