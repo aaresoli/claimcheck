@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+venv/
+
+# Base model, adapters, results and generated rows: large, or made again by the steps in README.md
+/model/
+/data/
+/results/
+/adapter*/
+/round*/
+*.safetensors
+
+# Run state
+*.log
+STOP
+guard-off

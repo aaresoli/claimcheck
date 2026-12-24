@@ -1,0 +1,9 @@
+# Only train2.py needs these. The generators, the evaluation and the tests use the standard library.
+# Versions used for round 2, with Python 3.12 on a DGX Spark. Install with:
+#   pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1+cu130
+transformers==5.27.1
+peft==0.22.0
+bitsandbytes==0.50.2
+# not imported here; transformers needs it to place the model on the GPU
+accelerate==1.16.0
