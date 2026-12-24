@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { z } from "zod";
-import { responseCache } from "./cache";
+import { cacheOnly, NOT_CACHED, responseCache } from "./cache";
 import type { LlmResult } from "./client";
 import { vllmTimeoutMs, vllmUrl } from "./config";
 
@@ -57,6 +57,7 @@ export async function vllmChat(messages: ChatMessage[], opts: VllmOptions): Prom
   const cache = responseCache({ provider: "vllm", ...request }, opts.model, z.string());
   const hit = cache?.read();
   if (hit) return hit;
+  if (cacheOnly()) return { ok: false, error: NOT_CACHED };
   const key = vllmApiKey();
   if (!key.ok) return key;
   try {

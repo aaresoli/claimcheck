@@ -13,7 +13,7 @@ import type { GeneratedDraft } from "@/lib/generate/template";
 import { assembleVoice, scoreMechanics, type VoiceDimension, type VoiceScore } from "@/lib/voice/heuristic";
 import { filterSuggestion } from "@/lib/voice/suggestion";
 import { TONE_DIMENSIONS, toneScore } from "@/lib/voice/tone";
-import { responseCache } from "./cache";
+import { cacheOnly, NOT_CACHED, responseCache } from "./cache";
 import { isLocalProvider, llmModel, llmProvider, ollamaKeepAlive, ollamaUrl } from "./config";
 import { buildDrafterPrompt, drafterSourceBrief, travelerProfileSentence } from "./drafter-prompt";
 import { VoiceProfileResponse, buildVoiceProfilePrompt, type VoiceSample } from "@/lib/voice/profile-proposal";
@@ -57,6 +57,7 @@ export async function structured<S extends z.ZodType>(schema: S, system: string,
   const cache = responseCache({ provider, model, system, user, schema: z.toJSONSchema(schema), maxTokens, temperature: opts.temperature ?? null }, model, schema);
   const hit = cache?.read();
   if (hit) return hit;
+  if (cacheOnly()) return { ok: false, error: NOT_CACHED };
   const r = provider === "ollama" ? await ollamaStructured(schema, system, user, maxTokens, opts) : await anthropicStructured(schema, system, user, maxTokens, opts);
   if (r.ok) cache?.write(r.value);
   return r;

@@ -17,6 +17,7 @@
     "bench": "tsx scripts/bench.ts",
     "eval": "tsx scripts/eval.ts",
     "export:drafter-prompt": "tsx scripts/export-drafter-prompt.ts",
+    "eval:modes": "tsx scripts/eval-modes.ts",
     "eval:fabrication": "tsx scripts/fabrication.ts",
     "eval:ablation": "tsx scripts/ablation.ts",
     "eval:mutation": "tsx scripts/mutation.ts",

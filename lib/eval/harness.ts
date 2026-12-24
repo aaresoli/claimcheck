@@ -1,6 +1,7 @@
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
-import type { Claim, EmailPart, LinkProposal, Verdict, VerdictRecord } from "@/lib/domain/schemas";
+import type { Claim, EmailPart, LinkProposal, SecondReading, Verdict, VerdictRecord } from "@/lib/domain/schemas";
 import { checkEmail } from "@/lib/pipeline";
+import { secondReaderNotes, type SecondReaderNote } from "@/lib/second-reader/notes";
 import { ERROR_TYPE_LABEL, locateSpan, type CorpusItem, type CorpusSet, type ErrorType, type SpanRef } from "./corpus";
 
 /** Scoring rules (BUILD_BRIEF §2): a planted mistake is caught if a claim overlapping any of its spans gets a non-PASS verdict. */
@@ -20,6 +21,8 @@ export interface PlantedResult {
   /** Most severe verdict among overlapping claims, or MISSED when nothing overlapped. */
   actual: Actual;
   actualReasons: string[];
+  /** The second reader asked about this text (only in runs with a second reading). It counts as caught, never as a verdict. */
+  question?: true;
 }
 
 export interface CorrectResult {
@@ -30,6 +33,8 @@ export interface CorrectResult {
   actual: Actual;
   reason?: string;
   falsePositive: boolean;
+  /** The second reader asked about this correct text, and the question caught nothing else. */
+  question?: true;
 }
 
 export interface EmailResult {
@@ -47,6 +52,8 @@ export interface EmailResult {
   provenanceWithSource: number;
   provenanceNoSourceExplicit: number;
   sourcedClaims: number;
+  /** Only in runs with a second reading. */
+  secondReader?: { questions: number; agreements: number; unusable: number };
 }
 
 export interface Metrics {
@@ -115,6 +122,13 @@ export interface PipelineOptions {
   safetyNet?: boolean;
   /** Source-linking answers of an LLM-mode run (lib/link), applied as the review check applies them. */
   links?: LinkProposal[];
+  /**
+   * The second reader's reading. A question is one more thing a person must look at, so it is scored like a flag: on a
+   * planted mistake it is a catch, on a correct claim a false alarm (unless the same question also caught a mistake), and
+   * elsewhere an unlabeled flag. It is not a verdict, so it never counts as an expected verdict or reason. An agreement
+   * adds nothing.
+   */
+  secondReader?: SecondReading;
 }
 
 export function scoreEmail(item: CorpusItem, registry: Registry = staticRegistry, extraClaims: Claim[] = [], opts: PipelineOptions = {}): EmailResult {
@@ -122,14 +136,21 @@ export function scoreEmail(item: CorpusItem, registry: Registry = staticRegistry
   const { claims, verdicts } = checkEmail(email.email, email.campaign, registry, extraClaims, opts);
   const byClaim = new Map(verdicts.map((v) => [v.claimId, v]));
   const covered = new Set<string>();
+  const notes = secondReaderNotes(claims, verdicts, opts.secondReader);
+  const questions = notes.filter((n) => n.kind === "question");
+  const askedOver = (part: EmailPart, start: number, end: number) => questions.filter((q) => q.part === part && q.start < end && start < q.end);
+  const caughtSomething = new Set<SecondReaderNote>();
 
   const planted: PlantedResult[] = truth.planted.map((m) => {
     const hits: Claim[] = [];
+    const asked: SecondReaderNote[] = [];
     for (const span of m.spans) {
       const loc = locateSpan(email.email, span);
       if (!loc) continue;
       hits.push(...overlapping(claims, span.part, loc.start, loc.end));
+      asked.push(...askedOver(span.part, loc.start, loc.end));
     }
+    asked.forEach((q) => caughtSomething.add(q));
     hits.forEach((h) => covered.add(h.id));
     const results = hits.map((h) => byClaim.get(h.id)!);
     const worst = results.reduce<VerdictRecord | undefined>((w, r) => (!w || SEVERITY[r.result] > SEVERITY[w.result] ? r : w), undefined);
@@ -141,15 +162,19 @@ export function scoreEmail(item: CorpusItem, registry: Registry = staticRegistry
       note: m.note,
       spans: m.spans,
       extracted: hits.length > 0,
-      caught: results.some((r) => r.result !== "PASS"),
+      caught: asked.length > 0 || results.some((r) => r.result !== "PASS"),
       correctVerdict: results.some((r) => r.result === m.expectedVerdict),
       actual: worst ? worst.result : "MISSED",
       actualReasons: [...new Set(results.filter((r) => r.result !== "PASS").map((r) => r.reasonCode))],
+      ...(asked.length ? { question: true as const } : {}),
     };
   });
 
+  const falseAlarms = new Set<SecondReaderNote>();
   const correct: CorrectResult[] = truth.correct.map((c) => {
     const loc = locateSpan(email.email, c);
+    const asked = loc ? askedOver(c.part, loc.start, loc.end).filter((q) => !caughtSomething.has(q)) : [];
+    asked.forEach((q) => falseAlarms.add(q));
     const hits = loc ? overlapping(claims, c.part, loc.start, loc.end) : [];
     hits.forEach((h) => covered.add(h.id));
     const results = hits.map((h) => byClaim.get(h.id)!);
@@ -161,7 +186,8 @@ export function scoreEmail(item: CorpusItem, registry: Registry = staticRegistry
       extracted: hits.length > 0,
       actual: worst ? worst.result : "MISSED",
       reason: worst?.reasonCode,
-      falsePositive: results.some((r) => r.result !== "PASS"),
+      falsePositive: asked.length > 0 || results.some((r) => r.result !== "PASS"),
+      ...(asked.length ? { question: true as const } : {}),
     };
   });
 
@@ -184,13 +210,17 @@ export function scoreEmail(item: CorpusItem, registry: Registry = staticRegistry
     correct,
     claims: claims.length,
     verdictCounts,
-    unlabeledFlags: claims
-      .filter((c) => !covered.has(c.id) && byClaim.get(c.id)!.result !== "PASS")
-      .map((c) => ({ text: c.text, part: c.part, result: byClaim.get(c.id)!.result, reasonCode: byClaim.get(c.id)!.reasonCode })),
+    unlabeledFlags: [
+      ...claims
+        .filter((c) => !covered.has(c.id) && byClaim.get(c.id)!.result !== "PASS")
+        .map((c) => ({ text: c.text, part: c.part, result: byClaim.get(c.id)!.result, reasonCode: byClaim.get(c.id)!.reasonCode as string })),
+      ...questions.filter((q) => !caughtSomething.has(q) && !falseAlarms.has(q)).map((q) => ({ text: q.text, part: q.part, result: "CLARIFY" as const, reasonCode: "SECOND_READER" })),
+    ],
     provenanceComplete,
     provenanceWithSource,
     provenanceNoSourceExplicit,
     sourcedClaims,
+    ...(opts.secondReader ? { secondReader: { questions: questions.length, agreements: notes.length - questions.length, unusable: opts.secondReader.unusable } } : {}),
   };
 }
 

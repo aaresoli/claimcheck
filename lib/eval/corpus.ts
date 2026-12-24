@@ -105,7 +105,7 @@ export const SpanRef = z.object({
 export type SpanRef = z.infer<typeof SpanRef>;
 
 export const CorpusEmail = z.object({
-  id: z.string().regex(/^(TE-[WC]\d{2}|CTL-[WC]\d|HO-\d{2}|HB-\d{2}|HC-\d{2}|V2-\d{2}|HV-\d{2}|HE-\d{2}|HF-\d{2}|HD-\d{2}|HI-\d{2}|HJ-\d{2}|HK-\d{2}|HL-\d{2}|HM-\d{2}|HN-\d{2}|HP-\d{2}|HQ-\d{2}|HR-\d{2}|HS-\d{2})$/),
+  id: z.string().regex(/^(TE-[WC]\d{2}|CTL-[WC]\d|HO-\d{2}|HB-\d{2}|HC-\d{2}|V2-\d{2}|HV-\d{2}|HE-\d{2}|HF-\d{2}|HD-\d{2}|HI-\d{2}|HJ-\d{2}|HK-\d{2}|HL-\d{2}|HM-\d{2}|HN-\d{2}|HP-\d{2}|HQ-\d{2}|HR-\d{2}|HS-\d{2}|HT-\d{2})$/),
   kind: z.enum(["planted", "control", "holdout"]),
   brandId: BrandId,
   campaign: Campaign,
@@ -153,20 +153,36 @@ export function corpusDir(set: CorpusSet, root = process.cwd()): string {
   return path.join(root, "data", "corpus", set);
 }
 
+/** A committed set by name; an absent one is empty. */
 export function loadCorpus(set: CorpusSet, root = process.cwd()): CorpusItem[] {
-  const dir = corpusDir(set, root);
+  return loadCorpusFolder(corpusDir(set, root));
+}
+
+/** Any folder laid out like a committed set (emails/*.json and truth/*.json with the same names), inside the repo or not. */
+export function loadCorpusFolder(dir: string): CorpusItem[] {
   let files: string[];
   try {
     files = readdirSync(path.join(dir, "emails")).filter((f) => f.endsWith(".json"));
   } catch {
     return [];
   }
+  /** Names the file and the field that is wrong, never the value: the folder may be a blind set. */
+  const read = <S extends z.ZodType>(schema: S, sub: string, f: string): z.infer<S> => {
+    const parsed = schema.safeParse(JSON.parse(readFileSync(path.join(dir, sub, f), "utf8")));
+    if (!parsed.success) throw new Error(`${sub}/${f} is not valid: ${parsed.error.issues.map((i) => `${i.path.join(".") || "(whole file)"} (${i.code})`).join(", ")}`);
+    return parsed.data;
+  };
   return files.sort().map((f) => {
-    const email = CorpusEmail.parse(JSON.parse(readFileSync(path.join(dir, "emails", f), "utf8")));
-    const truth = GroundTruth.parse(JSON.parse(readFileSync(path.join(dir, "truth", f), "utf8")));
+    const email = read(CorpusEmail, "emails", f);
+    const truth = read(GroundTruth, "truth", f);
     if (truth.emailId !== email.id) throw new Error(`Ground truth ${f} belongs to ${truth.emailId}`);
     return { email, truth };
   });
+}
+
+/** Labeled spans whose text is not in their email. Each would silently score as a miss, so a new set should have none. */
+export function lostSpans(items: CorpusItem[]): number {
+  return items.reduce((n, { email, truth }) => n + [...truth.planted.flatMap((p) => p.spans), ...truth.correct].filter((s) => !locateSpan(email.email, s)).length, 0);
 }
 
 /** Resolve a span reference to offsets within its email part, or null if the text is not there. */

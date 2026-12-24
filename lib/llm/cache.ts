@@ -7,6 +7,10 @@ import type { LlmResult } from "./client";
 /** What this process answered from the cache and what it wrote to it, for the evaluation scripts' summary line. */
 export const cacheStats = { hits: 0, writes: 0 };
 
+/** Replay only (CLAIMCHECK_LLM_CACHE_ONLY=1): an answer that is not in the cache is a failure, and no server is called. */
+export const cacheOnly = () => process.env.CLAIMCHECK_LLM_CACHE_ONLY?.trim() === "1";
+export const NOT_CACHED = "not in the answer cache";
+
 /**
  * Opt-in read-through cache for evaluation replays: with CLAIMCHECK_LLM_CACHE_DIR set, every successful response is kept
  * as a JSON file named by the SHA-256 of the whole request (`request`: provider, model, prompts, limits), and an identical
