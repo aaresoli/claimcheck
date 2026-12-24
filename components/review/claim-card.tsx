@@ -58,8 +58,11 @@ export function ClaimCard({
   onApplyFix,
   onTicket,
   passScope,
+  secondReader,
   order = 0,
 }: {
+  /** The second reader's note on this claim: it agrees with the flag, or asks a question the passed result does not answer. */
+  secondReader?: "agrees" | "asks";
   /** PASS only: what the pass confirms and what it does not (`gap`: the sentence has wording no claim covers). */
   passScope?: { note: string; gap: boolean };
   /** Place in the list, so the verdict stamps land one after another when a check's results arrive. */
@@ -141,6 +144,11 @@ export function ClaimCard({
                 {linkLabel(verdict.link)}
               </Badge>
             )}
+            {secondReader && (
+              <Badge tone="neutral" data-testid="second-reader-badge" title="An AI model's opinion of the whole email; it changes no result.">
+                {secondReader === "agrees" ? "Second reader agrees" : "Second reader asks"}
+              </Badge>
+            )}
             {ticket && <Badge tone="accent">{ticket.kind === "clarification" ? "Clarification sent" : "Escalated"}</Badge>}
           </span>
           <span className="font-heading mt-2.5 block text-[1.0625rem] leading-6 text-ink">“{claim.text}”</span>
@@ -164,6 +172,15 @@ export function ClaimCard({
           {showScope && (
             <p data-testid="pass-scope" className="border-l-2 border-line-strong pl-3 text-sm leading-6 text-ink-soft">
               {passScope.note}
+            </p>
+          )}
+
+          {secondReader === "asks" && (
+            <p className="border-l-2 border-clarify-line pl-3 text-sm leading-6 text-ink-soft">
+              This result stands, but the second reader has a question about it.{" "}
+              <a href="#second-reader" className="font-medium text-accent underline underline-offset-2">
+                Read the question
+              </a>
             </p>
           )}
 

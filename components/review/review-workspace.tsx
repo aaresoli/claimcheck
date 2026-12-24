@@ -14,6 +14,7 @@ import { applyScenarioEdit, diffSegments } from "@/lib/review/staleness";
 import {
   applyAllSafeFixesAction,
   approveAction,
+  answerSecondReaderAction,
   checkAction,
   createTicketAction,
   generateAction,
@@ -397,6 +398,25 @@ export function ReviewWorkspace({
     });
   };
 
+  /** Dismiss (or, with null, reopen) one of the second reader's questions on the check shown. Resolves to an error message or null. */
+  const onAnswerSecondReader = async (noteId: string, reason: string | null): Promise<string | null> => {
+    const { check } = state;
+    if (!check) return "Run the check first.";
+    try {
+      const res = await answerSecondReaderAction({ campaign: check.campaign, draft: check.draft, checkedDigest: check.resultDigest, noteId, reason });
+      if (!res.ok) return res.error;
+      // Only on the check that was answered: a newer one brings its own answers.
+      setState((s) =>
+        s.check?.secondReader?.ok && s.check.checkedAt === check.checkedAt && s.check.resultDigest === check.resultDigest
+          ? { ...s, check: { ...s.check, secondReader: { ok: true, reading: { ...s.check.secondReader.reading, dismissals: res.dismissals } } } }
+          : s,
+      );
+      return null;
+    } catch {
+      return "Couldn't save the answer. Please try again.";
+    }
+  };
+
   const onApprove = (justification: string | null) => {
     const s = state;
     const r = run.current;
@@ -759,6 +779,7 @@ export function ReviewWorkspace({
             onDismissAppliedFixes={() => setAppliedFixesResult(null)}
             onRequestAllFromOwners={onRequestAllFromOwners}
             onTicket={onTicket}
+            onAnswerSecondReader={onAnswerSecondReader}
             onMoveSendDate={onMoveSendDate}
             onSelectAudienceSegment={(audienceSegment) => patch({ campaign: { ...state.campaign, audienceSegment } })}
             onBack={() => go(3)}

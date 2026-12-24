@@ -7,9 +7,10 @@ import { auditValidUntil, type AuditRecord, type SubmissionRecord } from "@/lib/
 import { properties } from "@/data/properties";
 import { formatDate } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
-import { REASON_LABEL } from "@/lib/domain/labels";
+import { REASON_LABEL, SECOND_READER_PROBLEM_LABEL } from "@/lib/domain/labels";
 import { MIN_JUSTIFICATION, nonOverridable } from "@/lib/review/gate";
 import { sendWindowLine } from "@/lib/review/audit";
+import { openQuestions, secondReaderNotes } from "@/lib/second-reader/notes";
 import { coverageForCampaign } from "@/lib/review/coverage";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
@@ -82,8 +83,12 @@ export function ApproveStep({
 
   const unresolvedClaims = check ? check.claims.map((c, i) => ({ c, v: check.verdicts[i] })).filter((x) => x.v.result !== "PASS") : [];
   const missing = (check?.emailChecks ?? []).filter((c) => c.status === "fail");
-  // Each unresolved claim and each missing required element blocks approval (the server applies the same gate).
-  const unresolved = [...unresolvedClaims, ...missing];
+  const secondNotes = check?.secondReader?.ok ? secondReaderNotes(check.claims, check.verdicts, check.secondReader.reading) : [];
+  const questions = openQuestions(secondNotes);
+  const dismissed = secondNotes.filter((n) => n.dismissal);
+  // Each unresolved claim, each missing required element and each unanswered question from the second reader blocks
+  // approval (the server applies the same gate).
+  const unresolved = [...unresolvedClaims, ...missing, ...questions];
   // Override policy (lib/review/gate.ts): legal requirements can't be overridden; they are fixed in the copy.
   const legal = check ? nonOverridable(check.verdicts, check.emailChecks ?? []) : { claims: 0, elements: 0 };
   const legalCount = legal.claims + legal.elements;
@@ -167,7 +172,7 @@ export function ApproveStep({
           ) : unresolved.length > 0 ? (
             <div className="space-y-3">
               <p className="text-sm leading-6 font-medium text-ink">
-                {[unresolvedClaims.length && `${unresolvedClaims.length} claim${unresolvedClaims.length === 1 ? "" : "s"} unresolved`, missing.length && `${missing.length} required element${missing.length === 1 ? "" : "s"} missing`].filter(Boolean).join(" and ")}, so approval
+                {[unresolvedClaims.length && `${unresolvedClaims.length} claim${unresolvedClaims.length === 1 ? "" : "s"} unresolved`, missing.length && `${missing.length} required element${missing.length === 1 ? "" : "s"} missing`, questions.length && `${questions.length} second-reader question${questions.length === 1 ? "" : "s"} unanswered`].filter(Boolean).join(" and ")}, so approval
                 is locked:
               </p>
               <ul className="divide-y divide-line border-y border-line-strong">
@@ -185,6 +190,13 @@ export function ApproveStep({
                     <span className="font-label text-[0.8125rem] text-ink-soft">{m.basis === "legal" ? "Required by a legal rule for this region" : "Required by the brand standard"}</span>
                   </li>
                 ))}
+                {questions.map((n) => (
+                  <li key={n.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm">
+                    <Badge tone="clarify">Question</Badge>
+                    <span className="font-medium text-ink">“{n.text}”</span>
+                    <span className="font-label text-[0.8125rem] text-ink-soft">{SECOND_READER_PROBLEM_LABEL[n.problem]}, says the second reader (an AI opinion)</span>
+                  </li>
+                ))}
               </ul>
               {legalCount > 0 ? (
                 <p className="rounded-lg bg-escalate-soft px-4 py-3 text-sm leading-6 text-ink ring-1 ring-escalate-line ring-inset">
@@ -196,7 +208,7 @@ export function ApproveStep({
                 </p>
               ) : (
                 <>
-                  <p className="max-w-[70ch] text-sm leading-6 text-ink-soft">Resolve {unresolved.length === 1 ? "it" : "them"} in Step 4 (apply a fix, or get the owner to approve and re-check) — or override below with a written justification. Overrides are logged.</p>
+                  <p className="max-w-[70ch] text-sm leading-6 text-ink-soft">Resolve {unresolved.length === 1 ? "it" : "them"} in Step 4 ({[unresolved.length > questions.length && "apply a fix, or get the owner to approve and re-check", questions.length > 0 && "answer the second reader's questions: fix the text, or dismiss them with a reason"].filter(Boolean).join("; ")}) — or override below with a written justification. Overrides are logged.</p>
                   <label className="flex min-h-10 items-center gap-2 pt-1 text-sm font-medium text-ink">
                     <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} className="size-4 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" />
                     Override with written justification
@@ -221,6 +233,20 @@ export function ApproveStep({
               )}
             </div>
           ) : null}
+          {!stale && dismissed.length > 0 && (
+            <div data-testid="dismissed-questions" className="border-l-2 border-line-strong pl-3 text-sm leading-6 text-ink-soft">
+              <p>
+                {dismissed.length === 1 ? "1 question" : `${dismissed.length} questions`} from the second reader {dismissed.length === 1 ? "was" : "were"} dismissed. Approving accepts {dismissed.length === 1 ? "this reason" : "these reasons"}:
+              </p>
+              <ul className="mt-1 list-disc space-y-1 pl-4 marker:text-muted">
+                {dismissed.map((n) => (
+                  <li key={n.id}>
+                    <span className="font-medium text-ink">“{n.text}”</span> {n.dismissal!.by}: “{n.dismissal!.reason}”
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {check && !stale && notExamined > 0 && (
             <p data-testid="not-examined-notice" className="border-l-2 border-line-strong pl-3 text-sm leading-6 text-ink-soft">
               {notExamined} {notExamined === 1 ? "sentence was" : "sentences were"} not examined by ClaimCheck. Approving confirms you have read{" "}

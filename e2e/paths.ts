@@ -15,3 +15,12 @@ if (!Number.isInteger(e2ePort) || e2ePort < 1 || e2ePort > 65535) {
 const base = path.join(tmpdir(), `claimcheck-e2e-${e2ePort}`);
 
 export const e2eRuntimeDir = path.join(base, "runtime");
+
+/**
+ * A second app instance with the vLLM provider switched on, answered by the fake server in e2e/fake-vllm.ts (no model, no
+ * GPU), for the second reader's screens. It has its own state folder.
+ */
+export const e2eLlmPort = e2ePort + 1;
+export const e2eFakeModelPort = e2ePort + 2;
+export const e2eLlmBaseURL = `http://localhost:${e2eLlmPort}`;
+export const e2eLlmRuntimeDir = path.join(base, "runtime-llm");

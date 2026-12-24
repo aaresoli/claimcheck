@@ -20,6 +20,8 @@ import { DiffPreview, EmailPreview } from "./email-preview";
 import { VerdictCounts } from "./verdict-counts";
 import { claimSentenceScope, coverageForCampaign, notExaminedRanges, passScopeNote } from "@/lib/review/coverage";
 import { SendWindowPanel } from "./send-window";
+import { SecondReaderCount, SecondReaderPanel } from "./second-reader";
+import { openQuestions, secondReaderNotes, type SecondReaderNote } from "@/lib/second-reader/notes";
 import { markResume, type ReviewState } from "./state";
 
 type Filter = "attention" | "all" | "pass";
@@ -44,6 +46,7 @@ export function CheckStep({
   onDismissAppliedFixes,
   onRequestAllFromOwners,
   onTicket,
+  onAnswerSecondReader,
   onMoveSendDate,
   onSelectAudienceSegment,
   onBack,
@@ -66,6 +69,8 @@ export function CheckStep({
   onDismissAppliedFixes?: () => void;
   onRequestAllFromOwners?: (note: string) => Promise<void>;
   onTicket: (claimId: string, kind: "clarification" | "escalation", note: string) => void;
+  /** Dismiss one of the second reader's questions with a reason, or reopen it (null). Resolves to an error message or null. */
+  onAnswerSecondReader: (noteId: string, reason: string | null) => Promise<string | null>;
   /** Move the campaign's send date (from the send-window analysis) and re-check. */
   onMoveSendDate: (sendDate: string) => void;
   /** Select an audience segment from the audience sweep card (marks check stale). */
@@ -182,6 +187,8 @@ export function CheckStep({
   // Coverage of the checked text: sentences in which no claim was found were never examined (computed, not stored, so
   // checks restored from browser storage get it too).
   const coverage = useMemo(() => (check ? coverageForCampaign(check.draft, check.claims, check.campaign) : null), [check]);
+  const reading = check?.secondReader?.ok ? check.secondReader.reading : null;
+  const secondNotes = useMemo(() => (check && reading ? secondReaderNotes(check.claims, check.verdicts, reading) : []), [check, reading]);
   const [highlightUnexamined, setHighlightUnexamined] = useState(true);
   const [chosen, setFilter] = useState<Filter>("attention");
   const filter: Filter = chosen === "attention" && !attention ? "all" : chosen;
@@ -232,6 +239,7 @@ export function CheckStep({
             {stale && <Badge tone="clarify">Previous check</Badge>}
             <VerdictCounts counts={counts} muted={stale} />
             {coverage && <NotExaminedCount count={coverage.totals.notExamined} muted={stale} />}
+            {reading && <SecondReaderCount count={openQuestions(secondNotes).length} muted={stale} />}
           </div>
           <div className="w-full min-w-0 sm:w-auto">
             <FidelityControl
@@ -462,6 +470,7 @@ export function CheckStep({
               : "Click any highlight to see its claim card. Claims are re-extracted from this final text and verified from scratch — generator tags are never trusted. The verifier is deterministic in every mode."}{" "}
             Last checked draft fingerprint <code className="text-xs">{check.textHash.slice(0, 12)}…</code>
           </p>
+          {reading && <SecondReaderPanel reading={reading} notes={secondNotes} stale={stale} busy={checking} onAnswer={onAnswerSecondReader} onShowClaim={(id) => focus(id, "mark")} />}
           {check.audiences && (
             <AudienceSweepCard
               audiences={check.audiences}
@@ -522,6 +531,7 @@ export function CheckStep({
                   onFocus={() => focus(claim.id, "card")}
                   onApplyFix={() => onApplyFix(claim.id)}
                   onTicket={(kind, note) => onTicket(claim.id, kind, note)}
+                  secondReader={secondReaderOn(claim.id, secondNotes)}
                   passScope={verdict.result === "PASS" && coverage ? passScopeFor(claim, verdict, check, coverage) : undefined}
                 />
               ))}
@@ -597,9 +607,17 @@ function NotExaminedCount({ count, muted }: { count: number; muted: boolean }) {
   );
 }
 
+/** What the second reader says about one claim, for its card: it agrees with the flag, or it has an open question. */
+function secondReaderOn(claimId: string, notes: SecondReaderNote[]): "agrees" | "asks" | undefined {
+  const mine = notes.filter((n) => n.claimIds.includes(claimId));
+  if (mine.some((n) => n.kind === "question" && !n.dismissal)) return "asks";
+  return mine.some((n) => n.kind === "agrees") ? "agrees" : undefined;
+}
+
 function modeLabel(check: CheckResponse): string {
-  if (check.mode !== "llm") return "Rules";
-  return check.sentencePass?.ok ? "LLM + sentence pass + rules" : "LLM + rules";
+  const second = check.secondReader?.ok ? " + second reader" : "";
+  if (check.mode !== "llm") return `Rules${second}`;
+  return `${check.sentencePass?.ok ? "LLM + sentence pass + rules" : "LLM + rules"}${second}`;
 }
 
 function modeTitle(check: CheckResponse): string {
