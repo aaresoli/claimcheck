@@ -83,7 +83,9 @@ claims the rules found.
 - Name each adapter with `--tuned-tag round-2`. Two adapters served under one name would otherwise share answers.
 - If a call failed, the run says `NOT COMPLETE`. The same command then asks only for what is missing.
 
-A question on a planted mistake counts as a catch, and a question on a true claim counts as a false alarm.
+A question counts exactly as a rule's flag does: touching a planted mistake is a catch, touching a true claim is a false
+alarm, and one that touches both is both. The output also says how many catches named a problem type that fits the mistake,
+and how many false alarms came from a question that also caught one.
 
 ## Limits
 

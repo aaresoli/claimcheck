@@ -82,7 +82,10 @@ function printSet(name: string, rows: ModeRow[]) {
     if (r.links && !t.secondReader) console.log(`    linking: ${r.links.asked} statements asked, ${r.links.passed} passed, ${r.links.sourceStatus + r.links.contradiction} flagged against a record, ${r.links.closestRecord} left with a closest record`);
     if (t.secondReader) {
       const a = readerAdded(r.emails);
-      console.log(`    second reader: ${a.questions} questions and ${a.agreements} agreements; ${a.newlyCaught} mistakes only it caught, ${a.newFalseAlarms} correct claims only it questioned, ${a.elsewhere} questions elsewhere, ${a.unusable} unusable reports`);
+      console.log(`    second reader: ${a.questions} questions and ${a.agreements} agreements, ${a.unusable} unusable reports`);
+      console.log(`      mistakes only it caught ${a.newlyCaught}, ${a.newlyCaughtFitting} of them with a fitting problem type (all it asked about: ${a.askedFitting} of ${a.asked})`);
+      console.log(`      correct claims only it questioned ${a.newFalseAlarms}, all counted as false alarms, ${a.besideCatch} of them by a question that also caught a mistake`);
+      console.log(`      questions elsewhere     ${a.elsewhere}`);
     }
   }
 }

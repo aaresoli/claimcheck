@@ -1,5 +1,5 @@
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
-import type { Claim, EmailPart, LinkProposal, SecondReading, Verdict, VerdictRecord } from "@/lib/domain/schemas";
+import type { Claim, EmailPart, LinkProposal, ReasonCode, SecondReaderProblem, SecondReading, Verdict, VerdictRecord } from "@/lib/domain/schemas";
 import { checkEmail } from "@/lib/pipeline";
 import { secondReaderNotes, type SecondReaderNote } from "@/lib/second-reader/notes";
 import { ERROR_TYPE_LABEL, locateSpan, type CorpusItem, type CorpusSet, type ErrorType, type SpanRef } from "./corpus";
@@ -23,6 +23,8 @@ export interface PlantedResult {
   actualReasons: string[];
   /** The second reader asked about this text (only in runs with a second reading). It counts as caught, never as a verdict. */
   question?: true;
+  /** One of those questions named a problem type that fits the mistake (FITTING_PROBLEM). */
+  fits?: true;
 }
 
 export interface CorrectResult {
@@ -33,8 +35,10 @@ export interface CorrectResult {
   actual: Actual;
   reason?: string;
   falsePositive: boolean;
-  /** The second reader asked about this correct text, and the question caught nothing else. */
+  /** The second reader asked about this correct text. */
   question?: true;
+  /** Every question on it also caught a mistake beside it. It counts as a false alarm all the same. */
+  besideCatch?: true;
 }
 
 export interface EmailResult {
@@ -91,6 +95,27 @@ export interface EvalReport {
   emails: EmailResult[];
 }
 
+/** The second reader's problem type that fits each policy reason, as the reader was scored outside the app. */
+export const FITTING_PROBLEM: Record<ReasonCode, SecondReaderProblem | null> = {
+  CONTRADICTS_SOURCE: "contradicts",
+  SOURCE_CONFLICT: "contradicts",
+  EXCEPTION_ACTIVE: "contradicts",
+  EXPIRED: "not_valid",
+  NOT_YET_VALID: "not_valid",
+  NOT_PARTICIPATING: "not_valid",
+  PARTIAL_COVERAGE: "not_valid",
+  STALE_SOURCE: "not_valid",
+  OUT_OF_SCOPE: "wrong_scope",
+  AUDIENCE_NOT_ELIGIBLE: "wrong_scope",
+  NO_SOURCE: "no_record",
+  LEGAL_RULE: "rule",
+  FEE_DISCLOSURE: "rule",
+  UNAPPROVED_LINK: "rule",
+  LINK_NOT_REGISTERED: "rule",
+  UNRESOLVED_PLACEHOLDER: "rule",
+  VERIFIED: null,
+};
+
 const SEVERITY: Record<Verdict, number> = { PASS: 0, CLARIFY: 1, ESCALATE: 2 };
 
 function overlapping(claims: Claim[], part: EmailPart, start: number, end: number): Claim[] {
@@ -123,10 +148,10 @@ export interface PipelineOptions {
   /** Source-linking answers of an LLM-mode run (lib/link), applied as the review check applies them. */
   links?: LinkProposal[];
   /**
-   * The second reader's reading. A question is one more thing a person must look at, so it is scored like a flag: on a
-   * planted mistake it is a catch, on a correct claim a false alarm (unless the same question also caught a mistake), and
-   * elsewhere an unlabeled flag. It is not a verdict, so it never counts as an expected verdict or reason. An agreement
-   * adds nothing.
+   * The second reader's reading. A question is one more thing a person must look at, so it is scored exactly like a flag:
+   * a planted mistake it touches is caught, a correct claim it touches is a false alarm (both, when it touches both), and
+   * one that touches neither is an unlabeled flag. It is not a verdict, so it never counts as an expected verdict or
+   * reason; whether it names a fitting problem is recorded apart. An agreement adds nothing.
    */
   secondReader?: SecondReading;
 }
@@ -167,13 +192,14 @@ export function scoreEmail(item: CorpusItem, registry: Registry = staticRegistry
       actual: worst ? worst.result : "MISSED",
       actualReasons: [...new Set(results.filter((r) => r.result !== "PASS").map((r) => r.reasonCode))],
       ...(asked.length ? { question: true as const } : {}),
+      ...(asked.some((q) => q.problem === FITTING_PROBLEM[m.expectedReason]) ? { fits: true as const } : {}),
     };
   });
 
   const falseAlarms = new Set<SecondReaderNote>();
   const correct: CorrectResult[] = truth.correct.map((c) => {
     const loc = locateSpan(email.email, c);
-    const asked = loc ? askedOver(c.part, loc.start, loc.end).filter((q) => !caughtSomething.has(q)) : [];
+    const asked = loc ? askedOver(c.part, loc.start, loc.end) : [];
     asked.forEach((q) => falseAlarms.add(q));
     const hits = loc ? overlapping(claims, c.part, loc.start, loc.end) : [];
     hits.forEach((h) => covered.add(h.id));
@@ -188,6 +214,7 @@ export function scoreEmail(item: CorpusItem, registry: Registry = staticRegistry
       reason: worst?.reasonCode,
       falsePositive: asked.length > 0 || results.some((r) => r.result !== "PASS"),
       ...(asked.length ? { question: true as const } : {}),
+      ...(asked.length && asked.every((q) => caughtSomething.has(q)) ? { besideCatch: true as const } : {}),
     };
   });
 

@@ -2533,8 +2533,11 @@ an error, and nothing under `lib/` may do that. `tests/second-reader/parity.test
 exception.
 
 ### A question on a true claim is a false alarm
-`npm run eval:modes` counts the second reader's questions against it as well as for it, and reports verdict matches and
-reason matches apart. It prints totals only, so a blind set can be scored without being read.
+`npm run eval:modes` counts the second reader's questions against it as well as for it, exactly as it counts a rule's flags:
+a question that touches a mistake and a true claim is a catch and a false alarm. (The first version forgave the second.
+On the stock model's saved answers for development sets M to Q the two counts are the same, because it quotes short
+pieces.) It also says how many catches name a fitting problem type, and reports verdict matches and reason matches apart.
+It prints totals only, so a blind set can be scored without being read.
 
 ### The model card can't overstate
 `data/model-card.json` holds counts and ranges. Percentages, "better", "worse" and "no clear difference" are worked out from

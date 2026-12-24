@@ -240,14 +240,22 @@ export function comparisons(row: ModeRow, rows: ModeRow[]): Array<{ from: string
 /** What the second reader added over the same row without it, in counts. */
 export function readerAdded(emails: EmailResult[]) {
   const sum = (f: (e: EmailResult) => number) => emails.reduce((n, e) => n + f(e), 0);
+  const only = (p: EmailResult["planted"][number]) => p.question && !p.actualReasons.length;
+  const newAlarm = (c: EmailResult["correct"][number]) => c.question && (c.actual === "PASS" || c.actual === "MISSED");
   return {
     questions: sum((e) => e.secondReader?.questions ?? 0),
     agreements: sum((e) => e.secondReader?.agreements ?? 0),
     unusable: sum((e) => e.secondReader?.unusable ?? 0),
-    /** Planted mistakes no rule or linked record flagged, caught by a question. */
-    newlyCaught: sum((e) => e.planted.filter((p) => p.question && !p.actualReasons.length).length),
+    /** Planted mistakes a question touches, and those where one named a problem type that fits the mistake. */
+    asked: sum((e) => e.planted.filter((p) => p.question).length),
+    askedFitting: sum((e) => e.planted.filter((p) => p.fits).length),
+    /** Planted mistakes no rule or linked record flagged, caught by a question; and those with a fitting problem type. */
+    newlyCaught: sum((e) => e.planted.filter(only).length),
+    newlyCaughtFitting: sum((e) => e.planted.filter((p) => only(p) && p.fits).length),
     /** Correct claims nothing else flagged, questioned. */
-    newFalseAlarms: sum((e) => e.correct.filter((c) => c.question && (c.actual === "PASS" || c.actual === "MISSED")).length),
+    newFalseAlarms: sum((e) => e.correct.filter(newAlarm).length),
+    /** Those of them questioned only in the same breath as a real mistake. A gentler count would leave them out. */
+    besideCatch: sum((e) => e.correct.filter((c) => newAlarm(c) && c.besideCatch).length),
     elsewhere: sum((e) => e.unlabeledFlags.filter((f) => f.reasonCode === "SECOND_READER").length),
   };
 }

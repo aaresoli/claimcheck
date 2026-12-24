@@ -5,7 +5,8 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staticRegistry } from "@/lib/domain/registry";
 import { corpusDir, loadCorpus, loadCorpusFolder, lostSpans, type CorpusItem } from "@/lib/eval/corpus";
-import { runEvaluation, scoreEmail } from "@/lib/eval/harness";
+import { ReasonCode, SecondReaderProblem } from "@/lib/domain/schemas";
+import { FITTING_PROBLEM, runEvaluation, scoreEmail } from "@/lib/eval/harness";
 import { caughtOf, comparisons, pairedChange, pool, readerAdded, rowLabel, runModes } from "@/lib/eval/modes";
 import { DEFAULT_VLLM_MODEL } from "@/lib/llm/config";
 import { TUNED_LINK_SYSTEM_PROMPT } from "@/lib/llm/link";
@@ -64,15 +65,36 @@ describe("how the second reader's questions are scored", () => {
     expect(readerAdded([r])).toMatchObject({ questions: 2, newlyCaught: 0, newFalseAlarms: 1, elsewhere: 1 });
   });
 
-  it("one that catches a mistake and also touches a correct claim is not a false alarm as well", () => {
+  it("is counted as strictly as a rule's flag: one that catches a mistake and also touches a correct claim is a false alarm too", () => {
     const beside: CorpusItem = { ...item, truth: { ...item.truth, correct: [{ ...span("quayside jazz trio"), claimType: "property_fact" }] } };
-    const ask = (text: string) => scoreEmail(beside, registry, [], { secondReader: reading([report(text)]) });
-    const both = ask("quayside jazz trio plays every evening");
-    expect(both.secondReader).toMatchObject({ questions: 1 });
-    expect(both.planted[1].caught).toBe(true);
-    expect(both.correct[0]).toMatchObject({ falsePositive: false });
-    // The same question on the correct words alone is one.
-    expect(ask("quayside jazz trio").correct[0]).toMatchObject({ falsePositive: true, question: true });
+    const ask = (...texts: string[]) => scoreEmail(beside, registry, [], { secondReader: reading(texts.map((t) => report(t))) });
+    const wide = ask("quayside jazz trio plays every evening");
+    expect(wide.planted[1].caught).toBe(true);
+    expect(wide.correct[0]).toMatchObject({ falsePositive: true, question: true, besideCatch: true });
+    // Said apart, so nobody has to take the choice of rule on trust.
+    expect(readerAdded([wide])).toMatchObject({ newFalseAlarms: 1, besideCatch: 1 });
+    expect(wide.unlabeledFlags.filter((f) => f.reasonCode === "SECOND_READER")).toEqual([]);
+    // A question on the correct words alone is an ordinary false alarm, also when another question caught the mistake.
+    for (const r of [ask("quayside jazz trio"), ask("quayside jazz trio", "quayside jazz trio plays every evening")]) {
+      expect(r.correct[0]).toMatchObject({ falsePositive: true, question: true });
+      expect(r.correct[0]).not.toHaveProperty("besideCatch");
+      expect(readerAdded([r])).toMatchObject({ newFalseAlarms: 1, besideCatch: 0 });
+    }
+  });
+
+  it("a catch says whether the question named a problem that fits the mistake", () => {
+    const missed = plain.planted.findIndex((p) => !p.caught);
+    const ask = (problem: "contradicts" | "no_record") => scoreEmail(item, registry, [], { secondReader: reading([report(item.truth.planted[missed].spans[0].text, { problem })]) });
+    const [right, wrong] = item.truth.planted[missed].expectedReason === "NO_SOURCE" ? (["no_record", "contradicts"] as const) : (["contradicts", "no_record"] as const);
+    expect(ask(right).planted[missed]).toMatchObject({ caught: true, fits: true });
+    expect(ask(wrong).planted[missed].caught).toBe(true);
+    expect(ask(wrong).planted[missed]).not.toHaveProperty("fits");
+    expect(readerAdded([ask(right)])).toMatchObject({ newlyCaught: 1, newlyCaughtFitting: 1, asked: 1, askedFitting: 1 });
+    expect(readerAdded([ask(wrong)])).toMatchObject({ newlyCaught: 1, newlyCaughtFitting: 0, asked: 1, askedFitting: 0 });
+  });
+
+  it("every policy reason a mistake can have fits exactly one problem type", () => {
+    for (const reason of ReasonCode.options) expect(FITTING_PROBLEM[reason], reason).toSatisfy((p: unknown) => (reason === "VERIFIED" ? p === null : SecondReaderProblem.options.includes(p as SecondReaderProblem)));
   });
 });
 
