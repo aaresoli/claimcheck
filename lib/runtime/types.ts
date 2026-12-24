@@ -210,6 +210,7 @@ export const SubmissionRevision = z.object({
   draft: EmailDraft,
   textHash: z.string().regex(/^[0-9a-f]{64}$/),
   checkDigest: z.string(),
+  rulesDigest: z.string().optional(),
   checkMode: z.enum(["mock", "llm"]).optional(),
   submittedAt: z.string(),
   submitterId: z.string(),
@@ -245,7 +246,10 @@ export const SubmissionRecord = z.object({
   submitterLabel: z.string(),
   submittedAt: z.string(),
   status: z.enum(["pending", "returned", "approved"]),
+  /** The result digest of the marketer's check: which stored check was submitted. */
   checkDigest: z.string(),
+  /** The same results without the second reading, kept when there was one. */
+  rulesDigest: z.string().optional(),
   checkMode: z.enum(["mock", "llm"]).optional(),
   returnComment: z.string().optional(),
   reviewerId: z.string().optional(),
@@ -256,6 +260,12 @@ export const SubmissionRecord = z.object({
   auditId: z.string().optional(),
 });
 export type SubmissionRecord = z.infer<typeof SubmissionRecord>;
+
+/**
+ * What the rules found in the submitted check. Approval and the queue compare this: a reviewer's second reading may differ
+ * from the marketer's, and its questions are asked whatever the marketer's said.
+ */
+export const submittedResults = (s: Pick<SubmissionRecord, "checkDigest" | "rulesDigest">): string => s.rulesDigest ?? s.checkDigest;
 
 export const AlertKind = z.enum(["drift", "expiring", "expired", "stale"]);
 export type AlertKind = z.infer<typeof AlertKind>;

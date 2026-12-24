@@ -30,9 +30,11 @@ import { answerSecondReaderAction, approveAction, checkAction, cosignOverrideAct
 import { scenarios } from "@/data/scenarios";
 import type { Claim, EmailDraft } from "@/lib/domain/schemas";
 import { staticRegistry } from "@/lib/domain/registry";
+import { generateDraft } from "@/lib/generate/template";
 import { checkEmail } from "@/lib/pipeline";
 import { verifyChain } from "@/lib/review/chain";
 import { resultDigest } from "@/lib/review/hash";
+import { approvalGate } from "@/lib/review/gate";
 import { buildQueueItems } from "@/lib/review/queue";
 import { SECOND_READER_SYSTEM_PROMPT } from "@/lib/second-reader/prompt";
 import { openQuestions, secondReaderNotes } from "@/lib/second-reader/notes";
@@ -363,6 +365,59 @@ describe("the franchise queue", () => {
     expect(sub.ok).toBe(true);
     const [item] = buildQueueItems(mem.state!.submissions, staticRegistry, mem.state!.checks);
     expect(item).toMatchObject({ drift: false, openQuestions: 1 });
+  });
+
+  /** The marketer's reading, then the reviewer's: none, nothing found, one question, or no answer from the server. */
+  const f = scenarios
+    .filter((s) => staticRegistry.properties.find((p) => p.id === s.campaign.propertyId)?.operatingModel === "franchised" && s.campaign.audienceSegment)
+    .map(({ campaign: c }) => ({ campaign: c, draft: generateDraft(c, { registry: staticRegistry }).draft }))
+    .find((x) => {
+      const { verdicts, emailChecks } = checkEmail(x.draft, x.campaign, staticRegistry);
+      return approvalGate(verdicts, null, emailChecks).ok;
+    })!;
+  const passedHere = () => checkEmail(f.draft, f.campaign, staticRegistry).claims[0];
+  const one = () => {
+    const { sentences } = readerInput(f.draft, f.campaign, staticRegistry);
+    const c = passedHere();
+    return [{ n: sentences.find((x) => x.part === c.part && x.start <= c.start && c.start < x.end)!.n, quote: c.text, problem: "contradicts", keys: ["F1"] }];
+  };
+  const CASES: Array<[string, () => Problem[] | "fail", () => Problem[] | "fail", number]> = [
+    ["nothing, then the server is down", () => [], () => "fail", 0],
+    ["the server is down, then nothing", () => "fail", () => [], 0],
+    ["nothing, then a question", () => [], one, 1],
+    ["a question, then nothing", one, () => [], 1],
+    ["a question, then the server is down", one, () => "fail", 1],
+  ];
+  it.each(CASES)("the reviewer's reading may differ from the marketer's (%s): any question is answered, and it is approved", async (_, first, second, open) => {
+    problems = first();
+    asPersona(`mkt-${f.campaign.propertyId}`);
+    const theirs = await checkAction({ campaign: f.campaign, draft: f.draft });
+    const sub = await submitDraftAction({ campaign: f.campaign, draft: f.draft, checkedHash: theirs.textHash, checkedDigest: theirs.resultDigest });
+    if (!sub.ok) throw new Error(sub.error);
+
+    asPersona("rev-brand");
+    problems = second();
+    const c = await checkAction({ campaign: f.campaign, draft: f.draft });
+    expect(buildQueueItems(mem.state!.submissions, staticRegistry, mem.state!.checks)[0]).toMatchObject({ drift: false, openQuestions: open });
+    const go = () => approveAction({ campaign: f.campaign, draft: f.draft, overrideJustification: null, startedAt: null, checkedHash: c.textHash, checkedDigest: c.resultDigest, submissionId: sub.submission.id });
+    for (const n of openQuestions(notesOf(c))) {
+      expect(await go()).toMatchObject({ ok: false, error: expect.stringContaining("second-reader question(s) are unanswered") });
+      await answerSecondReaderAction({ campaign: f.campaign, draft: f.draft, checkedDigest: c.resultDigest, noteId: n.id, reason: REASON });
+    }
+    expect(await go()).toMatchObject({ ok: true });
+  });
+
+  it("a rules verdict that changed since the submission still sends it back", async () => {
+    problems = one();
+    asPersona(`mkt-${f.campaign.propertyId}`);
+    const theirs = await checkAction({ campaign: f.campaign, draft: f.draft });
+    const sub = await submitDraftAction({ campaign: f.campaign, draft: f.draft, checkedHash: theirs.textHash, checkedDigest: theirs.resultDigest });
+    if (!sub.ok) throw new Error(sub.error);
+    const cited = theirs.verdicts.find((v) => v.matchedSourceIds.length)!.matchedSourceIds[0];
+    mem.state!.overrides[cited] = { status: "retired", note: "Replaced", updatedAt: "2026-11-10T15:00:00.000Z", by: "Owner" };
+    asPersona("rev-brand");
+    const c = await checkAction({ campaign: f.campaign, draft: f.draft });
+    expect(await approveAction({ campaign: f.campaign, draft: f.draft, overrideJustification: "Signed off by phone with the owner today.", startedAt: null, checkedHash: c.textHash, checkedDigest: c.resultDigest, submissionId: sub.submission.id })).toMatchObject({ ok: false, error: expect.stringContaining("Results changed since the franchise submission") });
   });
 });
 

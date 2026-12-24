@@ -4,7 +4,7 @@ import { findCheck } from "./gate";
 import { openQuestions, secondReaderNotes } from "@/lib/second-reader/notes";
 import { getBrand, getProperty, type Registry } from "@/lib/domain/registry";
 import type { Property } from "@/lib/domain/schemas";
-import type { CheckRecord, SubmissionRecord } from "@/lib/runtime/types";
+import { submittedResults, type CheckRecord, type SubmissionRecord } from "@/lib/runtime/types";
 import type { Persona } from "@/data/personas";
 
 export type RiskTier = "critical" | "warning" | "clean" | "actioned";
@@ -64,10 +64,13 @@ export function buildQueueItems(submissions: SubmissionRecord[], registry: Regis
     const escalateCount = checkResult.verdicts.filter((v) => v.result === "ESCALATE").length;
     const missingElements = checkResult.emailChecks.filter((c) => c.status === "fail").length;
     const claimsCount = checkResult.claims.length;
-    const questions = openQuestions(secondReaderNotes(checkResult.claims, checkResult.verdicts, issued?.secondReader)).length;
+    // Questions come from the newest reading of the text: a later check, the reviewer's own included, takes over the
+    // submitted check's and may have asked more.
+    const read = checks.find((c) => c.hash === sub.textHash && c.campaignKey === key && c.secondReader);
+    const readResult = read && read !== issued ? checkEmail(sub.draft, sub.campaign, registry, read.llmClaims, { links: read.links }) : checkResult;
+    const questions = openQuestions(secondReaderNotes(readResult.claims, readResult.verdicts, read?.secondReader)).length;
 
-    const currentDigest = resultDigest(checkResult.claims, checkResult.verdicts, checkResult.emailChecks, issued?.secondReader);
-    const drift = !checkMissing && currentDigest !== sub.checkDigest;
+    const drift = !checkMissing && resultDigest(checkResult.claims, checkResult.verdicts, checkResult.emailChecks) !== submittedResults(sub);
     const staleSources = checkResult.verdicts.some((v) => v.reasonCode === "STALE_SOURCE");
 
     let riskTier: RiskTier;

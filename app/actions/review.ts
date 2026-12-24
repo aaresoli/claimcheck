@@ -24,6 +24,7 @@ import { carryForward, unseenQuestions } from "@/lib/second-reader/carry";
 import { openQuestions, reportIds, samePlace, secondReaderNotes, type SecondReaderNote } from "@/lib/second-reader/notes";
 import { readerRecords } from "@/lib/second-reader/records";
 import { approvalGate, findCheck, hashLock, MIN_DISMISSAL_REASON, resultsLock } from "@/lib/review/gate";
+import { submittedResults } from "@/lib/runtime/types";
 import { addBusinessHours, autoEscalate } from "@/lib/runtime/sla";
 import { demoIso, demoNow } from "@/lib/runtime/clock";
 import { campaignKey, resultDigest, textHash } from "@/lib/review/hash";
@@ -625,7 +626,7 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
     const digest = resultDigest(claims, verdicts, emailChecks, issued.secondReader);
     const results = resultsLock({ checked: issued.resultDigest, current: digest });
     if (!results.ok) return { ok: false, error: results.error };
-    if (matchingSubmission && matchingSubmission.checkDigest !== digest) {
+    if (matchingSubmission && submittedResults(matchingSubmission) !== resultDigest(claims, verdicts, emailChecks)) {
       return { ok: false, error: "Results changed since the franchise submission. Return it to the marketer for a fresh check and resubmission." };
     }
     const unseen = unseenQuestions(issued, state.checks, storedNotes(a.draft, a.campaign, registry)).length;
@@ -917,6 +918,7 @@ export async function submitDraftAction(input: unknown): Promise<SubmitDraftResu
       submittedAt: nowIso,
       status: "pending",
       checkDigest: issued.resultDigest ?? resultDigest(claims, verdicts, emailChecks, issued.secondReader),
+      ...(issued.secondReader ? { rulesDigest: resultDigest(claims, verdicts, emailChecks) } : {}),
       checkMode: issued.mode ?? "mock",
       revision: 1,
       history: [],
@@ -984,6 +986,7 @@ export async function resubmitDraftAction(input: unknown): Promise<ResubmitDraft
       draft: sub.draft,
       textHash: sub.textHash,
       checkDigest: sub.checkDigest,
+      ...(sub.rulesDigest ? { rulesDigest: sub.rulesDigest } : {}),
       checkMode: sub.checkMode,
       submittedAt: sub.submittedAt,
       submitterId: sub.submitterId,
@@ -1001,6 +1004,7 @@ export async function resubmitDraftAction(input: unknown): Promise<ResubmitDraft
     sub.draft = a.draft;
     sub.textHash = currentHash;
     sub.checkDigest = issued.resultDigest ?? resultDigest(claims, verdicts, emailChecks, issued.secondReader);
+    sub.rulesDigest = issued.secondReader ? resultDigest(claims, verdicts, emailChecks) : undefined;
     sub.checkMode = issued.mode ?? "mock";
     sub.submittedAt = new Date(demoNow(st)).toISOString();
     sub.submitterId = persona.id;
