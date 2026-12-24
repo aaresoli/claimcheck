@@ -8,6 +8,7 @@ Start with the [project README](../README.md). This folder has the detail.
 | [TECHNICAL_REPORT.md](TECHNICAL_REPORT.md) | The method, the results with intervals, and what could make them wrong |
 | [DECISIONS.md](DECISIONS.md) | Every design decision and its reason, by date |
 | [PROJECT_WRITEUP.md](PROJECT_WRITEUP.md) | The complete system specification |
+| [SECOND_READER.md](SECOND_READER.md) | The local model that reads the whole email: what it may do, how to run and measure it |
 | [ADD_A_BRAND.md](ADD_A_BRAND.md) | Adding a brand as configuration, no code |
 | [MCP.md](MCP.md) | Using the checker as an MCP server |
 | [IP_POLICY.md](IP_POLICY.md) | How partner names and third-party marks are judged |

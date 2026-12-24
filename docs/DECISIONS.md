@@ -2506,3 +2506,36 @@ The old README had grown to 8,600 words. It moved unchanged, apart from its link
 Ten working documents sat beside the README and buried it. The decisions log is now in `docs/`, the rest in
 `docs/project/`, unedited. They still name each other by file name alone, as they did when they shared a folder.
 `SECURITY.md`, `CLAUDE.md` and `AGENTS.md` stay at the root, where GitHub and coding agents look for them.
+
+## Second reader and the fine-tuned linking model (Dec 24, 2026)
+
+### The model may add scrutiny, never remove it
+The second reader's reports become notes beside the verdicts. The function that makes them takes verdicts as read-only
+input and has no way to return one. An unanswered question blocks approval as a CLARIFY does, and a person's reason for
+dismissing it goes into the audit record.
+
+### Its words are not shown
+The screen shows the email's own text, a problem from a fixed list and the registry record. A quote that isn't in the email
+is dropped and counted. A fluent explanation would invite more trust than a guess deserves.
+
+### The second reader is the stock model
+The plan was to fine-tune it. The fine-tuned model does source linking only, so the second reader is described everywhere as
+the untrained model.
+
+### Linking has its own model setting
+`CLAIMCHECK_LINK_MODEL` applies to one step and is off by default. The trained prompt goes with it, because a fine-tuned
+model asked in other words is a different experiment. The rules that decide whether a proposed record counts are unchanged.
+
+### Prompts are checked against the ones the experiments used
+The second reader's prompt was compared with the experiment's own exporter on 78 development emails and matched exactly.
+Afterwards one word of one house rule was changed in the app: the original quoted a phrase that a development set plants as
+an error, and nothing under `lib/` may do that. `tests/second-reader/parity.test.ts` holds the comparison and that one
+exception.
+
+### A question on a true claim is a false alarm
+`npm run eval:modes` counts the second reader's questions against it as well as for it, and reports verdict matches and
+reason matches apart. It prints totals only, so a blind set can be scored without being read.
+
+### The model card can't overstate
+`data/model-card.json` holds counts and ranges. Percentages, "better", "worse" and "no clear difference" are worked out from
+them, and a change counts only when its 95% range leaves out zero. Round 1, which failed, stays on the page.

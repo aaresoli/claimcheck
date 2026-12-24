@@ -788,3 +788,22 @@ The capstone is delivered; this work makes the repo stand on its own for a reade
   unchanged, and the frozen test-set protocols weren't touched.
 - [x] TD.11 Merged to `main` and published at https://aaresoli.github.io/claimcheck/ (Dec 23). Checked live at 1440 and 390 px:
   40 fresh loads without an error, dates drag, invented claims are flagged, and typing sends nothing. Republishing stays manual.
+
+## Second reader and model card (Dec 24, 2026; branch `feat/second-reader`, not merged)
+
+- [x] SR.1 A local vLLM server as an AI provider (`CLAIMCHECK_LLM=vllm`), and a separate, off-by-default setting for a
+  fine-tuned source-linking model with the prompt it was trained on.
+- [x] SR.2 Second reader: one whole-email reading per check by the stock Muse Glimmer 1.5 30B. It can add questions and
+  agreements and can't change a verdict; a quote that isn't in the email is dropped. Prompts matched the experiment's own
+  on 78 development emails, before one documented word change.
+- [x] SR.3 On the review screen, the approval gate, the queue, the audit record and the printed report. Questions are
+  dismissed with a reason that is logged. Without the model every screen and record is as before.
+- [x] SR.4 `npm run eval:modes`: rules only, stock linking and fine-tuned linking, each with or without the second reader, on
+  any set or on a folder outside the repo. Totals only on screen, verdicts and reasons counted apart, replayable.
+- [x] SR.5 `/model`, the model card. Round 1's failure is filled in from its saved results.
+- [x] SR.6 `docs/SECOND_READER.md`.
+- [x] Checks: typecheck, lint, Vitest 1537 passed and 6 skipped (they compare with files outside the repo), both builds,
+  Playwright 95/95; every corpus verdict byte-identical to `e9f409e` with the feature off.
+- [ ] SR.7 Run against the real model. Everything above used a stand-in server with fixed answers, so there are no accuracy
+  numbers for the second reader yet.
+- [ ] SR.8 Fill in round 2 and the whole-checker rows in `data/model-card.json`.

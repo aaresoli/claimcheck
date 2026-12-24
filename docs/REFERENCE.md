@@ -152,6 +152,7 @@ A second instance from the same checkout (for example LLM mode beside rules-only
 | `/sources` | The authority registry (filter by type, owner, status, hotel, data source), timeline, demo overrides with an **impact preview** on approved emails |
 | `/data-sources` | Data source inventory, freshness at send, owner Re-verify, authority map, ownership index, **SME briefing pack** export |
 | `/evaluate` | Eighteen populated sets (the two corpora and sixteen holdouts) plus the combined view, intervals, fabrication results, local-model (or hosted) LLM results; `/evaluate/rubric` is the printable voice rubric |
+| `/model` | **Model card** for the fine-tuned linking model: training setup, before and after with 95% ranges, failures and limits; values not measured yet say "pending" |
 | `/research` | **Research notes**: a testable definition, protocol, first runs (incl. Holdouts M, N, O, P and R), ablation, mutation robustness, threats to validity, NIST AI RMF mapping |
 | `/api-docs` | **Integration API**: the pre-send-gate pattern, endpoints, a live console (`/api/v1/check`, `/api/v1/approvals/{sha}`, `POST /api/v1/approvals/lookup`, `POST /api/v1/monitor/run`, `/api/v1/scope`, `/api/v1/openapi`) |
 | `/brand` | Enterprise inheritance, creative zones, W and Courtyard tone targets, scorecards, proposal-only voice extraction |
@@ -166,6 +167,11 @@ instead (`OLLAMA_URL`, default `http://127.0.0.1:11434`; `CLAIMCHECK_OLLAMA_MODE
 120 s timeout (the first call loads the model) and the same Zod validation and fallback. Each call asks Ollama to keep the
 model loaded for `CLAIMCHECK_OLLAMA_KEEP_ALIVE` (default `60m`; Ollama's own default is 5 minutes), so a pause doesn't force a reload. Before pulling a larger model on
 a unified-memory machine, keep weights + KV cache well under total RAM and cap `OLLAMA_CONTEXT_LENGTH`.
+
+**vLLM server and second reader:** set `CLAIMCHECK_LLM=vllm` to use a local vLLM server for the same steps. It also turns on
+the **second reader**, one whole-email reading per check that can add questions but never change a verdict. A fine-tuned model
+for source linking can be named separately and is off by default. Settings, trust rule and evaluation:
+[SECOND_READER.md](SECOND_READER.md).
 
 ---
 

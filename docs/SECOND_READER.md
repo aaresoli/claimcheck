@@ -1,0 +1,94 @@
+# The second reader
+
+ClaimCheck's rules decide every claim. With a local model connected, that model also reads the whole email once per check
+and points at statements that look wrong to it. A rule looks at one claim at a time; a reader can notice that two parts of
+an email don't fit together.
+
+The model is **Muse Glimmer 1.5 30B as published, with no extra training**. A fine-tuned copy exists for a different job,
+[source linking](#the-fine-tuned-linking-model).
+
+## The trust rule
+
+**The model can add scrutiny. It can't remove any.**
+
+- It never sets, changes or clears a verdict. A claim that failed the rules still fails when the model says nothing.
+- If it points at something the rules already flagged, the claim card says the second reader agrees.
+- If it points at something the rules passed or never examined, that becomes a **question**. The rules' verdict stays on
+  screen, and approval waits until a person fixes the text, dismisses the question with a reason, or overrides it with a
+  justification.
+- A report counts only if its quote is really in the email. The screen shows the email's words, a problem from a fixed
+  list, and the registry record, never prose the model wrote. Reports that fail this are counted as unusable, not hidden.
+- Answers are stored with the check and replayed at approval, so the model isn't asked twice. Questions, reasons and who
+  gave them go into the audit record.
+
+If the server is down, slow or returns nonsense, the check finishes with the rules alone and the screen says so. With no
+model at all, ClaimCheck works as it did before. The rule lives in
+[`lib/second-reader/notes.ts`](../lib/second-reader/notes.ts) and is tested in `tests/second-reader/trust.test.ts`.
+
+## Turning it on
+
+1. Serve the model with any OpenAI-compatible [vLLM](https://docs.vllm.ai) server and a context of 32,768 tokens. The
+   default address is `http://127.0.0.1:8217/v1` and the default model name is `muse-glimmer-1.5-30b-nvfp4`.
+2. In `.env.local`:
+
+   ```bash
+   CLAIMCHECK_LLM=vllm
+   CLAIMCHECK_VLLM_API_KEY_FILE=~/path/to/key   # only if the server asks for a key
+   ```
+3. Restart the app and check an email on **Review**.
+
+To see the screens without a GPU, run the stand-in server, which holds no model and answers with fixed opinions:
+`npx tsx e2e/fake-vllm.ts`. The phrases it questions are listed at the top of that file.
+
+## Settings
+
+| Variable | Default | What it does |
+|---|---|---|
+| `CLAIMCHECK_LLM` | unset | `vllm` uses this server for every AI step, the second reader included |
+| `CLAIMCHECK_VLLM_URL` | `http://127.0.0.1:8217/v1` | The server, with its `/v1` path |
+| `CLAIMCHECK_VLLM_MODEL` | `muse-glimmer-1.5-30b-nvfp4` | The model's name on that server |
+| `CLAIMCHECK_VLLM_API_KEY` | unset | The key itself |
+| `CLAIMCHECK_VLLM_API_KEY_FILE` | unset | Or a file holding it. The key is never logged |
+| `CLAIMCHECK_VLLM_TIMEOUT_MS` | `180000` | Time allowed per call |
+| `CLAIMCHECK_SECOND_READER` | on with `vllm` | `off` keeps the other AI steps and drops the second reader |
+| `CLAIMCHECK_LINK_MODEL` | unset | The fine-tuned linking model's name, for example `tuned` |
+| `CLAIMCHECK_LINK_URL` | `CLAIMCHECK_VLLM_URL` | Its server, if it is a different one |
+| `CLAIMCHECK_LINK` | on | `off` turns source linking off, with any model |
+
+## The fine-tuned linking model
+
+Source linking looks for the record behind a claim that matched none. The model proposes a record and the rules in
+[`lib/link/decide.ts`](../lib/link/decide.ts) decide whether it counts. Setting `CLAIMCHECK_LINK_MODEL` sends that one step
+to a fine-tuned model, with the prompt it was trained on. It is **off by default**. No other step ever uses it.
+
+How it was trained, and whether it helped, is on the `/model` page. The numbers are in
+[`data/model-card.json`](../data/model-card.json); the page works out every percentage and conclusion from them, and
+`tests/pages/model-card.test.ts` rejects a card that doesn't add up.
+
+## Measuring it
+
+```bash
+npm run eval:modes -- --set holdout-p --passes --reader                 # a set in this repo
+npm run eval:modes -- --corpus-dir /path/to/folder --passes --reader    # a folder laid out the same way, anywhere
+```
+
+This scores the same emails with rules only, stock linking and fine-tuned linking, each with and without the second
+reader; `--mode none,stock` leaves the fine-tuned model out. `--passes` runs the app's other AI steps first, which is how the app itself runs; without it, linking sees only the
+claims the rules found.
+
+- The terminal shows **totals only**: mistakes caught, expected verdicts, expected reasons and false alarms, with 95%
+  ranges. Verdict and reason are counted apart. Results per email go to files in `.runtime-eval/`.
+- Model answers are kept in `.runtime-eval-cache/`, so `--replay` repeats a finished run with no server.
+- Name each adapter with `--tuned-tag round-2`. Two adapters served under one name would otherwise share answers.
+- If a call failed, the run says `NOT COMPLETE`. The same command then asks only for what is missing.
+
+A question on a planted mistake counts as a catch, and a question on a true claim counts as a false alarm.
+
+## Limits
+
+- It has been tested here with a stand-in server and fixed answers. Its accuracy with the real model is **not measured
+  yet**.
+- It can be wrong, and each wrong question costs a person time.
+- It runs when a person checks an email. Monitoring of approved emails and the pre-send API don't ask it again.
+- A question can't be sent to a record owner as a ticket.
+- It needs the `vllm` provider. With Ollama or Anthropic it stays off.
