@@ -68,27 +68,45 @@
       "title": "Short worked steps, then the answer",
       "summary": "The model is trained to write out its working before it answers, because round 1 showed what happens without it.",
       "setup": {
-        "method": "pending",
-        "data": "pending",
-        "used": "pending",
-        "target": "pending",
-        "time": "pending"
+        "method": "LoRA, rank 16, on the language layers of the 4-bit model (95.8 million trained values)",
+        "data": "642 synthetic examples about made-up hotels, with 8,745 labeled statements. Code wrote every label and every worked step.",
+        "used": "All 642 once and 58 of them twice: 175 steps of 4",
+        "target": "A short worked step for each statement, then the answer",
+        "time": "2 hours 34 minutes on one DGX Spark"
       },
       "comparisons": [
         {
           "test": "Multi-step claims, with low reasoning effort",
-          "detail": "New questions, about hotels that are not in the training data.",
-          "result": "pending"
+          "detail": "For hotels and wordings not in the training data. Locked before training. 50 prompts.",
+          "result": {
+            "claims": 542,
+            "stock": { "right": 532, "range": [96.7, 99.4] },
+            "tuned": { "right": 542, "range": [100, 100] },
+            "changeRange": [0.6, 3.3],
+            "wrongAccepted": { "of": 323, "stock": 3, "tuned": 0 }
+          }
         },
         {
           "test": "Hard single claims, with low reasoning effort",
-          "detail": "New questions, about hotels that are not in the training data.",
-          "result": "pending"
+          "detail": "For hotels not in the training data. Locked before training. 40 prompts.",
+          "result": {
+            "claims": 360,
+            "stock": { "right": 357, "range": [98.1, 100] },
+            "tuned": { "right": 358, "range": [98.6, 100] },
+            "changeRange": [-0.6, 1.1],
+            "wrongAccepted": { "of": 190, "stock": 0, "tuned": 0 }
+          }
         },
         {
           "test": "Claims from this project’s test emails, with low reasoning effort",
-          "detail": "Taken from the development sets, which had been read before.",
-          "result": "pending"
+          "detail": "Taken from the development sets, which had been read before. 134 prompts.",
+          "result": {
+            "claims": 922,
+            "stock": { "right": 817, "range": [85.9, 91.2] },
+            "tuned": { "right": 827, "range": [87.2, 92.1] },
+            "changeRange": [-0.2, 2.5],
+            "wrongAccepted": { "of": 129, "stock": 1, "tuned": 2 }
+          }
         }
       ]
     }
@@ -105,6 +123,10 @@
     "tunedAgainstStock": "pending"
   },
   "failures": [
+    {
+      "title": "Round 2 missed its own bar by one claim, so it stays off",
+      "text": "The bar was written down before training: a clear gain on the two locked tests together, and no more wrong claims accepted than the stock model on this project’s own claims. The gain was clear, from 889 to 900 of 902, or 1.2 points (95% range 0.3 to 2.2). But on the project’s own claims it accepted 2 wrong claims of 129 where the stock model accepted 1. The new one was “All 412 rooms were redone last spring”, which no record supports."
+    },
     {
       "title": "Round 1 unlearned how to think",
       "text": "Every training answer came without working, so the model stopped working things out. Allowed to reason again, at low effort, it went from almost always right to wrong on about one claim in three, and it accepted wrong claims the stock model had refused."

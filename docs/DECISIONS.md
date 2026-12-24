@@ -2556,3 +2556,10 @@ It prints totals only, so a blind set can be scored without being read.
 `data/model-card.json` holds counts and ranges. Percentages, "better", "worse" and "no clear difference" are worked out from
 them, and a change counts only when its 95% range leaves out zero. A card whose conclusion about the whole checker isn't the
 difference between its own rows is refused. Round 1, which failed, stays on the page.
+
+### Round 2 is better, and still off
+The bar was written before training. Used in the app only if both hold: a gain on the two locked tests together whose 95%
+range leaves out zero, and, on this project's own development claims, no drop of more than a point and no more wrong claims
+accepted than the stock model. The first held: 889 to 900 of 902, or +1.2 points (+0.3 to +2.2). The second did not: accuracy
+rose from 817 to 827 of 922, but 2 wrong claims of 129 were accepted against 1. One claim is well within noise, and a bar
+moved after the result is no bar, so `CLAIMCHECK_LINK_MODEL` stays unset by default.

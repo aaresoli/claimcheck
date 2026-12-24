@@ -57,6 +57,16 @@ describe("the committed model card", () => {
     expect(text).toContain("Change −29.1 points, 95% range −33.8 to −24.1.");
   });
 
+  it("records round 2 as it was measured, and why the tuned model still stays off", () => {
+    const card = load();
+    expect(headline(card)).toBe("Fine-tuning helped on 1 of 3 linking tests");
+    expect(roundSentence(card.rounds[1])).toBe("Round 2: better than the stock model on 1 test and no clear difference on 2 tests.");
+    const text = page(committed);
+    expect(text).toContain("Change +1.8 points, 95% range +0.6 to +3.3.");
+    expect(text).toContain("Change +1.1 points, 95% range −0.2 to +2.5.");
+    expect(text).toContain("Round 2 missed its own bar by one claim, so it stays off");
+  });
+
   it("says how much the models were allowed to reason, which was little", () => {
     expect(page(committed)).toContain("Multi-step claims, with low reasoning effort");
     expect(JSON.stringify(committed)).not.toMatch(/normal thinking|usually does|free to reason/);
