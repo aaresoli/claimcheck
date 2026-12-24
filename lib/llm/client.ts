@@ -1,6 +1,3 @@
-import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
@@ -16,14 +13,16 @@ import type { GeneratedDraft } from "@/lib/generate/template";
 import { assembleVoice, scoreMechanics, type VoiceDimension, type VoiceScore } from "@/lib/voice/heuristic";
 import { filterSuggestion } from "@/lib/voice/suggestion";
 import { TONE_DIMENSIONS, toneScore } from "@/lib/voice/tone";
-import { llmModel, llmProvider, ollamaKeepAlive, ollamaUrl } from "./config";
+import { responseCache } from "./cache";
+import { isLocalProvider, llmModel, llmProvider, ollamaKeepAlive, ollamaUrl } from "./config";
 import { buildDrafterPrompt, drafterSourceBrief, travelerProfileSentence } from "./drafter-prompt";
 import { VoiceProfileResponse, buildVoiceProfilePrompt, type VoiceSample } from "@/lib/voice/profile-proposal";
 import type { Brand } from "@/lib/domain/schemas";
+import { VLLM_MIN_MAX_TOKENS, vllmJson } from "./vllm";
 
 /**
  * Optional LLM features (drafting, an extra extraction pass, the sentence pass in ./triage.ts, rubric voice scoring), served by Anthropic or a local
- * Ollama server. Every call validates structured output with Zod and has a timeout; any failure returns
+ * Ollama or vLLM server. Every call validates structured output with Zod and has a timeout; any failure returns
  * { ok: false } and callers fall back to the deterministic implementation. The verifier itself never uses the LLM.
  */
 export type LlmResult<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -53,45 +52,14 @@ export interface CallOptions {
 export async function structured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens = 4000, opts: CallOptions = {}): Promise<LlmResult<z.infer<S>>> {
   const provider = llmProvider();
   if (provider === null) return { ok: false, error: "no LLM configured" };
-  const cache = responseCache(provider, schema, system, user, maxTokens, opts);
+  if (provider === "vllm") return vllmStructured(schema, system, user, maxTokens, opts);
+  const model = opts.model ?? llmModel();
+  const cache = responseCache({ provider, model, system, user, schema: z.toJSONSchema(schema), maxTokens, temperature: opts.temperature ?? null }, model, schema);
   const hit = cache?.read();
   if (hit) return hit;
   const r = provider === "ollama" ? await ollamaStructured(schema, system, user, maxTokens, opts) : await anthropicStructured(schema, system, user, maxTokens, opts);
   if (r.ok) cache?.write(r.value);
   return r;
-}
-
-/**
- * Opt-in read-through cache for evaluation replays: with CLAIMCHECK_LLM_CACHE_DIR set, every successful response is kept
- * as a JSON file named by the SHA-256 of provider, model, system prompt, user prompt, output JSON schema, max tokens and
- * temperature, and an identical later call is answered from it (still validated by the schema). Failures are never
- * cached. Unset (the default), nothing is read or written. An unreadable or invalid cache file counts as a miss.
- */
-function responseCache<S extends z.ZodType>(provider: string, schema: S, system: string, user: string, maxTokens: number, opts: CallOptions) {
-  const dir = process.env.CLAIMCHECK_LLM_CACHE_DIR?.trim();
-  if (!dir) return null;
-  const key = createHash("sha256")
-    .update(JSON.stringify({ provider, model: opts.model ?? llmModel(), system, user, schema: z.toJSONSchema(schema), maxTokens, temperature: opts.temperature ?? null }))
-    .digest("hex");
-  const file = path.join(dir, `${key}.json`);
-  return {
-    read(): LlmResult<z.infer<S>> | null {
-      try {
-        const checked = schema.safeParse((JSON.parse(readFileSync(file, "utf8")) as { value: unknown }).value);
-        return checked.success ? { ok: true, value: checked.data } : null;
-      } catch {
-        return null;
-      }
-    },
-    write(value: unknown) {
-      try {
-        mkdirSync(dir, { recursive: true });
-        writeFileSync(file, JSON.stringify({ provider, model: opts.model ?? llmModel(), value }));
-      } catch {
-        /* a cache that can't be written is only a cache miss next time */
-      }
-    },
-  };
 }
 
 /** E14: extract candidate voice settings. Callers must independently locate every evidence quote before display or output. */
@@ -138,6 +106,15 @@ async function ollamaStructured<S extends z.ZodType>(schema: S, system: string, 
     if (error instanceof DOMException && error.name === "TimeoutError") return { ok: false, error: "timed out" };
     return { ok: false, error: "local LLM unreachable" };
   }
+}
+
+/** The local vLLM server's stock model (./vllm.ts). The schema goes in the system prompt, as it does for Ollama. */
+function vllmStructured<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens: number, opts: CallOptions): Promise<LlmResult<z.infer<S>>> {
+  const messages = [
+    { role: "system" as const, content: `${system}\n\nRespond only with JSON matching this JSON Schema:\n${JSON.stringify(z.toJSONSchema(schema))}` },
+    { role: "user" as const, content: user },
+  ];
+  return vllmJson(schema, messages, { model: opts.model ?? llmModel(), maxTokens: Math.max(maxTokens, VLLM_MIN_MAX_TOKENS), temperature: opts.temperature });
 }
 
 /**
@@ -217,7 +194,7 @@ export const REDRAFT_ATTEMPTS = 3;
  * the parameter, so they get no override. The draft is still accepted only if the deterministic check passes it.
  */
 export function redraftOptions(): DraftOptions {
-  return llmProvider() === "ollama" ? { temperature: REDRAFT_TEMPERATURE } : {};
+  return isLocalProvider(llmProvider()) ? { temperature: REDRAFT_TEMPERATURE } : {};
 }
 
 /** Models often write "Wi\u2011Fi" with a non-breaking hyphen; the text a marketer gets uses a plain one. */

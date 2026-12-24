@@ -4,6 +4,7 @@ import { runtimeDir } from "@/lib/runtime/paths";
 import type { AblationFile } from "./ablation";
 import type { EvalReport } from "./harness";
 import type { LinkTotals } from "@/lib/link";
+import type { LlmProvider } from "@/lib/llm/config";
 import type { MutationFile } from "./mutation";
 import { ALL_CORPUS_SETS, BLIND_CORPUS_SET, type CorpusSet } from "./corpus";
 
@@ -11,7 +12,7 @@ export interface EvalFile {
   generatedAt: string;
   mode: "mock" | "llm";
   /** Saved with newer LLM evaluations; older local snapshots predate explicit provider provenance. */
-  provider?: "anthropic" | "ollama";
+  provider?: LlmProvider;
   model?: string;
   /** True when the LLM run included the AI sentence pass (lib/llm/triage.ts); absent on earlier LLM runs. */
   sentencePass?: boolean;
@@ -131,7 +132,7 @@ export interface FrozenFirstRun {
   evaluatedAt: string;
   mode: "mock" | "llm";
   /** Model-assisted first runs record the provider, the model and whether the AI sentence pass ran. */
-  provider?: "anthropic" | "ollama";
+  provider?: LlmProvider;
   model?: string;
   sentencePass?: boolean;
   /** Model-assisted runs since source linking (lib/link) record whether it ran and its counts. */

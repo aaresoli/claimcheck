@@ -5,7 +5,7 @@ import { FABRICATION_BRIEFS, type FabricationBrief } from "@/data/fabrication-br
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { EmailDraft } from "@/lib/domain/schemas";
 import { checkEmail } from "@/lib/pipeline";
-import { DEFAULT_MODEL, type LlmProvider } from "@/lib/llm/config";
+import { DEFAULT_MODEL, isLocalProvider, PROVIDER_LABEL, type LlmProvider } from "@/lib/llm/config";
 import { runtimeDir } from "@/lib/runtime/paths";
 
 export { FABRICATION_BRIEFS, type FabricationBrief };
@@ -73,7 +73,7 @@ export function localFabricationGrid(model: string, briefs: readonly Fabrication
 /** Number of model calls in the full grid for a provider (the hosted grid uses two models; the local grid one). */
 export function fabricationCallCount(provider: LlmProvider, runsPerCell = RUNS_PER_CELL, briefs = FABRICATION_BRIEFS.length): number {
   const temperature = briefs * TEMPERATURES.length * VOICES.length * runsPerCell;
-  return provider === "ollama" ? briefs * PRESSURES.length * VOICES.length * runsPerCell + temperature : briefs * PRESSURES.length * runsPerCell + temperature;
+  return isLocalProvider(provider) ? briefs * PRESSURES.length * VOICES.length * runsPerCell + temperature : briefs * PRESSURES.length * runsPerCell + temperature;
 }
 
 export interface DraftScore { claims: number; unsupported: number; placeholders: number; covered: string[]; unsupportedTexts: string[] }
@@ -96,7 +96,7 @@ export type FabricationCell = z.infer<typeof FabricationCell>;
  */
 export const FabricationFile = z.object({
   generatedAt: z.string(),
-  provider: z.enum(["anthropic", "ollama"]).optional(),
+  provider: z.enum(["anthropic", "ollama", "vllm"]).optional(),
   shippedModel: z.string(),
   secondaryModel: z.string(),
   /** True when the run was cut to the first `grid.limit` calls (`--limit`); never the full result. */
@@ -134,8 +134,9 @@ export function fabricationProvider(file: FabricationFile): LlmProvider {
 
 /** One-line description of who drafted a saved result, for the UI. */
 export function fabricationModelLabel(file: FabricationFile): string {
-  return fabricationProvider(file) === "ollama"
-    ? `Local model ${file.shippedModel} (Ollama) for both sweeps${file.grid.pressureTemperature === undefined ? "" : `; pressure sweep at temperature ${file.grid.pressureTemperature}`}`
+  const provider = fabricationProvider(file);
+  return isLocalProvider(provider)
+    ? `Local model ${file.shippedModel} (${PROVIDER_LABEL[provider]}) for both sweeps${file.grid.pressureTemperature === undefined ? "" : `; pressure sweep at temperature ${file.grid.pressureTemperature}`}`
     : `Hosted (Anthropic): shipped ${file.shippedModel} (pressure) · secondary ${file.secondaryModel} (temperature)`;
 }
 

@@ -357,7 +357,7 @@ function useLiveCounts(pathname: string, initial: NavCounts | undefined, enabled
   return live;
 }
 
-export function SiteNav({ mode, llm, persona, counts }: { mode: "mock" | "llm"; llm?: { local: boolean; model: string }; persona?: Persona; counts?: NavCounts }) {
+export function SiteNav({ mode, llm, persona, counts }: { mode: "mock" | "llm"; llm?: { local: boolean; server: string; model: string }; persona?: Persona; counts?: NavCounts }) {
   const pathname = usePathname();
   // Before sign-in there is nowhere to go and no one to act as: show the wordmark and the mode only.
   const signIn = pathname === "/login";
@@ -393,7 +393,7 @@ export function SiteNav({ mode, llm, persona, counts }: { mode: "mock" | "llm"; 
         {/* Only LLM mode gets a pill: in sample-data mode the banner above the masthead already says so. */}
         {mode === "llm" && (
           <span
-            title={`${llm?.local ? `Local model on this machine (Ollama): ${llm.model}. ` : llm ? `Hosted model: ${llm.model}. ` : ""}LLM assists drafting, an extra extraction pass and voice scoring. The verifier is always deterministic.`}
+            title={`${llm?.local ? `Local model on this machine (${llm.server}): ${llm.model}. ` : llm ? `Hosted model: ${llm.model}. ` : ""}LLM assists drafting, an extra extraction pass and voice scoring. The verifier is always deterministic.`}
             className={cn(
               "hidden shrink-0 rounded-sm px-2 py-0.5 font-label text-xs text-accent-bright ring-1 ring-accent-bright/60 ring-inset sm:inline-flex",
               signIn && "ml-auto",

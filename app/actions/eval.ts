@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ALL_CORPUS_SETS, loadCorpus, type CorpusItem, type CorpusSet } from "@/lib/eval/corpus";
 import { runEvaluation, runEvaluationWithExtra, type EvalReport } from "@/lib/eval/harness";
-import { llmConfigured, llmModel, llmProvider } from "@/lib/llm/config";
+import { isLocalProvider, llmConfigured, llmModel, llmProvider } from "@/lib/llm/config";
 import { addLinkSummary, linkingEnabled, llmCheckAndLink, NO_LINK_TOTALS, type LinkTotals } from "@/lib/link";
 import { runFabricationTest } from "@/lib/llm/fabrication";
 import { EVAL_SET_KEY, type EvalFile, type EvalSetKey } from "@/lib/eval/load";
@@ -127,7 +127,7 @@ export async function runFabricationAction(): Promise<{ ok: true } | { ok: false
     inFlight.__claimcheckFabricationRun = false;
   }
   if (!r.ok) return r;
-  await updateState((state) => logActivity(state, "evaluation", `Fabrication stress test: ${r.file.runs.length} drafts with ${r.file.shippedModel === r.file.secondaryModel ? r.file.shippedModel : `${r.file.shippedModel} and ${r.file.secondaryModel}`} (${r.file.provider === "ollama" ? "local" : "hosted"})`));
+  await updateState((state) => logActivity(state, "evaluation", `Fabrication stress test: ${r.file.runs.length} drafts with ${r.file.shippedModel === r.file.secondaryModel ? r.file.shippedModel : `${r.file.shippedModel} and ${r.file.secondaryModel}`} (${isLocalProvider(r.file.provider) ? "local" : "hosted"})`));
   revalidatePath("/evaluate");
   return { ok: true };
 }

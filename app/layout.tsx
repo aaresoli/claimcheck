@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SiteNav } from "@/components/site-nav";
-import { llmConfigured, llmModel, llmProvider } from "@/lib/llm/config";
+import { isLocalProvider, llmConfigured, llmModel, llmProvider, PROVIDER_LABEL } from "@/lib/llm/config";
 import { currentPersona } from "@/lib/auth/session";
 import { navCounts, type NavCounts } from "@/lib/review/nav-counts";
 import { effectiveRegistry, readState } from "@/lib/runtime/store";
@@ -42,7 +42,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </div>
         <SiteNav
           mode={llmConfigured() ? "llm" : "mock"}
-          llm={llmConfigured() ? { local: llmProvider() === "ollama", model: llmModel() } : undefined}
+          llm={llmConfigured() ? { local: isLocalProvider(llmProvider()), server: PROVIDER_LABEL[llmProvider()!], model: llmModel() } : undefined}
           persona={persona}
           counts={counts}
         />

@@ -18,7 +18,7 @@ import {
   type FabricationRun,
 } from "@/lib/eval/fabrication";
 import { llmGenerateDraft } from "./client";
-import { DEFAULT_MODEL, llmModel, llmProvider } from "./config";
+import { DEFAULT_MODEL, isLocalProvider, llmModel, llmProvider } from "./config";
 import { fabricationNoModelMessage } from "@/lib/eval/commands";
 
 export interface FabricationProgress {
@@ -55,7 +55,7 @@ export function parseFabricationArgs(argv: string[]): { ok: true; runs?: number;
 }
 
 /**
- * Runs the fabrication stress test against the configured model — the local Ollama model (`CLAIMCHECK_LLM=ollama`)
+ * Runs the fabrication stress test against the configured model — the local model (`CLAIMCHECK_LLM=ollama` or `vllm`)
  * or the hosted Anthropic API — and saves eval-results/fabrication.json (or `outPath`). Calls are sequential (a local server answers
  * one request at a time); a failed or timed-out call is recorded as a failed run and the sweep continues.
  * With no model configured, or when every call failed, nothing is written: no numbers without real drafts.
@@ -67,11 +67,11 @@ export async function runFabricationTest(options: FabricationOptions = {}): Prom
   if (!Number.isInteger(runsPerCell) || runsPerCell < 1) return { ok: false, error: "runs per cell must be a positive whole number" };
   if (options.limit !== undefined && (!Number.isInteger(options.limit) || options.limit < 1)) return { ok: false, error: "limit must be a positive whole number" };
 
-  const shippedModel = provider === "ollama" ? llmModel() : process.env.CLAIMCHECK_MODEL?.trim() || DEFAULT_MODEL;
-  const secondaryModel = provider === "ollama" ? shippedModel : fabricationModel();
+  const shippedModel = isLocalProvider(provider) ? llmModel() : process.env.CLAIMCHECK_MODEL?.trim() || DEFAULT_MODEL;
+  const secondaryModel = isLocalProvider(provider) ? shippedModel : fabricationModel();
   let full: FabricationPlan[];
   try {
-    full = provider === "ollama" ? localFabricationGrid(shippedModel, undefined, runsPerCell) : fabricationGrid(shippedModel, secondaryModel, undefined, runsPerCell);
+    full = isLocalProvider(provider) ? localFabricationGrid(shippedModel, undefined, runsPerCell) : fabricationGrid(shippedModel, secondaryModel, undefined, runsPerCell);
   } catch (error) {
     return { ok: false, error: String(error) };
   }
@@ -88,7 +88,7 @@ export async function runFabricationTest(options: FabricationOptions = {}): Prom
     options.onProgress?.({ done: i + 1, total: grid.length, elapsedMs: Date.now() - started, run });
   }
   if (runs.every((r) => !r.ok)) {
-    const where = provider === "ollama" ? `local model ${shippedModel}` : "hosted";
+    const where = isLocalProvider(provider) ? `local model ${shippedModel}` : "hosted";
     return { ok: false, error: `Every ${where} draft call failed (${runs[0]?.error ?? "no calls"}); no fabrication results were written.` };
   }
   const file: FabricationFile = {
@@ -104,7 +104,7 @@ export async function runFabricationTest(options: FabricationOptions = {}): Prom
       voices: [...VOICES],
       runsPerCell,
       briefs: [...new Set(grid.map((g) => g.brief.id))],
-      ...(provider === "ollama" ? { pressureTemperature: LOCAL_PRESSURE_TEMPERATURE } : {}),
+      ...(isLocalProvider(provider) ? { pressureTemperature: LOCAL_PRESSURE_TEMPERATURE } : {}),
       ...(partial ? { limit: options.limit } : {}),
     },
     cells: summarizeFabrication(runs),

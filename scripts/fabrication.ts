@@ -7,7 +7,7 @@
 import path from "node:path";
 import { fabricationModel } from "@/lib/eval/fabrication";
 import { fabricationNoModelMessage } from "@/lib/eval/commands";
-import { DEFAULT_MODEL, llmModel, llmProvider, ollamaUrl } from "@/lib/llm/config";
+import { DEFAULT_MODEL, isLocalProvider, llmModel, llmProvider, ollamaUrl, vllmUrl } from "@/lib/llm/config";
 import { parseFabricationArgs, runFabricationTest } from "@/lib/llm/fabrication";
 
 for (const f of [".env.local", ".env"]) {
@@ -31,7 +31,7 @@ const clock = (ms: number) => {
 };
 
 void (async () => {
-  if (provider === "ollama") console.log(`Fabrication stress test — local model ${llmModel()} at ${ollamaUrl()} (pressure × voice and temperature sweeps, sequential calls).`);
+  if (isLocalProvider(provider)) console.log(`Fabrication stress test — local model ${llmModel()} at ${provider === "vllm" ? vllmUrl() : ollamaUrl()} (pressure × voice and temperature sweeps, sequential calls).`);
   else console.log(`Fabrication stress test — shipped model ${process.env.CLAIMCHECK_MODEL?.trim() || DEFAULT_MODEL} (pressure); secondary model ${fabricationModel()} (temperature).`);
   if (args.runs !== undefined || args.limit !== undefined) console.log(`  smoke settings: runs per cell ${args.runs ?? "default"}, limit ${args.limit ?? "none"}`);
   const result = await runFabricationTest({

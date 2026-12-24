@@ -3,6 +3,8 @@ import { findProperty, staticRegistry, type Registry } from "@/lib/domain/regist
 import { LinkRelation, type Campaign, type EmailPart } from "@/lib/domain/schemas";
 import { groupedCatalogText, type CatalogEntry } from "@/lib/link/catalog";
 import { structured, type LlmResult } from "./client";
+import { tunedLinkModel } from "./config";
+import { VLLM_MIN_MAX_TOKENS, vllmJson } from "./vllm";
 
 /**
  * Source linking, the model's half: for each statement that no wording rule tied to a registry record, the model names
@@ -20,6 +22,21 @@ export const LINK_SYSTEM_PROMPT =
   'Answer "not_covered" with no keys when no record covers the statement. ' +
   'A statement that is only a heading, a greeting or a call to action, with no factual content, is "not_covered". ' +
   'Never guess: if no record clearly covers the statement, answer "not_covered". Judge only what the records say, not whether they are current. Answer for every statement number.';
+
+/**
+ * The prompt the fine-tuned linking model was trained and scored with: the prompt above plus three rules, to the byte
+ * (the closing line break included). Changing it means the model is asked something it was not trained on.
+ */
+export const TUNED_LINK_SYSTEM_PROMPT = `${LINK_SYSTEM_PROMPT}
+
+More rules:
+- A statement that follows from the records by simple arithmetic (rate plus fee, several nights, a discount) or by applying a limit, date or member level counts as "same" when it is correct and "conflicts" when it is wrong. Give the key of every record needed to work it out.
+- Dates in the records include their first and last day. A price with an offer means the room rate after the discount, without the destination fee.
+- If part of a statement is supported but it also adds a detail no record mentions, answer "not_covered" with no keys.
+`;
+
+/** The closing line of the fine-tuned model's user message, as in its training rows. */
+export const TUNED_LINK_REPLY = 'Reply with JSON only: {"links": [{"n": 1, "keys": ["F12"], "relation": "same"}]}, one entry for every statement.';
 
 /** Statements per model call; long lists are sent in batches of this size (the catalog goes with every batch). */
 export const LINK_BATCH = 10;
@@ -68,6 +85,34 @@ function mergeAnswers(a: LinkAnswer, b: LinkAnswer): LinkAnswer {
 }
 
 /**
+ * One batch's user message. The fine-tuned model saw every batch numbered from 1 and closed by its reply line; the other
+ * providers get the numbering of the whole list and the output schema separately. `first` is the first statement's number.
+ */
+export function linkUserMessage(header: string, batch: LinkItem[], first: number, closing?: string): string {
+  const lines = batch.map((it, j) => `${first + j}. Statement: ${quote(it.text)}\n   Sentence: ${quote(it.sentence)}`);
+  return `${header}\n\nStatements ${first} to ${first + batch.length - 1}:\n${lines.join("\n")}${closing ? `\n\n${closing}` : ""}`;
+}
+
+/** What every batch opens with: the campaign and the whole catalog. */
+export function linkHeader(catalog: CatalogEntry[], campaign: Campaign, registry: Registry): string {
+  const property = findProperty(campaign.propertyId, registry);
+  const brand = registry.brands.find((b) => b.id === campaign.brandId)?.name;
+  return `This email is for: ${property?.name ?? campaign.propertyId}${brand ? ` (${brand})` : ""}, region ${campaign.region}. Send date: ${campaign.sendDate}.\n\nCatalog:\n${groupedCatalogText(catalog, campaign, registry)}`;
+}
+
+/**
+ * The fine-tuned linking model's call: its own prompt and message layout, then the same validated answer shape. The guards
+ * in lib/link/decide.ts judge what it proposes exactly as they judge any other model's proposal.
+ */
+function askTunedModel(tuned: { model: string; url: string }, header: string, batch: LinkItem[]): Promise<LlmResult<z.infer<typeof LinkOut>>> {
+  const messages = [
+    { role: "system" as const, content: TUNED_LINK_SYSTEM_PROMPT },
+    { role: "user" as const, content: linkUserMessage(header, batch, 1, TUNED_LINK_REPLY) },
+  ];
+  return vllmJson(LinkOut, messages, { ...tuned, maxTokens: VLLM_MIN_MAX_TOKENS });
+}
+
+/**
  * Ask the model, in sequential batches, which catalog records each statement relies on. Any failed call fails the whole
  * pass (the caller then keeps the unlinked verdicts). Unknown keys are dropped; an unanswered statement is "not_covered";
  * a statement answered twice keeps the merged, fail-closed answer (`mergeAnswers`).
@@ -75,21 +120,19 @@ function mergeAnswers(a: LinkAnswer, b: LinkAnswer): LinkAnswer {
 export async function llmLinkClaims(items: LinkItem[], catalog: CatalogEntry[], campaign: Campaign, registry: Registry = staticRegistry): Promise<LlmResult<LinkAnswer[]>> {
   if (!items.length) return { ok: true, value: [] };
   const known = new Set(catalog.map((e) => e.key));
-  const property = findProperty(campaign.propertyId, registry);
-  const brand = registry.brands.find((b) => b.id === campaign.brandId)?.name;
-  const header = `This email is for: ${property?.name ?? campaign.propertyId}${brand ? ` (${brand})` : ""}, region ${campaign.region}. Send date: ${campaign.sendDate}.\n\nCatalog:\n${groupedCatalogText(catalog, campaign, registry)}`;
+  const header = linkHeader(catalog, campaign, registry);
+  const tuned = tunedLinkModel();
   const answers = new Map<number, LinkAnswer>();
   // Sequential: a local server answers one request at a time, and each call has its own timeout.
   for (let i = 0; i < items.length; i += LINK_BATCH) {
     const batch = items.slice(i, i + LINK_BATCH);
-    const lines = batch.map((it, j) => `${i + j + 1}. Statement: ${quote(it.text)}\n   Sentence: ${quote(it.sentence)}`);
-    const user = `${header}\n\nStatements ${i + 1} to ${i + batch.length}:\n${lines.join("\n")}`;
+    const user = linkUserMessage(header, batch, i + 1);
     // At least 1,000: a one-statement batch used to get 280, too little once a hosted model's reasoning shares the budget.
     const maxTokens = Math.max(1000, 200 + 80 * batch.length);
-    const r = await structured(LinkOut, LINK_SYSTEM_PROMPT, user, maxTokens, { contextTokens: contextFor(LINK_SYSTEM_PROMPT, user, maxTokens) });
+    const r = tuned ? await askTunedModel(tuned, header, batch) : await structured(LinkOut, LINK_SYSTEM_PROMPT, user, maxTokens, { contextTokens: contextFor(LINK_SYSTEM_PROMPT, user, maxTokens) });
     if (!r.ok) return r;
     for (const a of r.value.links) {
-      const index = a.n - 1;
+      const index = tuned ? i + a.n - 1 : a.n - 1;
       if (index < i || index >= i + batch.length) continue;
       const keys = [...new Set(a.keys.map((k) => k.trim().toUpperCase()).filter((k) => known.has(k)))].slice(0, MAX_LINK_KEYS);
       const answer: LinkAnswer = { index, keys, relation: keys.length ? a.relation : "not_covered" };

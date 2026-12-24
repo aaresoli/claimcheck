@@ -18,7 +18,7 @@ import { formatInterval, pooled, wilson } from "@/lib/eval/stats";
 import { mutationIntervals } from "@/lib/eval/mutation";
 import { fabricationCallCount, fabricationModel, fabricationModelLabel, FABRICATION_BRIEFS, loadLatestFabrication, LOCAL_PRESSURE_TEMPERATURE, PRESSURES, RUNS_PER_CELL, TEMPERATURES, VOICES } from "@/lib/eval/fabrication";
 import { hostedEvalCommand, localEvalCommand, fabricationCommand, localFabricationCommand } from "@/lib/eval/commands";
-import { DEFAULT_MODEL, DEFAULT_OLLAMA_MODEL, llmModel, llmProvider } from "@/lib/llm/config";
+import { DEFAULT_MODEL, DEFAULT_OLLAMA_MODEL, isLocalProvider, llmModel, llmProvider, PROVIDER_LABEL } from "@/lib/llm/config";
 import { RunFabricationButton } from "@/components/evaluate/fabrication";
 import { expectedReasonMatches, mostSevereVerdictMatches, TARGETS, type EvalReport } from "@/lib/eval/harness";
 import { llmConfigured } from "@/lib/llm/config";
@@ -58,7 +58,7 @@ function llmRunProvenance(file: EvalFile, mock: EvalFile | null) {
       <p className="font-semibold text-clarify">{llmRunLabel(file)} (saved evaluation snapshot)</p>
       <p className="text-ink">
         {file.model ? (
-          <>LLM-mode run with model {file.model}{file.provider ? ` via ${file.provider === "ollama" ? "Ollama" : "Anthropic"}` : ""}.</>
+          <>LLM-mode run with model {file.model}{file.provider ? ` via ${PROVIDER_LABEL[file.provider]}` : ""}.</>
         ) : (
           <>This results file does not record its model. docs/DECISIONS.md documents the committed run as a local model served by Ollama (see the change history); no hosted-model run is recorded.</>
         )}{" "}
@@ -70,7 +70,7 @@ function llmRunProvenance(file: EvalFile, mock: EvalFile | null) {
 }
 
 function llmRunLabel(file: EvalFile): string {
-  return file.provider === "ollama" ? "Local-model evaluation" : file.provider === "anthropic" ? "Hosted-model evaluation" : "Historical local-model test";
+  return isLocalProvider(file.provider) ? "Local-model evaluation" : file.provider === "anthropic" ? "Hosted-model evaluation" : "Historical local-model test";
 }
 
 /** The catch rate against the 85% target by its 95% interval, the rule in lib/eval/targets.ts. */
@@ -433,7 +433,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
               counts claims it can&apos;t back; placeholder compliance counts missing facts the drafter marked [NEEDS SOURCE: …] instead of inventing.
             </p>
           </div>
-          {llmConfigured() && <RunFabricationButton count={fabricationCallCount(llmProvider() ?? "anthropic")} model={llmProvider() === "ollama" ? `the local model ${llmModel()}` : llmModel()} />}
+          {llmConfigured() && <RunFabricationButton count={fabricationCallCount(llmProvider() ?? "anthropic")} model={isLocalProvider(llmProvider()) ? `the local model ${llmModel()}` : llmModel()} />}
         </div>
         {fabrication ? (
           <div className="mt-6 overflow-x-auto rounded-xl border border-line-strong bg-paper" tabIndex={0} role="region" aria-label="LLM fabrication test results table">
