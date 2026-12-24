@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { findProperty } from "@/lib/domain/registry";
 import { BrandId, Campaign, ClaimType, EmailDraft, EmailPart, ReasonCode, Verdict } from "@/lib/domain/schemas";
 
 /** Error types planted in the test corpus (BUILD_BRIEF §2 "Test corpus"), one extra type, and the corpus v2 types (SUPPLEMENT_BRIEF). */
@@ -158,6 +159,28 @@ export function loadCorpus(set: CorpusSet, root = process.cwd()): CorpusItem[] {
   return loadCorpusFolder(corpusDir(set, root));
 }
 
+/** What is wrong with a corpus folder, by file and field. Its message never holds a value from the file, so it can be printed. */
+export class CorpusError extends Error {
+  override name = "CorpusError";
+}
+
+/**
+ * What a script that scores a set may print about an error. The set may be blind, and an error from anywhere else can quote
+ * it (JSON.parse does), so only its kind is said and the rest goes to error.txt beside the results.
+ */
+export function printableError(error: unknown, outDir: string): string {
+  if (error instanceof CorpusError) return error.message;
+  const kind = error instanceof Error ? error.name : typeof error;
+  try {
+    mkdirSync(outDir, { recursive: true });
+    const file = path.join(outDir, "error.txt");
+    writeFileSync(file, `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`);
+    return `Stopped by an unexpected ${kind}. Its text may quote an email, so it is in ${file} and not shown here.`;
+  } catch {
+    return `Stopped by an unexpected ${kind}. Its text may quote an email, so it is not shown here.`;
+  }
+}
+
 /** Any folder laid out like a committed set (emails/*.json and truth/*.json with the same names), inside the repo or not. */
 export function loadCorpusFolder(dir: string): CorpusItem[] {
   let files: string[];
@@ -168,14 +191,27 @@ export function loadCorpusFolder(dir: string): CorpusItem[] {
   }
   /** Names the file and the field that is wrong, never the value: the folder may be a blind set. */
   const read = <S extends z.ZodType>(schema: S, sub: string, f: string): z.infer<S> => {
-    const parsed = schema.safeParse(JSON.parse(readFileSync(path.join(dir, sub, f), "utf8")));
-    if (!parsed.success) throw new Error(`${sub}/${f} is not valid: ${parsed.error.issues.map((i) => `${i.path.join(".") || "(whole file)"} (${i.code})`).join(", ")}`);
+    let text: string;
+    try {
+      text = readFileSync(path.join(dir, sub, f), "utf8");
+    } catch {
+      throw new CorpusError(`${sub}/${f} could not be read`);
+    }
+    let json: unknown;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      throw new CorpusError(`${sub}/${f} is not valid JSON`);
+    }
+    const parsed = schema.safeParse(json);
+    if (!parsed.success) throw new CorpusError(`${sub}/${f} is not valid: ${parsed.error.issues.map((i) => `${i.path.join(".") || "(whole file)"} (${i.code})`).join(", ")}`);
     return parsed.data;
   };
   return files.sort().map((f) => {
     const email = read(CorpusEmail, "emails", f);
     const truth = read(GroundTruth, "truth", f);
-    if (truth.emailId !== email.id) throw new Error(`Ground truth ${f} belongs to ${truth.emailId}`);
+    if (truth.emailId !== email.id) throw new CorpusError(`truth/${f} belongs to another email`);
+    if (!findProperty(email.campaign.propertyId)) throw new CorpusError(`emails/${f} is not valid: campaign.propertyId (unknown hotel)`);
     return { email, truth };
   });
 }

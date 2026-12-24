@@ -1,15 +1,16 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staticRegistry } from "@/lib/domain/registry";
-import { corpusDir, loadCorpus, loadCorpusFolder, lostSpans, type CorpusItem } from "@/lib/eval/corpus";
+import { CorpusError, corpusDir, loadCorpus, loadCorpusFolder, lostSpans, printableError, type CorpusItem } from "@/lib/eval/corpus";
 import { ReasonCode, SecondReaderProblem } from "@/lib/domain/schemas";
 import { FITTING_PROBLEM, runEvaluation, scoreEmail } from "@/lib/eval/harness";
-import { caughtOf, comparisons, pairedChange, pool, readerAdded, rowLabel, runModes } from "@/lib/eval/modes";
+import { caughtOf, comparisons, failedAnswers, pairedChange, pool, readerAdded, rowLabel, runModes } from "@/lib/eval/modes";
 import { DEFAULT_VLLM_MODEL } from "@/lib/llm/config";
 import { TUNED_LINK_SYSTEM_PROMPT } from "@/lib/llm/link";
+import { TRIAGE_SYSTEM_PROMPT } from "@/lib/llm/triage";
 import { SECOND_READER_SYSTEM_PROMPT } from "@/lib/second-reader/prompt";
 import { innCampaign, linkRegistry as registry } from "../link/fixture";
 import { quayDraft, reading, report } from "../second-reader/fixture";
@@ -166,6 +167,25 @@ describe("runModes", () => {
     expect(r.rows[1].totals).toEqual({ ...r.rows[0].totals, secondReader: true });
   });
 
+  it("counts the extraction and the sentence pass apart, so one of them failing alone is not a complete run", async () => {
+    const run = async (fails: (system: string) => boolean) => {
+      mockServer([]);
+      const answer = globalThis.fetch;
+      vi.stubGlobal("fetch", vi.fn(async (url: string, init: { body: string }) => (fails((JSON.parse(init.body) as { messages: Array<{ content: string }> }).messages[0].content) ? new Response("", { status: 500 }) : answer(url, init as RequestInit))));
+      return runModes([item], { modes: ["none"], passes: true, registry });
+    };
+    const isTriage = (s: string) => s.startsWith(TRIAGE_SYSTEM_PROMPT);
+    const triage = await run(isTriage);
+    expect(triage.failures).toMatchObject({ extraction: 0, sentencePass: 1 });
+    expect(triage.errors).toEqual(["vLLM error 500"]);
+    expect(failedAnswers(triage.failures)).toBe(1);
+    expect((await run((s) => !isTriage(s))).failures).toMatchObject({ extraction: 1, sentencePass: 0 });
+    const both = await run(() => true);
+    expect(both.failures).toMatchObject({ extraction: 1, sentencePass: 1 });
+    expect(failedAnswers(both.failures)).toBe(2);
+    expect(failedAnswers((await run(() => false)).failures)).toBe(0);
+  });
+
   it("the rules-only row is the evaluator's own result", async () => {
     const items = loadCorpus("holdout-n");
     const { rows } = await runModes(items, { modes: ["none"] });
@@ -253,6 +273,53 @@ describe("a set outside the repo", () => {
     expect(message).not.toContain(subject);
     expect(loadCorpusFolder(tmp())).toEqual([]);
   });
+
+  it("no way of breaking a file puts its text in the error: not JSON, truth for another email, an unknown hotel", () => {
+    const broken = (change: (dir: string, f: string) => void) => {
+      const dir = renamedCopy();
+      const [f] = readdirSync(path.join(dir, "emails"));
+      change(dir, f);
+      try {
+        loadCorpusFolder(dir);
+      } catch (e) {
+        return (e as Error).message;
+      }
+      return "";
+    };
+    const write = (sub: string, over: (x: Record<string, unknown>) => unknown) => (dir: string, f: string) => {
+      const file = path.join(dir, sub, f);
+      writeFileSync(file, JSON.stringify(over(JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>)));
+    };
+    const cases: Array<[RegExp, string]> = [
+      [/^emails\/HT-\d\d\.json is not valid JSON$/, broken((dir, f) => writeFileSync(path.join(dir, "emails", f), "SECRET EMAIL TEXT"))],
+      [/^truth\/HT-\d\d\.json is not valid JSON$/, broken((dir, f) => writeFileSync(path.join(dir, "truth", f), '{"emailId": SECRET EMAIL TEXT'))],
+      [/^truth\/HT-\d\d\.json could not be read$/, broken((dir, f) => rmSync(path.join(dir, "truth", f)))],
+      [/^truth\/HT-\d\d\.json belongs to another email$/, broken(write("truth", (t) => ({ ...t, emailId: "SECRET EMAIL TEXT" })))],
+      [/^emails\/HT-\d\d\.json is not valid: campaign\.propertyId \(unknown hotel\)$/, broken(write("emails", (e) => ({ ...e, campaign: { ...(e.campaign as object), propertyId: "SECRET EMAIL TEXT" } })))],
+    ];
+    for (const [expected, message] of cases) {
+      expect(message).toMatch(expected);
+      expect(message).not.toContain("SECRET");
+    }
+  });
+
+  it("the script prints an error it didn't expect to a file, not to the terminal, since it may quote an email", () => {
+    const out = tmp();
+    const dir = renamedCopy();
+    const [f] = readdirSync(path.join(dir, "emails"));
+    writeFileSync(path.join(dir, "emails", f), "SECRET EMAIL TEXT");
+    const run = spawnSync("npx", ["tsx", "scripts/eval-modes.ts", "--corpus-dir", dir, "--mode", "none", "--out", out], { encoding: "utf8", env: { ...process.env, CLAIMCHECK_LLM: "", ANTHROPIC_API_KEY: "" } });
+    expect(run.status).toBe(1);
+    expect(run.stdout + run.stderr).toContain(`emails/${f} is not valid JSON`);
+    expect(run.stdout + run.stderr).not.toContain("SECRET");
+
+    // Any other error, from anywhere in the run: named by its kind only.
+    const said = printableError(new TypeError("no match in SECRET EMAIL TEXT"), out);
+    expect(said).toContain("TypeError");
+    expect(said).not.toContain("SECRET");
+    expect(readFileSync(path.join(out, "error.txt"), "utf8")).toContain("SECRET EMAIL TEXT");
+    expect(printableError(new CorpusError("emails/x.json is not valid JSON"), out)).toBe("emails/x.json is not valid JSON");
+  }, 60_000);
 
   it("the script prints totals only, with verdict and reason matches apart, and writes the details to a file", () => {
     const dir = renamedCopy();

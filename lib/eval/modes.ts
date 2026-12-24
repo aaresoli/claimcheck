@@ -98,10 +98,20 @@ export interface ModeRow {
   links: LinkTotals | null;
 }
 
+/** The two AI passes are counted apart: when one fails the other's claims are still scored, but the run is not complete. */
+export interface Failures {
+  extraction: number;
+  sentencePass: number;
+  reading: number;
+  linking: Partial<Record<LinkingMode, number>>;
+}
+
+export const failedAnswers = (f: Failures): number => f.extraction + f.sentencePass + f.reading + Object.values(f.linking).reduce((n, x) => n + x, 0);
+
 export interface ModesResult {
   rows: ModeRow[];
-  /** Emails whose model call failed; each was scored without that model's contribution. */
-  failures: { passes: number; reading: number; linking: Partial<Record<LinkingMode, number>> };
+  /** Emails that missed a model answer, by the step that failed; each was scored without that step's contribution. */
+  failures: Failures;
   /** Distinct reasons for those failures, never any email text. */
   errors: string[];
 }
@@ -139,7 +149,7 @@ async function withLinkModel<T>(mode: LinkingMode, tag: string | undefined, run:
 
 export async function runModes(items: CorpusItem[], opts: ModesOptions): Promise<ModesResult> {
   const { modes, passes = false, reader = false, concurrency = 4, registry = staticRegistry, onProgress } = opts;
-  const failures: ModesResult["failures"] = { passes: 0, reading: 0, linking: {} };
+  const failures: Failures = { extraction: 0, sentencePass: 0, reading: 0, linking: {} };
   const errors = new Set<string>();
   const failed = (error: string) => errors.add(error);
 
@@ -150,8 +160,16 @@ export async function runModes(items: CorpusItem[], opts: ModesOptions): Promise
       reader ? llmSecondReading(email.email, email.campaign, registry) : null,
     ]);
     if (ex && !ex.ok) {
-      failures.passes += 1;
+      failures.extraction += 1;
+      failures.sentencePass += 1;
       failed(ex.error);
+    } else if (ex) {
+      for (const step of ["extraction", "sentencePass"] as const) {
+        const ran = ex.value[step];
+        if (ran.ok) continue;
+        failures[step] += 1;
+        failed(ran.error);
+      }
     }
     if (second && !second.ok) {
       failures.reading += 1;
