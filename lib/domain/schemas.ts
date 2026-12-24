@@ -915,6 +915,48 @@ export const LinkProvenance = z.object({
 });
 export type LinkProvenance = z.infer<typeof LinkProvenance>;
 
+/**
+ * What the whole-email second reader (lib/llm/second-reader.ts) can say is wrong with a statement. The model picks one of
+ * these; it never writes any text that is shown.
+ */
+export const SecondReaderProblem = z.enum(["contradicts", "not_valid", "wrong_scope", "no_record", "rule"]);
+export type SecondReaderProblem = z.infer<typeof SecondReaderProblem>;
+
+/** A record the second reader cited, as it was sent to the model. `sourceId` is absent for a house rule. */
+export const SecondReaderRecord = z.object({ key: z.string(), sourceId: z.string().optional(), text: z.string() });
+export type SecondReaderRecord = z.infer<typeof SecondReaderRecord>;
+
+/** One report of the second reader, after its quote was found in the email: `text` is the email's own words. */
+export const SecondReaderReport = z.object({
+  part: EmailPart,
+  start: z.number().int().nonnegative(),
+  end: z.number().int().positive(),
+  text: z.string().min(1),
+  /** The full sentence the quote is in. */
+  sentence: z.string(),
+  problem: SecondReaderProblem,
+  records: z.array(SecondReaderRecord),
+});
+export type SecondReaderReport = z.infer<typeof SecondReaderReport>;
+
+/** A person's answer to one of the second reader's questions: why it needs no change. */
+export const SecondReaderDismissal = z.object({ noteId: z.string(), reason: z.string(), at: z.string(), by: z.string(), byId: z.string() });
+export type SecondReaderDismissal = z.infer<typeof SecondReaderDismissal>;
+
+/**
+ * One reading of an email by the second reader, stored with the check. What the reports mean next to the verdicts is
+ * worked out by rules (lib/second-reader/notes.ts), again at approval, without calling the model a second time.
+ */
+export const SecondReading = z.object({
+  /** The model as the server names it. */
+  model: z.string(),
+  reports: z.array(SecondReaderReport),
+  /** Reports that could not be used: the quote is not in the email, or the entry was unreadable. */
+  unusable: z.number().int().nonnegative(),
+  dismissals: z.array(SecondReaderDismissal).default([]),
+});
+export type SecondReading = z.infer<typeof SecondReading>;
+
 export const VerdictRecord = z.object({
   claimId: z.string(),
   result: Verdict,
