@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { plural } from "@/lib/format";
-import { Campaign, Claim, ClaimType, EmailDraft, ReasonCode, Verdict, type LinkProposal, type VerdictRecord } from "@/lib/domain/schemas";
+import { Campaign, Claim, ClaimType, EmailDraft, ReasonCode, Verdict, type LinkProposal, type SecondReaderDismissal, type SecondReading, type VerdictRecord } from "@/lib/domain/schemas";
 import { selectSources } from "@/lib/scope/assess";
 import { generateDraft, RISKS, type GeneratedDraft, type RiskKind } from "@/lib/generate/template";
 import { checkEmail } from "@/lib/pipeline";
@@ -15,11 +15,13 @@ import { applyAllSafeFixes, type ApplyAllSafeFixesResult } from "@/lib/review/ap
 import { REASON_LABEL } from "@/lib/domain/labels";
 import { getOwner } from "@/lib/domain/registry";
 import { properties } from "@/data/properties";
-import { llmConfigured } from "@/lib/llm/config";
+import { llmConfigured, secondReaderEnabled } from "@/lib/llm/config";
 import { llmGenerateDraft, llmScoreVoice, REDRAFT_ATTEMPTS, redraftOptions } from "@/lib/llm/client";
 import { llmCheckClaims, llmModeNote } from "@/lib/llm/triage";
+import { llmSecondReading, secondReaderModeNote } from "@/lib/llm/second-reader";
 import { linkingEnabled, linkModeNote, linkNoSourceClaims } from "@/lib/link";
-import { approvalGate, findCheck, hashLock, resultsLock } from "@/lib/review/gate";
+import { carriedDismissals, openQuestions, secondReaderNotes } from "@/lib/second-reader/notes";
+import { approvalGate, findCheck, hashLock, MIN_DISMISSAL_REASON, resultsLock } from "@/lib/review/gate";
 import { addBusinessHours, autoEscalate } from "@/lib/runtime/sla";
 import { demoIso, demoNow } from "@/lib/runtime/clock";
 import { campaignKey, resultDigest, textHash } from "@/lib/review/hash";
@@ -144,10 +146,19 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
   let mode: "mock" | "llm" = "mock";
   let modeNote: string | undefined;
   let sentencePass: CheckResponse["sentencePass"];
+  let reading: SecondReading | undefined;
+  let secondReaderNote: string | undefined;
   let voice = scoreVoice(draft, campaign.brandId, registry);
   if (useLlm && llmConfigured()) {
-    // The extraction pass and the sentence pass run in parallel (lib/llm/triage.ts); either one alone still counts.
-    const [ex, vs] = await Promise.all([llmCheckClaims(draft, campaign, registry), llmScoreVoice(draft, campaign.brandId, registry)]);
+    // The extraction pass and the sentence pass run in parallel (lib/llm/triage.ts); either one alone still counts. The
+    // second reader (lib/llm/second-reader.ts) reads the whole email beside them; its notes never reach the verifier.
+    const [ex, vs, second] = await Promise.all([
+      llmCheckClaims(draft, campaign, registry),
+      llmScoreVoice(draft, campaign.brandId, registry),
+      secondReaderEnabled() ? llmSecondReading(draft, campaign, registry) : null,
+    ]);
+    if (second?.ok) reading = second.value;
+    else if (second) secondReaderNote = secondReaderModeNote(second.error);
     if (ex.ok) {
       extra = ex.value.claims;
       mode = "llm";
@@ -169,6 +180,7 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     const note = linkModeNote(run.summary);
     if (note) modeNote = modeNote ? `${modeNote} ${note}` : note;
   }
+  if (secondReaderNote) modeNote = modeNote ? `${modeNote} ${secondReaderNote}` : secondReaderNote;
   const sources: CheckResponse["sources"] = {};
   const owners: CheckResponse["owners"] = {};
   for (const v of [...verdicts, ...emailChecks.map((c) => ({ matchedSourceIds: c.sourceIds, ownerId: c.ownerId }))]) {
@@ -181,10 +193,13 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
   // Record the check (hash of the exact text + campaign) so approval can insist on a check of the same text (F14), with
   // the LLM-found claims and a fingerprint of the results shown, so approval approves exactly these results.
   const hash = textHash(draft);
-  const digest = resultDigest(claims, verdicts, emailChecks);
+  const digest = resultDigest(claims, verdicts, emailChecks, reading);
   const checkedAt = await updateState((state) => {
     const at = demoIso(state);
-    const record = { hash, campaignKey: campaignKey(campaign), at, mode, llmClaims: extra, links, resultDigest: digest };
+    const key = campaignKey(campaign);
+    // A question a person already answered for this campaign isn't asked again unless its sentence or record changed.
+    if (reading) reading = { ...reading, dismissals: carriedDismissals(reading.reports, state.checks.filter((c) => c.campaignKey === key)) };
+    const record = { hash, campaignKey: key, at, mode, llmClaims: extra, links, resultDigest: digest, ...(reading ? { secondReader: reading } : {}) };
     state.checks = [record, ...state.checks].slice(0, 200);
     return at;
   });
@@ -199,6 +214,7 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     modeNote,
     llmClaims: claims.filter((c) => c.extractor === "llm").length,
     ...(sentencePass ? { sentencePass } : {}),
+    ...(reading ? { secondReader: { ok: true as const, reading } } : secondReaderNote ? { secondReader: { ok: false as const } } : {}),
     checkedAt,
     draft,
     campaign,
@@ -259,6 +275,49 @@ export async function createTicketAction(input: unknown): Promise<Ticket> {
     );
     for (const e of autoEscalate(state, now, registry.owners)) logActivity(state, "sla", `SLA passed for ${e.id}: auto-escalated to ${e.escalation!.to}`);
     return ticket;
+  });
+}
+
+const AnswerSecondReaderInput = z.object({
+  campaign: Campaign,
+  draft: EmailDraft,
+  /** The result digest of the person's own check: the answer is stored with that check. */
+  checkedDigest: z.string().regex(/^[0-9a-f]{64}$/),
+  noteId: z.string().min(1).max(80),
+  /** Why the text needs no change; null reopens a dismissed question. */
+  reason: z.string().trim().min(MIN_DISMISSAL_REASON, `Give a reason of at least ${MIN_DISMISSAL_REASON} characters`).max(1000).nullable(),
+});
+
+export type AnswerSecondReaderResult =
+  | { ok: true; dismissals: SecondReaderDismissal[] }
+  | { ok: false; error: string; requiredRole?: string; suggestPersonaId?: string };
+
+/**
+ * A person's answer to one of the second reader's questions: dismiss it with a reason, or reopen it. Stored with the
+ * check, logged, and written to the audit record at approval. It changes no claim and no verdict.
+ */
+export async function answerSecondReaderAction(input: unknown): Promise<AnswerSecondReaderResult> {
+  const a = AnswerSecondReaderInput.parse(input);
+  const persona = await currentPersona();
+  const perm = can(persona, "answerSecondReader", { propertyId: a.campaign.propertyId, campaign: a.campaign });
+  if (!perm.ok) return { ok: false, error: perm.reason, requiredRole: perm.requiredRole, suggestPersonaId: perm.suggestPersonaId };
+  const hash = textHash(a.draft);
+  const key = campaignKey(a.campaign);
+  return updateState((state): AnswerSecondReaderResult => {
+    const issued = findCheck(state.checks, hash, key, a.checkedDigest);
+    if (!issued?.secondReader) return { ok: false, error: "There is no second reading on record for this exact text and campaign. Re-check first." };
+    const { claims, verdicts } = checkEmail(a.draft, a.campaign, effectiveRegistry(state), issued.llmClaims, { links: issued.links });
+    const note = secondReaderNotes(claims, verdicts, issued.secondReader).find((n) => n.id === a.noteId);
+    if (!note || note.kind !== "question") return { ok: false, error: "That question is not part of this check. Re-check to see the current ones." };
+    const others = issued.secondReader.dismissals.filter((d) => d.noteId !== a.noteId);
+    if (a.reason === null) {
+      issued.secondReader.dismissals = others;
+      if (note.dismissal) logActivity(state, "second_reader", `${persona.label} reopened a second-reader question: "${note.text}"`);
+    } else {
+      issued.secondReader.dismissals = [...others, { noteId: a.noteId, reason: a.reason, at: demoIso(state), by: persona.label, byId: persona.id }];
+      logActivity(state, "second_reader", `${persona.label} dismissed a second-reader question: "${note.text}" (reason: ${a.reason})`);
+    }
+    return { ok: true, dismissals: issued.secondReader.dismissals };
   });
 }
 
@@ -415,6 +474,8 @@ interface SealAuditParams {
   mode: "mock" | "llm";
   /** Source-linking answers the check used (LLM mode), stored with the audit record for monitoring. */
   links: LinkProposal[];
+  /** The second reading stored with the check, and the answers given to it. */
+  secondReader: SecondReading | undefined;
   registry: ReturnType<typeof effectiveRegistry>;
   currentHash: string;
   checkedAt?: string;
@@ -441,6 +502,7 @@ function sealAuditRecord(params: SealAuditParams): {
     durationMs,
     mode,
     links,
+    secondReader,
     registry,
     currentHash,
     checkedAt,
@@ -468,6 +530,7 @@ function sealAuditRecord(params: SealAuditParams): {
     checkedAt,
     sendWindow: sendWindowSummary(sendWindowReport(claims, campaign, registry, { draft, links })),
     links,
+    secondReader,
     submissionId: matchingSubmission?.id,
     overrideCosignedBy,
     overrideCosignNote,
@@ -540,13 +603,13 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
     const registry = effectiveRegistry(state);
     const mode = issued.mode ?? "mock";
     const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, issued.llmClaims, { links: issued.links });
-    const digest = resultDigest(claims, verdicts, emailChecks);
+    const digest = resultDigest(claims, verdicts, emailChecks, issued.secondReader);
     const results = resultsLock({ checked: issued.resultDigest, current: digest });
     if (!results.ok) return { ok: false, error: results.error };
     if (matchingSubmission && matchingSubmission.checkDigest !== digest) {
       return { ok: false, error: "Results changed since the franchise submission. Return it to the marketer for a fresh check and resubmission." };
     }
-    const gate = approvalGate(verdicts, a.overrideJustification, emailChecks);
+    const gate = approvalGate(verdicts, a.overrideJustification, emailChecks, openQuestions(secondReaderNotes(claims, verdicts, issued.secondReader)).length);
     if (!gate.ok) return { ok: false, error: gate.error };
     const { unresolved } = gate;
     const justification = gate.override;
@@ -615,6 +678,7 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
       durationMs,
       mode,
       links: issued.links,
+      secondReader: issued.secondReader,
       registry,
       currentHash,
       checkedAt: issued.at,
@@ -666,7 +730,7 @@ export async function cosignOverrideAction(input: unknown): Promise<CosignOverri
     const registry = effectiveRegistry(state);
     const mode = issued.mode ?? "mock";
     const { claims, verdicts, emailChecks } = checkEmail(req.draft, req.campaign, registry, issued.llmClaims, { links: issued.links });
-    const digest = resultDigest(claims, verdicts, emailChecks);
+    const digest = resultDigest(claims, verdicts, emailChecks, issued.secondReader);
     const results = resultsLock({ checked: req.resultDigest, current: digest });
     if (!results.ok) return { ok: false, error: results.error };
 
@@ -684,7 +748,7 @@ export async function cosignOverrideAction(input: unknown): Promise<CosignOverri
       }
     }
 
-    const gate = approvalGate(verdicts, req.justification, emailChecks);
+    const gate = approvalGate(verdicts, req.justification, emailChecks, openQuestions(secondReaderNotes(claims, verdicts, issued.secondReader)).length);
     if (!gate.ok) return { ok: false, error: gate.error };
 
     const sealed = sealAuditRecord({
@@ -703,6 +767,7 @@ export async function cosignOverrideAction(input: unknown): Promise<CosignOverri
       durationMs: req.durationMs ?? (req.startedAt ? Math.max(0, Date.now() - req.startedAt) : null),
       mode,
       links: issued.links,
+      secondReader: issued.secondReader,
       registry,
       currentHash: req.textHash,
       checkedAt: issued.at,
@@ -811,7 +876,7 @@ export async function submitDraftAction(input: unknown): Promise<SubmitDraftResu
     if (!lock.ok || !issued) return { ok: false, error: lock.ok ? "There is no check on record for this exact text and campaign. Re-check before submitting." : lock.error };
     const registry = effectiveRegistry(st);
     const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, issued.llmClaims, { links: issued.links });
-    const results = resultsLock({ checked: issued.resultDigest, current: resultDigest(claims, verdicts, emailChecks) });
+    const results = resultsLock({ checked: issued.resultDigest, current: resultDigest(claims, verdicts, emailChecks, issued.secondReader) });
     if (!results.ok) return { ok: false, error: results.error };
     if (st.submissions.some((s) => s.status === "pending" && s.textHash === currentHash && campaignKey(s.campaign) === key)) {
       return { ok: false, error: "This exact email and campaign are already pending brand review." };
@@ -826,7 +891,7 @@ export async function submitDraftAction(input: unknown): Promise<SubmitDraftResu
       submitterLabel: persona.label,
       submittedAt: nowIso,
       status: "pending",
-      checkDigest: issued.resultDigest ?? resultDigest(claims, verdicts, emailChecks),
+      checkDigest: issued.resultDigest ?? resultDigest(claims, verdicts, emailChecks, issued.secondReader),
       checkMode: issued.mode ?? "mock",
       revision: 1,
       history: [],
@@ -881,7 +946,7 @@ export async function resubmitDraftAction(input: unknown): Promise<ResubmitDraft
     if (!lock.ok || !issued) return { ok: false, error: lock.ok ? "There is no check on record for this exact text and campaign. Re-check before resubmitting." : lock.error };
     const registry = effectiveRegistry(st);
     const { claims, verdicts, emailChecks } = checkEmail(a.draft, a.campaign, registry, issued.llmClaims, { links: issued.links });
-    const results = resultsLock({ checked: issued.resultDigest, current: resultDigest(claims, verdicts, emailChecks) });
+    const results = resultsLock({ checked: issued.resultDigest, current: resultDigest(claims, verdicts, emailChecks, issued.secondReader) });
     if (!results.ok) return { ok: false, error: results.error };
     if (st.submissions.some((s) => s.id !== sub.id && s.status === "pending" && s.textHash === currentHash && campaignKey(s.campaign) === key)) {
       return { ok: false, error: "This exact email and campaign are already pending brand review." };
@@ -910,7 +975,7 @@ export async function resubmitDraftAction(input: unknown): Promise<ResubmitDraft
     sub.campaign = a.campaign;
     sub.draft = a.draft;
     sub.textHash = currentHash;
-    sub.checkDigest = issued.resultDigest ?? resultDigest(claims, verdicts, emailChecks);
+    sub.checkDigest = issued.resultDigest ?? resultDigest(claims, verdicts, emailChecks, issued.secondReader);
     sub.checkMode = issued.mode ?? "mock";
     sub.submittedAt = new Date(demoNow(st)).toISOString();
     sub.submitterId = persona.id;

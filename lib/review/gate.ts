@@ -20,6 +20,9 @@ export function findCheck<T extends { hash: string; campaignKey: string; resultD
 /** Minimum length of a written override justification. */
 export const MIN_JUSTIFICATION = 20;
 
+/** Minimum length of the reason for dismissing one of the second reader's questions. */
+export const MIN_DISMISSAL_REASON = 10;
+
 /**
  * Override policy (docs/DECISIONS.md, "Override policy"). A written justification can waive an information gap (CLARIFY), a
  * conflict or contradiction, or a missing brand-standard element: a person may know something the registry doesn't
@@ -46,11 +49,13 @@ export type GateResult = { ok: true; unresolved: number; override: string | null
  * The approval gate (pure): approval is blocked while any claim is CLARIFY or ESCALATE, or any email-level check fails
  * (e.g., no opt-out link). A reviewer can override with a justification of at least MIN_JUSTIFICATION characters
  * (logged in the audit record), except for the legal items in the override policy above, which always block.
+ * `openQuestions` counts the second reader's questions nobody has answered (lib/second-reader/notes.ts); each blocks like
+ * a CLARIFY claim. It can only make the gate stricter.
  */
-export function approvalGate(verdicts: GateVerdict[], justification: string | null | undefined, emailChecks: GateEmailCheck[] = []): GateResult {
+export function approvalGate(verdicts: GateVerdict[], justification: string | null | undefined, emailChecks: GateEmailCheck[] = [], openQuestions = 0): GateResult {
   const claims = verdicts.filter((v) => v.result !== "PASS").length;
   const missing = emailChecks.filter((c) => c.status === "fail").length;
-  const unresolved = claims + missing;
+  const unresolved = claims + missing + openQuestions;
   const text = justification?.trim() || null;
   if (unresolved === 0) return { ok: true, unresolved, override: null };
   const legal = nonOverridable(verdicts, emailChecks);
@@ -59,7 +64,7 @@ export function approvalGate(verdicts: GateVerdict[], justification: string | nu
     return { ok: false, unresolved, error: `${what[0].toUpperCase()}${what.slice(1)}. Legal requirements can't be overridden: fix the copy and re-check.` };
   }
   if (!text || text.length < MIN_JUSTIFICATION) {
-    const what = [claims && `${claims} claim(s) still need clarification or escalation`, missing && `${missing} required email element(s) are missing`].filter(Boolean).join(" and ");
+    const what = [claims && `${claims} claim(s) still need clarification or escalation`, missing && `${missing} required email element(s) are missing`, openQuestions && `${openQuestions} second-reader question(s) are unanswered`].filter(Boolean).join(" and ");
     return {
       ok: false,
       unresolved,

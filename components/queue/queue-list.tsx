@@ -427,6 +427,11 @@ export function QueueList({
                     {item.missingElements > 0 && (
                       <Badge tone="escalate">{item.missingElements} missing elements</Badge>
                     )}
+                    {item.openQuestions > 0 && (
+                      <Badge tone="clarify">
+                        {item.openQuestions} second-reader {item.openQuestions === 1 ? "question" : "questions"}
+                      </Badge>
+                    )}
                     <span className="flex-1" />
                     {item.drift && (
                       <Badge tone="escalate">

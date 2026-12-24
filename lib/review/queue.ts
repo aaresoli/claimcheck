@@ -1,6 +1,7 @@
 import { checkEmail } from "@/lib/pipeline";
 import { campaignKey, resultDigest } from "./hash";
 import { findCheck } from "./gate";
+import { openQuestions, secondReaderNotes } from "@/lib/second-reader/notes";
 import { getBrand, getProperty, type Registry } from "@/lib/domain/registry";
 import type { Property } from "@/lib/domain/schemas";
 import type { CheckRecord, SubmissionRecord } from "@/lib/runtime/types";
@@ -16,6 +17,8 @@ export interface QueueItem {
   clarifyCount: number;
   escalateCount: number;
   missingElements: number;
+  /** The second reader's questions nobody has answered; each blocks approval (0 when it did not run). */
+  openQuestions: number;
   claimsCount: number;
   drift: boolean;
   checkMissing: boolean;
@@ -61,8 +64,9 @@ export function buildQueueItems(submissions: SubmissionRecord[], registry: Regis
     const escalateCount = checkResult.verdicts.filter((v) => v.result === "ESCALATE").length;
     const missingElements = checkResult.emailChecks.filter((c) => c.status === "fail").length;
     const claimsCount = checkResult.claims.length;
+    const questions = openQuestions(secondReaderNotes(checkResult.claims, checkResult.verdicts, issued?.secondReader)).length;
 
-    const currentDigest = resultDigest(checkResult.claims, checkResult.verdicts, checkResult.emailChecks);
+    const currentDigest = resultDigest(checkResult.claims, checkResult.verdicts, checkResult.emailChecks, issued?.secondReader);
     const drift = !checkMissing && currentDigest !== sub.checkDigest;
     const staleSources = checkResult.verdicts.some((v) => v.reasonCode === "STALE_SOURCE");
 
@@ -87,7 +91,11 @@ export function buildQueueItems(submissions: SubmissionRecord[], registry: Regis
       } else if (clarifyCount > 0) {
         riskTier = "warning";
         riskLabel = "Moderate risk \u00b7 Clarifications";
-        riskScore = 500 + clarifyCount * 10;
+        riskScore = 500 + (clarifyCount + questions) * 10;
+      } else if (questions > 0) {
+        riskTier = "warning";
+        riskLabel = "Moderate risk \u00b7 Second-reader questions";
+        riskScore = 500 + questions * 10;
       } else if (checkMissing) {
         riskTier = "warning";
         riskLabel = "Check record unavailable · re-check required";
@@ -111,6 +119,7 @@ export function buildQueueItems(submissions: SubmissionRecord[], registry: Regis
       clarifyCount,
       escalateCount,
       missingElements,
+      openQuestions: questions,
       claimsCount,
       drift,
       checkMissing,

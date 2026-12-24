@@ -1,4 +1,4 @@
-import type { ClaimType, LinkProvenance, ReasonCode, Verdict } from "./schemas";
+import type { ClaimType, LinkProvenance, ReasonCode, SecondReaderProblem, Verdict } from "./schemas";
 
 export const CLAIM_TYPE_LABEL: Record<ClaimType, string> = {
   rate: "Rate",
@@ -16,6 +16,15 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
   PASS: "Pass",
   CLARIFY: "Clarify",
   ESCALATE: "Escalate",
+};
+
+/** What the second reader questions, as a short label. "May": it is a model's opinion, not a result. */
+export const SECOND_READER_PROBLEM_LABEL: Record<SecondReaderProblem, string> = {
+  contradicts: "May not match the record",
+  not_valid: "Record may not apply on these dates",
+  wrong_scope: "Record may not cover this hotel or audience",
+  no_record: "No record found for this",
+  rule: "May break a house rule",
 };
 
 export const REASON_LABEL: Record<ReasonCode, string> = {

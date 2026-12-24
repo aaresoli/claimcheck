@@ -3,8 +3,8 @@ import path from "node:path";
 import type { AuditRecord } from "@/lib/runtime/types";
 import { auditValidUntil } from "@/lib/runtime/types";
 import { formatDate, formatWindow } from "@/lib/dates";
-import { CLAIM_TYPE_LABEL, linkLabel, REASON_LABEL } from "@/lib/domain/labels";
-import { coverageLine, sendWindowLine } from "@/lib/review/audit";
+import { CLAIM_TYPE_LABEL, linkLabel, REASON_LABEL, SECOND_READER_PROBLEM_LABEL } from "@/lib/domain/labels";
+import { coverageLine, secondReaderNotice, secondReaderOutcome, sendWindowLine } from "@/lib/review/audit";
 import { sampleClockNote } from "@/lib/runtime/clock";
 
 /** Strict HTML escaping for injection prevention */
@@ -449,8 +449,39 @@ ${r.coverage ? `        <div class="meta-item">
     </section>
     ` : ""}
 
+    ${r.secondReader ? `
+    <section aria-labelledby="sec-second-reader">
+      <h2 id="sec-second-reader">5. Second Reader (AI Opinion)</h2>
+      <p class="claim-expl">${escHtml(secondReaderNotice(r.secondReader.model))}</p>
+      ${r.secondReader.notes.length ? `
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Second reader notes table">
+      <table>
+        <thead>
+          <tr>
+            <th>Text Questioned</th>
+            <th>Why</th>
+            <th>Records Named</th>
+            <th>Outcome</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${r.secondReader.notes.map((n) => `
+            <tr>
+              <td><strong>“${escHtml(n.text)}”</strong></td>
+              <td>${escHtml(SECOND_READER_PROBLEM_LABEL[n.problem])}</td>
+              <td>${escHtml(n.records.map((x) => x.sourceId ?? "House rule").join(", ") || "—")}</td>
+              <td>${escHtml(secondReaderOutcome(n))}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+      </div>
+      ` : `<p class="claim-expl">It reported nothing.</p>`}
+    </section>
+    ` : ""}
+
     <section aria-labelledby="sec-details">
-      <h2 id="sec-details">5. Detailed Evidence & Checks</h2>
+      <h2 id="sec-details">${r.secondReader ? 6 : 5}. Detailed Evidence & Checks</h2>
       ${r.claims.map((x, i) => {
         const verdictCls = x.result === "PASS" ? "stamp-pass" : x.result === "CLARIFY" ? "stamp-clarify" : "stamp-escalate";
         return `
@@ -507,7 +538,7 @@ ${r.coverage ? `        <div class="meta-item">
     </section>
 
     <section aria-labelledby="sec-integrity">
-      <h2 id="sec-integrity">6. Integrity & Tamper Evidence</h2>
+      <h2 id="sec-integrity">${r.secondReader ? 7 : 6}. Integrity & Tamper Evidence</h2>
       <div class="integrity-box">
         <div><strong>Approved Text SHA-256:</strong> ${r.textHash ? `<code>${escHtml(r.textHash)}</code>` : "Not recorded"}</div>
         ${r.checkedAt ? `<div><strong>Checked Timestamp:</strong> ${escHtml(r.checkedAt)}</div>` : ""}

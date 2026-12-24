@@ -1,13 +1,14 @@
 import { formatDate, formatWindow } from "@/lib/dates";
 import { plural } from "@/lib/format";
-import { CLAIM_TYPE_LABEL, linkLabel, REASON_LABEL } from "@/lib/domain/labels";
+import { CLAIM_TYPE_LABEL, linkLabel, REASON_LABEL, SECOND_READER_PROBLEM_LABEL } from "@/lib/domain/labels";
 import { getBrand, getOwner, getProperty, type Registry } from "@/lib/domain/registry";
-import type { Campaign, Claim, EmailDraft, VerdictRecord } from "@/lib/domain/schemas";
+import type { Campaign, Claim, EmailDraft, SecondReading, VerdictRecord } from "@/lib/domain/schemas";
 import type { AuditRecord } from "@/lib/runtime/types";
 import { auditValidUntil } from "@/lib/runtime/types";
 import { DATA_VERSION } from "@/data/config";
 import { demoNow, sampleClockNote } from "@/lib/runtime/clock";
 import type { EmailCheck } from "@/lib/verify/email-checks";
+import { secondReaderNotes } from "@/lib/second-reader/notes";
 import { coverageForCampaign } from "./coverage";
 
 export const NEVER_SENDS = "ClaimCheck never sends email. This record documents a human approval decision; sending happens outside this tool.";
@@ -32,6 +33,8 @@ export function buildAuditRecord(input: {
   sendWindow?: AuditRecord["sendWindow"];
   /** Source-linking answers the approved check used (LLM mode); stored so monitoring replays them. */
   links?: AuditRecord["links"];
+  /** The second reader's reading the approved check stored, with people's answers. */
+  secondReader?: SecondReading;
   validUntil?: string | null;
   submissionId?: string;
   overrideCosignedBy?: { personaId: string; label: string };
@@ -73,6 +76,7 @@ export function buildAuditRecord(input: {
     validUntil,
     reviewedClaims: input.claims,
     ...(input.links?.length ? { links: input.links } : {}),
+    ...(input.secondReader ? { secondReader: auditedReading(input.claims, input.verdicts, input.secondReader) } : {}),
     claims: input.claims.map((c, i) => {
       const v = input.verdicts[i];
       const owner = getOwner(v.ownerId, registry);
@@ -104,6 +108,35 @@ export function buildAuditRecord(input: {
     }),
   };
 }
+
+/** The second reader's notes as they stood at approval, each with how it was settled. */
+function auditedReading(claims: Claim[], verdicts: VerdictRecord[], reading: SecondReading): NonNullable<AuditRecord["secondReader"]> {
+  return {
+    model: reading.model,
+    unusable: reading.unusable,
+    notes: secondReaderNotes(claims, verdicts, reading).map(({ part, start, end, text, sentence, problem, records, kind, dismissal }) => ({
+      part,
+      start,
+      end,
+      text,
+      sentence,
+      problem,
+      records,
+      ...(kind === "agrees" ? { outcome: "agrees" as const } : dismissal ? { outcome: "dismissed" as const, reason: dismissal.reason, by: dismissal.by, at: dismissal.at } : { outcome: "open" as const }),
+    })),
+  };
+}
+
+/** How one of the second reader's notes was settled, in words. */
+export function secondReaderOutcome(n: NonNullable<AuditRecord["secondReader"]>["notes"][number]): string {
+  if (n.outcome === "agrees") return "agrees with a flagged claim";
+  if (n.outcome === "dismissed") return `question dismissed by ${n.by}: "${n.reason}"`;
+  return "question unanswered at approval, covered by the override";
+}
+
+/** What the second reader is, for every record that shows its notes. */
+export const secondReaderNotice = (model: string) =>
+  `The opinion of a general-purpose AI model (${model}) that read the whole email. It was not trained for this check, can be wrong, and changed no result above.`;
 
 /** "Nov 1 – Dec 15, 2026 (planned Nov 10, 2026)" — the send dates on which the approved text works. */
 export function sendWindowLine(w: NonNullable<AuditRecord["sendWindow"]>): string {
@@ -171,6 +204,21 @@ export function auditToMarkdown(r: AuditRecord): string {
           "## Email-level checks",
           "",
           ...r.emailChecks.map((k) => `- ${k.status === "pass" ? "✓" : "✗"} ${k.label} (${k.basis === "legal" ? "legal rule" : "brand standard"}: ${k.sourceIds.join(", ") || "—"}): ${k.detail}`),
+          "",
+        ]
+      : []),
+    ...(r.secondReader
+      ? [
+          "## Second reader",
+          "",
+          secondReaderNotice(r.secondReader.model),
+          "",
+          ...(r.secondReader.notes.length
+            ? r.secondReader.notes.map(
+                (n) =>
+                  `- "${n.text}" (${n.part}): ${SECOND_READER_PROBLEM_LABEL[n.problem]}. Records: ${n.records.map((x) => x.sourceId ?? "house rule").join(", ") || "none named"}. ${secondReaderOutcome(n)[0].toUpperCase()}${secondReaderOutcome(n).slice(1)}.`,
+              )
+            : ["It reported nothing."]),
           "",
         ]
       : []),

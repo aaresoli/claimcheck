@@ -8,6 +8,7 @@ export type AuthAction =
   | "scope"
   | "preview"
   | "requestOwner"
+  | "answerSecondReader"
   | "approve"
   | "cosignOverride"
   | "rejectOverride"
@@ -122,6 +123,17 @@ export function can(
         ok: false,
         reason: "Clarifications and escalations are requested by the marketer drafting the email or a brand reviewer.",
         requiredRole: "Property marketer or Brand marketing reviewer",
+        suggestPersonaId: propertyId ? `mkt-${propertyId}` : "rev-brand",
+      };
+    }
+
+    case "answerSecondReader": {
+      if (persona.kind === "reviewer") return { ok: true };
+      if (persona.kind === "marketer" && (!propertyId || persona.propertyIds?.includes(propertyId))) return { ok: true };
+      return {
+        ok: false,
+        reason: "The second reader's questions are answered by the hotel's own marketer or a brand reviewer.",
+        requiredRole: "Property marketer (in scope) or Brand marketing reviewer",
         suggestPersonaId: propertyId ? `mkt-${propertyId}` : "rev-brand",
       };
     }

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import type { Campaign, Claim, EmailDraft, VerdictRecord } from "@/lib/domain/schemas";
+import type { Campaign, Claim, EmailDraft, SecondReading, VerdictRecord } from "@/lib/domain/schemas";
+import { secondReaderNotes } from "@/lib/second-reader/notes";
 import type { EmailCheck } from "@/lib/verify/email-checks";
 
 /** Server-side hashing for hash-locked approval (F14). */
@@ -23,8 +24,12 @@ export function campaignKey(campaign: Campaign): string {
  * Fingerprint of a check's results: every claim (where it is, what it says, which extractor found it), its verdict,
  * reason and cited sources, and every email-level check. Approval recomputes it and refuses when it differs from the
  * reviewer's check (e.g., a registry record changed in between), so a person only approves results they have seen.
+ * With a second reading it also covers that reading's notes (not the answers people give to them, which come later);
+ * without one the fingerprint is the same as before second readings existed.
  */
-export function resultDigest(claims: Claim[], verdicts: Pick<VerdictRecord, "result" | "reasonCode" | "matchedSourceIds">[], emailChecks: Pick<EmailCheck, "id" | "status">[]): string {
+export function resultDigest(claims: Claim[], verdicts: Pick<VerdictRecord, "result" | "reasonCode" | "matchedSourceIds">[], emailChecks: Pick<EmailCheck, "id" | "status">[], secondReader?: SecondReading): string {
   const rows = claims.map((c, i) => [c.part, c.start, c.end, c.text, c.claimType, c.extractor, verdicts[i]?.result, verdicts[i]?.reasonCode, [...(verdicts[i]?.matchedSourceIds ?? [])].sort()]);
-  return createHash("sha256").update(JSON.stringify([rows, emailChecks.map((k) => [k.id, k.status])])).digest("hex");
+  const parts: unknown[] = [rows, emailChecks.map((k) => [k.id, k.status])];
+  if (secondReader) parts.push(["second-reader", secondReader.model, secondReaderNotes(claims, verdicts, secondReader).map((n) => [n.id, n.kind, n.start, n.end])]);
+  return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 }

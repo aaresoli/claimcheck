@@ -53,3 +53,13 @@ describe("approval gate", () => {
     expect(resultsLock({ checked: undefined, current: "abc" })).toMatchObject({ ok: false, error: expect.stringMatching(/Re-check/) });
   });
 });
+
+describe("the second reader's open questions", () => {
+  it("block approval like an unresolved claim, can be overridden with a justification, and never lift another block", () => {
+    const pass = [{ result: "PASS" as const }];
+    expect(approvalGate(pass, null, [], 0)).toEqual({ ok: true, unresolved: 0, override: null });
+    expect(approvalGate(pass, null, [], 2)).toMatchObject({ ok: false, unresolved: 2, error: expect.stringContaining("2 second-reader question(s) are unanswered") });
+    expect(approvalGate(pass, "Checked by phone with the revenue team.", [], 2)).toMatchObject({ ok: true, unresolved: 2 });
+    expect(approvalGate([{ result: "ESCALATE", reasonCode: "FEE_DISCLOSURE" }], "Checked by phone with the revenue team.", [], 0).ok).toBe(false);
+  });
+});

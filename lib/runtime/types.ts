@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Campaign, Claim, ClaimType, DateWindow, EmailDraft, ISODate, LinkProposal, LinkProvenance, ReasonCode, SourceStatus, Verdict } from "@/lib/domain/schemas";
+import { Campaign, Claim, ClaimType, DateWindow, EmailDraft, ISODate, LinkProposal, LinkProvenance, ReasonCode, SecondReaderReport, SecondReading, SourceStatus, Verdict } from "@/lib/domain/schemas";
 
 /** Runtime state persisted to /.runtime/state.json (gitignored). Never written to /data. */
 
@@ -119,6 +119,20 @@ export const AuditRecord = z.object({
    * and a claim the AI reading linked to a record stays judged against that record. Absent when none.
    */
   links: z.array(LinkProposal).optional(),
+  /**
+   * What the second reader (a local model's reading of the whole email) reported, and how each report was settled:
+   * it agreed with a flagged claim, a person dismissed it with a reason, or it was still open under the override above.
+   * Absent when no second reading was made.
+   */
+  secondReader: z
+    .object({
+      model: z.string(),
+      unusable: z.number().int().nonnegative(),
+      notes: z.array(
+        SecondReaderReport.extend({ outcome: z.enum(["agrees", "dismissed", "open"]), reason: z.string().optional(), by: z.string().optional(), at: z.string().optional() }),
+      ),
+    })
+    .optional(),
   statement: z.string(),
   /** SHA-256 of the exact approved text (F14); optional only for records written before hash locking. */
   textHash: z.string().optional(),
@@ -177,6 +191,8 @@ export const CheckRecord = z.object({
   /** The source-linking answers of an LLM-mode check (lib/link), replayed with `llmClaims`; empty for every other check. */
   links: z.array(LinkProposal).default([]),
   resultDigest: z.string().optional(),
+  /** The second reader's reports and the answers people gave them (lib/second-reader/notes.ts); absent when it did not run. */
+  secondReader: SecondReading.optional(),
 });
 export type CheckRecord = z.infer<typeof CheckRecord>;
 
