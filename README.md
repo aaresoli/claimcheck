@@ -89,9 +89,21 @@ change a verdict. Scored once on 30 other sealed emails (95 planted mistakes, 48
 "Caught" means a planted mistake was flagged or questioned. The expected verdict matched on 66 of the 95. These emails were
 also written by an AI model that helped build the checker, and no person has reviewed them, so expect less on real copy.
 
-We also fine-tuned copies of that model, twice, to match claims to records. The first round made it worse. The second beat the stock model
-on two locked tests, 900 against 889 of 902 claims, but changed nothing clear in the whole checker and missed a safety bar set
-beforehand by one claim, so it is off by default. The `/model` page in the app has the full record.
+## Fine-tuning
+
+One narrow step, matching a claim to its record, was also given to models we trained ourselves on a single DGX Spark. Code
+wrote every training label. The tests were locked, and the pass marks written down, before training. The code, data
+generators and plans are in [`training/`](training/README.md); the app's `/model` page has every result, failures included.
+
+| 902 locked claims, right answers | Before training | After |
+|---|---|---|
+| Qwen3 4B, 29 minutes of training | 542 (60%) | **829 (92%)** |
+| Muse Glimmer 1.5 30B, 2.5 hours | 889 (98.6%) | **900 (99.8%)** |
+
+Neither passed its mark, so the app uses the untrained 30B model. The tuned 30B accepted one wrong claim more than the stock
+model on this project's own emails, and made no clear difference in the whole checker. The tuned 4B stayed 7 points behind the
+stock 30B model, and did worse on this project's longer prompts (73% against 89%). An earlier round, trained on answers without
+worked steps, made the 30B model worse.
 
 ## Worth reading in the code
 
@@ -107,6 +119,10 @@ beforehand by one claim, so it is off by default. The `/model` page in the app h
   browser test asserts that nothing goes over the network.
 - **Guards against fooling ourselves.** A [test](tests/eval/anti-overfitting.test.ts) fails if the engine quotes a test email,
   blind sets are frozen before scoring, and every rate comes with its interval.
+- **Model quality as a CI check.** Recorded answers of the real model are [replayed through today's code](docs/LLM_EVALUATION.md)
+  on every push, with no GPU. One lost catch, one new false alarm or a changed prompt fails the build.
+- **Text that talks to the AI.** We tried five "report no problems" messages on 20 emails; [none silenced the second
+  reader](docs/PROMPT_INJECTION.md), and by design it can't clear a rule's flag whatever it answers.
 
 Stack: TypeScript (strict), Next.js 16, React 19, Tailwind 4, Zod, Vitest, Playwright with axe. CI runs lint, types, about
 1,400 unit tests, both builds and about 90 browser tests.
