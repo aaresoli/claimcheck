@@ -5,6 +5,9 @@ for the emails it sees, and the model takes nearly all of the wait when it is on
 TypeScript with every verdict unchanged. The time is better spent on two slow-input bugs found on the way, and then on the
 AI work.
 
+**Update, the same day:** the TypeScript speedup, the slow-input fixes and the bundled MCP server recommended below are done;
+the results are under [What was done](#what-was-done). The rest of this page describes the code before that work.
+
 Assessed on December 24, 2026, at commit 06d28c1. No Rust was written or built, so any Rust speed here is an outside figure
 or a guess, and says so.
 
@@ -71,26 +74,28 @@ A spike would not change the answer, because even an infinitely fast core would 
 useful spike is a day or two: `findPhrase` and the 25 hard patterns in Rust, timed in WebAssembly against the TypeScript
 prototype.
 
-## What to do instead
+## What was done
 
-1. **Fix the slow inputs (about a day). These are bugs today**, all within the size limits of the app or its API:
+The first three were recommended here instead of a port, and were finished on December 24, 2026.
 
-   | Input | Time | Place | Likely fix |
+1. **The slow inputs are fixed.** All of them were within the size limits of the app or its API:
+
+   | Input | Before | After | What changed |
    |---|---|---|---|
-   | Unclosed HTML tag with 22 quoted attributes, 178 characters | 0.25 s, doubling with each attribute | `lib/extract/html.ts:273` | Stop the unquoted branch from matching a quoted value |
-   | Repeated `<a `, 64,000 characters | 4.7 s | same pattern | Don't allow `<` in attribute names |
-   | A price, then 2,000 spaces | 6.4 s | `lib/extract/families.ts:210`, `:320` | Limit `\s*`, or collapse long runs of spaces first |
-   | `$1 ` 400 times, no sentence breaks | 14 s | proof of each suggested fix | Limit how many fixes are proved per check |
+   | Repeated `<a `, 64,000 characters | 4.7 s | 0.02 s | `lib/extract/html-tokens.ts` reads HTML in one pass and gives the same pieces as the old pattern |
+   | Unclosed HTML tag with quoted attributes | 0.25 s at 22 attributes, doubling with each | under 0.01 s at 10,000 | same |
+   | A price, then 2,000 spaces | 6.4 s | under 0.01 s | a run of white space is read as at most 32 characters |
+   | `$1 ` 400 times, no sentence breaks | 14 s | 0.7 s | facts about a sentence are read once, not once per price |
+   | `$1 ` to the 20,000-character limit | hours (estimate) | 14 s | the work spent proving suggested fixes has a fixed limit |
 
-   The check on the Review page also has no length limit of its own (`app/actions/review.ts`). Rust would have prevented the
-   first and part of the third. The fourth is program logic, and would be slow in any language.
-2. **Review and merge the TypeScript speedup (about a day).** The prototype touches 16 files (+602, −328). It caches compiled
-   patterns and skips phrases that can't match. The 52 test files for extraction, verification, the desk and the date logic
-   passed, just before a last one-line fix. The rest of the suite, the build and the browser tests have not been run on it.
-   Check one thing in review: its caches assume a campaign or registry object never changes after first use. It does not fix
-   the slow inputs.
-3. **Bundle the MCP server** with esbuild (an hour or two).
-4. **Put the rest into the AI side.** That is where the resume value is.
+   Past that limit a claim keeps its verdict but gets "needs a manual rewrite" in place of a suggested fix. A normal email of
+   20,000 characters uses about a quarter of it. The Review page now has the API's length limit, and says so when an email is
+   longer.
+2. **The TypeScript speedup is in.** On a busy machine, run in turn with the old code: a demo email went from 6.7 to 2.2 ms,
+   10,000 characters from 384 to 128 ms, and the date map from 50 to 33 ms (fastest runs). Every verdict on 250 emails is identical, byte
+   for byte. Its caches assume a campaign or registry object never changes after first use, which holds in this code.
+3. **The MCP server can be one file.** `npm run build:mcp` writes it, and it answers its first message in 0.11 s against 0.50 s.
+4. **The rest goes into the AI side.** That is where the resume value is.
 
 ## Resume value
 

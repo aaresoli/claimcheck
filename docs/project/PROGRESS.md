@@ -789,7 +789,7 @@ The capstone is delivered; this work makes the repo stand on its own for a reade
 - [x] TD.11 Merged to `main` and published at https://aaresoli.github.io/claimcheck/ (Dec 23). Checked live at 1440 and 390 px:
   40 fresh loads without an error, dates drag, invented claims are flagged, and typing sends nothing. Republishing stays manual.
 
-## Second reader and model card (Dec 24, 2026; branch `feat/second-reader`, not merged)
+## Second reader and model card (Dec 24, 2026; branch `feat/second-reader`, merged to `main` the same day)
 
 - [x] SR.1 A local vLLM server as an AI provider (`CLAIMCHECK_LLM=vllm`), and a separate, off-by-default setting for a
   fine-tuned source-linking model with the prompt it was trained on.
@@ -815,3 +815,12 @@ The capstone is delivered; this work makes the repo stand on its own for a reade
 - [x] SR.8 Round 2 and the whole-checker rows filled in on the model card. Better than stock on the locked tests, no clear
   difference in the whole checker (86 against 88 caught without the reader, 95 each with it). It missed the bar set before
   training by one claim, so it stays off by default.
+
+## Speed and slow inputs (Dec 24, 2026)
+
+- [x] SP.1 Rust port assessed and turned down (`docs/RUST_ASSESSMENT.md`).
+- [x] SP.2 TypeScript speedup: about three times faster, every verdict on 250 emails byte-identical.
+- [x] SP.3 Slow inputs fixed, a fixed work limit on proving fixes, one length limit for every way in.
+- [x] SP.4 `npm run build:mcp`: the MCP server as one file.
+- [x] Checks: typecheck, lint, Vitest 1719 passed and 6 skipped, 41 training tests, both builds, Playwright 98/98; old and new code
+  also gave identical results on 5,000 randomly edited emails (65,157 claims).

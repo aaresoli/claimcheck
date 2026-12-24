@@ -97,8 +97,8 @@ beforehand by one claim, so it is off by default. The `/model` page in the app h
 
 - **A check that stays linear.** Every suggested fix is itself verified, which used to mean re-checking the whole email per
   fix. [`incremental.ts`](lib/extract/incremental.ts) re-extracts only what an edit can reach and falls back to a full pass
-  when it can't prove that is enough. A 10,000-character email went from 2.6 s to 0.5 s with all verdicts on 250 emails
-  unchanged, byte for byte.
+  when it can't prove that is enough. A 10,000-character email went from 2.6 s to 0.2 s with all verdicts on 250 emails
+  unchanged, byte for byte. Emails built to be slow stop at a [fixed amount of work](lib/verify/recheck.ts), not a timer.
 - **Exact answers over time.** Verdicts change only where a campaign date crosses the edge of a window, so
   [`authority-plane.ts`](lib/temporal/authority-plane.ts) cuts every send date × every stay date into rectangles and judges
   each once: a few hundred runs, typically, in place of about 20,000 date pairs.

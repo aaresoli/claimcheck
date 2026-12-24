@@ -2563,3 +2563,30 @@ range leaves out zero, and, on this project's own development claims, no drop of
 accepted than the stock model. The first held: 889 to 900 of 902, or +1.2 points (+0.3 to +2.2). The second did not: accuracy
 rose from 817 to 827 of 922, but 2 wrong claims of 129 were accepted against 1. One claim is well within noise, and a bar
 moved after the result is no bar, so `CLAIMCHECK_LINK_MODEL` stays unset by default.
+
+## Speed and slow inputs (Dec 24, 2026)
+
+### No Rust
+A port was assessed and turned down: [`RUST_ASSESSMENT.md`](RUST_ASSESSMENT.md). The time went into the same TypeScript, which
+is now three times faster with every verdict on 250 emails unchanged, byte for byte.
+
+### Input can't choose how long a check takes
+Four kinds of text took seconds to hours. Three were fixed at the cause: HTML is split in one pass, a run of white space is read
+as at most 32 characters (claims keep their places in the text as written), and facts about a sentence are read once.
+`tests/extract/html-tokens.test.ts` and `tests/verify/slow-inputs.test.ts` time each, in processor time, so a busy machine
+can't fail them.
+
+### The work limit counts work, not time
+Proving every suggested fix is still too much for an email of thousands of prices, so the proofs of one email share a limit
+(`RECHECK_WORK`). Past it a claim keeps its verdict and gets "needs a manual rewrite", as when a fix fails its proof: an
+unproven fix is never offered. A timer would be simpler, but then two machines could offer different fixes for the same
+email. A normal email of the largest size uses about a quarter of the limit.
+
+### One length limit for every way in
+The API held a body to 20,000 characters, the rollout page to 50,000 and the review page to nothing. All now use
+`lib/domain/email-size.ts`, which also covers the subject and a hidden preheader taken from HTML. The review and rollout pages
+say what is too long. They don't cut a pasted email short, because a check of half an email looks like a check of all of it.
+
+### The caches trust that a campaign and a registry never change
+The speedup remembers results per campaign, registry and claims object. Every change in the app makes a new object, so nothing goes
+stale. Code that edits one of these in place after a check would get old answers.

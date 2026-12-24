@@ -102,6 +102,7 @@ and date.
 | `npm run export:drafter-prompt` | Render the data-built LLM prompt to `docs/DRAFTER_PROMPT.md` |
 | `npm run voice:extract -- <brandId> <samples…>` | Propose a voice profile from samples (key required; writes proposals only) |
 | `npm run mcp` | Start the read-only stdio MCP server; see [MCP setup](MCP.md) |
+| `npm run build:mcp` | Bundle that server into one file that needs only Node and starts faster |
 | `npm run monitor` | One monitoring run over approved emails (drift, expiry, stale sources → owner alerts); for cron |
 | `npm run test:e2e` | Builds, then runs the Playwright browser and axe accessibility tests (first time: `npx playwright install chromium`) |
 | `DATE_SHIFT_MS=2678400000 NODE_OPTIONS="--require ./scripts/shift-clock.cjs" npx playwright test` | The same tests as if run 31 days later (after `npm run build`), to check the app doesn't depend on today's date |
