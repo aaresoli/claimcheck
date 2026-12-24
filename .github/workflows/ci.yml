@@ -45,6 +45,9 @@ jobs:
       - name: LLM regression gate (recorded model answers, no GPU)
         run: npm run eval:replay
 
+      - name: Training code tests (data, labels, scoring; no GPU)
+        run: python3 -m unittest discover -s training/tests
+
       - name: Run unit and integration tests
         run: npx vitest run
 

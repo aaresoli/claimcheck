@@ -10,11 +10,12 @@ statement it answers `same`, `conflicts` or `not_covered`, and names the records
 **Result: the tuned model did better on the locked tests, but it missed its safety bar by one claim. It is off by
 default.** The second reader in the app is the stock model, not this one.
 
-## Why two rounds
+## The rounds
 
 Round 1 trained the model to answer at once, with no working shown. It unlearned how to reason: with low reasoning
 effort it fell from 96.6% to 67.5% on multi-step claims. Round 2 trains short worked steps first, then the answer.
-This folder holds the round 2 code.
+Round 3 asks whether a much smaller model can do the same job, with the same rows. The steps and tables below are for
+rounds 1 and 2; round 3 has [its own section](#round-3-small-models) and lives in [`small/`](small/README.md).
 
 ## Data
 
@@ -169,7 +170,38 @@ python3 -m unittest discover -s tests
 They take a few seconds and need no GPU, model or packages. They work out the labels a second time from the record text,
 check for leaks and hashes, and test the scoring.
 
-## Pending
+## Round 3: small models
 
-`small/` is the place for round 3: the same job with small Qwen3 models. Its trainer, evaluator and plan are still to
-come. There are no results yet.
+**Question:** can a small tuned model match claims to records as well as the stock 30B model?
+
+The candidates are Qwen3 4B, 1.7B and 0.6B (Apache 2.0). 4B matters most, and the smaller ones are trained only as time
+allows. They learn from the same 642 rows as round 2 and answer the same locked tests.
+
+The bar was written before training ([`plans/round-3.md`](plans/round-3.md)). A small model "matches" the 30B model if, on the
+two locked tests together, the 95% range of its score minus the stock 30B score stays above −2 points. Whatever comes
+out, the app's default does not change.
+
+| | Round 3 |
+| --- | --- |
+| Base weights | full precision (bf16), frozen; round 2 used 4-bit |
+| Adapter | LoRA, rank 16, on the attention and feed-forward layers |
+| Rows and target | as in round 2: worked steps where the model thinks, then the JSON answer |
+| Steps | 4 rows a step, one pass (160 steps planned) |
+| Learning rate | 2e-4, 5 warm-up steps, then cosine to zero |
+| GPU memory cap | 40 GiB, with the same safety code as `train2.py` |
+| Long rows | some layers are computed again in the backward pass, to stay inside the memory budget |
+
+Results on the two locked tests together, 902 claims. "Stock" is the better of two ways to ask the untrained model: with
+and without thinking.
+
+<!-- Fill in from data/small-models.json. Use "not run" for a model that was not trained. -->
+
+| Model | Stock | Tuned | Tuned minus stock 30B, 95% range | Matches the 30B? | Wrong claims accepted, tuned | Seconds per prompt |
+| --- | --- | --- | --- | --- | --- | --- |
+| Muse Glimmer 1.5 30B (reference) | 889 | – | – | – | stock: 3 of 513 | 2.4 |
+| Qwen3 4B | pending | pending | pending | pending | pending | pending |
+| Qwen3 1.7B | pending | pending | pending | pending | pending | pending |
+| Qwen3 0.6B | pending | pending | pending | pending | pending | pending |
+
+"Pending" means that no result is recorded here, not that a run is under way. How to run it, and the results on the
+project's own claims, are in [`small/README.md`](small/README.md).

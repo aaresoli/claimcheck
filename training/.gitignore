@@ -8,6 +8,9 @@ venv/
 /results/
 /adapter*/
 /round*/
+/small/cache/
+/small/results/
+/small/runs/
 *.safetensors
 
 # Run state
