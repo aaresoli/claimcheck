@@ -146,6 +146,13 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
             The original corpus ({file.main.metrics.emails} emails: {file.main.emails.filter((e) => e.kind !== "control").length} with planted mistakes + {file.main.emails.filter((e) => e.kind === "control").length} clean
             controls), sponsor-feedback cases ({file.v2?.metrics.emails ?? 0} emails), and {tabs.filter((t) => t.key.startsWith("holdout")).length} available holdout sets are reported separately. Last run{" "}
             {new Date(file.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · {file.mode} mode{file.model ? ` · model ${file.model}` : ""} · {origin === "runtime" ? "run from this app" : "saved results file"}.
+            <span className="mt-2 block">
+              A fine-tuned model for finding a claim&apos;s source is measured separately, on{" "}
+              <Link href="/model" className="text-accent underline underline-offset-2">
+                its own page
+              </Link>
+              .
+            </span>
           </>
         }
         actions={

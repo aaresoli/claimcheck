@@ -1,0 +1,123 @@
+{
+  "updated": "2026-12-24",
+  "model": {
+    "name": "Muse Glimmer 1.5 30B",
+    "note": "It runs on a local server, so email text is not sent to a cloud service."
+  },
+  "rounds": [
+    {
+      "name": "Round 1",
+      "title": "Answers without reasoning",
+      "summary": "The model was trained to name the matching record at once, with no working shown.",
+      "setup": {
+        "method": "LoRA, rank 16, on the language layers of the 4-bit model (95.8 million trained values)",
+        "data": "423 synthetic examples about made-up hotels, with 11,216 labeled statements. Code wrote every label. A third of the examples were phrased by the stock model itself.",
+        "used": "132 of the 423, once each: 66 steps of 2, until the time ran out",
+        "target": "The answer only",
+        "time": "40 minutes on one DGX Spark"
+      },
+      "comparisons": [
+        {
+          "test": "Multi-step claims, answered at once",
+          "detail": "Totals, savings and stays across two months, for hotels and wordings not in the training data. 40 prompts.",
+          "result": {
+            "claims": 469,
+            "stock": { "right": 309, "range": [61.6, 70.1] },
+            "tuned": { "right": 322, "range": [64.6, 72.7] },
+            "changeRange": [-1.7, 7.1],
+            "wrongAccepted": { "of": 284, "stock": 119, "tuned": 101 }
+          }
+        },
+        {
+          "test": "Hard single claims, answered at once",
+          "detail": "Fees, discounts, deadlines and limits, for hotels not in the training data. 40 prompts.",
+          "result": {
+            "claims": 366,
+            "stock": { "right": 327, "range": [86.2, 92.3] },
+            "tuned": { "right": 334, "range": [88.0, 94.2] },
+            "changeRange": [-1.9, 5.8],
+            "wrongAccepted": { "of": 195, "stock": 20, "tuned": 10 }
+          }
+        },
+        {
+          "test": "Claims from this project’s test emails, answered at once",
+          "detail": "Taken from the development sets, which had been read before. 16 prompts.",
+          "result": {
+            "claims": 93,
+            "stock": { "right": 86, "range": [82.6, 100] },
+            "tuned": { "right": 85, "range": [83.9, 98.2] },
+            "changeRange": [-6.8, 4.3],
+            "wrongAccepted": { "of": 16, "stock": 0, "tuned": 2 }
+          }
+        },
+        {
+          "test": "Multi-step claims, with normal thinking",
+          "detail": "The first 20 prompts of the first test, with the model free to reason as it usually does.",
+          "result": {
+            "claims": 234,
+            "stock": { "right": 226, "range": [94.8, 98.3] },
+            "tuned": { "right": 158, "range": [62.7, 72.5] },
+            "changeRange": [-33.8, -24.1],
+            "wrongAccepted": { "of": 145, "stock": 0, "tuned": 56 }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Round 2",
+      "title": "Short worked steps, then the answer",
+      "summary": "The model is trained to write out its working before it answers, because round 1 showed what happens without it.",
+      "setup": {
+        "method": "pending",
+        "data": "pending",
+        "used": "pending",
+        "target": "pending",
+        "time": "pending"
+      },
+      "comparisons": [
+        {
+          "test": "Multi-step claims, with normal thinking",
+          "detail": "New questions, about hotels that are not in the training data.",
+          "result": "pending"
+        },
+        {
+          "test": "Hard single claims, with normal thinking",
+          "detail": "New questions, about hotels that are not in the training data.",
+          "result": "pending"
+        },
+        {
+          "test": "Claims from this project’s test emails, with normal thinking",
+          "detail": "Taken from the development sets, which had been read before.",
+          "result": "pending"
+        }
+      ]
+    }
+  ],
+  "checker": {
+    "set": "pending",
+    "rows": [
+      { "linking": "none", "passes": false, "secondReader": false, "totals": "pending" },
+      { "linking": "stock", "passes": true, "secondReader": false, "totals": "pending" },
+      { "linking": "tuned", "passes": true, "secondReader": false, "totals": "pending" },
+      { "linking": "stock", "passes": true, "secondReader": true, "totals": "pending" },
+      { "linking": "tuned", "passes": true, "secondReader": true, "totals": "pending" }
+    ],
+    "tunedAgainstStock": "pending"
+  },
+  "failures": [
+    {
+      "title": "Round 1 unlearned how to think",
+      "text": "Every training answer came without working, so the model stopped working things out. With normal thinking switched on, it went from almost always right to wrong on about one claim in three, and it accepted wrong claims the stock model had refused."
+    },
+    {
+      "title": "Round 1 saw under a third of its data",
+      "text": "Training stopped on a time limit. A longer run might have done better at instant answers, but it would still have taught answers without working."
+    }
+  ],
+  "limits": [
+    "There is little room to improve. With normal thinking, the stock model already matched 450 of 469 multi-step claims and 361 of 366 hard single claims.",
+    "The training and test questions come from the same programs. The hotels, and in the multi-step test the wordings, are new; the kinds of question mostly are not.",
+    "Each round is one training run. The 95% ranges cover which questions happened to be asked, not how a second run might turn out.",
+    "The model only proposes a record. Fixed rules decide whether it counts, so better matching doesn’t have to mean a better checker."
+  ]
+}

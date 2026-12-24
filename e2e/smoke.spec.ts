@@ -53,6 +53,7 @@ test("every page renders", async ({ page }) => {
     ["/approved", "Approval is a point in time"],
     ["/evaluate", "How well does ClaimCheck catch planted mistakes?"],
     ["/evaluate/rubric", "Brand voice rubric"],
+    ["/model", "What fine-tuning did for source linking"],
     ["/how-it-works", "An independent, deterministic verifier"],
     ["/why", "Companies answer for what their ads"],
     ["/impact", "What the measured numbers would mean for review time"],
