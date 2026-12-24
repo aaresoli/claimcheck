@@ -1,7 +1,7 @@
 import type { Campaign, Claim, ClaimCategory, LegalRuleValue, Region, Source, SourceOf } from "@/lib/domain/schemas";
 import type { Registry } from "@/lib/domain/registry";
 import { assessSource, type SourceAssessment } from "@/lib/scope/assess";
-import { mandatoryFee, priceComparables, type PriceComparable, type VerifyContext } from "./candidates";
+import { mandatoryFee, ofType, priceComparables, type PriceComparable, type VerifyContext } from "./candidates";
 import { roomTypeKey } from "@/lib/extract/rules";
 import { formatMoney } from "@/lib/format";
 import { claimsInSentence } from "./claim-index";
@@ -11,12 +11,23 @@ import { claimsInSentence } from "./claim-index";
  * evaluates these rules before anything else; a legal result overrides every other check (decision-table rows 1–2).
  */
 
+type RuleSetCampaign = Pick<Campaign, "sendDate" | "brandId" | "propertyId" | "bookingWindow" | "stayWindow">;
+const ruleSets = new WeakMap<RuleSetCampaign, WeakMap<Registry, Map<Region, Array<SourceOf<"legal_rule">>>>>();
+
 /** Pure: the legal rule set for a region tag — approved legal rules in force on the send date and scoped to that region. */
-export function legalRuleSet(region: Region, campaign: Pick<Campaign, "sendDate" | "brandId" | "propertyId" | "bookingWindow" | "stayWindow">, registry: Registry): Array<SourceOf<"legal_rule">> {
-  const c: Campaign = { ...campaign, region, audience: "", offerIntent: "" };
-  return registry.sources.filter(
-    (s): s is SourceOf<"legal_rule"> => s.claimType === "legal_rule" && s.value.ruleKind !== "substantiation" && assessSource(s, c, registry.participation).valid,
-  );
+export function legalRuleSet(region: Region, campaign: RuleSetCampaign, registry: Registry): Array<SourceOf<"legal_rule">> {
+  let byRegistry = ruleSets.get(campaign);
+  if (!byRegistry) ruleSets.set(campaign, (byRegistry = new WeakMap()));
+  let byRegion = byRegistry.get(registry);
+  if (!byRegion) byRegistry.set(registry, (byRegion = new Map()));
+  let rules = byRegion.get(region);
+  if (!rules) {
+    const c: Campaign = { ...campaign, region, audience: "", offerIntent: "" };
+    rules = ofType({ registry }, "legal_rule").filter((s) => s.value.ruleKind !== "substantiation" && assessSource(s, c, registry.participation).valid);
+    Object.freeze(rules);
+    byRegion.set(region, rules);
+  }
+  return rules;
 }
 
 type Cand = { source: Source; assessment: SourceAssessment; relation: "match" | "mismatch"; sourceValue: string };

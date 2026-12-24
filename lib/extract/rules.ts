@@ -31,7 +31,7 @@ import {
   extractUrgency,
 } from "./new-families";
 import { unverifiedDetails } from "./detail-net";
-import { ANY_PRICE_SOURCE, CLAUSE_BREAK, EDGE_WORDS, escapeRegExp, findPhrase, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
+import { allMatches, pluralMatches, ANY_PRICE_SOURCE, CLAUSE_BREAK, EDGE_WORDS, escapeRegExp, findPhrase, normalizeTextWithOffsets, splitSentences, type Sentence } from "./text";
 
 interface ExtractOptionsBase {
   registry?: Registry;
@@ -159,7 +159,7 @@ function unaccountedWording(s: Sentence, text: string, claims: RawClaim[], accou
   const out: RawClaim[] = [];
   const inside = claims.map((c) => ({ ...c, start: c.start - s.start, end: c.end - s.start }));
   for (const { re, kind } of RISK_WORDING) {
-    for (const m of text.matchAll(re)) {
+    for (const m of allMatches(text, re)) {
       if (kind === "price") {
         const beforeMatch = text.slice(Math.max(0, m.index! - 30), m.index!);
         if (DIRECTLY_NEGATED_PRICE.test(beforeMatch)) continue;
@@ -220,8 +220,14 @@ export function unreviewedSentences(sentences: Sentence[], claims: RawClaim[], r
 }
 
 /** Room type names compare without qualifiers: "King (weekday)" is a King. */
+const roomTypeKeys = new Map<string, string>();
 export function roomTypeKey(roomType: string): string {
-  return roomType.replace(/\s*\(.*?\)\s*/g, " ").trim().toLowerCase();
+  let key = roomTypeKeys.get(roomType);
+  if (key === undefined) {
+    if (roomTypeKeys.size > 1_000) roomTypeKeys.clear();
+    roomTypeKeys.set(roomType, (key = roomType.replace(/\s*\(.*?\)\s*/g, " ").trim().toLowerCase()));
+  }
+  return key;
 }
 
 /**
@@ -232,8 +238,7 @@ function roomTypeHits(text: string, sentence: Sentence | undefined, roomTypes: s
   if (!sentence) return [];
   const hits: Array<{ start: number; end: number; name: string }> = [];
   for (const name of roomTypes) {
-    const re = new RegExp(`(?<![\\w])${escapeRegExp(name)}s?(?![\\w])`, "gi");
-    for (const m of text.slice(sentence.start, sentence.end).matchAll(re)) hits.push({ start: sentence.start + m.index!, end: sentence.start + m.index! + m[0].length, name });
+    for (const m of pluralMatches(text.slice(sentence.start, sentence.end), name)) hits.push({ start: sentence.start + m.index!, end: sentence.start + m.index! + m[0].length, name });
   }
   return hits
     .sort((a, b) => b.end - b.start - (a.end - a.start))
@@ -270,7 +275,7 @@ const CONJUNCT = /\s(?:and|but|while|whereas)\s|\s?&\s|\//i;
 /** The months a stretch of text names (1–12), "this month" read as the send date's month; null if it can't be read. */
 function monthsIn(text: string, sendDate: string | undefined): number[] | null {
   const out = new Set<number>();
-  for (const m of text.matchAll(MONTH_RE)) {
+  for (const m of allMatches(text, MONTH_RE)) {
     const word = m[1].toLowerCase();
     if (word.startsWith("this")) {
       if (!sendDate) return null;
@@ -330,7 +335,7 @@ function conjunctMonth(clause: string, start: number, end: number, sendDate: str
   const parts: Array<{ lo: number; hi: number; text: string }> = [];
   let at = 0;
   const re = new RegExp(CONJUNCT.source, "gi");
-  for (const m of clause.matchAll(re)) {
+  for (const m of allMatches(clause, re)) {
     parts.push({ lo: at, hi: m.index!, text: clause.slice(at, m.index!) });
     at = m.index! + m[0].length;
   }
@@ -409,6 +414,16 @@ function sentenceIndex(sentences: Sentence[], offset: number): number {
   return s ? s.index : sentences.length - 1;
 }
 
+const tables = new WeakMap<Registry, { roomTypes: string[]; sourceById: Map<string, Source> }>();
+function registryTables(registry: Registry) {
+  let t = tables.get(registry);
+  if (!t) {
+    const roomTypes = [...new Set(registry.sources.flatMap((s) => (s.claimType === "rate" ? [roomTypeKey(s.value.roomType)] : [])))];
+    tables.set(registry, (t = { roomTypes, sourceById: new Map(registry.sources.map((s) => [s.id, s])) }));
+  }
+  return t;
+}
+
 /** Rule-based claim extraction for one email part. */
 export function extractPart(text: string, part: EmailPart, opts: ExtractOptions): Claim[] {
   const registry = opts.registry ?? staticRegistry;
@@ -453,7 +468,7 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions)
     const i = sentenceIndex(sentences, c.start);
     refsBySentence.set(i, [...new Set([...(refsBySentence.get(i) ?? []), ...c.refs])]);
   }
-  const sourceById = new Map(registry.sources.map((s) => [s.id, s]));
+  const { sourceById } = registryTables(registry);
 
   // Offer conditions filtering (R6.5 item 3)
   const validKept = kept.filter((c) => {
@@ -483,12 +498,12 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions)
 
   if (opts.safetyNet !== false) validKept.push(...unreviewedSentences(sentences, validKept, registry));
   if (opts.safetyNet !== false) {
-    const roomTypeNames = [...new Set(registry.sources.flatMap((s) => (s.claimType === "rate" ? [roomTypeKey(s.value.roomType)] : [])))];
+    const roomTypeNames = registryTables(registry).roomTypes;
     validKept.push(...unverifiedDetails(normalized, sentences, validKept, NET_QUALIFIER, NET_FOOTER, roomTypeNames));
   }
   validKept.sort((a, b) => a.start - b.start);
 
-  const roomTypes = [...new Set(registry.sources.flatMap((s) => (s.claimType === "rate" ? [roomTypeKey(s.value.roomType)] : [])))];
+  const roomTypes = registryTables(registry).roomTypes;
 
   return validKept.map((c) => {
     const si = sentenceIndex(sentences, c.start);

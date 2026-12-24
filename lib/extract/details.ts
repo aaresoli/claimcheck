@@ -1,3 +1,4 @@
+import { allMatches, sentenceMemo } from "./text";
 /**
  * Unverified detail beside a claim (safety net, see docs/DECISIONS.md): wording that adds a schedule, a universal or exclusive
  * promise, an inclusion or a bare quantity to a sentence whose other claims are checked. A claim is verified on its
@@ -21,6 +22,11 @@ const WORD_NUMBERS: Record<string, number> = {
   fifteen: 15, twenty: 20, thirty: 30, forty: 40, "forty-five": 45, fifty: 50, sixty: 60, ninety: 90, hundred: 100,
 };
 const NUM = `(?:\\d+(?:[.,]\\d+)?|${Object.keys(WORD_NUMBERS).join("|")})`;
+const EVERY_N = new RegExp(String.raw`\bevery\s+(${NUM})\s+(minutes?|mins?|hours?)\b`, "gi");
+const NUM_WORD = new RegExp(String.raw`(?<![\w.])${NUM}(?![\w])`, "gi");
+const NUM_FIRST = new RegExp(String.raw`^${NUM}`, "i");
+const NUM_ANY = new RegExp(String.raw`(?<![\w.])${NUM}`, "i");
+const NUM_COUNT = new RegExp(String.raw`(?<![\w.])${NUM}(?![\w%])`, "gi");
 
 /** A clock time: "9 pm", "4:30 a.m.", "23:00", "noon", "midnight". */
 const AMPM = String.raw`(?:[ap]\.m\.|[ap]m\b)`;
@@ -87,7 +93,7 @@ const PATTERNS: Array<{ kind: DetailKind; re: RegExp }> = [
 export function findDetails(text: string): DetailMatch[] {
   const all: DetailMatch[] = [];
   PATTERNS.forEach(({ kind, re }) => {
-    for (const m of text.matchAll(re)) {
+    for (const m of allMatches(text, re)) {
       const raw = m[0].replace(/\s+$/, "");
       if (raw) all.push({ start: m.index!, end: m.index! + raw.length, kind });
     }
@@ -154,16 +160,19 @@ function timeMinutes(raw: string): number | undefined {
 export function clockTimeSpans(text: string): Array<{ start: number; end: number }> {
   const t = text.toLowerCase();
   const out = [...t.matchAll(TIME_RE)].map((m) => ({ start: m.index!, end: m.index! + m[0].length }));
-  for (const m of t.matchAll(/\b(\d{1,2}(?::\d{2})?)\s*(?:[-–—]|to|until|till)\s*\d{1,2}(?::\d{2})?\s?[ap]\.?m\b/g)) {
+  for (const m of allMatches(t, /\b(\d{1,2}(?::\d{2})?)\s*(?:[-–—]|to|until|till)\s*\d{1,2}(?::\d{2})?\s?[ap]\.?m\b/g)) {
     out.push({ start: m.index!, end: m.index! + m[1].length });
   }
   return out;
 }
 
-export function parseSchedule(text: string): Schedule {
+const schedules = sentenceMemo<Schedule>();
+export const parseSchedule = (text: string): Schedule => schedules.get(text, () => readSchedule(text));
+
+function readSchedule(text: string): Schedule {
   const t = text.toLowerCase();
   const days = new Set<number>();
-  for (const m of t.matchAll(DAY_RANGE_RE)) {
+  for (const m of allMatches(t, DAY_RANGE_RE)) {
     let d = DAY_INDEX[m[1]];
     const end = DAY_INDEX[m[2]];
     for (let i = 0; i < 7; i++) {
@@ -172,15 +181,15 @@ export function parseSchedule(text: string): Schedule {
       d = (d + 1) % 7;
     }
   }
-  for (const m of t.matchAll(DAY_RE)) days.add(DAY_INDEX[m[1]]);
+  for (const m of allMatches(t, DAY_RE)) days.add(DAY_INDEX[m[1]]);
   const times = [...t.matchAll(TIME_RE)].map((m) => timeMinutes(m[0])).filter((x): x is number => x !== undefined);
   // "5 to 6 pm": the first end takes the second's am/pm.
-  for (const m of t.matchAll(/\b(\d{1,2}(?::\d{2})?)\s*(?:[-–—]|to|until|till)\s*\d{1,2}(?::\d{2})?\s?([ap])\.?m\b/g)) {
+  for (const m of allMatches(t, /\b(\d{1,2}(?::\d{2})?)\s*(?:[-–—]|to|until|till)\s*\d{1,2}(?::\d{2})?\s?([ap])\.?m\b/g)) {
     const first = timeMinutes(`${m[1]}${m[2]}m`);
     if (first !== undefined && !times.includes(first)) times.push(first);
   }
   const intervals: number[] = [];
-  for (const m of t.matchAll(new RegExp(String.raw`\bevery\s+(${NUM})\s+(minutes?|mins?|hours?)\b`, "gi"))) {
+  for (const m of allMatches(t, EVERY_N)) {
     const n = numberValue(m[1]);
     if (n !== undefined) intervals.push(/^h/.test(m[2]) ? n * 60 : n);
   }
@@ -199,7 +208,7 @@ export function parseSchedule(text: string): Schedule {
 /** Numbers stated in a text, digits and number words ("Four meeting rooms" → 4). */
 export function quantitiesIn(text: string): number[] {
   const out: number[] = [];
-  for (const m of text.matchAll(new RegExp(String.raw`(?<![\w.])${NUM}(?![\w])`, "gi"))) {
+  for (const m of allMatches(text, NUM_WORD)) {
     const n = numberValue(m[0]);
     if (n !== undefined) out.push(n);
   }
@@ -208,7 +217,7 @@ export function quantitiesIn(text: string): number[] {
 
 /** The number a quantity detail states ("three floors" → 3). */
 export function quantityOf(detail: string): number | undefined {
-  const m = new RegExp(String.raw`^${NUM}`, "i").exec(detail.trim());
+  const m = NUM_FIRST.exec(detail.trim());
   return m ? numberValue(m[0]) : undefined;
 }
 
@@ -250,7 +259,7 @@ function countAt(words: string[], i: number): Count | undefined {
 
 /** The unit a quantity detail counts ("three floors" → floor, "a 2-night stay" → night, "one per guest" → a ratio). */
 export function quantityUnit(detail: string): Count | undefined {
-  const m = new RegExp(String.raw`(?<![\w.])${NUM}`, "i").exec(detail);
+  const m = NUM_ANY.exec(detail);
   if (!m) return undefined;
   const words = wordsAfter(detail, m.index + m[0].length);
   for (let i = 0; i < words.length; i++) {
@@ -267,7 +276,7 @@ export function quantityUnit(detail: string): Count | undefined {
  */
 export function quantitiesCounting(text: string, count: Count): number[] {
   const out: number[] = [];
-  for (const m of text.matchAll(new RegExp(String.raw`(?<![\w.])${NUM}(?![\w%])`, "gi"))) {
+  for (const m of allMatches(text, NUM_COUNT)) {
     const words = wordsAfter(text, m.index + m[0].length);
     const n = numberValue(m[0]);
     if (n === undefined) continue;

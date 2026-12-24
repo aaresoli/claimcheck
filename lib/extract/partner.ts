@@ -3,42 +3,24 @@ import type { PartnerAgreementValue, ProtectedMarkValue, SourceOf } from "@/lib/
 import type { Registry } from "@/lib/domain/registry";
 import type { RawClaim } from "./families";
 import { PRIORITY } from "./priorities";
-import { cachedRegExp, escapeRegExp } from "./text";
+import { allMatches, boundaryMatches, wordMatches, cachedRegExp, escapeRegExp } from "./text";
 
 const key = (s: string) => s.normalize("NFKC").toLowerCase().trim();
 const CAPITALIZED_ENTITY = /^\p{Lu}[\p{L}\p{M}\d'’.-]*(?:[ \t]+(?:(?:&|and)[ \t]+)?\p{Lu}[\p{L}\p{M}\d'’.-]*)*/u;
 const ATTRIBUTED_ENTITY = /\b(?:by|with|featuring|courtesy of|powered by)[ \t]+(\p{Lu}[\p{L}\p{M}\d'’.-]*(?:[ \t]+(?:(?:&|and)[ \t]+)?\p{Lu}[\p{L}\p{M}\d'’.-]*){1,3})\b/gu;
 const PARTNER_USE_PREFIX = /(?:\b[\p{L}\p{M}\d-]+[ \t]+){1,5}(?:by|with|from)[ \t]+$/iu;
 
-/**
- * Rule-based extraction for partner agreements, protected marks, listed third-party brands,
- * and commercial affiliation wording (IP_POLICY.md).
- */
-export function extractPartnerMarks(text: string, registry: Registry): RawClaim[] {
-  const out: RawClaim[] = [];
+const namesOf = new WeakMap<Registry, ReturnType<typeof readNames>>();
+/** The names the affiliation rules compare with, read from the registry once. */
+function partnerNames(registry: Registry) {
+  let names = namesOf.get(registry);
+  if (!names) namesOf.set(registry, (names = readNames(registry)));
+  return names;
+}
+
+function readNames(registry: Registry) {
   const sources = registry.sources;
   const rights = sources.filter((s): s is SourceOf<"partner_mark"> => s.claimType === "partner_mark");
-
-  // Collect generic approved alternatives from protected marks (e.g. "game day", "tournament season", "awards season")
-  const approvedAlternatives: string[] = [];
-  for (const s of rights) {
-    if (s.value.kind === "protected_mark" && s.value.approvedAlternative) {
-      approvedAlternatives.push(s.value.approvedAlternative.toLowerCase());
-    }
-  }
-
-  // Spans of approved alternatives that should NEVER be extracted as IP claims
-  const alternativeSpans: Array<{ start: number; end: number }> = [];
-  for (const alt of approvedAlternatives) {
-    const re = cachedRegExp(`\\b${escapeRegExp(alt)}\\b`, "gi");
-    for (const m of text.matchAll(re)) {
-      alternativeSpans.push({ start: m.index!, end: m.index! + m[0].length });
-    }
-  }
-
-  const isInsideAlternative = (start: number, end: number) =>
-    alternativeSpans.some((a) => start < a.end && a.start < end);
-
   // 1. Commercial affiliation wording:
   // Cues: "official hotel partner of", "in partnership with", etc.
   // Matched span: from cue start to end of partner/entity name.
@@ -69,8 +51,40 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
 
   const cuePattern = AFFILIATION_CUES.map((c) => escapeRegExp(c).replace(/ +/g, "\\s+")).join("|");
   const cueRe = cachedRegExp(`\\b(${cuePattern})\\s+`, "gi");
+  return { uniqueEntities, knownKeys, selfNames, cueRe };
+}
 
-  for (const cm of text.matchAll(cueRe)) {
+/**
+ * Rule-based extraction for partner agreements, protected marks, listed third-party brands,
+ * and commercial affiliation wording (IP_POLICY.md).
+ */
+export function extractPartnerMarks(text: string, registry: Registry): RawClaim[] {
+  const out: RawClaim[] = [];
+  const sources = registry.sources;
+  const rights = sources.filter((s): s is SourceOf<"partner_mark"> => s.claimType === "partner_mark");
+
+  // Collect generic approved alternatives from protected marks (e.g. "game day", "tournament season", "awards season")
+  const approvedAlternatives: string[] = [];
+  for (const s of rights) {
+    if (s.value.kind === "protected_mark" && s.value.approvedAlternative) {
+      approvedAlternatives.push(s.value.approvedAlternative.toLowerCase());
+    }
+  }
+
+  // Spans of approved alternatives that should NEVER be extracted as IP claims
+  const alternativeSpans: Array<{ start: number; end: number }> = [];
+  for (const alt of approvedAlternatives) {
+    for (const m of boundaryMatches(text, alt)) {
+      alternativeSpans.push({ start: m.index!, end: m.index! + m[0].length });
+    }
+  }
+
+  const isInsideAlternative = (start: number, end: number) =>
+    alternativeSpans.some((a) => start < a.end && a.start < end);
+
+  const { uniqueEntities, knownKeys, selfNames, cueRe } = partnerNames(registry);
+
+  for (const cm of allMatches(text, cueRe)) {
     const cueStart = cm.index!;
     const afterCueIndex = cueStart + cm[0].length;
     const remainder = text.slice(afterCueIndex);
@@ -146,7 +160,7 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
   // Commercial attribution to an unfamiliar multiword proper name still needs
   // a rights check. This catches names absent from the finite rights register
   // without memorizing the names in a test email.
-  for (const m of text.matchAll(ATTRIBUTED_ENTITY)) {
+  for (const m of allMatches(text, ATTRIBUTED_ENTITY)) {
     const entity = m[1];
     if (knownKeys.has(key(entity)) || selfNames.has(key(entity))) continue;
     const preMatch = text.slice(Math.max(0, m.index! - 15), m.index!);
@@ -172,8 +186,7 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
     const val = s.value as PartnerAgreementValue;
     // Exact approvedCopy
     if (val.approvedCopy) {
-      const re = cachedRegExp(`(?<![\\w])${escapeRegExp(val.approvedCopy)}(?![\\w])`, "gi");
-      for (const m of text.matchAll(re)) {
+      for (const m of wordMatches(text, val.approvedCopy)) {
         const start = m.index!;
         const end = start + m[0].length;
         if (isInsideAlternative(start, end)) continue;
@@ -200,8 +213,7 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
       .sort((a, b) => b.length - a.length);
 
     for (const pTerm of partnerTerms) {
-      const re = cachedRegExp(`(?<![\\w])${escapeRegExp(pTerm)}(?![\\w])`, "gi");
-      for (const m of text.matchAll(re)) {
+      for (const m of wordMatches(text, pTerm)) {
         const start = m.index!;
         const end = start + m[0].length;
         if (isInsideAlternative(start, end)) continue;
@@ -249,8 +261,7 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
       .sort((a, b) => b.length - a.length);
 
     for (const term of terms) {
-      const re = cachedRegExp(`(?<![\\w])${escapeRegExp(term)}(?![\\w])`, "gi");
-      for (const m of text.matchAll(re)) {
+      for (const m of wordMatches(text, term)) {
         const start = m.index!;
         const end = start + m[0].length;
         if (isInsideAlternative(start, end)) continue;
@@ -280,8 +291,7 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
       .sort((a, b) => b.length - a.length);
 
     for (const term of terms) {
-      const re = cachedRegExp(`(?<![\\w])${escapeRegExp(term)}(?![\\w])`, "gi");
-      for (const m of text.matchAll(re)) {
+      for (const m of wordMatches(text, term)) {
         const start = m.index!;
         const end = start + m[0].length;
         if (isInsideAlternative(start, end)) continue;
@@ -304,8 +314,7 @@ export function extractPartnerMarks(text: string, registry: Registry): RawClaim[
 
   // 5. Unregistered third-party consumer brands
   for (const brand of UNREGISTERED_THIRD_PARTY_BRANDS) {
-    const re = cachedRegExp(`(?<![\\w])${escapeRegExp(brand)}(?![\\w])`, "gi");
-    for (const m of text.matchAll(re)) {
+    for (const m of wordMatches(text, brand)) {
       const start = m.index!;
       const end = start + m[0].length;
       if (isInsideAlternative(start, end)) continue;

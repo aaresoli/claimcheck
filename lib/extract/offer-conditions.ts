@@ -1,3 +1,4 @@
+import { allMatches } from "./text";
 import type { DayOfWeek, Source } from "@/lib/domain/schemas";
 import type { RawClaim } from "./families";
 import type { Sentence } from "./text";
@@ -72,6 +73,83 @@ function buildDayRange(startDay: DayOfWeek, endDay: DayOfWeek): DayOfWeek[] {
   return res;
 }
 
+const DAY_NAME_RE = "Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sun|Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|Sat";
+const DAY_PHRASE_PATTERNS: Array<{
+  re: RegExp;
+  getDays: (m: RegExpMatchArray) => DayOfWeek[];
+}> = [
+  {
+    re: new RegExp(`\\b(${DAY_NAME_RE})\\s*(?:[–\\-]|to)\\s*(${DAY_NAME_RE})\\b`, "gi"),
+    getDays: (m) => {
+      const s = DAY_MAP[m[1].toLowerCase()];
+      const e = DAY_MAP[m[2].toLowerCase()];
+      return s && e ? buildDayRange(s, e) : [];
+    },
+  },
+  {
+    re: new RegExp(`\\b(${DAY_NAME_RE})\\s*(?:and|&|or|\\/)\\s*(${DAY_NAME_RE})\\b`, "gi"),
+    getDays: (m) => {
+      const d1 = DAY_MAP[m[1].toLowerCase()];
+      const d2 = DAY_MAP[m[2].toLowerCase()];
+      return d1 && d2 ? [d1, d2] : [];
+    },
+  },
+  {
+    re: /\bweeknights?\b/gi,
+    getDays: () => ["sun", "mon", "tue", "wed", "thu"],
+  },
+  {
+    re: /\bweekdays?\b/gi,
+    getDays: () => ["sun", "mon", "tue", "wed", "thu"],
+  },
+  {
+    re: /\bweekends?\b/gi,
+    getDays: () => ["fri", "sat"],
+  },
+  {
+    // "any night" is every night, unless it is bounded: "any night from Sunday through Thursday".
+    re: new RegExp(`\\b(?:any|every)\\s+night(?:\\s+(?:from|between)\\s+(${DAY_NAME_RE})\\s*(?:[–\\-]|to|through|thru|and)\\s*(${DAY_NAME_RE}))?\\b`, "gi"),
+    getDays: (m) => {
+      if (!m[1]) return [...ALL_DAYS];
+      const s = DAY_MAP[m[1].toLowerCase()];
+      const e = DAY_MAP[m[2].toLowerCase()];
+      return s && e ? buildDayRange(s, e) : [];
+    },
+  },
+  {
+    re: /\b(?:seven|7)\s+nights\s+a\s+week\b/gi,
+    getDays: () => [...ALL_DAYS],
+  },
+  {
+    re: new RegExp(`\\b(${DAY_NAME_RE})\\b`, "gi"),
+    getDays: (m) => {
+      const d = DAY_MAP[m[1].toLowerCase()];
+      return d ? [d] : [];
+    },
+  },
+];
+
+const REFUND_PATTERNS: Array<{
+  re: RegExp;
+  refundable: boolean;
+}> = [
+  { re: new RegExp("\\bfree\\s+" + "cancellation\\b", "gi"), refundable: true },
+  { re: /\bfully\s+refundable\b/gi, refundable: true },
+  { re: /\bcancel\s+anytime\b/gi, refundable: true },
+  { re: /\bcancel\s+for\s+free\b/gi, refundable: true },
+  { re: /\bflexible\s+cancellation\b/gi, refundable: true },
+  { re: /\bprepaid\s+(?:and|&)\s+non-?refundable\b/gi, refundable: false },
+  { re: /\bnon-?refundable\b/gi, refundable: false },
+  { re: /\bprepaid\b/gi, refundable: false },
+];
+
+const NUM_WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|twenty-one|thirty";
+const ADV_AHEAD = new RegExp(
+  `(?:(?:(?:even\\s+when|when|if)\\s+(?:you\\s+)?)?(?:book|booking|booked|reserve|reserving|reserved)\\s+)?((?:at\\s+least\\s+)?(?:(?:\\d+|${NUM_WORDS})\\s+days?|(?:a|one|two|three|four|\\d+)\\s+weeks?)\\s+(?:ahead|in\\s+advance|before\\s+(?:arrival|check-in|your\\s+stay)))`,
+  "gi",
+);
+const ADV_DAY = new RegExp(`\\b(\\d+|${NUM_WORDS})-day\\s+advance\\s+purchase\\b`, "gi");
+
 export function extractOfferConditions(
   text: string,
   _sentences: Sentence[],
@@ -108,64 +186,8 @@ export function extractOfferConditions(
   // - "any night", "every night", "seven nights a week", "7 nights a week"
   // - single days: "Friday", "Saturday", etc.
 
-  const DAY_NAME_RE = "Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sun|Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|Sat";
-  const DAY_PHRASE_PATTERNS: Array<{
-    re: RegExp;
-    getDays: (m: RegExpMatchArray) => DayOfWeek[];
-  }> = [
-    {
-      re: new RegExp(`\\b(${DAY_NAME_RE})\\s*(?:[–\\-]|to)\\s*(${DAY_NAME_RE})\\b`, "gi"),
-      getDays: (m) => {
-        const s = DAY_MAP[m[1].toLowerCase()];
-        const e = DAY_MAP[m[2].toLowerCase()];
-        return s && e ? buildDayRange(s, e) : [];
-      },
-    },
-    {
-      re: new RegExp(`\\b(${DAY_NAME_RE})\\s*(?:and|&|or|\\/)\\s*(${DAY_NAME_RE})\\b`, "gi"),
-      getDays: (m) => {
-        const d1 = DAY_MAP[m[1].toLowerCase()];
-        const d2 = DAY_MAP[m[2].toLowerCase()];
-        return d1 && d2 ? [d1, d2] : [];
-      },
-    },
-    {
-      re: /\bweeknights?\b/gi,
-      getDays: () => ["sun", "mon", "tue", "wed", "thu"],
-    },
-    {
-      re: /\bweekdays?\b/gi,
-      getDays: () => ["sun", "mon", "tue", "wed", "thu"],
-    },
-    {
-      re: /\bweekends?\b/gi,
-      getDays: () => ["fri", "sat"],
-    },
-    {
-      // "any night" is every night, unless it is bounded: "any night from Sunday through Thursday".
-      re: new RegExp(`\\b(?:any|every)\\s+night(?:\\s+(?:from|between)\\s+(${DAY_NAME_RE})\\s*(?:[–\\-]|to|through|thru|and)\\s*(${DAY_NAME_RE}))?\\b`, "gi"),
-      getDays: (m) => {
-        if (!m[1]) return [...ALL_DAYS];
-        const s = DAY_MAP[m[1].toLowerCase()];
-        const e = DAY_MAP[m[2].toLowerCase()];
-        return s && e ? buildDayRange(s, e) : [];
-      },
-    },
-    {
-      re: /\b(?:seven|7)\s+nights\s+a\s+week\b/gi,
-      getDays: () => [...ALL_DAYS],
-    },
-    {
-      re: new RegExp(`\\b(${DAY_NAME_RE})\\b`, "gi"),
-      getDays: (m) => {
-        const d = DAY_MAP[m[1].toLowerCase()];
-        return d ? [d] : [];
-      },
-    },
-  ];
-
   for (const { re, getDays } of DAY_PHRASE_PATTERNS) {
-    for (const m of text.matchAll(re)) {
+    for (const m of allMatches(text, re)) {
       const matchStart = m.index!;
       const matchEnd = matchStart + m[0].length;
 
@@ -275,7 +297,7 @@ export function extractOfferConditions(
   ];
 
   for (const { re, getNights } of MIN_STAY_PATTERNS) {
-    for (const m of text.matchAll(re)) {
+    for (const m of allMatches(text, re)) {
       const start = m.index!;
       const end = start + m[0].length;
       const nights = getNights(m);
@@ -293,7 +315,7 @@ export function extractOfferConditions(
   }
 
   // 3. blackout
-  for (const m of text.matchAll(new RegExp("\\bno\\s+" + "blackout\\s+dates?\\b", "gi"))) {
+  for (const m of allMatches(text, new RegExp("\\bno\\s+" + "blackout\\s+dates?\\b", "gi"))) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -305,7 +327,7 @@ export function extractOfferConditions(
   }
 
   // Positive blackout for fix re-checks
-  for (const m of text.matchAll(/\bblackout(?:\s+dates(?::|(?:\\s+apply:?))?)?\s+([A-Za-z]+\s+\d{1,2}(?:,\s+\d{4})?\s*[–\-]\s*[A-Za-z]+\s+\d{1,2}(?:,\s+\d{4})?)\b/gi)) {
+  for (const m of allMatches(text, /\bblackout(?:\s+dates(?::|(?:\\s+apply:?))?)?\s+([A-Za-z]+\s+\d{1,2}(?:,\s+\d{4})?\s*[–\-]\s*[A-Za-z]+\s+\d{1,2}(?:,\s+\d{4})?)\b/gi)) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -318,22 +340,8 @@ export function extractOfferConditions(
 
   // 4. refund
   // Cancellation terms (e.g. flexible, refundable, non-refundable)
-  const REFUND_PATTERNS: Array<{
-    re: RegExp;
-    refundable: boolean;
-  }> = [
-    { re: new RegExp("\\bfree\\s+" + "cancellation\\b", "gi"), refundable: true },
-    { re: /\bfully\s+refundable\b/gi, refundable: true },
-    { re: /\bcancel\s+anytime\b/gi, refundable: true },
-    { re: /\bcancel\s+for\s+free\b/gi, refundable: true },
-    { re: /\bflexible\s+cancellation\b/gi, refundable: true },
-    { re: /\bprepaid\s+(?:and|&)\s+non-?refundable\b/gi, refundable: false },
-    { re: /\bnon-?refundable\b/gi, refundable: false },
-    { re: /\bprepaid\b/gi, refundable: false },
-  ];
-
   for (const { re, refundable } of REFUND_PATTERNS) {
-    for (const m of text.matchAll(re)) {
+    for (const m of allMatches(text, re)) {
       const start = m.index!;
       const end = start + m[0].length;
       out.push({
@@ -349,12 +357,7 @@ export function extractOfferConditions(
 
   // 5. advance_purchase
   // "book (at least) N days ahead / in advance", "N-day advance purchase", "no advance purchase required"
-  const NUM_WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|twenty-one|thirty";
-  const ADV_AHEAD = new RegExp(
-    `(?:(?:(?:even\\s+when|when|if)\\s+(?:you\\s+)?)?(?:book|booking|booked|reserve|reserving|reserved)\\s+)?((?:at\\s+least\\s+)?(?:(?:\\d+|${NUM_WORDS})\\s+days?|(?:a|one|two|three|four|\\d+)\\s+weeks?)\\s+(?:ahead|in\\s+advance|before\\s+(?:arrival|check-in|your\\s+stay)))`,
-    "gi",
-  );
-  for (const m of text.matchAll(ADV_AHEAD)) {
+  for (const m of allMatches(text, ADV_AHEAD)) {
     const full = m[0];
     const inner = m[1];
     const offset = full.indexOf(inner);
@@ -375,8 +378,7 @@ export function extractOfferConditions(
     });
   }
 
-  const ADV_DAY = new RegExp(`\\b(\\d+|${NUM_WORDS})-day\\s+advance\\s+purchase\\b`, "gi");
-  for (const m of text.matchAll(ADV_DAY)) {
+  for (const m of allMatches(text, ADV_DAY)) {
     const days = parseNum(m[1]);
     out.push({
       start: m.index!,
@@ -388,7 +390,7 @@ export function extractOfferConditions(
     });
   }
 
-  for (const m of text.matchAll(/\bno\s+advance\s+purchase(?:\s+required)?\b/gi)) {
+  for (const m of allMatches(text, /\bno\s+advance\s+purchase(?:\s+required)?\b/gi)) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,

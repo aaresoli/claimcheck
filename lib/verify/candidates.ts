@@ -1,3 +1,4 @@
+import { cachedRegExp } from "@/lib/extract/text";
 import { addDays, formatApprovedWindow, formatDate, formatWindow, nextWeekdayOnOrAfter, windowContains } from "@/lib/dates";
 import { formatMoney } from "@/lib/format";
 import { featureById, relatedFeatureIds } from "@/data/features";
@@ -56,14 +57,17 @@ const FEE_FILLER = new Set(["fee", "fees", "the", "and", "per", "one", "time"]);
 
 /** The valid, in-scope mandatory fee for this campaign's property, if any. */
 export function mandatoryFee(ctx: VerifyContext): SourceOf<"fee"> | undefined {
-  return ctx.registry.sources.find(
-    (s): s is SourceOf<"fee"> =>
-      s.claimType === "fee" && s.value.kind === "mandatory" && assessSource(s, ctx.campaign).valid,
-  );
+  return ofType(ctx, "fee").find((s) => s.value.kind === "mandatory" && assessSource(s, ctx.campaign).valid);
 }
 
-export function ofType<T extends Source["claimType"]>(ctx: VerifyContext, t: T): SourceOf<T>[] {
-  return ctx.registry.sources.filter((s): s is SourceOf<T> => s.claimType === t);
+const byType = new WeakMap<Registry, Map<Source["claimType"], Source[]>>();
+/** The registry's sources of one type, in registry order; the list is shared and frozen, so copy it before sorting. */
+export function ofType<T extends Source["claimType"]>({ registry }: Pick<VerifyContext, "registry">, t: T): SourceOf<T>[] {
+  let lists = byType.get(registry);
+  if (!lists) byType.set(registry, (lists = new Map()));
+  let list = lists.get(t);
+  if (!list) lists.set(t, (list = Object.freeze(registry.sources.filter((s) => s.claimType === t)) as Source[]));
+  return list as SourceOf<T>[];
 }
 
 /** If the claim names specific sources (e.g., an offer in the same sentence), keep only those when any qualify. */
@@ -150,7 +154,7 @@ function factSheetCharges(claim: Claim, ctx: VerifyContext, feeName: string): Dr
       if (!a.available) continue;
       const label = ctx.registry.features.find((f) => f.id === a.featureId)?.label ?? a.featureId;
       const about = `${a.featureId.replace(/_/g, " ")} ${label} ${a.detail}`.toLowerCase();
-      if (!words.some((w) => new RegExp(`\\b${w}`).test(about))) continue;
+      if (!words.some((w) => cachedRegExp(`\\b${w}`, "").test(about))) continue;
       const amounts = [...a.detail.matchAll(SHEET_MONEY)]
         .filter((m) => currencyOfSymbol(m[1] ?? m[4]) === v.currency)
         .map((m) => ({ amount: Number(m[2] ?? m[3]), per: sheetUnit(a.detail.slice(m.index + m[0].length)) }));
@@ -196,7 +200,7 @@ function monthCampaign(month: number | undefined, campaign: Campaign): Campaign 
   const { start, end } = campaign.stayWindow;
   const mm = String(month).padStart(2, "0");
   const lastOf = (y: number) => addDays(month === 12 ? `${y + 1}-01-01` : `${y}-${String(month + 1).padStart(2, "0")}-01`, -1);
-  const narrowed = (stayWindow: DateWindow): Campaign => ({ ...campaign, stayWindow, bookingWindow: clip(campaign.bookingWindow, undefined, addDays(stayWindow.end, -1)) });
+  const narrowed = (stayWindow: DateWindow): Campaign => withWindows(campaign, clip(campaign.bookingWindow, undefined, addDays(stayWindow.end, -1)), stayWindow);
   for (let y = Number(start.slice(0, 4)); y <= Number(end.slice(0, 4)); y++) {
     const first = `${y}-${mm}-01`;
     const last = lastOf(y);
@@ -235,10 +239,42 @@ export function claimCampaign(claim: Claim, ctx: VerifyContext): Campaign {
   const base = ctx.emailCampaign ?? ctx.campaign;
   const v = claim.value;
   if (v.kind === "date_range") return base;
-  let c = v.kind === "money" ? monthCampaign(v.stayMonth, base) : base;
+  const c = v.kind === "money" ? monthCampaign(v.stayMonth, base) : base;
   if (!datedBySentence(claim)) return c;
+  const { booking, stay } = statedPeriods(claim, ctx.claims);
+  if (!booking && !stay) return c;
+  const bookingWindow = booking ? clip(c.bookingWindow, booking.start ?? undefined, booking.end) : c.bookingWindow;
+  const stayWindow = stay ? clip(c.stayWindow, stay.start ?? undefined, stay.end) : c.stayWindow;
+  return withWindows(c, bookingWindow, stayWindow);
+}
+
+const sameWindow = (a: DateWindow, b: DateWindow) => a.start === b.start && a.end === b.end;
+const narrowedFrom = new WeakMap<Campaign, Campaign[]>();
+/** `c` with these windows: the same object for the same windows, so what was worked out for it is found again. */
+function withWindows(c: Campaign, bookingWindow: DateWindow, stayWindow: DateWindow): Campaign {
+  const same = (x: Campaign) => sameWindow(x.bookingWindow, bookingWindow) && sameWindow(x.stayWindow, stayWindow);
+  if (same(c)) return c;
+  let made = narrowedFrom.get(c);
+  if (!made) narrowedFrom.set(c, (made = []));
+  let n = made.find(same);
+  if (!n) made.push((n = { ...c, bookingWindow, stayWindow }));
+  return n;
+}
+
+type Period = { start: string | null; end: string };
+const periodsOf = new WeakMap<readonly Claim[], Map<Claim, { booking?: Period; stay?: Period }>>();
+/** The one booking deadline and the one stay period a claim's own sentence states; read once per claims array. */
+function statedPeriods(claim: Claim, claims: readonly Claim[]): { booking?: Period; stay?: Period } {
+  let byClaim = periodsOf.get(claims);
+  if (!byClaim) periodsOf.set(claims, (byClaim = new Map()));
+  let p = byClaim.get(claim);
+  if (!p) byClaim.set(claim, (p = readPeriods(claim, claims)));
+  return p;
+}
+
+function readPeriods(claim: Claim, claims: readonly Claim[]): { booking?: Period; stay?: Period } {
   const stated = (role: "booking" | "stay") => {
-    const ds = claimsInSentence(ctx.claims, claim.sentenceId).filter(
+    const ds = claimsInSentence(claims, claim.sentenceId).filter(
       (d) =>
         d.sentenceId === claim.sentenceId &&
         d.part === claim.part &&
@@ -251,11 +287,7 @@ export function claimCampaign(claim: Claim, ctx: VerifyContext): Campaign {
     // Two different deadlines (or stay periods) in one sentence: which one is this claim's is unclear, so neither.
     return keys.size === 1 && ds[0].value.kind === "date_range" ? ds[0].value : undefined;
   };
-  const booking = stated("booking");
-  const stay = stated("stay");
-  if (booking) c = { ...c, bookingWindow: clip(c.bookingWindow, booking.start ?? undefined, booking.end) };
-  if (stay) c = { ...c, stayWindow: clip(c.stayWindow, stay.start ?? undefined, stay.end) };
-  return c;
+  return { booking: stated("booking"), stay: stated("stay") };
 }
 
 /** The verification context as this claim sees it (`claimCampaign`), keeping the email's campaign for sibling claims. */

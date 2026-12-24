@@ -8,7 +8,7 @@ import { assessSource, gapFlags, scopeOk, type SourceAssessment } from "@/lib/sc
 import { authorityFor, categoryOf, type ContentCategory } from "@/lib/authority/map";
 import { routeVerdictOwner } from "@/lib/authority/routing";
 import { routeOwner } from "@/data/owners";
-import { findCandidates, withClaimCampaign, type Candidate, type VerifyContext } from "./candidates";
+import { findCandidates, ofType, withClaimCampaign, type Candidate, type VerifyContext } from "./candidates";
 import { decide, NO_FLAGS, type DecisionFlags } from "./decision-table";
 import { suggestFix, verifyCandidateFix } from "./fix";
 import { evaluateLegal, type FromPriceReason } from "./legal";
@@ -81,9 +81,8 @@ function fallbackFlags(flags: DecisionFlags, a: SourceAssessment) {
 
 /** Approved, in-date property exceptions in scope for this campaign's hotel. */
 function activeExceptions(ctx: VerifyContext): Array<SourceOf<"loyalty_perk">> {
-  return ctx.registry.sources.filter(
-    (s): s is SourceOf<"loyalty_perk"> =>
-      s.claimType === "loyalty_perk" && s.value.kind === "property_exception" && Boolean(s.value.exception) && assessSource(s, ctx.campaign, ctx.registry.participation).valid,
+  return ofType(ctx, "loyalty_perk").filter(
+    (s) => s.value.kind === "property_exception" && Boolean(s.value.exception) && assessSource(s, ctx.campaign, ctx.registry.participation).valid,
   );
 }
 

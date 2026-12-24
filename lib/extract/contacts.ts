@@ -1,3 +1,4 @@
+import { allMatches } from "./text";
 import { PRIORITY } from "./priorities";
 import type { RawClaim } from "./families";
 
@@ -31,7 +32,7 @@ export function extractContacts(text: string): RawClaim[] {
   const out: RawClaim[] = [];
 
   // 1. Email addresses
-  for (const m of text.matchAll(EMAIL_RE)) {
+  for (const m of allMatches(text, EMAIL_RE)) {
     const raw = m[1];
     const host = m[2].toLowerCase();
     const start = m.index!;
@@ -47,7 +48,7 @@ export function extractContacts(text: string): RawClaim[] {
   }
 
   // 2. Phone numbers
-  for (const m of text.matchAll(PHONE_RE)) {
+  for (const m of allMatches(text, PHONE_RE)) {
     const raw = m[0];
     const start = m.index!;
     const end = start + raw.length;

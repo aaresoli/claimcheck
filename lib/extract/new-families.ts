@@ -1,5 +1,5 @@
 import type { DayOfWeek, Feature, ISODate } from "@/lib/domain/schemas";
-import { parseNumberWords, type Sentence } from "./text";
+import { allMatches, parseNumberWords, type Sentence } from "./text";
 import type { RawClaim } from "./families";
 import { PRIORITY } from "./priorities";
 
@@ -66,7 +66,7 @@ const TAX_EXCLUDE_RE = /\b(?:exclude|excludes|excluding)\s+(?:the\s+)?(?:[\w-]+\
 export function extractTaxStatements(text: string, _sentences: Sentence[]): RawClaim[] {
   const out: RawClaim[] = [];
 
-  for (const m of text.matchAll(TAX_VAT_RE)) {
+  for (const m of allMatches(text, TAX_VAT_RE)) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -77,7 +77,7 @@ export function extractTaxStatements(text: string, _sentences: Sentence[]): RawC
     });
   }
 
-  for (const m of text.matchAll(TAX_LOCAL_EXCLUDED_RE)) {
+  for (const m of allMatches(text, TAX_LOCAL_EXCLUDED_RE)) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -88,7 +88,7 @@ export function extractTaxStatements(text: string, _sentences: Sentence[]): RawC
     });
   }
 
-  for (const m of text.matchAll(TAX_LOCAL_INCLUDED_RE)) {
+  for (const m of allMatches(text, TAX_LOCAL_INCLUDED_RE)) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -99,7 +99,7 @@ export function extractTaxStatements(text: string, _sentences: Sentence[]): RawC
     });
   }
 
-  for (const m of text.matchAll(TAX_INCLUDED_RE)) {
+  for (const m of allMatches(text, TAX_INCLUDED_RE)) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -110,7 +110,7 @@ export function extractTaxStatements(text: string, _sentences: Sentence[]): RawC
     });
   }
 
-  for (const m of text.matchAll(TAX_NOT_INCLUDED_RE)) {
+  for (const m of allMatches(text, TAX_NOT_INCLUDED_RE)) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -121,7 +121,7 @@ export function extractTaxStatements(text: string, _sentences: Sentence[]): RawC
     });
   }
 
-  for (const m of text.matchAll(TAX_EXCLUDE_RE)) {
+  for (const m of allMatches(text, TAX_EXCLUDE_RE)) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -192,7 +192,7 @@ function isOwnAmenity(place: string, features: Feature[]): boolean {
 export function extractLocations(text: string, _sentences: Sentence[], features: Feature[] = []): RawClaim[] {
   const out: RawClaim[] = [];
 
-  for (const m of text.matchAll(LOC_STEPS_RE)) {
+  for (const m of allMatches(text, LOC_STEPS_RE)) {
     const rawPlace = m[2].trim();
     if (isTimeOfDay(rawPlace) || isOriginPlace(rawPlace) || isOwnAmenity(rawPlace, features)) continue;
     out.push({
@@ -205,7 +205,7 @@ export function extractLocations(text: string, _sentences: Sentence[], features:
     });
   }
 
-  for (const m of text.matchAll(LOC_P_IS_RE)) {
+  for (const m of allMatches(text, LOC_P_IS_RE)) {
     const rawPlace = m[1].trim();
     const min = parseNum(m[2]);
     const mode = m[3].toLowerCase() === "walk" ? "walk" : "drive";
@@ -220,7 +220,7 @@ export function extractLocations(text: string, _sentences: Sentence[], features:
     });
   }
 
-  for (const m of text.matchAll(LOC_P_IS_MIN_RE)) {
+  for (const m of allMatches(text, LOC_P_IS_MIN_RE)) {
     const rawPlace = m[1].trim();
     if (isTimeOfDay(rawPlace) || isOriginPlace(rawPlace)) continue;
     out.push({
@@ -233,7 +233,7 @@ export function extractLocations(text: string, _sentences: Sentence[], features:
     });
   }
 
-  for (const m of text.matchAll(LOC_N_MIN_RE)) {
+  for (const m of allMatches(text, LOC_N_MIN_RE)) {
     const fullMatched = m[1];
     const offset = m.index! + (m[0].length - fullMatched.length);
     const min = parseNum(m[2]);
@@ -260,7 +260,7 @@ export function extractLocations(text: string, _sentences: Sentence[], features:
     });
   }
 
-  for (const m of text.matchAll(LOC_APPOSITIVE_AWAY_RE)) {
+  for (const m of allMatches(text, LOC_APPOSITIVE_AWAY_RE)) {
     const fullMatched = m[1];
     const offset = m.index! + (m[0].length - fullMatched.length);
     const min = parseNum(m[2]);
@@ -277,7 +277,7 @@ export function extractLocations(text: string, _sentences: Sentence[], features:
     });
   }
 
-  for (const m of text.matchAll(LOC_MIN_FROM_RE)) {
+  for (const m of allMatches(text, LOC_MIN_FROM_RE)) {
     const fullMatched = m[1];
     const offset = m.index!;
     const before = text.slice(Math.max(0, offset - 10), offset);
@@ -295,7 +295,7 @@ export function extractLocations(text: string, _sentences: Sentence[], features:
     });
   }
 
-  for (const m of text.matchAll(LOC_MILES_RE)) {
+  for (const m of allMatches(text, LOC_MILES_RE)) {
     const fullMatched = m[1];
     const offset = m.index!;
     const rawPlace = m[3].trim();
@@ -330,7 +330,7 @@ export function extractRenovations(text: string, sentences: Sentence[]): RawClai
     return /\b(?:while|during)\s+[^.,;:!?\n]*\brenovat/i.test(s.text);
   }
 
-  for (const m of text.matchAll(RENOVATION_RE)) {
+  for (const m of allMatches(text, RENOVATION_RE)) {
     if (inUnderConstructionClause(m.index!)) continue;
     // "Last year" is the previous calendar year; "last spring" is only the most recent spring (no year is implied).
     const dated = /\b(last)\s+year\b|\b(this)\s+(?:year|spring|summer|fall|autumn|winter)\b/i.exec(m[0]);
@@ -344,7 +344,7 @@ export function extractRenovations(text: string, sentences: Sentence[]): RawClai
     });
   }
 
-  for (const m of text.matchAll(BRAND_NEW_RE)) {
+  for (const m of allMatches(text, BRAND_NEW_RE)) {
     if (inUnderConstructionClause(m.index!)) continue;
     out.push({
       start: m.index!,
@@ -356,7 +356,7 @@ export function extractRenovations(text: string, sentences: Sentence[]): RawClai
     });
   }
 
-  for (const m of text.matchAll(ALL_NEW_RE)) {
+  for (const m of allMatches(text, ALL_NEW_RE)) {
     if (inUnderConstructionClause(m.index!)) continue;
     out.push({
       start: m.index!,
@@ -403,7 +403,7 @@ export function extractUrgency(text: string, _sentences: Sentence[], sendDate: I
   const out: RawClaim[] = [];
 
   // Scarcity
-  for (const m of text.matchAll(SCARCITY_RE)) {
+  for (const m of allMatches(text, SCARCITY_RE)) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -414,7 +414,7 @@ export function extractUrgency(text: string, _sentences: Sentence[], sendDate: I
     });
   }
 
-  for (const m of text.matchAll(SCARCITY_FAST_RE)) {
+  for (const m of allMatches(text, SCARCITY_FAST_RE)) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -425,7 +425,7 @@ export function extractUrgency(text: string, _sentences: Sentence[], sendDate: I
     });
   }
 
-  for (const m of text.matchAll(SCARCITY_SELLING_OUT_RE)) {
+  for (const m of allMatches(text, SCARCITY_SELLING_OUT_RE)) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -436,7 +436,7 @@ export function extractUrgency(text: string, _sentences: Sentence[], sendDate: I
     });
   }
 
-  for (const m of text.matchAll(SCARCITY_SOLD_OUT_RE)) {
+  for (const m of allMatches(text, SCARCITY_SOLD_OUT_RE)) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -447,7 +447,7 @@ export function extractUrgency(text: string, _sentences: Sentence[], sendDate: I
     });
   }
 
-  for (const m of text.matchAll(SCARCITY_FEW_RE)) {
+  for (const m of allMatches(text, SCARCITY_FEW_RE)) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -459,7 +459,7 @@ export function extractUrgency(text: string, _sentences: Sentence[], sendDate: I
   }
 
   // Time limits
-  for (const m of text.matchAll(URGENCY_ENDS_RE)) {
+  for (const m of allMatches(text, URGENCY_ENDS_RE)) {
     const rawTarget = m[1].toLowerCase().trim();
     let resolvedDate: string | null = null;
     let rel: "today" | "tonight" | "tomorrow" | undefined;
@@ -485,7 +485,7 @@ export function extractUrgency(text: string, _sentences: Sentence[], sendDate: I
     });
   }
 
-  for (const m of text.matchAll(URGENCY_ONLY_RE)) {
+  for (const m of allMatches(text, URGENCY_ONLY_RE)) {
     const rawTarget = m[1].toLowerCase().trim();
     let resolvedDate: string | null = null;
     let rel: "today" | "tonight" | "weekend" | "week" | undefined;
@@ -510,7 +510,7 @@ export function extractUrgency(text: string, _sentences: Sentence[], sendDate: I
     });
   }
 
-  for (const m of text.matchAll(URGENCY_HOURS_RE)) {
+  for (const m of allMatches(text, URGENCY_HOURS_RE)) {
     const hours = parseNum(m[1]);
     const days = Math.ceil(hours / 24);
     const resolvedDate = addDays(sendDate, days);
@@ -524,7 +524,7 @@ export function extractUrgency(text: string, _sentences: Sentence[], sendDate: I
     });
   }
 
-  for (const m of text.matchAll(URGENCY_DAYS_RE)) {
+  for (const m of allMatches(text, URGENCY_DAYS_RE)) {
     const days = parseNum(m[1]);
     const resolvedDate = addDays(sendDate, days);
     out.push({
@@ -537,7 +537,7 @@ export function extractUrgency(text: string, _sentences: Sentence[], sendDate: I
     });
   }
 
-  for (const m of text.matchAll(URGENCY_VAGUE_RE)) {
+  for (const m of allMatches(text, URGENCY_VAGUE_RE)) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,

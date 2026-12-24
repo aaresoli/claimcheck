@@ -1,7 +1,7 @@
 import { addDays, isoDate, lastDayOfMonth } from "@/lib/dates";
 import type { Region, Source } from "@/lib/domain/schemas";
 import { PROMOTION_CUE, VAGUE_PERIOD_PATTERNS } from "@/data/lexicon";
-import { escapeRegExp, findPhrase } from "./text";
+import { allMatches, escapeRegExp, findPhrase } from "./text";
 
 /** Date-expression parsing for the rule-based extractor. Month names are matched capitalized (as written in copy). */
 
@@ -231,7 +231,7 @@ export function findDates(
   const region: Region = options?.region ?? "US";
 
   // 1. "December 18 through 3 January" (a day-first end), read before the month-first form takes "December 18 through 3".
-  for (const m of text.matchAll(RE_RANGE_M_DM)) {
+  for (const m of allMatches(text, RE_RANGE_M_DM)) {
     const [, m1, d1, y1, d2, m2, y2] = m;
     const s = mk(y1 ? Number(y1) : undefined, monthNumber(m1), Number(d1), reference);
     const endCand = mk(y2 ? Number(y2) : y1 ? Number(y1) : undefined, monthNumber(m2), Number(d2), reference);
@@ -241,7 +241,7 @@ export function findDates(
 
   // 1a. "December 18 – January 3", "Dec 18-20", "December 18, 2026 to January 3, 2027"
   const rangeMD = RE_RANGE_M_D;
-  for (const m of text.matchAll(rangeMD)) {
+  for (const m of allMatches(text, rangeMD)) {
     const [, m1, d1, y1, m2, d2, y2] = m;
     const mo1 = monthNumber(m1);
     const mo2 = m2 ? monthNumber(m2) : mo1;
@@ -257,7 +257,7 @@ export function findDates(
 
   // 1b. "between December 18 and January 3"
   const between = RE_BETWEEN;
-  for (const m of text.matchAll(between)) {
+  for (const m of allMatches(text, between)) {
     const [, m1, d1, y1, m2, d2, y2] = m;
     const s = mk(y1 ? Number(y1) : undefined, monthNumber(m1), Number(d1), reference);
     const endCand = mk(y2 ? Number(y2) : undefined, m2 ? monthNumber(m2) : monthNumber(m1), Number(d2), reference);
@@ -271,7 +271,7 @@ export function findDates(
 
   // 1c. Numeric ranges: "12/18–1/3", "12/18 - 12/20"
   const numRange = RE_NUM_RANGE;
-  for (const m of text.matchAll(numRange)) {
+  for (const m of allMatches(text, numRange)) {
     const [, n1a, n2a, ya, n1b, n2b, yb] = m;
     const s = parseNumeric(n1a, n2a, ya, region, reference);
     const endCand = parseNumeric(n1b, n2b, yb, region, reference);
@@ -283,7 +283,7 @@ export function findDates(
 
   // 1d. "between 12/18 and 1/3"
   const betweenNum = RE_BETWEEN_NUM;
-  for (const m of text.matchAll(betweenNum)) {
+  for (const m of allMatches(text, betweenNum)) {
     const [, n1a, n2a, ya, n1b, n2b, yb] = m;
     const s = parseNumeric(n1a, n2a, ya, region, reference);
     const endCand = parseNumeric(n1b, n2b, yb, region, reference);
@@ -295,7 +295,7 @@ export function findDates(
 
   // 1e. ISO date range: "2026-12-18 to 2027-01-03", "2026-12-18 – 2027-01-03"
   const isoRange = RE_ISO_RANGE;
-  for (const m of text.matchAll(isoRange)) {
+  for (const m of allMatches(text, isoRange)) {
     const [, y1, mo1, d1, y2, mo2, d2] = m;
     const s = parseIso(y1, mo1, d1);
     const endCand = parseIso(y2, mo2, d2);
@@ -308,7 +308,7 @@ export function findDates(
 
   // 1f. ISO between: "between 2026-12-18 and 2027-01-03"
   const isoBetween = RE_ISO_BETWEEN;
-  for (const m of text.matchAll(isoBetween)) {
+  for (const m of allMatches(text, isoBetween)) {
     const [, y1, mo1, d1, y2, mo2, d2] = m;
     const s = parseIso(y1, mo1, d1);
     const endCand = parseIso(y2, mo2, d2);
@@ -321,7 +321,7 @@ export function findDates(
 
   // 2. "18–20 December", "18 December – 3 January"
   const rangeDM = RE_RANGE_D_M;
-  for (const m of text.matchAll(rangeDM)) {
+  for (const m of allMatches(text, rangeDM)) {
     const [, d1, m1, d2, m2, y] = m;
     const mo2 = monthNumber(m2);
     const mo1 = m1 ? monthNumber(m1) : mo2;
@@ -337,7 +337,7 @@ export function findDates(
 
   // 3. Bound phrases with month names: "by December 15", "valid until January 3", "ends Dec 1"
   const endOnly = RE_END_ONLY;
-  for (const m of text.matchAll(endOnly)) {
+  for (const m of allMatches(text, endOnly)) {
     const [, mo, d, y] = m;
     const end = mk(y ? Number(y) : undefined, monthNumber(mo), Number(d), reference);
     add({
@@ -351,7 +351,7 @@ export function findDates(
 
   // 3b. EU order: "by 15 December", "valid until 15 December"
   const endOnlyDM = RE_END_ONLY_D_M;
-  for (const m of text.matchAll(endOnlyDM)) {
+  for (const m of allMatches(text, endOnlyDM)) {
     const [, d, mo, y] = m;
     const end = mk(y ? Number(y) : undefined, monthNumber(mo), Number(d), reference);
     add({
@@ -365,7 +365,7 @@ export function findDates(
 
   // 3c. Bound phrases with numeric dates: "valid until 12/31", "ends 12/31", "by 12/1"
   const endOnlyNum = RE_END_ONLY_NUM;
-  for (const m of text.matchAll(endOnlyNum)) {
+  for (const m of allMatches(text, endOnlyNum)) {
     const [, n1, n2, y] = m;
     const endDate = parseNumeric(n1, n2, y, region, reference);
     add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: endDate ?? reference, ...(!endDate ? { invalid: true } : {}) });
@@ -373,7 +373,7 @@ export function findDates(
 
   // 3d. ISO bound: "by 2026-11-25", "through 2026-11-25", "valid until 2026-12-28"
   const isoEndOnly = RE_ISO_END_ONLY;
-  for (const m of text.matchAll(isoEndOnly)) {
+  for (const m of allMatches(text, isoEndOnly)) {
     const [, y, mo, d] = m;
     const end = parseIso(y, mo, d);
     add({
@@ -395,7 +395,7 @@ export function findDates(
 
   for (const [holidayIdx, hDef] of HOLIDAY_DEFS.entries()) {
     const holidayRegex = RE_HOLIDAYS[holidayIdx];
-    for (const m of text.matchAll(holidayRegex)) {
+    for (const m of allMatches(text, holidayRegex)) {
       const matchStart = m.index!;
       const matchEnd = matchStart + m[0].length;
 
@@ -432,7 +432,7 @@ export function findDates(
 
   // 3f. Date-based stay eligibility: "<date> stays are eligible / included / covered"
   const singleStayMD = RE_SINGLE_STAY_M_D;
-  for (const m of text.matchAll(singleStayMD)) {
+  for (const m of allMatches(text, singleStayMD)) {
     const [, mo, d, y] = m;
     const date = mk(y ? Number(y) : undefined, monthNumber(mo), Number(d), reference);
     if (date) {
@@ -447,7 +447,7 @@ export function findDates(
   }
 
   const singleStayDM = RE_SINGLE_STAY_D_M;
-  for (const m of text.matchAll(singleStayDM)) {
+  for (const m of allMatches(text, singleStayDM)) {
     const [, d, mo, y] = m;
     const date = mk(y ? Number(y) : undefined, monthNumber(mo), Number(d), reference);
     if (date) {
@@ -462,7 +462,7 @@ export function findDates(
   }
 
   const rangeStay = RE_RANGE_STAY;
-  for (const m of text.matchAll(rangeStay)) {
+  for (const m of allMatches(text, rangeStay)) {
     const [, m1, d1, y1, m2, d2, y2] = m;
     const mo1 = monthNumber(m1);
     const mo2 = m2 ? monthNumber(m2) : mo1;
@@ -487,17 +487,17 @@ export function findDates(
     return [s, isoDate(y, mo, lastDayOfMonth(y, mo))];
   };
   const monthStays = RE_MONTH_STAYS;
-  for (const m of text.matchAll(monthStays)) {
+  for (const m of allMatches(text, monthStays)) {
     const [s, e] = monthWindow(monthNumber(m[1]));
     add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e, inlineRole: "stay" });
   }
   const staysIn = RE_STAYS_IN;
-  for (const m of text.matchAll(staysIn)) {
+  for (const m of allMatches(text, staysIn)) {
     const [s, e] = monthWindow(monthNumber(m[1]));
     add({ start: m.index!, end: m.index! + m[0].length, startDate: s, endDate: e, inlineRole: "stay" });
   }
   const throughMonth = RE_THROUGH_MONTH;
-  for (const m of text.matchAll(throughMonth)) {
+  for (const m of allMatches(text, throughMonth)) {
     const [, e] = monthWindow(monthNumber(m[1]));
     add({ start: m.index!, end: m.index! + m[0].length, startDate: null, endDate: e });
   }
@@ -508,7 +508,7 @@ export function findDates(
     const refMonth = Number(reference.slice(5, 7));
 
     // 5a. "all winter"
-    for (const m of text.matchAll(VAGUE_PERIOD_PATTERNS.winter)) {
+    for (const m of allMatches(text, VAGUE_PERIOD_PATTERNS.winter)) {
       const y = refMonth <= 3 ? refYear - 1 : refYear;
       const s = isoDate(y, 12, 1);
       const e = isoDate(y + 1, 2, lastDayOfMonth(y + 1, 2));
@@ -516,7 +516,7 @@ export function findDates(
     }
 
     // 5b. "all season"
-    for (const m of text.matchAll(VAGUE_PERIOD_PATTERNS.season)) {
+    for (const m of allMatches(text, VAGUE_PERIOD_PATTERNS.season)) {
       let s: string, e: string;
       if (refMonth >= 12 || refMonth <= 2) {
         const y = refMonth === 12 ? refYear : refYear - 1;
@@ -536,17 +536,17 @@ export function findDates(
     }
 
     // 5c. "all year"
-    for (const m of text.matchAll(VAGUE_PERIOD_PATTERNS.year)) {
+    for (const m of allMatches(text, VAGUE_PERIOD_PATTERNS.year)) {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: isoDate(refYear, 1, 1), endDate: isoDate(refYear, 12, 31), vague: true });
     }
 
     // 5d. "through the holidays"
-    for (const m of text.matchAll(VAGUE_PERIOD_PATTERNS.holidays)) {
+    for (const m of allMatches(text, VAGUE_PERIOD_PATTERNS.holidays)) {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: isoDate(refYear, 12, 15), endDate: isoDate(refYear + 1, 1, 5), inlineRole: "stay", vague: true });
     }
 
     // 5e. "mid-January", "through late December": the month's first, middle or last third.
-    for (const m of text.matchAll(RE_MONTH_PART)) {
+    for (const m of allMatches(text, RE_MONTH_PART)) {
       const [, bound, part, mo] = m;
       const month = monthNumber(mo.charAt(0).toUpperCase() + mo.slice(1));
       const [first] = monthWindow(month);
@@ -573,17 +573,17 @@ export function findDates(
     }
 
     // "stay this weekend" / "stays this weekend" (explicit stay role)
-    for (const m of text.matchAll(VAGUE_PERIOD_PATTERNS.stayWeekend)) {
+    for (const m of allMatches(text, VAGUE_PERIOD_PATTERNS.stayWeekend)) {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: sat, endDate: sun, inlineRole: "stay", vague: false });
     }
 
     // "this weekend" (vague validity period)
-    for (const m of text.matchAll(VAGUE_PERIOD_PATTERNS.weekend)) {
+    for (const m of allMatches(text, VAGUE_PERIOD_PATTERNS.weekend)) {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: sat, endDate: sun, vague: true });
     }
 
     // "every weekend"
-    for (const m of text.matchAll(VAGUE_PERIOD_PATTERNS.everyWeekend)) {
+    for (const m of allMatches(text, VAGUE_PERIOD_PATTERNS.everyWeekend)) {
       add({ start: m.index!, end: m.index! + m[0].length, startDate: isoDate(refYear, 1, 1), endDate: isoDate(refYear, 12, 31), inlineRole: "stay", vague: true });
     }
   }

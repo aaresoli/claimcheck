@@ -1,3 +1,4 @@
+import { allMatches } from "./text";
 import { MERGE_FIELD_SAFE_LIST } from "@/data/lexicon";
 import { PRIORITY } from "./priorities";
 import type { RawClaim } from "./families";
@@ -13,7 +14,7 @@ const MERGE_FIELD_RE = /\{\{([^{}]+?)\}\}|\*\|([^|*]+?)\|\*|%%([^%]+?)%%/g;
  */
 export function extractMergeFields(text: string): RawClaim[] {
   const claims: RawClaim[] = [];
-  for (const m of text.matchAll(MERGE_FIELD_RE)) {
+  for (const m of allMatches(text, MERGE_FIELD_RE)) {
     const rawMatch = m[0];
     const name = (m[1] ?? m[2] ?? m[3] ?? "").trim();
     if (!name) continue;

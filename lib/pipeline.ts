@@ -1,6 +1,7 @@
 import { extractClaims } from "@/lib/extract";
 import { staticRegistry, type Registry } from "@/lib/domain/registry";
 import type { Campaign, Claim, EmailDraft, VerdictRecord } from "@/lib/domain/schemas";
+import { forgetSentences } from "@/lib/extract/text";
 import { verifyClaims } from "@/lib/verify/verify";
 import { emailChecks, type EmailCheck } from "@/lib/verify/email-checks";
 import { applyLinks, type LinkProposal } from "@/lib/link/apply";
@@ -28,6 +29,7 @@ export function checkEmail(
    */
   opts: { safetyNet?: boolean; links?: LinkProposal[] } = {},
 ): CheckResult {
+  forgetSentences();
   const claims = mergeClaims(extractClaims(draft, { registry, campaign, safetyNet: opts.safetyNet }), extraClaims);
   const checked = verifyClaims(claims, campaign, registry, draft);
   const verdicts = opts.links?.length ? applyLinks(draft, campaign, registry, claims, checked, opts.links).verdicts : checked;

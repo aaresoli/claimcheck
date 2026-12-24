@@ -53,7 +53,28 @@ export function gapFlags(a: SourceAssessment): GapFlags {
   return { expired: a.expired, notYetValid: a.notYetValid, notParticipating: inScope && !a.participating, outOfScope: !inScope, partialCoverage: a.partial };
 }
 
+const assessed = new WeakMap<Campaign, WeakMap<CampaignParticipation[], Map<Source, SourceAssessment>>>();
+let lastCampaign: Campaign | undefined;
+let lastParticipation: CampaignParticipation[] | undefined;
+let bySource = new Map<Source, SourceAssessment>();
+/** One source against one campaign, worked out once: a verdict asks for the same pair many times. Neither may change after. */
 export function assessSource(source: Source, campaign: Campaign, participation: CampaignParticipation[] = staticParticipation): SourceAssessment {
+  // Calls come in runs over one campaign, so the last one's table is kept at hand.
+  if (campaign !== lastCampaign || participation !== lastParticipation) {
+    let byList = assessed.get(campaign);
+    if (!byList) assessed.set(campaign, (byList = new WeakMap()));
+    let table = byList.get(participation);
+    if (!table) byList.set(participation, (table = new Map()));
+    lastCampaign = campaign;
+    lastParticipation = participation;
+    bySource = table;
+  }
+  let a = bySource.get(source);
+  if (!a) bySource.set(source, (a = Object.freeze(assess(source, campaign, participation))));
+  return a;
+}
+
+function assess(source: Source, campaign: Campaign, participation: CampaignParticipation[]): SourceAssessment {
   const { scope } = source;
   const brandInScope = scope.brandIds.length === 0 || scope.brandIds.includes(campaign.brandId);
   const propertyInScope = scope.propertyIds.length === 0 || scope.propertyIds.includes(campaign.propertyId);

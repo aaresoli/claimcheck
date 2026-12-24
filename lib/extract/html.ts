@@ -1,3 +1,4 @@
+import { allMatches } from "./text";
 import { createHash } from "node:crypto";
 import type { EmailDraft } from "@/lib/domain/schemas";
 
@@ -128,7 +129,7 @@ export function decodeEntities(text: string): string {
 function parseAttributes(raw: string): Record<string, string> {
   const attrs: Record<string, string> = {};
   const attrRe = /([a-zA-Z0-9:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
-  for (const m of raw.matchAll(attrRe)) {
+  for (const m of allMatches(raw, attrRe)) {
     const key = m[1].toLowerCase();
     const val = m[2] ?? m[3] ?? m[4] ?? "";
     attrs[key] = decodeEntities(val);
@@ -276,7 +277,7 @@ export function canonicalizeHtmlEmailWithSummary(input: {
   // is checked. The "revealed" form (<!--[if !mso]><!-->…<!--<![endif]-->) is already outside comments.
   const html = input.html.replace(/<!--\[if\s[^\]]*\]>(?!<!-->)/gi, "").replace(/(?<!<!--)<!\[endif\]-->/gi, "");
 
-  for (const m of html.matchAll(tokenRe)) {
+  for (const m of allMatches(html, tokenRe)) {
     const raw = m[0];
 
     // Comments and DOCTYPE are discarded

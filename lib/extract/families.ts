@@ -8,7 +8,7 @@ import {
 } from "@/data/lexicon";
 import type { Brand, Currency, Feature, NormalizedValue, Source } from "@/lib/domain/schemas";
 import { dateRole, findDates } from "./dates";
-import { cachedRegExp, escapeRegExp, findPhrase, parseCount, parseNumberWords, type Sentence } from "./text";
+import { allMatches, sentenceMemo, wordMatches, cachedRegExp, escapeRegExp, findPhrase, parseCount, parseNumberWords, type Sentence } from "./text";
 import { PRIORITY } from "./priorities";
 
 /**
@@ -42,7 +42,7 @@ const PLACEHOLDER_RE = /\[\s*needs[\s_-]+source\b\s*:?\s*([^\]]*)\]/gi;
 
 export function extractPlaceholders(text: string): RawClaim[] {
   const out: RawClaim[] = [];
-  for (const m of text.matchAll(PLACEHOLDER_RE)) {
+  for (const m of allMatches(text, PLACEHOLDER_RE)) {
     const need = m[1].trim() || "unspecified fact";
     out.push({
       start: m.index!,
@@ -94,7 +94,7 @@ function parseLink(raw: string): NormalizedUrl | null {
 
 export function extractLinks(text: string): RawClaim[] {
   const out: RawClaim[] = [];
-  for (const m of text.matchAll(URL_RE)) {
+  for (const m of allMatches(text, URL_RE)) {
     const n = normalizeUrl(m[0]);
     if (!n) continue;
     const isSpecial = /^(?:javascript|data|file)$/i.test(n.host);
@@ -118,22 +118,28 @@ export function extractLinks(text: string): RawClaim[] {
 /** The restricted-phrase patterns, compiled once (matchAll copies the regex, so sharing one is safe). */
 const RESTRICTED_RES = restrictedPhrasePatterns.map(({ category, pattern }) => ({ category, re: new RegExp(`(?<![\\w])(?:${pattern})`, "gi") }));
 
+const restrictedIn = sentenceMemo<ReturnType<typeof restrictedPhrases>>();
+function restrictedPhrases(text: string) {
+  return RESTRICTED_RES.flatMap(({ category, re }) =>
+    allMatches(text, re).map((m) => {
+      const raw = m[0].replace(/[\s.,;:!?'-]+$/, "");
+      return { category, at: m.index, length: raw.length, phrase: raw.toLowerCase() };
+    }),
+  );
+}
+
 export function extractRestricted(text: string, sentences: Sentence[]): RawClaim[] {
   const out: RawClaim[] = [];
   for (const s of sentences) {
-    for (const { category, re } of RESTRICTED_RES) {
-      for (const m of s.text.matchAll(re)) {
-        const raw = m[0].replace(/[\s.,;:!?'-]+$/, "");
-        const start = s.start + m.index!;
-        out.push({
-          start,
-          end: start + raw.length,
-          claimType: "legal_rule",
-          value: { kind: "restricted_phrase", category, phrase: raw.toLowerCase() },
-          confidence: 0.9,
-          priority: PRIORITY.restricted,
-        });
-      }
+    for (const { category, at, length, phrase } of restrictedIn.get(s.text, () => restrictedPhrases(s.text))) {
+      out.push({
+        start: s.start + at,
+        end: s.start + at + length,
+        claimType: "legal_rule",
+        value: { kind: "restricted_phrase", category, phrase },
+        confidence: 0.9,
+        priority: PRIORITY.restricted,
+      });
     }
   }
   return out;
@@ -224,7 +230,7 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
   const out: RawClaim[] = [];
   for (const s of sentences) {
     const tokens: MoneyMatchToken[] = [];
-    for (const m of s.text.matchAll(MONEY_RE)) {
+    for (const m of allMatches(s.text, MONEY_RE)) {
       const amountStr = (m[2] ?? m[4]).replace(/,/g, "");
       const cents = m[3] ?? m[5];
       const amount = Number(cents ? `${amountStr}.${cents}` : amountStr);
@@ -233,7 +239,7 @@ export function extractMoney(text: string, sentences: Sentence[]): RawClaim[] {
       const end = start + m[0].replace(/\s+$/, "").length;
       tokens.push({ start, end, amount, currency, raw: m[0] });
     }
-    for (const m of s.text.matchAll(WORDS_MONEY_RE)) {
+    for (const m of allMatches(s.text, WORDS_MONEY_RE)) {
       const words = (m[2] ?? m[3])?.trim();
       const amount = words ? parseNumberWords(words) : undefined;
       if (amount !== undefined) {
@@ -554,7 +560,7 @@ export function extractMultipliers(text: string): RawClaim[] {
   // "2x points", "double points", "twice the points", and the verb form: "doubles / triples your (base) points".
   const re =
     /\b(?:(\d)\s?[x×]|(double|triple|quadruple|twice)(?:\s+the)?|(doubles|triples|quadruples)\s+(?:your|the|all)?)\s+(?:the\s+)?(?:base\s+)?(?:marriott\s+bonvoy\s+|bonvoy\s+)?points\b/gi;
-  for (const m of text.matchAll(re)) {
+  for (const m of allMatches(text, re)) {
     const value = m[1] ? Number(m[1]) : MULT_WORDS[(m[2] ?? m[3].replace(/s$/, "")).toLowerCase()];
     out.push({
       start: m.index!,
@@ -571,7 +577,7 @@ export function extractMultipliers(text: string): RawClaim[] {
 export function extractPoints(text: string): RawClaim[] {
   const out: RawClaim[] = [];
   const re = /\b(\d{1,3}(?:,\d{3})+|\d{3,7})\s+(?:bonus\s+)?(?:marriott\s+bonvoy\s+|bonvoy\s+)?points\b/gi;
-  for (const m of text.matchAll(re)) {
+  for (const m of allMatches(text, re)) {
     out.push({
       start: m.index!,
       end: m.index! + m[0].length,
@@ -596,23 +602,23 @@ const NUMBER_WORDS_SEQ = new RegExp(
 export function numbersWrittenIn(text: string): number[] {
   const nums: number[] = [];
   // 1. Digits with optional thousands separators and decimals
-  for (const m of text.matchAll(/(?:^|[^0-9a-zA-Z.])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![0-9a-zA-Z.])/g)) {
+  for (const m of allMatches(text, /(?:^|[^0-9a-zA-Z.])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![0-9a-zA-Z.])/g)) {
     const raw = m[1].replace(/,/g, "");
     const val = Number(raw);
     if (!Number.isNaN(val)) nums.push(val);
   }
   // 2. Multipliers with x/X: e.g. 2X, 2x, 3x
-  for (const m of text.matchAll(/\b(\d+(?:\.\d+)?)\s*[x\u00d7]\b/gi)) {
+  for (const m of allMatches(text, /\b(\d+(?:\.\d+)?)\s*[x\u00d7]\b/gi)) {
     const val = Number(m[1]);
     if (!Number.isNaN(val)) nums.push(val);
   }
   // 3. Multiplier words: double, twice, triple, quadruple
-  for (const m of text.matchAll(/\b(double|twice|triple|quadruple)\b/gi)) {
+  for (const m of allMatches(text, /\b(double|twice|triple|quadruple)\b/gi)) {
     const val = MULT_WORDS[m[1].toLowerCase()];
     if (val !== undefined) nums.push(val);
   }
   // 4. Number words parsed via parseNumberWords and wordsToNumber
-  for (const m of text.matchAll(NUMBER_WORDS_SEQ)) {
+  for (const m of allMatches(text, NUMBER_WORDS_SEQ)) {
     const parsed = parseNumberWords(m[0]);
     if (parsed !== undefined) nums.push(parsed);
     const wVal = wordsToNumber(m[0]);
@@ -628,7 +634,7 @@ export function extractMechanics(text: string): RawClaim[] {
     [/\b(?:two[- ]for[- ]one|2[- ]for[- ]1|buy\s+one,?\s+get\s+one(?:\s+free)?|bogo|two\s+(?:[a-z]+\s+)?for\s+the\s+price\s+of\s+one)\b/gi, "two_for_one"],
   ];
   for (const [re, value] of families) {
-    for (const m of text.matchAll(re)) {
+    for (const m of allMatches(text, re)) {
       out.push({
         start: m.index!,
         end: m.index! + m[0].length,
@@ -646,7 +652,7 @@ export function extractNoFee(text: string): RawClaim[] {
   const out: RawClaim[] = [];
   const re =
     /\b(?:no\s+(?:(?:daily|nightly)\s+)?(?:(resort|destination|hidden|amenity|facility|booking|extra|surprise|mandatory)\s+)?fees?|no\s+(?:(?:daily|nightly)\s+)?(resort|destination|hidden|amenity|facility|mandatory)\s+(?:charges?|surcharges?)|(resort|destination)[- ]fee[- ]free|without\s+(?:any\s+)?(resort|destination|hidden|mandatory)\s+fees?)\b/gi;
-  for (const m of text.matchAll(re)) {
+  for (const m of allMatches(text, re)) {
     const word = (m[1] ?? m[2] ?? m[3] ?? m[4] ?? "").toLowerCase();
     out.push({
       start: m.index!,
@@ -664,24 +670,41 @@ export function extractNoFee(text: string): RawClaim[] {
 /* Dates                                                               */
 /* ------------------------------------------------------------------ */
 
+type SentenceDate = { from: number; to: number; value: Extract<RawClaim["value"], { kind: "date_range" }>; confidence: number };
+const datesIn = sentenceMemo<SentenceDate[]>();
+const sourcesNo = new WeakMap<Source[], number>();
+let sourcesSeen = 0;
+/** A short key for one registry's sources, so a memo never answers for another registry. */
+function sourcesKey(sources: Source[] | undefined): number {
+  if (!sources) return 0;
+  let n = sourcesNo.get(sources);
+  if (!n) sourcesNo.set(sources, (n = ++sourcesSeen));
+  return n;
+}
+
+function sentenceDates(text: string, reference: string, options?: { region?: import("@/lib/domain/schemas").Region; sources?: Source[] }): SentenceDate[] {
+  return findDates(text, reference, options).map((h) => {
+    const role = dateRole(text.slice(0, h.start + (h.startDate === null ? h.end - h.start : 0)), h.inlineRole);
+    return {
+      from: h.start,
+      to: h.end,
+      value: { kind: "date_range", start: h.startDate, end: h.endDate, role, ...(h.vague ? { vague: true } : {}), ...(h.invalid ? { invalid: true } : {}) },
+      confidence: h.inlineRole || h.startDate === null ? 0.75 : 0.9,
+    };
+  });
+}
+
 export function extractDates(
   text: string,
   sentences: Sentence[],
   reference: string,
   options?: { region?: import("@/lib/domain/schemas").Region; sources?: Source[] },
 ): RawClaim[] {
+  const key = `${sourcesKey(options?.sources)}|${options?.region ?? ""}|${reference}|`;
   const out: RawClaim[] = [];
   for (const s of sentences) {
-    for (const h of findDates(s.text, reference, options)) {
-      const role = dateRole(s.text.slice(0, h.start + (h.startDate === null ? h.end - h.start : 0)), h.inlineRole);
-      out.push({
-        start: s.start + h.start,
-        end: s.start + h.end,
-        claimType: "offer",
-        value: { kind: "date_range", start: h.startDate, end: h.endDate, role, ...(h.vague ? { vague: true } : {}), ...(h.invalid ? { invalid: true } : {}) },
-        confidence: h.inlineRole || h.startDate === null ? 0.75 : 0.9,
-        priority: PRIORITY.date,
-      });
+    for (const d of datesIn.get(`${key}${s.text}`, () => sentenceDates(s.text, reference, options))) {
+      out.push({ start: s.start + d.from, end: s.start + d.to, claimType: "offer", value: { ...d.value }, confidence: d.confidence, priority: PRIORITY.date });
     }
   }
   return out;
@@ -846,16 +869,30 @@ function isNonAirportDestination(after: string): boolean {
   return !dest.includes("airport") && !dest.includes("terminal") && !dest.includes("flight") && !dest.includes("international");
 }
 
+/** `make(key)`, worked out once per key object (registry lists never change once built). */
+function oncePer<K extends object, V>(make: (key: K) => V): (key: K) => V {
+  const made = new WeakMap<K, V>();
+  return (key) => {
+    let v = made.get(key);
+    if (v === undefined) made.set(key, (v = make(key)));
+    return v;
+  };
+}
+const synonymsOf = oncePer((features: Feature[]) =>
+  features
+    .flatMap((f) => f.synonyms.map((syn) => ({ f, syn, plural: /[a-rt-z]$/i.test(syn) ? `${syn}s` : null })))
+    .sort((a, b) => b.syn.length - a.syn.length),
+);
+const lowerSynonymsOf = oncePer((features: Feature[]) => features.flatMap((f) => f.synonyms.map((syn) => ({ f, syn: syn.toLowerCase() }))));
+
 /** Amenities and perks from the feature lexicon, flagged complimentary when free/included cues are nearby. */
 export function extractFeatures(text: string, sentences: Sentence[], features: Feature[]): RawClaim[] {
-  const synonyms = features
-    .flatMap((f) => f.synonyms.map((syn) => ({ f, syn })))
-    .sort((a, b) => b.syn.length - a.syn.length);
+  const synonyms = synonymsOf(features);
   const out: RawClaim[] = [];
   const taken: Array<[number, number]> = [];
-  for (const { f, syn } of synonyms) {
+  for (const { f, syn, plural } of synonyms) {
     // A plain plural names the same thing ("DJs" for "DJ"); synonyms that already end in "s" are left as written.
-    const hits = [...findPhrase(text, syn), ...(/[a-rt-z]$/i.test(syn) ? findPhrase(text, `${syn}s`) : [])].sort((a, b) => a.start - b.start);
+    const hits = [...findPhrase(text, syn), ...(plural ? findPhrase(text, plural) : [])].sort((a, b) => a.start - b.start);
     for (const hit of hits) {
       if (taken.some(([a, b]) => hit.start < b && a < hit.end)) continue;
       if (f.id === "airport_shuttle" && (syn === "shuttle" || syn === "shuttle service" || syn === "our shuttle" || syn === "the hotel shuttle")) {
@@ -930,8 +967,8 @@ const STOP = new Set([
 /** "free X" / "complimentary X" for things not in the feature lexicon (these usually have no source). */
 export function extractGenericFree(text: string, features: Feature[]): RawClaim[] {
   const out: RawClaim[] = [];
-  const synonyms = features.flatMap((f) => f.synonyms.map((syn) => ({ f, syn: syn.toLowerCase() })));
-  for (const m of text.matchAll(/\b(free|complimentary)\s+((?:[A-Za-z&'-]+\s*){1,4})/gi)) {
+  const synonyms = lowerSynonymsOf(features);
+  for (const m of allMatches(text, /\b(free|complimentary)\s+((?:[A-Za-z&'-]+\s*){1,4})/gi)) {
     const words: string[] = [];
     for (const w of m[2].trim().split(/\s+/)) {
       const clean = w.replace(/[^A-Za-z&'-]/g, "");
@@ -943,7 +980,7 @@ export function extractGenericFree(text: string, features: Feature[]): RawClaim[
     while (words.length && ["of", "a", "an"].includes(words.at(-1)!.toLowerCase())) words.pop();
     if (!words.length) continue;
     const phrase = words.join(" ").toLowerCase();
-    if (synonyms.some(({ syn }) => cachedRegExp(`(?<![\\w])${escapeRegExp(syn)}(?![\\w])`, "i").test(phrase))) continue;
+    if (synonyms.some(({ syn }) => wordMatches(phrase, syn).length > 0)) continue;
     if (/\b(?:cancellation|cancellations|cancel)\b/i.test(phrase)) continue;
     const start = m.index!;
     const end = text.indexOf(words.at(-1)!, start + m[1].length) + words.at(-1)!.length;
@@ -963,7 +1000,7 @@ export function extractGenericFree(text: string, features: Feature[]): RawClaim[
   const LEAD_STOP = new Set([...STOP, "a", "an", "the", "our", "your", "their", "its", "my", "it", "everything", "this", "that", "which", "what", "there", "here", "price", "rate", "rates", "prices", "fee", "fees", "tax", "taxes", "nothing",
     // Pronouns name nothing to check ("an upgrade when one is free": free means available here).
     "one", "ones", "some", "any", "both", "they", "them", "none"]);
-  for (const m of text.matchAll(IS_FREE)) {
+  for (const m of allMatches(text, IS_FREE)) {
     const words = m[1].split(/\s+/);
     // keep the trailing noun phrase: drop everything up to the last stop word
     let i = words.length - 1;
@@ -971,7 +1008,7 @@ export function extractGenericFree(text: string, features: Feature[]): RawClaim[
     const np = words.slice(i).filter((w) => !LEAD_STOP.has(w.toLowerCase()));
     if (!np.length) continue;
     const phrase = np.join(" ").toLowerCase();
-    if (synonyms.some(({ syn }) => cachedRegExp(`(?<![\\w])${escapeRegExp(syn)}(?![\\w])`, "i").test(phrase))) continue; // handled by extractFeatures
+    if (synonyms.some(({ syn }) => wordMatches(phrase, syn).length > 0)) continue; // handled by extractFeatures
     if (/\b(?:tax|taxes|fee|fees|gratuity|cancellation|booking|registration|enrollment|membership|sign-?up)\b/i.test(phrase)) continue;
     const start = m.index! + m[1].lastIndexOf(np[0]);
     const end = m.index! + m[0].length;
@@ -987,7 +1024,7 @@ export function extractGenericFree(text: string, features: Feature[]): RawClaim[
     });
   }
   // "<park> for free": a verb/noun whose stem matches a feature synonym.
-  for (const m of text.matchAll(/\b([A-Za-z]{4,})\s+for\s+free\b/gi)) {
+  for (const m of allMatches(text, /\b([A-Za-z]{4,})\s+for\s+free\b/gi)) {
     const word = m[1].toLowerCase();
     const hit = synonyms.find(({ syn }) => syn.startsWith(word));
     if (!hit) continue;

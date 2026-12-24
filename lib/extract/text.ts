@@ -20,7 +20,13 @@ export const CLAUSE_BREAK = /[,;:()|–—]/;
 /** Words trimmed from the ends of a flagged phrase (never from the risk wording itself). */
 export const EDGE_WORDS: ReadonlySet<string> = new Set(["and", "or", "but", "plus", "so", "also", "then", "with", "at", "the", "a", "an", "of", "for", "to", "in", "on", "is", "are", "be", "it", "that", "which"]);
 
+let lastSplit: { text: string; sentences: Sentence[] } | undefined;
 export function splitSentences(text: string): Sentence[] {
+  if (lastSplit?.text !== text) lastSplit = { text, sentences: readSentences(text) };
+  return lastSplit.sentences;
+}
+
+function readSentences(text: string): Sentence[] {
   const out: Sentence[] = [];
   let start = 0;
   const push = (end: number) => {
@@ -78,14 +84,119 @@ export function cachedRegExp(source: string, flags: string): RegExp {
   return re;
 }
 
-/** Case-insensitive whole-phrase matches of `phrase` in `text`. */
-export function findPhrase(text: string, phrase: string): Array<{ start: number; end: number }> {
-  const out: Array<{ start: number; end: number }> = [];
-  if (!phrase) return out;
-  const re = cachedRegExp(`(?<![\\w&])${escapeRegExp(phrase)}(?![\\w&])`, "gi");
+interface PhrasePattern {
+  re: RegExp;
+  /** The phrase in lower case when it is plain ASCII, else null (see `mayHold`). */
+  needle: string | null;
+  /** Slot of the needle's first and last three characters (see `mayHold`), -1 when it is shorter. */
+  head: number;
+  tail: number;
+}
+
+const ASCII_ONLY = /^[\x00-\x7f]*$/;
+const slot = (s: string, i: number) => ((s.charCodeAt(i) * 961 + s.charCodeAt(i + 1) * 31 + s.charCodeAt(i + 2)) & 0x3fff);
+let loweredFrom = "";
+let lowered = "";
+/** `seen[slot]` is `round` when the current text holds three characters with that slot. */
+const seen = new Uint32Array(0x4000);
+let round = 0;
+
+/**
+ * False only when `text` cannot hold the phrase in any case. Without the "u" flag, "i" never lets a character outside
+ * ASCII stand for an ASCII letter, so for an ASCII phrase every match shows up in the lower-cased text too. The first and
+ * last three characters are looked up before the text is searched.
+ */
+function mayHold(text: string, { needle, head, tail }: PhrasePattern): boolean {
+  if (needle === null) return true;
+  if (text !== loweredFrom) {
+    loweredFrom = text;
+    lowered = text.toLowerCase();
+    round++;
+    for (let i = 0; i + 2 < lowered.length; i++) seen[slot(lowered, i)] = round;
+  }
+  if (head >= 0 && (seen[head] !== round || seen[tail] !== round)) return false;
+  return lowered.includes(needle);
+}
+
+/** One compiled pattern per phrase, looked up by the phrase itself. */
+function phrasePatterns(wrap: (escaped: string) => string, flags: string): (phrase: string) => PhrasePattern {
+  const cache = new Map<string, PhrasePattern>();
+  return (phrase) => {
+    let p = cache.get(phrase);
+    if (!p) {
+      if (cache.size >= COMPILED_LIMIT) cache.clear();
+      const needle = ASCII_ONLY.test(phrase) ? phrase.toLowerCase() : null;
+      const long = needle !== null && needle.length >= 3;
+      cache.set(phrase, (p = { re: new RegExp(wrap(escapeRegExp(phrase)), flags), needle, head: long ? slot(needle, 0) : -1, tail: long ? slot(needle, needle.length - 3) : -1 }));
+    }
+    return p;
+  };
+}
+
+const NO_MATCHES: RegExpExecArray[] = [];
+/** `[...text.matchAll(re)]` without the copy of the pattern `matchAll` makes on every call. */
+export function allMatches(text: string, re: RegExp): RegExpExecArray[] {
   re.lastIndex = 0;
-  for (let m = re.exec(text); m; m = re.exec(text)) out.push({ start: m.index, end: m.index + m[0].length });
+  let m = re.exec(text);
+  if (!m) return NO_MATCHES;
+  const out: RegExpExecArray[] = [];
+  for (; m; m = re.exec(text)) {
+    out.push(m);
+    if (m[0] === "") re.lastIndex += re.unicode && (text.codePointAt(re.lastIndex) ?? 0) > 0xffff ? 2 : 1;
+  }
   return out;
+}
+
+const wholePhrase = phrasePatterns((p) => `(?<![\\w&])${p}(?![\\w&])`, "gi");
+const wholeWord = phrasePatterns((p) => `(?<![\\w])${p}(?![\\w])`, "gi");
+const wordOrPlural = phrasePatterns((p) => `(?<![\\w])${p}s?(?![\\w])`, "gi");
+const between = phrasePatterns((p) => `\\b${p}\\b`, "gi");
+
+/** Matches of `phrase` with no word character on either side. */
+export function wordMatches(text: string, phrase: string): RegExpExecArray[] {
+  const p = wholeWord(phrase);
+  return mayHold(text, p) ? allMatches(text, p.re) : NO_MATCHES;
+}
+
+/** Matches of `phrase` or its plain plural with no word character on either side. */
+export function pluralMatches(text: string, phrase: string): RegExpExecArray[] {
+  const p = wordOrPlural(phrase);
+  return mayHold(text, p) ? allMatches(text, p.re) : NO_MATCHES;
+}
+
+/** Matches of `phrase` between word boundaries. */
+export function boundaryMatches(text: string, phrase: string): RegExpExecArray[] {
+  const p = between(phrase);
+  return mayHold(text, p) ? allMatches(text, p.re) : NO_MATCHES;
+}
+
+const NO_SPANS: Array<{ start: number; end: number }> = [];
+/** Case-insensitive whole-phrase matches of `phrase` in `text`. */
+export function findPhrase(text: string, phrase: string): ReadonlyArray<{ start: number; end: number }> {
+  if (!phrase) return NO_SPANS;
+  const p = wholePhrase(phrase);
+  if (!mayHold(text, p)) return NO_SPANS;
+  return allMatches(text, p.re).map((m) => ({ start: m.index, end: m.index + m[0].length }));
+}
+
+/** Results per sentence, kept for the length of one check: proving a fix re-reads the sentences around it unchanged. */
+const memos: Array<Map<string, unknown>> = [];
+export function sentenceMemo<T>(): { get: (key: string, make: () => T) => T } {
+  const map = new Map<string, unknown>();
+  memos.push(map);
+  return {
+    get(key, make) {
+      let v = map.get(key) as T | undefined;
+      if (v === undefined) {
+        if (map.size >= COMPILED_LIMIT) map.clear();
+        map.set(key, (v = make()));
+      }
+      return v;
+    },
+  };
+}
+export function forgetSentences(): void {
+  for (const m of memos) m.clear();
 }
 
 const NUMBER_WORDS: Record<string, number> = {
@@ -117,64 +228,87 @@ export interface NormalizedText {
  * NBSP/narrow NBSP/figure space to a regular space.
  * Builds an offset map that maps any span in the normalized string back to original character offsets.
  */
+let lastNormalized: { original: string; result: NormalizedText } | undefined;
 export function normalizeTextWithOffsets(original: string): NormalizedText {
+  if (lastNormalized?.original !== original) lastNormalized = { original, result: ASCII_ONLY.test(original) ? unchanged(original) : normalize(original) };
+  return lastNormalized.result;
+}
+
+/** Plain ASCII text is already normalized: every offset is its own. */
+function unchanged(original: string): NormalizedText {
+  const toOriginalOffset = (n: number) => (n >= original.length ? original.length : Math.max(0, n));
+  return {
+    normalized: original,
+    toOriginalOffset,
+    toOriginalSpan: (from, to) => {
+      const start = toOriginalOffset(from);
+      const end = Math.min(original.length, to);
+      return { start, end: to > from && end > 0 ? end : start };
+    },
+  };
+}
+
+const ASCII_RUN = /[\x00-\x7f]+/y;
+
+function normalize(original: string): NormalizedText {
   let normalized = "";
-  const normToOrigStart: number[] = [];
-  const normToOrigEnd: number[] = [];
+  // One piece per run of ASCII, copied as is, and one per character other than that: where it starts in the normalized
+  // text, where it starts and ends in the original, and whether offsets inside it map one to one.
+  const at: number[] = [];
+  const from: number[] = [];
+  const to: number[] = [];
+  const run: boolean[] = [];
+  const piece = (text: string, start: number, end: number, ascii: boolean) => {
+    at.push(normalized.length);
+    from.push(start);
+    to.push(end);
+    run.push(ascii);
+    normalized += text;
+  };
 
-  let origIdx = 0;
-  while (origIdx < original.length) {
-    const code = original.charCodeAt(origIdx);
-    // ASCII is unchanged by NFKC and holds no invisible or special space character: copy it as is.
-    if (code < 0x80) {
-      normToOrigStart.push(origIdx);
-      normToOrigEnd.push(origIdx + 1);
-      normalized += original[origIdx];
-      origIdx++;
+  let i = 0;
+  while (i < original.length) {
+    ASCII_RUN.lastIndex = i;
+    const ascii = ASCII_RUN.exec(original);
+    if (ascii) {
+      piece(ascii[0], i, (i += ascii[0].length), true);
       continue;
     }
-    let charLen = 1;
-    if (code >= 0xd800 && code <= 0xdbff && origIdx + 1 < original.length) {
-      charLen = 2;
-    }
-    const rawChar = original.slice(origIdx, origIdx + charLen);
-    const startOfChar = origIdx;
-    origIdx += charLen;
-
-    if (INVISIBLE_CHARS.test(rawChar)) {
-      continue;
-    }
-
-    let n = rawChar.normalize("NFKC");
-    if (SPACES_TO_NORMALIZE.test(n)) {
-      n = " ";
-    }
-
-    for (let k = 0; k < n.length; k++) {
-      normToOrigStart.push(startOfChar);
-      normToOrigEnd.push(origIdx);
-      normalized += n[k];
-    }
+    const code = original.charCodeAt(i);
+    const start = i;
+    i += code >= 0xd800 && code <= 0xdbff && i + 1 < original.length ? 2 : 1;
+    const raw = original.slice(start, i);
+    if (INVISIBLE_CHARS.test(raw)) continue;
+    const n = raw.normalize("NFKC");
+    const kept = SPACES_TO_NORMALIZE.test(n) ? " " : n;
+    if (kept) piece(kept, start, i, false);
   }
 
-  const toOriginalOffset = (normOffset: number): number => {
-    if (normOffset >= normalized.length) return original.length;
-    return normToOrigStart[Math.max(0, normOffset)] ?? original.length;
+  /** The piece that holds this offset of the normalized text. */
+  const pieceAt = (offset: number) => {
+    let lo = 0;
+    let hi = at.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (at[mid] <= offset) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
   };
-
+  const toOriginalOffset = (normOffset: number): number => {
+    if (normOffset >= normalized.length || !at.length) return original.length;
+    const offset = Math.max(0, normOffset);
+    const p = pieceAt(offset);
+    return run[p] ? from[p] + offset - at[p] : from[p];
+  };
   const toOriginalSpan = (normStart: number, normEnd: number): { start: number; end: number } => {
     const start = toOriginalOffset(normStart);
-    const end = normEnd > normStart
-      ? normToOrigEnd[Math.min(normalized.length, normEnd) - 1] ?? start
-      : start;
-    return { start, end };
+    const last = Math.min(normalized.length, normEnd) - 1;
+    if (normEnd <= normStart || last < 0) return { start, end: start };
+    const p = pieceAt(last);
+    return { start, end: run[p] ? from[p] + last - at[p] + 1 : to[p] };
   };
-
-  return {
-    normalized,
-    toOriginalOffset,
-    toOriginalSpan,
-  };
+  return { normalized, toOriginalOffset, toOriginalSpan };
 }
 
 const SMALL_NUMBER_WORDS: Record<string, number> = {
