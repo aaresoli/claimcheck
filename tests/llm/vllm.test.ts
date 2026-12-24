@@ -3,11 +3,15 @@ import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { loadCorpus } from "@/lib/eval/corpus";
 import { structured } from "@/lib/llm/client";
 import { DEFAULT_VLLM_MODEL, DEFAULT_VLLM_URL, llmModel, llmProvider, secondReaderEnabled, tunedLinkModel, vllmTimeoutMs } from "@/lib/llm/config";
+import { llmLinkClaims } from "@/lib/llm/link";
 import { jsonObjectIn, vllmApiKey, vllmChat, vllmJson } from "@/lib/llm/vllm";
 
 /** The vLLM provider (CLAIMCHECK_LLM=vllm), with the server mocked at the HTTP layer. */
+
+const corpusCampaign = loadCorpus("main")[0].email.campaign;
 
 const dirs: string[] = [];
 const tmp = () => {
@@ -116,6 +120,43 @@ describe("the API key", () => {
     // "~/" is the home folder.
     vi.stubEnv("CLAIMCHECK_VLLM_API_KEY_FILE", `~/${path.relative(homedir(), file)}`);
     expect(vllmApiKey()).toEqual({ ok: true, key: "key-from-file" });
+  });
+
+  it("goes to its own server only: a fine-tuned linking model on another one gets that one's key, or none", async () => {
+    const file = path.join(tmp(), "link-key.txt");
+    writeFileSync(file, "link-secret\n");
+    vi.stubEnv("CLAIMCHECK_VLLM_URL", "http://main.example:8000/v1");
+    vi.stubEnv("CLAIMCHECK_VLLM_API_KEY", "main-secret");
+    vi.stubEnv("CLAIMCHECK_LINK_MODEL", "tuned");
+    const items = [{ part: "body" as const, text: "Breakfast is free", sentence: "Breakfast is free." }];
+    const linkCall = async (over: Record<string, string>) => {
+      for (const [k, v] of Object.entries({ CLAIMCHECK_LINK_URL: "", CLAIMCHECK_LINK_API_KEY: "", CLAIMCHECK_LINK_API_KEY_FILE: "", ...over })) vi.stubEnv(k, v);
+      const calls = mockServer(() => answer('{"answers": []}'));
+      await llmLinkClaims(items, [], corpusCampaign);
+      expect(calls).toHaveLength(1);
+      return { url: calls[0].url, authorization: calls[0].init.headers.authorization };
+    };
+    const elsewhere = { CLAIMCHECK_LINK_URL: "http://other-host.example/v1" };
+    expect(await linkCall(elsewhere)).toEqual({ url: "http://other-host.example/v1/chat/completions", authorization: undefined });
+    expect((await linkCall({ ...elsewhere, CLAIMCHECK_LINK_API_KEY: "link-secret" })).authorization).toBe("Bearer link-secret");
+    expect((await linkCall({ ...elsewhere, CLAIMCHECK_LINK_API_KEY_FILE: file })).authorization).toBe("Bearer link-secret");
+    // Another port, scheme or host name is another server, also on the same machine.
+    for (const url of ["http://main.example:8001/v1", "https://main.example:8000/v1", "http://main.example.evil.example:8000/v1", "http://main.example:8000@evil.example/v1"]) {
+      expect((await linkCall({ CLAIMCHECK_LINK_URL: url })).authorization, url).toBeUndefined();
+    }
+    // The same server: its own key, unless the linking model has one of its own there.
+    expect((await linkCall({})).authorization).toBe("Bearer main-secret");
+    expect((await linkCall({ CLAIMCHECK_LINK_URL: "http://main.example:8000/tuned/v1" })).authorization).toBe("Bearer main-secret");
+    expect((await linkCall({ CLAIMCHECK_LINK_API_KEY: "link-secret" })).authorization).toBe("Bearer link-secret");
+    // The other server's key never goes to the main one, and a key file that can't be used stops the call.
+    const calls = mockServer(() => answer('{"answer": 1}'));
+    vi.stubEnv("CLAIMCHECK_LINK_URL", "http://other-host.example/v1");
+    await ask();
+    expect(calls[0].init.headers.authorization).toBe("Bearer main-secret");
+    vi.stubEnv("CLAIMCHECK_LINK_API_KEY", "");
+    vi.stubEnv("CLAIMCHECK_LINK_API_KEY_FILE", path.join(tmp(), "missing.txt"));
+    expect(await llmLinkClaims(items, [], corpusCampaign)).toEqual({ ok: false, error: "the API key file could not be read" });
+    expect(calls).toHaveLength(1);
   });
 
   it("a key file that can't be used stops the call; it is not sent without a key", async () => {

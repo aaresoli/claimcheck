@@ -47,13 +47,15 @@ To see the screens without a GPU, run the stand-in server, which holds no model 
 | `CLAIMCHECK_LLM` | unset | `vllm` uses this server for every AI step, the second reader included |
 | `CLAIMCHECK_VLLM_URL` | `http://127.0.0.1:8217/v1` | The server, with its `/v1` path |
 | `CLAIMCHECK_VLLM_MODEL` | `muse-glimmer-1.5-30b-nvfp4` | The model's name on that server |
-| `CLAIMCHECK_VLLM_API_KEY` | unset | The key itself |
-| `CLAIMCHECK_VLLM_API_KEY_FILE` | unset | Or a file holding it. The key is never logged |
+| `CLAIMCHECK_VLLM_API_KEY` | unset | That server's key. It is never logged, and never sent to another host name or port |
+| `CLAIMCHECK_VLLM_API_KEY_FILE` | unset | Or a file holding it |
 | `CLAIMCHECK_VLLM_TIMEOUT_MS` | `180000` | Time allowed per call |
 | `CLAIMCHECK_SECOND_READER` | on with `vllm` | `off` keeps the other AI steps and drops the second reader |
 | `CLAIMCHECK_SECOND_READER_EFFORT` | `medium` | How long it reasons: `low` is quicker, `medium` did slightly better on the development sets, within noise |
 | `CLAIMCHECK_LINK_MODEL` | unset | The fine-tuned linking model's name, for example `tuned` |
 | `CLAIMCHECK_LINK_URL` | `CLAIMCHECK_VLLM_URL` | Its server, if it is a different one |
+| `CLAIMCHECK_LINK_API_KEY` | unset | That server's own key; without one, a different server gets no key |
+| `CLAIMCHECK_LINK_API_KEY_FILE` | unset | Or a file holding it |
 | `CLAIMCHECK_LINK` | on | `off` turns source linking off, with any model |
 
 ## The fine-tuned linking model

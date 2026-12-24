@@ -22,8 +22,10 @@ export type ReasoningEffort = "low" | "medium" | "high";
 
 export interface VllmOptions {
   model: string;
-  /** Another server for this one model; default CLAIMCHECK_VLLM_URL. */
+  /** Another server for this one model; default CLAIMCHECK_VLLM_URL. The main server's key is not sent to it. */
   url?: string;
+  /** The fine-tuned linking model's call: it may have a key of its own (CLAIMCHECK_LINK_API_KEY). */
+  linking?: boolean;
   maxTokens: number;
   temperature?: number;
   /** How long the model reasons before it answers; default "low", which linking and its fine-tuned model were measured with. */
@@ -33,15 +35,16 @@ export interface VllmOptions {
 /** The reasoning comes out of the same output budget as the answer, so a small cap would cut the answer off. */
 export const VLLM_MIN_MAX_TOKENS = 4_000;
 
+type KeyResult = { ok: true; key: string | null } | { ok: false; error: string };
+
 /**
- * The bearer key for the vLLM server: CLAIMCHECK_VLLM_API_KEY, or the contents of the file CLAIMCHECK_VLLM_API_KEY_FILE
- * names ("~/" is the home folder). Neither set: no key is sent. A file that can't be read is an error, not "no key". The
- * key itself is never logged, stored or put in an error message.
+ * A bearer key from the environment: the variable itself, or the contents of the file <variable>_FILE names ("~/" is the
+ * home folder). Neither set: no key. A file that can't be read is an error, not "no key". The key itself is never logged,
+ * stored or put in an error message.
  */
-export function vllmApiKey(): { ok: true; key: string | null } | { ok: false; error: string } {
-  const direct = process.env.CLAIMCHECK_VLLM_API_KEY?.trim();
-  if (direct) return { ok: true, key: direct };
-  const file = process.env.CLAIMCHECK_VLLM_API_KEY_FILE?.trim();
+function keyFrom(direct: string | undefined, fileName: string | undefined): KeyResult {
+  if (direct?.trim()) return { ok: true, key: direct.trim() };
+  const file = fileName?.trim();
   if (!file) return { ok: true, key: null };
   try {
     const key = readFileSync(/* turbopackIgnore: true */ file.startsWith("~/") ? path.join(homedir(), file.slice(2)) : file, "utf8").trim();
@@ -49,6 +52,26 @@ export function vllmApiKey(): { ok: true; key: string | null } | { ok: false; er
   } catch {
     return { ok: false, error: "the API key file could not be read" };
   }
+}
+
+/** The key for the server at CLAIMCHECK_VLLM_URL. */
+export const vllmApiKey = (): KeyResult => keyFrom(process.env.CLAIMCHECK_VLLM_API_KEY, process.env.CLAIMCHECK_VLLM_API_KEY_FILE);
+const linkApiKey = (): KeyResult => keyFrom(process.env.CLAIMCHECK_LINK_API_KEY, process.env.CLAIMCHECK_LINK_API_KEY_FILE);
+
+/** Scheme, host name and port all the same, so both addresses are one server. */
+function sameServer(a: string, b: string): boolean {
+  try {
+    return new URL(a).origin === new URL(b).origin;
+  } catch {
+    return false;
+  }
+}
+
+/** Each key goes to its own server only: the main server's never leaves it, whatever address a request is sent to. */
+function keyForRequest(url: string, linking: boolean): KeyResult {
+  const own = linking ? linkApiKey() : null;
+  if (own && (!own.ok || own.key)) return own;
+  return sameServer(url, vllmUrl()) ? vllmApiKey() : { ok: true, key: null };
 }
 
 const ChatResponse = z.object({
@@ -62,13 +85,14 @@ export async function vllmChat(messages: ChatMessage[], opts: VllmOptions): Prom
   const hit = cache?.read();
   if (hit) return hit;
   if (cacheOnly()) return { ok: false, error: NOT_CACHED };
-  const key = vllmApiKey();
+  const url = opts.url ?? vllmUrl();
+  const key = keyForRequest(url, opts.linking ?? false);
   if (!key.ok) return key;
   try {
-    const response = await fetch(`${opts.url ?? vllmUrl()}/chat/completions`, {
+    const response = await fetch(`${url}/chat/completions`, {
       method: "POST",
       headers: { "content-type": "application/json", ...(key.key ? { authorization: `Bearer ${key.key}` } : {}) },
-      // The key belongs to the configured server only.
+      // A redirect would take the key to another server.
       redirect: "error",
       signal: AbortSignal.timeout(vllmTimeoutMs()),
       body: JSON.stringify(request),

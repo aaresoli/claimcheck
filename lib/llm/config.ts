@@ -66,7 +66,7 @@ export function vllmTimeoutMs(): number {
 /**
  * The fine-tuned model for source linking (lib/llm/link.ts), off by default: only with the vLLM provider and
  * CLAIMCHECK_LINK_MODEL set. It is asked with the prompt it was trained on. CLAIMCHECK_LINK_URL names another server for
- * it; unset, it is on the same one. No other step ever uses this model.
+ * it; unset, it is on the same one. A server of its own gets its own key (lib/llm/vllm.ts). No other step ever uses this model.
  */
 export function tunedLinkModel(): { model: string; url: string } | null {
   const model = process.env.CLAIMCHECK_LINK_MODEL?.trim();

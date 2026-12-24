@@ -109,7 +109,7 @@ function askTunedModel(tuned: { model: string; url: string }, header: string, ba
     { role: "system" as const, content: TUNED_LINK_SYSTEM_PROMPT },
     { role: "user" as const, content: linkUserMessage(header, batch, 1, TUNED_LINK_REPLY) },
   ];
-  return vllmJson(LinkOut, messages, { ...tuned, maxTokens: VLLM_MIN_MAX_TOKENS });
+  return vllmJson(LinkOut, messages, { ...tuned, linking: true, maxTokens: VLLM_MIN_MAX_TOKENS });
 }
 
 /**
