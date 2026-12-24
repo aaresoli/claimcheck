@@ -76,6 +76,27 @@ describe("it can only add scrutiny", () => {
   });
 });
 
+describe("a wide quote", () => {
+  const wide = { ...on(passed[0]), start: Math.min(...check.claims.map((c) => c.start)), end: Math.max(...check.claims.map((c) => c.end)), text: draft.body, sentence: draft.body };
+
+  it("that covers flagged and passed claims agrees on the first and asks about the others", () => {
+    const all = notes([wide]);
+    const body = (list: typeof passed) => list.filter((c) => c.part === wide.part).map((c) => c.id);
+    expect(all.map((n) => n.kind)).toEqual(["agrees", "question"]);
+    expect(all[0].claimIds).toEqual(body(flagged));
+    expect(all[1].claimIds).toEqual(body(passed));
+    expect(openQuestions(all)).toHaveLength(1);
+    expect(new Set(all.map((n) => n.id)).size).toBe(2);
+  });
+
+  it("an answer closes the question, and the agreement stays", () => {
+    const [id] = reportIds([wide]);
+    const all = notes([wide], { dismissals: [{ noteId: id, reason: "Checked with Revenue.", at: "", by: "A", byId: "a" }] });
+    expect(openQuestions(all)).toEqual([]);
+    expect(all.map((n) => Boolean(n.dismissal))).toEqual([false, true]);
+  });
+});
+
 describe("a person's answer", () => {
   const reports = [on(passed[0]), report("Come and slow down for a while.")];
   const [first, second] = reportIds(reports);

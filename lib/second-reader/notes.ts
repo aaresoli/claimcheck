@@ -9,6 +9,7 @@ import type { Claim, SecondReaderDismissal, SecondReaderReport, SecondReading, V
  * - A report on text the rules passed, or never examined, is a question for a person. The passed verdict stays as it is
  *   and stays visible; the question stands beside it and, like a CLARIFY result, blocks approval until a person answers it
  *   (fixes the text, dismisses it with a reason, or overrides with a justification).
+ * - A report on text that covers both is both: which of the claims it meant is not for this code to guess.
  *
  * Pure and deterministic: the stored reports are replayed here at approval, in the queue and in the audit record, and the
  * model is not asked again. No Node modules, so the review screen can import it.
@@ -56,12 +57,16 @@ export function reportIds(reports: SecondReaderReport[]): string[] {
 export function secondReaderNotes(claims: readonly Claim[], verdicts: ReadonlyArray<Pick<VerdictRecord, "result">>, reading: SecondReading | null | undefined): SecondReaderNote[] {
   if (!reading) return [];
   const ids = reportIds(reading.reports);
-  return reading.reports.map((report, i): SecondReaderNote => {
+  return reading.reports.flatMap((report, i): SecondReaderNote[] => {
+    const id = ids[i];
     const touched = claims.flatMap((c, j) => (c.part === report.part && c.start < report.end && report.start < c.end ? [{ id: c.id, flagged: verdicts[j].result !== "PASS" }] : []));
-    const flagged = touched.filter((c) => c.flagged);
-    if (flagged.length) return { ...report, id: ids[i], kind: "agrees", claimIds: flagged.map((c) => c.id) };
-    const dismissal = reading.dismissals.find((d) => d.noteId === ids[i]);
-    return { ...report, id: ids[i], kind: "question", claimIds: touched.map((c) => c.id), ...(dismissal ? { dismissal } : {}) };
+    const flagged = touched.filter((c) => c.flagged).map((c) => c.id);
+    const passed = touched.filter((c) => !c.flagged).map((c) => c.id);
+    const agreement = (own: string): SecondReaderNote => ({ ...report, id: own, kind: "agrees", claimIds: flagged });
+    if (flagged.length && !passed.length) return [agreement(id)];
+    const dismissal = reading.dismissals.find((d) => d.noteId === id);
+    const question: SecondReaderNote = { ...report, id, kind: "question", claimIds: passed, ...(dismissal ? { dismissal } : {}) };
+    return flagged.length ? [agreement(`${id}-agrees`), question] : [question];
   });
 }
 
