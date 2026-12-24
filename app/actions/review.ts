@@ -20,8 +20,8 @@ import { llmGenerateDraft, llmScoreVoice, REDRAFT_ATTEMPTS, redraftOptions } fro
 import { llmCheckClaims, llmModeNote } from "@/lib/llm/triage";
 import { llmSecondReading, secondReaderModeNote } from "@/lib/llm/second-reader";
 import { linkingEnabled, linkModeNote, linkNoSourceClaims } from "@/lib/link";
-import { carryForward, unseenQuestions } from "@/lib/second-reader/carry";
-import { openQuestions, reportIds, samePlace, secondReaderNotes, type SecondReaderNote } from "@/lib/second-reader/notes";
+import { carryForward, sameQuestion, unseenQuestions } from "@/lib/second-reader/carry";
+import { openQuestions, reportIds, secondReaderNotes, type SecondReaderNote } from "@/lib/second-reader/notes";
 import { readerRecords } from "@/lib/second-reader/records";
 import { approvalGate, findCheck, hashLock, MIN_DISMISSAL_REASON, resultsLock } from "@/lib/review/gate";
 import { submittedResults } from "@/lib/runtime/types";
@@ -328,7 +328,7 @@ export async function answerSecondReaderAction(input: unknown): Promise<AnswerSe
     // The answer is about the text, so it holds in every stored check of this text and campaign that asked the question.
     for (const { secondReader } of state.checks.filter((c) => c.hash === hash && c.campaignKey === key)) {
       if (!secondReader) continue;
-      const i = secondReader.reports.findIndex((r) => samePlace(r, note) && JSON.stringify(r.records) === JSON.stringify(note.records));
+      const i = secondReader.reports.findIndex((r) => sameQuestion(r, note));
       if (i < 0) continue;
       const noteId = reportIds(secondReader.reports)[i];
       secondReader.dismissals = [...secondReader.dismissals.filter((d) => d.noteId !== noteId), ...(answer ? [{ noteId, ...answer }] : [])];

@@ -22,7 +22,11 @@ export interface ReadCheck {
   secondReader?: SecondReading;
 }
 
+/** The same records, in the same words. */
 const sameWords = (a: SecondReaderReport, b: SecondReaderReport) => JSON.stringify(a.records.map((r) => r.text)) === JSON.stringify(b.records.map((r) => r.text));
+
+/** One question in two checks of the same text: an answer to one answers the other. */
+export const sameQuestion = (a: SecondReaderReport, b: SecondReaderReport): boolean => samePlace(a, b) && sameWords(a, b);
 
 /** A stored report with its records in today's words, so an answer lapses with the record it was about. */
 function refreshed(report: SecondReaderReport, today: readonly SecondReaderRecord[]): SecondReaderReport {
@@ -89,7 +93,7 @@ export function carryForward<T extends ReadCheck>(input: {
       return { report: stored.reports[j], dismissal: stored.dismissals.find((d) => d.noteId === storedIds[j]), earlier: stored.earlierAnswers?.find((d) => d.noteId === storedIds[j]) };
     };
     const here = before && find(before);
-    if (here?.dismissal && sameWords(here.report, report)) {
+    if (here?.dismissal && sameQuestion(here.report, report)) {
       reading.dismissals.push({ ...here.dismissal, noteId: ids[i] });
       return;
     }
@@ -112,5 +116,5 @@ export function unseenQuestions<T extends ReadCheck>(check: T, checks: readonly 
   const newest = newer.find((c) => c.hash === check.hash && c.campaignKey === check.campaignKey && c.secondReader);
   if (!newest) return [];
   const mine = notesOf(check).filter((n) => n.kind === "question");
-  return openQuestions(notesOf(newest)).filter((n) => !mine.some((m) => samePlace(m, n)));
+  return openQuestions(notesOf(newest)).filter((n) => !mine.some((m) => sameQuestion(m, n)));
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SecondReaderProblem, SecondReaderReport, SecondReading } from "@/lib/domain/schemas";
 import { checkEmail } from "@/lib/pipeline";
-import { carryForward } from "@/lib/second-reader/carry";
+import { carryForward, unseenQuestions } from "@/lib/second-reader/carry";
 import { openQuestions, reportIds, secondReaderNotes } from "@/lib/second-reader/notes";
 import { SecondReaderProblem as Problems } from "@/lib/domain/schemas";
 import { innCampaign as campaign, linkRegistry as registry } from "../link/fixture";
@@ -139,6 +139,16 @@ describe("a person's answer", () => {
     expect(state(next([{ ...base, records: [retired] }], earlier))).toEqual(["asked again, with the old reason"]);
     expect(state(next(null, earlier, { records: [retired] }))).toEqual(["asked again, with the old reason"]);
     expect(next(null, earlier, { records: [retired] })!.reports[0].records).toEqual([retired]);
+  });
+
+  it("an answer about a record's old wording doesn't cover the same question about its new wording", () => {
+    const mine = answered(base);
+    const newer = { ...mine, secondReader: reading([{ ...base, records: [{ ...RECORD, text: "one [approved]: y" }] }]) };
+    const unseen = (checks: Array<typeof mine>) => unseenQuestions(mine, checks, (c) => secondReaderNotes(check.claims, check.verdicts, c.secondReader)).length;
+    expect(unseen([newer, mine])).toBe(1);
+    // The same wording under another key is the same question; an older check never stands in the way.
+    expect(unseen([{ ...mine, secondReader: reading([{ ...base, records: [{ ...RECORD, key: "F9" }] }]) }, mine])).toBe(0);
+    expect(unseen([mine, newer])).toBe(0);
   });
 
   it("a question reopened in the newest check of the text stays open", () => {
