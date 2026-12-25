@@ -308,7 +308,7 @@ describe("a set outside the repo", () => {
     const dir = renamedCopy();
     const [f] = readdirSync(path.join(dir, "emails"));
     writeFileSync(path.join(dir, "emails", f), "SECRET EMAIL TEXT");
-    const run = spawnSync("npx", ["tsx", "scripts/eval-modes.ts", "--corpus-dir", dir, "--mode", "none", "--out", out], { encoding: "utf8", env: { ...process.env, CLAIMCHECK_LLM: "", ANTHROPIC_API_KEY: "" } });
+    const run = spawnSync(process.execPath, ["--import", "tsx", "scripts/eval-modes.ts", "--corpus-dir", dir, "--mode", "none", "--out", out], { encoding: "utf8", env: { ...process.env, CLAIMCHECK_LLM: "", ANTHROPIC_API_KEY: "" } });
     expect(run.status).toBe(1);
     expect(run.stdout + run.stderr).toContain(`emails/${f} is not valid JSON`);
     expect(run.stdout + run.stderr).not.toContain("SECRET");
@@ -324,7 +324,7 @@ describe("a set outside the repo", () => {
   it("the script prints totals only, with verdict and reason matches apart, and writes the details to a file", () => {
     const dir = renamedCopy();
     const out = tmp();
-    const text = execFileSync("npx", ["tsx", "scripts/eval-modes.ts", "--corpus-dir", dir, "--mode", "none", "--out", out], { encoding: "utf8", env: { ...process.env, CLAIMCHECK_LLM: "", ANTHROPIC_API_KEY: "" } });
+    const text = execFileSync(process.execPath, ["--import", "tsx", "scripts/eval-modes.ts", "--corpus-dir", dir, "--mode", "none", "--out", out], { encoding: "utf8", env: { ...process.env, CLAIMCHECK_LLM: "", ANTHROPIC_API_KEY: "" } });
     const items = loadCorpusFolder(dir);
     const m = runEvaluation(items, "holdout-n", staticRegistry).metrics;
     expect(text).toMatch(new RegExp(`mistakes caught +${m.caught}/${m.plantedTotal} `));

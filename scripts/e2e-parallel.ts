@@ -7,15 +7,16 @@
  *   CLAIMCHECK_E2E_PARTS=4 npm run test:e2e:parallel
  */
 import { spawn } from "node:child_process";
-import { availableParallelism, totalmem } from "node:os";
+import { availableParallelism, freemem, totalmem } from "node:os";
 import { e2ePort } from "../e2e/paths";
 
 const PORTS_PER_PART = 3; // the app, the app with a model, the fake model server
 const GB = 1024 ** 3;
 
-/** A part runs three servers and a browser: allow two cores and 3 GB for each. */
+/** A part runs three servers and a browser: allow two cores and 3 GB of free memory for each. */
 function defaultParts() {
-  return Math.max(1, Math.min(8, Math.floor(availableParallelism() / 2), Math.floor(totalmem() / (3 * GB))));
+  const memory = process.platform === "darwin" ? totalmem() : freemem(); // macOS counts its file cache as used
+  return Math.max(1, Math.min(8, Math.floor(availableParallelism() / 2), Math.floor(memory / (3 * GB))));
 }
 
 const parts = process.env.CLAIMCHECK_E2E_PARTS ? Number(process.env.CLAIMCHECK_E2E_PARTS) : defaultParts();
