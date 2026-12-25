@@ -2,6 +2,7 @@ import { parseSchedule, quantitiesIn, quantityAlternatives, universalKey, type S
 import type { Claim, ReasonCode, Source } from "@/lib/domain/schemas";
 import type { Candidate, VerifyContext } from "./candidates";
 import { decide, type DecisionFlags } from "./decision-table";
+import { eligibleVia, requiredAudience } from "./audience";
 import type { Analysis } from "./verify";
 
 /*
@@ -154,6 +155,11 @@ export function analyzeDetail(claim: Claim, ctx: VerifyContext, analyze: (c: Cla
   const v = claim.value;
   const kind = (v.kind === "feature" && v.detail) || "inclusion";
   const support: Candidate[] = [];
+  /* Who each backing source is for: a detail stated only by a tier-limited or members-only benefit ("4 pm" from the
+     Platinum late checkout) is promised to the reader only if its sentence or the campaign segment makes them entitled
+     to that benefit (E10), exactly as for the claim beside it. */
+  const segment = ctx.campaign.audienceSegment;
+  const ineligible = new Map<Candidate, NonNullable<Analysis["audience"]>>();
   for (const sib of detailSiblings(claim, ctx)) {
     const a = analyzeOnce(sib, ctx, analyze);
     const matched = a.matched.filter((m) => m.relation === "match" && !NON_BACKING.has(m.source.claimType));
@@ -162,14 +168,24 @@ export function analyzeDetail(claim: Claim, ctx: VerifyContext, analyze: (c: Cla
       flags.verified = true;
       return { flags, category, matched: [structural], focus: structural };
     }
+    for (const m of matched) {
+      const required = requiredAudience(m.source);
+      if (segment && required && !eligibleVia(claim, required, segment) && !eligibleVia(sib, required, segment))
+        ineligible.set(m, { source: m.source, required, segment, via: null });
+    }
     support.push(...matched);
   }
   const valid = support.filter((c) => c.assessment.valid);
   const backed = support.filter((c) => backs(kind, claim, approvedText(c)));
-  const backedValid = backed.find((c) => c.assessment.valid);
+  const backedValid = backed.find((c) => c.assessment.valid && !ineligible.has(c));
   if (backedValid) {
     flags.verified = true;
     return { flags, category, matched: [backedValid], focus: backedValid };
+  }
+  const backedIneligible = backed.find((c) => c.assessment.valid && ineligible.has(c));
+  if (backedIneligible) {
+    flags.audienceNotEligible = true;
+    return { flags, category, matched: [backedIneligible], focus: backedIneligible, audience: ineligible.get(backedIneligible) };
   }
   if (kind === "schedule") {
     const d = parseSchedule(claim.text);

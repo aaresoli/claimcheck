@@ -61,7 +61,8 @@ export function resolveOverlaps<T extends { start: number; end: number; priority
  * sentence when it produced no claim at all, the uncovered wording when it did (E8).
  */
 /** "Feel free to…" and "free time" promise nothing (E8c: added after the held-out control showed "feel free"). */
-const NET_FREE = /\b(?:(?<!\bfeel\s+)free(?!\s+time\b)|complimentary|included|on us|on the house|at no (?:extra )?(?:charge|cost))\b/i;
+// "Free" as in available ("an upgrade when one is free") promises no price.
+const NET_FREE = /\b(?:(?<!\bfeel\s+|\b(?:when|if|once|whenever)\s+(?:one|it|they|some)\s+(?:is|are|becomes?)\s+)free(?!\s+time\b)|complimentary|included|on us|on the house|at no (?:extra )?(?:charge|cost))\b/i;
 const NET_SUPERLATIVE = /\b(?:best|lowest|cheapest|finest|greatest|hottest|biggest|largest|most (?:affordable|popular|luxurious|exclusive)|#1|number one|unbeatable|unmatched|unrivall?ed|world[- ]class)\b/i;
 const NET_GUARANTEE = /\bguarantee[ds]?\b|\bmoney back\b/i;
 const NET_PRICE = /[$€]\s?\d|\b\d+(?:[.,]\d+)?\s?(?:USD|EUR|dollars|euros)\b|\b(?:USD|EUR)\s?\d/i;
@@ -140,6 +141,8 @@ const unreviewed = (start: number, end: number, free: boolean, facility: boolean
   priority: 0,
 });
 
+const FEE_INCLUDED = /\b(?:destination|resort|amenity|facility|urban|service)\s+fees?\s+(?:is\s+|are\s+)?included\b/i;
+
 const DIRECTLY_NEGATED_PRICE = /\b(?:not|isn't|is not|aren't|are not|won't be|will not be)\s*(?:(?:only|just)\s*)?$/i;
 
 /**
@@ -164,6 +167,8 @@ function unaccountedWording(s: Sentence, text: string, claims: RawClaim[], accou
       while (lo > 0 && !CLAUSE_BREAK.test(text[lo - 1])) lo--;
       while (hi < text.length && !CLAUSE_BREAK.test(text[hi])) hi++;
       if (inside.some((c) => c.start < hi && lo < c.end && accounted[kind](c))) continue;
+      // "$410 per night all in, resort fee included": the fee wording restates the total that price claim checks.
+      if (kind === "free" && FEE_INCLUDED.test(text.slice(lo, hi)) && inside.some((c) => c.value.kind === "money" && c.value.qualifier === "total")) continue;
       for (const c of inside) {
         if (c.end <= from) lo = Math.max(lo, c.end);
         if (c.start >= to) hi = Math.min(hi, c.start);
@@ -232,11 +237,39 @@ function roomTypeHits(text: string, sentence: Sentence | undefined, roomTypes: s
     .filter((h, i, all) => !all.slice(0, i).some((k) => h.start < k.end && k.start < h.end));
 }
 
-function nearestRoomType(text: string, sentence: Sentence | undefined, offset: number, roomTypes: string[]): string | undefined {
+function nearestRoomType(text: string, sentence: Sentence | undefined, offset: number, roomTypes: string[], end = offset): string | undefined {
   const kept = roomTypeHits(text, sentence, roomTypes);
+  // "$145 for Two Queens": a room type the price is said to be for, right after it, wins over one named earlier.
+  const forAfter = kept.find((h) => h.start >= end && PRICE_FOR_ROOM.test(text.slice(end, h.start)));
+  if (forAfter) return forAfter.name;
   const before = kept.filter((h) => h.end <= offset).sort((a, b) => b.end - a.end)[0];
   return (before ?? kept.filter((h) => h.start >= offset).sort((a, b) => a.start - b.start)[0])?.name;
 }
+
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+/** A month named as a month, not inside a date ("29 December", "December 18" are dates). */
+const MONTH_RE = /(?<!\d\s?)\b(January|February|March|April|May|June|July|August|September|October|November|December)\b(?!\s?\d)/gi;
+
+/**
+ * The month a price's clause (the stretch of its sentence between commas or semicolons) names, when it names exactly one
+ * and no date ("December Kings come in at $124", "A King in January is $139 a night"), or that the sentence opens with
+ * ("In December, …"). Undefined otherwise.
+ */
+function monthOfClause(sentence: string, start: number, end: number): number | undefined {
+  let lo = start;
+  let hi = end;
+  while (lo > 0 && !/[,;:]/.test(sentence[lo - 1])) lo--;
+  while (hi < sentence.length && !/[,;:]/.test(sentence[hi])) hi++;
+  const clause = sentence.slice(lo, hi);
+  if (/\d{1,2}\s*(?:st|nd|rd|th)?\s*(?:[–-]|to|through)\s*\d/.test(clause)) return undefined;
+  const months = [...new Set([...clause.matchAll(MONTH_RE)].map((m) => m[1].toLowerCase()))];
+  if (months.length === 1) return MONTHS.indexOf(months[0]) + 1;
+  // A month fronted for the whole sentence: "In December, Kings are $124 a night."
+  const lead = !months.length && /^\s*(?:in|for|during|throughout)\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s*,/i.exec(sentence);
+  return lead ? MONTHS.indexOf(lead[1].toLowerCase()) + 1 : undefined;
+}
+
+const PRICE_FOR_ROOM = /^\s*(?:(?:a|per|each)\s+night\s+|nightly\s+)?for\s+(?:a|an|the|our|one|each|every)?\s*$/i;
 
 function allRoomTypes(text: string, sentence: Sentence | undefined, roomTypes: string[]): string[] {
   return [...new Set(roomTypeHits(text, sentence, roomTypes).map((h) => h.name))];
@@ -275,7 +308,7 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
     ...extractGenericFree(normalized, registry.features),
     ...extractOfferConditions(normalized, sentences, registry.sources),
     ...extractTaxStatements(normalized, sentences),
-    ...extractLocations(normalized, sentences),
+    ...extractLocations(normalized, sentences, registry.features),
     ...extractRenovations(normalized, sentences),
     ...extractUrgency(normalized, sentences, reference),
   ];
@@ -376,8 +409,12 @@ export function extractPart(text: string, part: EmailPart, opts: ExtractOptions 
         const namedTypes = allRoomTypes(normalized, sentence, roomTypes);
         if (namedTypes.length) value = { ...value, roomTypes: namedTypes };
       }
-      const roomType = nearestRoomType(normalized, sentence, c.start, roomTypes);
+      const roomType = nearestRoomType(normalized, sentence, c.start, roomTypes, c.end);
       if (roomType) value = { ...value, roomType };
+      if (value.role === "rate" && sentence) {
+        const stayMonth = monthOfClause(sentence.text, c.start - sentence.start, c.end - sentence.start);
+        if (stayMonth) value = { ...value, stayMonth };
+      }
     }
     // "Platinum Elite members get …": tier-limited benefits and exception substitutes need the tier the copy names.
     if ((value.kind === "feature" || (value.kind === "money" && value.role === "credit") || (value.kind === "percent" && value.bonusPoints)) && !value.tier) {

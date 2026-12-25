@@ -10,6 +10,8 @@ const CLAUSE_BREAK = /[,;:()|–—]/;
 /** A sentence that only continues the one before it ("It leaves …", "They open …"). */
 const CONTINUES = /^(?:it|they|this|these|both)\b/i;
 const EDGE_WORDS = new Set(["and", "or", "but", "plus", "so", "also", "then", "with", "at", "the", "a", "an", "of", "for", "to", "in", "on", "is", "are", "be", "it", "that", "which"]);
+/** What "X comes with" refers back to: the offer or stay already named, not a new inclusion. */
+const INCLUDED_IN_REFERENT = /^\s*(?:it|this|that|them|the\s+(?:package|offer|deal|rate|stay|booking))\b/i;
 const SUBJECT_TYPES = new Set<ClaimType>(["property_fact", "offer", "loyalty_perk", "rate"]);
 
 const namePatterns = new Map<string, RegExp | null>();
@@ -84,6 +86,8 @@ export function unverifiedDetails(text: string, sentences: Sentence[], claims: R
       // Dates and merge fields back no fact, so they don't make a clause the detail's context.
       const inClause = siblings.filter((c) => c.start < hi && lo < c.end && c.value.kind !== "date_range" && c.value.kind !== "merge_field" && c.value.kind !== "placeholder");
       if (d.kind === "inclusion" && inClause.some((c) => c.start >= to)) continue; // what "comes with" names is itself checked
+      // "Late checkout comes with it": the included thing is the claim before the words, and "it" is the offer.
+      if (d.kind === "inclusion" && INCLUDED_IN_REFERENT.test(text.slice(to, hi)) && inClause.some((c) => c.end <= from)) continue;
       const context = inClause.length ? { start: lo, end: hi } : sentenceContext;
       const start = from;
       let end = to;

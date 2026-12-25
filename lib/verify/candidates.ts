@@ -108,6 +108,85 @@ function exceptionSubstitutes(ctx: VerifyContext, featureId: string | undefined,
   );
 }
 
+/**
+ * A fee amount matches its record per unit, or — for a per-night fee — as the total over the nights the sentence states
+ * ("$70 in destination fees" for two nights of a $35 nightly fee).
+ */
+function feeAmountMatches(fee: { amount: number; per: string }, amount: number, nights: number | undefined): boolean {
+  return eq(fee.amount, amount) || (fee.per === "night" && nights !== undefined && nights > 1 && eq(fee.amount * nights, amount));
+}
+
+const SHEET_MONEY = /([$€])\s?(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s?(USD|EUR|€)/gi;
+
+/**
+ * An optional charge the hotel's own fact sheet prices ("Underground parking, €15 per night"): the entry whose feature
+ * or wording names what the fee is for (a word of the fee name), when that entry states an amount in the claim's
+ * currency. It backs the price when one stated amount equals it, and contradicts it otherwise.
+ */
+function factSheetCharges(claim: Claim, ctx: VerifyContext, feeName: string): Draft[] {
+  const v = claim.value;
+  if (v.kind !== "money") return [];
+  const words = feeName.toLowerCase().split(/[\s-]+/).filter((w) => w.length >= 3 && !FEE_FILLER.has(w));
+  if (!words.length || MANDATORY_FEE_WORDS.test(feeName)) return [];
+  const out: Draft[] = [];
+  for (const s of ofType(ctx, "property_fact")) {
+    if (!s.scope.propertyIds.includes(ctx.campaign.propertyId)) continue;
+    for (const a of s.value.amenities) {
+      if (!a.available) continue;
+      const label = ctx.registry.features.find((f) => f.id === a.featureId)?.label ?? a.featureId;
+      const about = `${a.featureId.replace(/_/g, " ")} ${label} ${a.detail}`.toLowerCase();
+      if (!words.some((w) => new RegExp(`\\b${w}`).test(about))) continue;
+      const amounts = [...a.detail.matchAll(SHEET_MONEY)]
+        .filter((m) => currencyOfSymbol(m[1] ?? m[4]) === v.currency)
+        .map((m) => Number(m[2] ?? m[3]));
+      if (!amounts.length) continue;
+      out.push({
+        source: s,
+        relation: amounts.some((x) => eq(x, v.amount)) ? "match" : "mismatch",
+        sourceValue: `${label}: ${a.detail}`,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Wording reduced to its content words, so approved partner copy still matches when the email adds only an article, a
+ * possessive or a linking verb ("the bath amenities are by X" is "bath amenities by X").
+ */
+const LINKING_WORDS = new Set(["the", "a", "an", "our", "your", "its", "is", "are"]);
+function plainWords(s: string): string {
+  return ` ${s.toLowerCase().split(/[^\p{L}\p{N}&'’-]+/u).filter((w) => w && !LINKING_WORDS.has(w)).join(" ")} `;
+}
+
+/**
+ * A place name for comparison: no leading article, British "centre" spelled "center", and an airport's "terminal"
+ * meaning the airport itself.
+ */
+function placeKey(place: string): string {
+  return place.toLowerCase().trim().replace(/^(?:the\s+)/, "").replace(/\bcentre\b/g, "center").replace(/^(?:airport\s+)?terminal$/, "airport");
+}
+
+/**
+ * The campaign as a price tied to one month sees it (used when the email prices a room type month by month): its stay window cut to that month (of whichever year the window
+ * reaches it in). A month outside the stay window changes nothing, so the usual date checks still apply.
+ */
+function monthCampaign(month: number | undefined, campaign: Campaign): Campaign {
+  if (!month) return campaign;
+  const { start, end } = campaign.stayWindow;
+  const mm = String(month).padStart(2, "0");
+  for (let y = Number(start.slice(0, 4)); y <= Number(end.slice(0, 4)); y++) {
+    const first = `${y}-${mm}-01`;
+    const last = addDays(month === 12 ? `${y + 1}-01-01` : `${y}-${String(month + 1).padStart(2, "0")}-01`, -1);
+    const s = first > start ? first : start;
+    const e = last < end ? last : end;
+    if (s <= e) return { ...campaign, stayWindow: { start: s, end: e } };
+  }
+  return campaign;
+}
+
+const currencyOfSymbol = (sym: string) => (sym === "€" || sym.toUpperCase() === "EUR" ? "EUR" : "USD");
+
 export function findCandidates(claim: Claim, ctx: VerifyContext): Candidate[] {
   const drafts = draftCandidates(claim, ctx);
   return drafts.map((d) => ({
@@ -186,15 +265,16 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
                 .split(/[\s-]+/)
                 .some((word) => word.length >= 3 && !FEE_FILLER.has(word) && feeName.toLowerCase().includes(word)),
         );
-        return fees.map((s) => ({
+        const feeDrafts: Draft[] = fees.map((s) => ({
           source: s,
-          relation: s.value.kind !== "none" && s.value.currency === v.currency && eq(s.value.amount, v.amount) ? "match" : "mismatch",
+          relation: s.value.kind !== "none" && s.value.currency === v.currency && feeAmountMatches(s.value, v.amount, v.nights) ? "match" : "mismatch",
           sourceValue:
             s.value.kind === "none"
               ? `No ${s.value.feeName}`
               : `${formatMoney(s.value.amount, s.value.currency)} per ${s.value.per} ${s.value.feeName} (${s.value.kind})`,
           compareKey: `${s.value.kind}:${s.value.amount}`,
         }));
+        return [...feeDrafts, ...factSheetCharges(claim, ctx, feeName)];
       }
       if (v.role === "credit") {
         const offers: Draft[] = ofType(ctx, "offer")
@@ -514,10 +594,25 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       const allRates = ofType(ctx, "rate");
       const sameRoom = v.roomType ? allRates.filter((s) => roomTypeKey(s.value.roomType) === roomTypeKey(v.roomType!)) : [];
       const ratesToCheck = sameRoom.length ? sameRoom : allRates;
+      // Month by month: only when the email prices this room type for another month too ("November Kings are $134 …
+      // December Kings come in at $124") does each price speak for its own month. A single month-tied price in a campaign
+      // that runs past that month still leaves the later dates unpriced, so the usual date check applies.
+      const pricedByMonth =
+        v.stayMonth !== undefined &&
+        ctx.claims.some(
+          (c) =>
+            c !== claim &&
+            c.value.kind === "money" &&
+            c.value.role === "rate" &&
+            c.value.stayMonth !== undefined &&
+            c.value.stayMonth !== v.stayMonth &&
+            roomTypeKey(c.value.roomType ?? "") === roomTypeKey(v.roomType ?? ""),
+        );
+      const rateCampaign = pricedByMonth ? monthCampaign(v.stayMonth, ctx.campaign) : ctx.campaign;
       return ratesToCheck.map((s) => {
         const base = s.value.amount;
         const sameCur = s.value.currency === v.currency;
-        const sA = assessSource(s, ctx.campaign, ctx.registry.participation);
+        const sA = assessSource(s, rateCampaign, ctx.registry.participation);
 
         // Check if v.amount matches an all-in total (Bug 1 & Bug 3)
         if (v.qualifier === "total") {
@@ -873,6 +968,7 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
           .some((term) => term.toLowerCase() === stated);
         const matchesApproved =
           stated.includes(val.approvedCopy.toLowerCase()) ||
+          plainWords(stated).includes(plainWords(val.approvedCopy)) ||
           (bareName && val.permittedUses.includes("name"));
         return {
           source: s,
@@ -1008,12 +1104,12 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       if (!factSheet || !factSheet.value.location) return [];
 
       const locEntries = factSheet.value.location;
-      const claimPlace = v.place.toLowerCase().trim().replace(/^(?:the\s+)/, "");
+      const claimPlace = placeKey(v.place);
       const entry = locEntries.find((e) => {
-        const ePlace = e.place.toLowerCase().trim().replace(/^(?:the\s+)/, "");
+        const ePlace = placeKey(e.place);
         if (ePlace === claimPlace || ePlace.includes(claimPlace) || claimPlace.includes(ePlace)) return true;
         return e.aliases.some((a) => {
-          const aPlace = a.toLowerCase().trim().replace(/^(?:the\s+)/, "");
+          const aPlace = placeKey(a);
           return aPlace === claimPlace || aPlace.includes(claimPlace) || claimPlace.includes(aPlace);
         });
       });
@@ -1060,7 +1156,9 @@ function draftCandidates(claim: Claim, ctx: VerifyContext): Draft[] {
       const [ry, rm, rd] = ren.completedOn.split("-").map(Number);
       const monthsDiff = (sy - ry) * 12 + (sm - rm) + (sd >= rd ? 0 : -0.5);
 
-      const match = monthsDiff >= 0 && monthsDiff <= limitMonths;
+      // "Renovated last year" / "this spring" also names the year the work was finished.
+      const yearOk = !v.relativeYear || ry === (v.relativeYear === "last" ? sy - 1 : sy);
+      const match = monthsDiff >= 0 && monthsDiff <= limitMonths && yearOk;
 
       return [
         {

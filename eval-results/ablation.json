@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-05T05:16:58.686Z",
+  "generatedAt": "2026-11-13T11:17:22.259Z",
   "sets": [
     "main",
     "v2",
@@ -18,8 +18,8 @@
         "plantedTotal": 117,
         "caught": 117,
         "catchRate": 1,
-        "caughtCorrectVerdict": 115,
-        "strictRate": 0.9829059829059829,
+        "caughtCorrectVerdict": 116,
+        "strictRate": 0.9914529914529915,
         "correctTotal": 462,
         "falsePositives": 3,
         "falsePositiveRate": 0.006493506493506494
@@ -63,8 +63,8 @@
           "plantedTotal": 12,
           "caught": 12,
           "catchRate": 1,
-          "caughtCorrectVerdict": 10,
-          "strictRate": 0.8333333333333334,
+          "caughtCorrectVerdict": 11,
+          "strictRate": 0.9166666666666666,
           "correctTotal": 53,
           "falsePositives": 0,
           "falsePositiveRate": 0
@@ -231,7 +231,7 @@
           "label": "Wrong price",
           "total": 8,
           "caught": 8,
-          "correctVerdict": 7
+          "correctVerdict": 8
         }
       ]
     },
@@ -696,8 +696,8 @@
         "plantedTotal": 117,
         "caught": 113,
         "catchRate": 0.9658119658119658,
-        "caughtCorrectVerdict": 111,
-        "strictRate": 0.9487179487179487,
+        "caughtCorrectVerdict": 112,
+        "strictRate": 0.9572649572649573,
         "correctTotal": 462,
         "falsePositives": 3,
         "falsePositiveRate": 0.006493506493506494
@@ -741,8 +741,8 @@
           "plantedTotal": 12,
           "caught": 11,
           "catchRate": 0.9166666666666666,
-          "caughtCorrectVerdict": 9,
-          "strictRate": 0.75,
+          "caughtCorrectVerdict": 10,
+          "strictRate": 0.8333333333333334,
           "correctTotal": 53,
           "falsePositives": 0,
           "falsePositiveRate": 0
@@ -909,7 +909,7 @@
           "label": "Wrong price",
           "total": 8,
           "caught": 8,
-          "correctVerdict": 7
+          "correctVerdict": 8
         }
       ]
     },
@@ -922,8 +922,8 @@
         "plantedTotal": 117,
         "caught": 113,
         "catchRate": 0.9658119658119658,
-        "caughtCorrectVerdict": 94,
-        "strictRate": 0.8034188034188035,
+        "caughtCorrectVerdict": 95,
+        "strictRate": 0.811965811965812,
         "correctTotal": 462,
         "falsePositives": 3,
         "falsePositiveRate": 0.006493506493506494
@@ -967,8 +967,8 @@
           "plantedTotal": 12,
           "caught": 11,
           "catchRate": 0.9166666666666666,
-          "caughtCorrectVerdict": 7,
-          "strictRate": 0.5833333333333334,
+          "caughtCorrectVerdict": 8,
+          "strictRate": 0.6666666666666666,
           "correctTotal": 53,
           "falsePositives": 0,
           "falsePositiveRate": 0
@@ -1135,7 +1135,7 @@
           "label": "Wrong price",
           "total": 8,
           "caught": 8,
-          "correctVerdict": 7
+          "correctVerdict": 8
         }
       ]
     },
@@ -1148,8 +1148,8 @@
         "plantedTotal": 117,
         "caught": 116,
         "catchRate": 0.9914529914529915,
-        "caughtCorrectVerdict": 114,
-        "strictRate": 0.9743589743589743,
+        "caughtCorrectVerdict": 115,
+        "strictRate": 0.9829059829059829,
         "correctTotal": 462,
         "falsePositives": 3,
         "falsePositiveRate": 0.006493506493506494
@@ -1193,8 +1193,8 @@
           "plantedTotal": 12,
           "caught": 12,
           "catchRate": 1,
-          "caughtCorrectVerdict": 10,
-          "strictRate": 0.8333333333333334,
+          "caughtCorrectVerdict": 11,
+          "strictRate": 0.9166666666666666,
           "correctTotal": 53,
           "falsePositives": 0,
           "falsePositiveRate": 0
@@ -1361,7 +1361,7 @@
           "label": "Wrong price",
           "total": 8,
           "caught": 8,
-          "correctVerdict": 7
+          "correctVerdict": 8
         }
       ]
     },

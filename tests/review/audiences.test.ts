@@ -16,22 +16,23 @@ describe("audienceSweep (R6.11)", () => {
     expect(sweep.safeFrom).toEqual({ kind: "min_tier", minTier: "Gold" });
     expect(sweep.summary).toBe("Safe to send to Gold Elite members and above");
 
-    // All guests, members and Silver are blocked by upgrade and late-checkout claims
+    // All guests, members and Silver are blocked by the upgrade and late-checkout claims, and by the "2 pm" detail,
+    // which only the Gold-and-above late-checkout benefit states
     const [allGuests, members, silver, gold, platinum, titanium, ambassador] = sweep.segments;
 
     expect(allGuests.ok).toBe(false);
-    expect(allGuests.blocking).toHaveLength(2);
-    expect(allGuests.blocking.map((b) => b.text).sort()).toEqual(["late checkout", "room upgrade"]);
+    expect(allGuests.blocking).toHaveLength(3);
+    expect(allGuests.blocking.map((b) => b.text).sort()).toEqual(["2 pm", "late checkout", "room upgrade"]);
     expect(allGuests.blocking.every((b) => b.requiredAudience === "Gold Elite members and above")).toBe(true);
 
     expect(members.ok).toBe(false);
-    expect(members.blocking).toHaveLength(2);
-    expect(members.blocking.map((b) => b.text).sort()).toEqual(["late checkout", "room upgrade"]);
+    expect(members.blocking).toHaveLength(3);
+    expect(members.blocking.map((b) => b.text).sort()).toEqual(["2 pm", "late checkout", "room upgrade"]);
     expect(members.blocking.every((b) => b.requiredAudience === "Gold Elite members and above")).toBe(true);
 
     expect(silver.ok).toBe(false);
-    expect(silver.blocking).toHaveLength(2);
-    expect(silver.blocking.map((b) => b.text).sort()).toEqual(["late checkout", "room upgrade"]);
+    expect(silver.blocking).toHaveLength(3);
+    expect(silver.blocking.map((b) => b.text).sort()).toEqual(["2 pm", "late checkout", "room upgrade"]);
     expect(silver.blocking.every((b) => b.requiredAudience === "Gold Elite members and above")).toBe(true);
 
     // Gold, Platinum, Titanium and Ambassador all have no audience blockers
