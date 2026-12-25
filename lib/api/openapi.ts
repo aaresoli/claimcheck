@@ -15,7 +15,9 @@ const SEGMENT_SHAPE =
   "kind is all_guests, members, or min_tier; minTier is required exactly when kind is min_tier and must be omitted otherwise. minTier is Silver, Gold, Platinum, Titanium, or Ambassador.";
 
 function campaignRequestSchema(s: z.ZodType, segmentRequired: boolean) {
-  const result = schema(s, "input") as { properties: { campaign: { properties: { audienceSegment: { description?: string } } } } };
+  const result = schema(s, "input") as { properties: { campaign: { properties: { audienceSegment: { description?: string }; travelerProfile: { description?: string } } } } };
+  result.properties.campaign.properties.travelerProfile.description =
+    "Optional reader profile (business or leisure) for drafted copy. It changes wording and emphasis only, never which facts are stated, and never changes a verdict.";
   result.properties.campaign.properties.audienceSegment.description = segmentRequired
     ? `Required recipient segment: the audience_eligibility check needs it, so a member- or tier-limited perk isn't passed for a list that doesn't qualify. ${SEGMENT_SHAPE}`
     : `Optional recipient segment (source selection doesn't depend on it). ${SEGMENT_SHAPE}`;

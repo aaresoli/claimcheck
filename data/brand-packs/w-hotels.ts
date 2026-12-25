@@ -54,6 +54,25 @@ export const wHotels: BrandPack = {
     ctaLabel: "Book it",
     otherBrandRiskLine: "Start your morning with breakfast at {otherTerm}.",
     amenityOrder: ["rooftop_pool", "bar_lounge", "spa", "fitness_center"],
+    // Wording per traveler profile: no price, perk, amenity, date, superlative or guarantee of its own.
+    profiles: {
+      business: {
+        subjectWithOffer: "{offer}: off the clock",
+        subjectNoOffer: "{city}, off the clock",
+        preheaderNoDiscount: "Close the laptop. {property} takes it from here.",
+        opener: "Clock out. Turn it up.",
+        amenitiesLine: "After hours: {amenities}. Need anything? Our {signature} service is on it.",
+        amenityLead: ["bar_lounge"],
+      },
+      leisure: {
+        subjectWithOffer: "{offer}: your time off just got louder",
+        subjectNoOffer: "{city}, on your own time",
+        preheaderNoDiscount: "Your time off starts at {property}.",
+        opener: "No alarm. No agenda. Turn it up.",
+        amenitiesLine: "Your playground, on your schedule: {amenities}. Need anything? Our {signature} service is on it.",
+        amenityLead: ["rooftop_pool"],
+      },
+    },
   },
   fallbacks: {
     rate: "Explore current rates for your stay on our booking page.",

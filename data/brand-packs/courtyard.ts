@@ -49,6 +49,25 @@ export const courtyard: BrandPack = {
     otherBrandRiskLine: "Your {otherTerm} will make it happen.",
     amenityOrder: ["wifi", "fitness_center", "meeting_space", "restaurant", "ev_charging"],
     restaurantPhrase: "dinner at {signature}",
+    // Wording per traveler profile: no price, perk, amenity, date, superlative or guarantee of its own.
+    profiles: {
+      business: {
+        subjectWithOffer: "{offer} for your next work trip",
+        subjectNoOffer: "Your work trip to {city}, made simple",
+        preheaderNoDiscount: "A comfortable base for a busy week in {city}.",
+        opener: "In {city} for work? We've made the trip simple.",
+        amenitiesLine: "What you need to get work done: {amenities}.",
+        amenityLead: ["wifi", "meeting_space"],
+      },
+      leisure: {
+        subjectWithOffer: "{offer}: time off in {city}, made easy",
+        subjectNoOffer: "Time off in {city}, without the fuss",
+        preheaderNoDiscount: "A comfortable room and an easy start to your time away.",
+        opener: "Taking some time off in {city}? We've made it easy.",
+        amenitiesLine: "The basics are taken care of, so your time is your own: {amenities}.",
+        amenityLead: ["fitness_center"],
+      },
+    },
   },
   fallbacks: {
     rate: "Find current rates for your dates on our booking page.",

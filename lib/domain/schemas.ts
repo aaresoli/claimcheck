@@ -111,6 +111,27 @@ export type RequiredElement = z.infer<typeof RequiredElement>;
 
 const Hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 
+/** Who an email's copy is written for. Changes wording and emphasis only, never which facts are stated. */
+export const TravelerProfile = z.enum(["business", "leisure"]);
+export type TravelerProfile = z.infer<typeof TravelerProfile>;
+
+/**
+ * Copy a brand writes for one traveler profile. Every field is optional and replaces the base copy field of the same
+ * name; a field left out falls back to the base. It must carry no checkable claim: the facts come from the sources.
+ */
+export const ProfileCopy = z.object({
+  subjectWithOffer: z.string().min(1).optional(),
+  subjectNoOffer: z.string().min(1).optional(),
+  preheaderWithDiscount: z.string().min(1).optional(),
+  preheaderNoDiscount: z.string().min(1).optional(),
+  opener: z.string().min(1).optional(),
+  amenitiesLine: z.string().min(1).optional(),
+  ctaLabel: z.string().min(1).optional(),
+  /** Feature ids to mention first. Reorders the amenities already chosen; never changes which ones are mentioned. */
+  amenityLead: z.array(z.string().min(1)).optional(),
+});
+export type ProfileCopy = z.infer<typeof ProfileCopy>;
+
 /** Draft copy for the template drafter; {placeholders} are filled only with values from approved sources. */
 export const BrandCopy = z.object({
   subjectWithOffer: z.string().min(1),
@@ -129,6 +150,8 @@ export const BrandCopy = z.object({
   amenityOrder: z.array(z.string().min(1)).min(1),
   /** How the restaurant is named in copy, if the brand names it ("dinner at {signature}"). */
   restaurantPhrase: z.string().optional(),
+  /** Wording per traveler profile. A brand may define none, one or several profiles. */
+  profiles: z.partialRecord(TravelerProfile, ProfileCopy).optional(),
 });
 export type BrandCopy = z.infer<typeof BrandCopy>;
 
@@ -607,6 +630,11 @@ export const Campaign = z
      * eligibility check is then not applied.
      */
     audienceSegment: AudienceSegment.optional(),
+    /**
+     * Who the copy is written for. Changes wording and emphasis only, never which facts are stated. Absent means the
+     * brand's standard wording.
+     */
+    travelerProfile: TravelerProfile.optional(),
     offerIntent: z.string(),
     sendDate: ISODate,
     bookingWindow: DateWindow,

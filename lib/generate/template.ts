@@ -4,6 +4,7 @@ import type { Campaign, EmailDraft, Source, SourceOf } from "@/lib/domain/schema
 import { selectSources } from "@/lib/scope/assess";
 import { featureById } from "@/data/features";
 import { tierCovers } from "@/data/lexicon";
+import { travelerProfiles } from "@/data/traveler-profiles";
 
 /**
  * Template-based draft generator (mock mode). It fills templates ONLY with values from approved, in-scope,
@@ -93,7 +94,11 @@ export function generateDraft(campaign: Campaign, opts: { risk?: RiskKind | null
   const used = new Set<string>();
   const notes: string[] = [];
   // Brand voice, vocabulary and copy come from the brand pack (data/brand-packs), never from code (F15).
-  const copy = brand.copy;
+  // A traveler profile replaces wording field by field; a brand that does not define the profile keeps its base copy.
+  const { profiles, ...baseCopy } = brand.copy;
+  const profile = campaign.travelerProfile ? profiles?.[campaign.travelerProfile] : undefined;
+  const { amenityLead = [], ...profileWording } = profile ?? {};
+  const copy = { ...baseCopy, ...Object.fromEntries(Object.entries(profileWording).filter(([, v]) => v !== undefined)) };
   const signatureTerm = brand.exclusiveTerms[0];
   const otherBrand = registry.brands.find((b) => b.id !== brand.id);
   const otherBrandTerm = otherBrand ? (otherBrand.exclusiveTerms[1] ?? otherBrand.exclusiveTerms[0]) : signatureTerm;
@@ -208,8 +213,11 @@ export function generateDraft(campaign: Campaign, opts: { risk?: RiskKind | null
   }
   const loyaltyLine = loyaltyBits.length ? `Marriott Bonvoy members ${list(loyaltyBits)}. Book by ${bookBy}.` : `Book by ${bookBy}.`;
 
-  // Amenities
-  const amenityNames = amenities.slice(0, 3).map((a) => {
+  // Amenities: the profile may reorder the ones already chosen, never change which ones are mentioned.
+  const mentioned = amenities.slice(0, 3);
+  const leadRank = (id: string) => (amenityLead.includes(id) ? amenityLead.indexOf(id) : amenityLead.length);
+  mentioned.sort((a, b) => leadRank(a.featureId) - leadRank(b.featureId));
+  const amenityNames = mentioned.map((a) => {
     if (a.featureId === "wifi" && a.complimentary) return "free Wi-Fi";
     if (a.featureId === "restaurant" && copy.restaurantPhrase) return fill(copy.restaurantPhrase, { signature: signatureTerm });
     const phrase = PHRASE[a.featureId] ?? featureById.get(a.featureId)?.label.toLowerCase() ?? a.featureId;
@@ -226,6 +234,10 @@ export function generateDraft(campaign: Campaign, opts: { risk?: RiskKind | null
   if (amenityNames.length) lines.push(fill(copy.amenitiesLine, { ...vars, amenities: list(amenityNames) }));
   lines.push(loyaltyLine);
   if (cta) lines.push(`${copy.ctaLabel}: ${cta.value.url}`);
+
+  if (profile && campaign.travelerProfile) {
+    notes.push(`Wording written for: ${travelerProfiles[campaign.travelerProfile].label}. The facts are the same as in the standard draft.`);
+  }
 
   // Optional planted error (demo mode)
   const risk = opts.risk ?? null;
