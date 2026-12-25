@@ -35,6 +35,16 @@ jobs:
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
+      # Both tools recheck only files whose content changed. A new lockfile (new rules, new compiler) starts from nothing.
+      - name: Restore the lint and typecheck caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules/.cache/eslint
+            tsconfig.tsbuildinfo
+          key: lint-types-${{ hashFiles('package-lock.json', 'eslint.config.mjs', 'tsconfig.json') }}-${{ github.sha }}
+          restore-keys: lint-types-${{ hashFiles('package-lock.json', 'eslint.config.mjs', 'tsconfig.json') }}-
+
       - name: Run linter
         run: npm run lint
 
