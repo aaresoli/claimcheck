@@ -29,7 +29,8 @@
     "eval:voice-calibration": "tsx scripts/voice-calibration.ts",
     "eval:voice-separation": "tsx scripts/voice-separation.ts",
     "voice:extract": "tsx scripts/extract-voice.ts",
-    "test:e2e": "next build && playwright test"
+    "test:e2e": "next build && playwright test",
+    "test:e2e:parallel": "next build && tsx scripts/e2e-parallel.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.129.0",
@@ -56,7 +57,7 @@
     "vitest": "5.0.5"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "devEngines": {
     "packageManager": {
