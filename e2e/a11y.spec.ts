@@ -2,6 +2,7 @@ import { rmSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { e2eRuntimeDir } from "./paths";
+import { settle } from "./settle";
 
 /** Automated accessibility pass (WCAG 2.1 A/AA rules) on every page and on the review check step. */
 const ROUTES = ["/", "/desk", "/review", "/sources", "/inbox", "/approved", "/queue", "/evaluate", "/evaluate?set=holdout", "/evaluate?set=holdout-b", "/evaluate?set=v2", "/evaluate?set=holdout-v2", "/evaluate/rubric", "/model", "/how-it-works", "/why", "/impact", "/brand", "/voice", "/data-sources", "/research", "/api-docs"];
@@ -10,6 +11,7 @@ for (const route of ROUTES) {
   test(`no serious accessibility violations: ${route}`, async ({ page }) => {
     await page.goto(route);
     await page.waitForLoadState("networkidle");
+    await settle(page);
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`)).toEqual([]);
@@ -25,6 +27,7 @@ test("no serious accessibility violations: review check step", async ({ page }) 
   await page.getByRole("button", { name: "Check every claim" }).click();
   await expect(page.getByLabel("Verdict summary")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Send window" })).toBeVisible();
+  await settle(page);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`)).toEqual([]);
@@ -37,6 +40,7 @@ test("no serious accessibility violations: review draft step with pre-flight iss
   await page.getByRole("button", { name: /W pool party — perk not offered/ }).click();
   await page.getByRole("button", { name: "Draft the email" }).click();
   await expect(page.getByRole("region", { name: "Pre-flight" }).getByRole("status")).toContainText(/needs? attention/);
+  await settle(page);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`)).toEqual([]);
@@ -61,6 +65,7 @@ test("no serious accessibility violations: approved emails with a drifted approv
   await expect(page.getByRole("dialog").getByText(/Override by Regional \/ Property Marketing/)).toBeVisible();
   await page.goto("/approved");
   await expect(page.getByText(/Drifted/).first()).toBeVisible();
+  await settle(page);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`)).toEqual([]);

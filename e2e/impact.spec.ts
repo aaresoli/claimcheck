@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { settle } from "./settle";
 
 test("impact model: measured block, assumptions drive the result, mode switch, reset, accessible", async ({ page }) => {
   await page.goto("/impact");
@@ -34,6 +35,7 @@ test("impact model: measured block, assumptions drive the result, mode switch, r
   await expect(flagged).toHaveValue("1.5");
   await expect(page.getByLabel("Emails reviewed per month")).toHaveValue("200");
 
+  await settle(page);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
 });

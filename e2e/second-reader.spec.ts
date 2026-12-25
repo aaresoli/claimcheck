@@ -3,6 +3,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { e2eFakeModelPort, e2eLlmBaseURL, e2eLlmRuntimeDir } from "./paths";
+import { settle } from "./settle";
 
 /**
  * The second reader's questions in the review, on the app instance whose model is the fake server in e2e/fake-vllm.ts.
@@ -35,6 +36,7 @@ async function checkScenario(page: Page, name: RegExp) {
 }
 const panel = (page: Page) => page.getByRole("region", { name: "Second reader" });
 const axe = async (page: Page) => {
+  await settle(page);
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   return violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`);
 };

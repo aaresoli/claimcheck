@@ -1,11 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settle } from "./settle";
 
 /** /voice: the same facts in two voices, by reader and by hotel. Every number on the page is computed when it loads. */
 
 const SECTIONS = ["Two brands, one message", "One hotel, different readers", "One brand, three hotels, two regions", "What may change, and what may not"];
 
 async function seriousViolations(page: Page) {
+  await settle(page);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   return results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`);
 }
