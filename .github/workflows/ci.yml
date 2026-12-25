@@ -1,8 +1,11 @@
 name: CI
 
+# Nothing here reads Markdown, so a commit that changes only Markdown has nothing to test.
 on:
   push:
+    paths-ignore: ["**/*.md"]
   pull_request:
+    paths-ignore: ["**/*.md"]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -10,6 +13,8 @@ concurrency:
 
 jobs:
   ci:
+    # A branch in this repository is already tested by its push. Only a pull request from a fork needs its own run.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     env:
       CLAIMCHECK_LLM: ""
@@ -41,7 +46,7 @@ jobs:
       - name: Run typecheck
         run: npm run typecheck
 
-      # Also part of the unit tests; a step of its own so a drop in model quality is visible by name (docs/LLM_EVALUATION.md).
+      # Also part of `npm test`; a step of its own so a drop in model quality is visible by name (docs/LLM_EVALUATION.md).
       - name: LLM regression gate (recorded model answers, no GPU)
         run: npm run eval:replay
 
@@ -49,7 +54,7 @@ jobs:
         run: python3 -m unittest discover -s training/tests
 
       - name: Run unit and integration tests
-        run: npx vitest run
+        run: npx vitest run --exclude "tests/eval/llm-replay*.test.ts" # these two ran in the regression gate above
 
       - name: Build application
         run: npm run build
