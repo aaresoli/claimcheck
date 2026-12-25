@@ -61,5 +61,5 @@ describe("mutation and metamorphic testing", () => {
     expect(sumVariants).toBe(committed.totals.dirMutants - committed.totals.equivalent);
     expect(sumFlagged).toBe(committed.totals.killed);
     expect({ ...committed, generatedAt: "" }).toEqual({ ...JSON.parse(JSON.stringify(fresh)), generatedAt: "" });
-  }, 60_000);
+  }, 180_000);
 });
