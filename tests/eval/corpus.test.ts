@@ -73,7 +73,7 @@ describe("main test corpus", () => {
 
 describe("all corpus sets", () => {
   it("loads every set and validates the new holdout ID prefixes", () => {
-    const prefixes: Record<string, string> = { "holdout-e": "HE-", "holdout-f": "HF-", "holdout-d": "HD-", "holdout-i": "HI-", "holdout-j": "HJ-", "holdout-k": "HK-", "holdout-l": "HL-" };
+    const prefixes: Record<string, string> = { "holdout-e": "HE-", "holdout-f": "HF-", "holdout-d": "HD-", "holdout-i": "HI-", "holdout-j": "HJ-", "holdout-k": "HK-", "holdout-l": "HL-", "holdout-m": "HM-", "holdout-n": "HN-" };
     for (const set of ALL_CORPUS_SETS) {
       const items = loadCorpus(set);
       if (prefixes[set]) for (const { email } of items) expect(email.id, set).toMatch(new RegExp(`^${prefixes[set]}\\d{2}$`));
@@ -121,6 +121,46 @@ describe("Holdout L preregistration", () => {
     expect(items).toHaveLength(10);
     expect(items.flatMap(({ truth }) => truth.planted)).toHaveLength(20);
     const controls = ["HL-09", "HL-10"];
+    for (const id of controls) {
+      const item = items.find(({ email }) => email.id === id);
+      expect(item, `missing control email ${id}`).toBeDefined();
+      expect(item!.truth.planted, `${id} should have no planted mistakes`).toHaveLength(0);
+    }
+    expect(items.filter(({ truth }) => truth.planted.length === 0)).toHaveLength(2);
+    for (const { email, truth } of items) {
+      for (const m of truth.planted) for (const s of m.spans) expect(locateSpan(email.email, s), `${m.id}: ${s.text}`).not.toBeNull();
+      for (const c of truth.correct) expect(locateSpan(email.email, c), `${email.id}: ${c.text}`).not.toBeNull();
+      expect(sources.some((s) => assessSource(s, email.campaign).valid), email.id).toBe(true);
+    }
+  });
+});
+
+describe("Holdout M preregistration", () => {
+  it("has 14 emails, 67 planted mistakes, two controls (HM-13, HM-14) and resolvable ground-truth spans", () => {
+    const items = loadCorpus("holdout-m");
+    expect(items).toHaveLength(14);
+    expect(items.flatMap(({ truth }) => truth.planted)).toHaveLength(67);
+    const controls = ["HM-13", "HM-14"];
+    for (const id of controls) {
+      const item = items.find(({ email }) => email.id === id);
+      expect(item, `missing control email ${id}`).toBeDefined();
+      expect(item!.truth.planted, `${id} should have no planted mistakes`).toHaveLength(0);
+    }
+    expect(items.filter(({ truth }) => truth.planted.length === 0)).toHaveLength(2);
+    for (const { email, truth } of items) {
+      for (const m of truth.planted) for (const s of m.spans) expect(locateSpan(email.email, s), `${m.id}: ${s.text}`).not.toBeNull();
+      for (const c of truth.correct) expect(locateSpan(email.email, c), `${email.id}: ${c.text}`).not.toBeNull();
+      expect(sources.some((s) => assessSource(s, email.campaign).valid), email.id).toBe(true);
+    }
+  });
+});
+
+describe("Holdout N preregistration", () => {
+  it("has 12 emails, 27 planted mistakes, two controls (HN-11, HN-12) and resolvable ground-truth spans", () => {
+    const items = loadCorpus("holdout-n");
+    expect(items).toHaveLength(12);
+    expect(items.flatMap(({ truth }) => truth.planted)).toHaveLength(27);
+    const controls = ["HN-11", "HN-12"];
     for (const id of controls) {
       const item = items.find(({ email }) => email.id === id);
       expect(item, `missing control email ${id}`).toBeDefined();

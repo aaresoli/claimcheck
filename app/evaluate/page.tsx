@@ -587,6 +587,23 @@ function evalTabs(file: EvalFile): EvalTab[] {
           note: "Written by Codex GPT-6 Sol after the Release 6 checker, without running the checker or reading its code, and committed before its first run. Small, synthetic and AI-authored. See docs/HOLDOUT_L_PROTOCOL.md.",
         }
       : null,
+    file.holdoutM
+      ? {
+          key: "holdout-m",
+          label: "Red-team paraphrase emails (Holdout M)",
+          report: file.holdoutM,
+          note: "Written by the reviewing model after reading parts of the extractor, to state facts in wording fixed patterns miss. Scored once as an exploratory probe before being committed, so it is adversarial, not blind, and any post-fix score is a development result. See docs/HOLDOUT_M_PROTOCOL.md.",
+        }
+      : null,
+    file.holdoutN
+      ? {
+          key: "holdout-n",
+          label: "Fresh blind emails by Claude Opus 5.5 (Holdout N)",
+          report: file.holdoutN,
+          fresh: true,
+          note: "Written by Claude Opus 5.5 from the registry and the decision table only, without running the checker or reading its code, and committed before its first run. Small, synthetic and AI-authored. See docs/HOLDOUT_N_PROTOCOL.md.",
+        }
+      : null,
     file.holdoutC ? { key: "holdout-c", label: "Earlier unseen test emails (Holdout C)", report: file.holdoutC, note: "Written before the holdout-B fixes (first run 3/15), but its phrasings were visible while those fixes were written. Its last miss ('dedicated concierge') closed when the Oct 22 registry expansion added concierge to the fact-sheet vocabulary, so it is not unseen data for that item." } : null,
     file.holdoutB ? { key: "holdout-b", label: "Second test iteration emails (Holdout B)", report: file.holdoutB, note: "First run 8/12 (66.7%); its misses then drove the holdout-B fixes, so it is no longer unseen data." } : null,
     file.holdout ? { key: "holdout", label: "First test iteration emails (Holdout A)", report: file.holdout, note: "Changes made after the first test run were guided by these misses, so its current numbers are no longer an unseen-data estimate." } : null,

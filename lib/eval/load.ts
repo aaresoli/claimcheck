@@ -30,6 +30,8 @@ export interface EvalFile {
   holdoutJ?: EvalReport | null;
   holdoutK?: EvalReport | null;
   holdoutL?: EvalReport | null;
+  holdoutM?: EvalReport | null;
+  holdoutN?: EvalReport | null;
 }
 
 /** Latest evaluation: a run triggered from the UI (/.runtime) if present, else the committed eval-results/latest.json. */

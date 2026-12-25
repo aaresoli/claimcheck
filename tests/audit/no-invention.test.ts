@@ -12,8 +12,9 @@ import { applyFix } from "@/lib/review/apply-fix";
 
 /**
  * Audit item 6 (no invention): every value in a suggested fix must come from the approved, in-scope, date-valid
- * sources the fix cites (or be arithmetic the fix states: rate or package + mandatory fee). This test fails if a fix
- * contains a price, number, date or link that is absent from those registry sources.
+ * sources the fix cites (or be arithmetic the fix states: rate or package + mandatory fee, or a stay total for the number
+ * of nights the claim's own sentence states). This test fails if a fix contains a price, number, date or link that is
+ * absent from those registry sources.
  */
 
 const MONEY = /(?:US\$|\$|€|\bUSD\s?|\bEUR\s?)\s?(\d[\d,]*(?:\.\d{1,2})?)|\b(\d[\d,]*(?:\.\d{1,2})?)\s?(?:dollars|euros|USD|EUR|€)/gi;
@@ -109,8 +110,47 @@ export function allowedValues(sources: Source[]): { money: Set<number>; numbers:
   return { money, numbers, urls };
 }
 
+const NIGHT_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14 };
+const NIGHTS = new RegExp(`\\b(\\d{1,2}|${Object.keys(NIGHT_WORDS).join("|")})[\\s-]+nights?\\b`, "gi");
+
+/** Night counts stated in a sentence ("Book two nights", "3-night stay"), read here, not from the extractor. */
+export function statedNights(sentence: string): number[] {
+  return [...sentence.matchAll(NIGHTS)].map((m) => NIGHT_WORDS[m[1].toLowerCase()] ?? Number(m[1])).filter((n) => n > 0);
+}
+
+/**
+ * Stated arithmetic (SME_BRIEF §2 item 4): a stay total equal to N × a cited nightly amount, or N × (a cited nightly
+ * rate + a cited mandatory nightly fee), where N is a night count the claim's own sentence states.
+ */
+export function stayTotals(sources: Source[], nights: number[]): Set<number> {
+  const totals = new Set<number>();
+  const rates = sources.flatMap((s) => (s.claimType === "rate" && s.value.per === "night" ? [s.value.amount] : []));
+  const fees = sources.flatMap((s) => (s.claimType === "fee" && s.value.per === "night" ? [s.value] : []));
+  const mandatory = fees.filter((f) => f.kind === "mandatory").map((f) => f.amount);
+  for (const n of nights) {
+    for (const a of [...rates, ...fees.map((f) => f.amount)]) totals.add(n * a);
+    for (const r of rates) for (const f of mandatory) totals.add(n * (r + f));
+  }
+  return totals;
+}
+
+/** The sentence of `text` that contains [start, end), split independently of the extractor. */
+export function sentenceAround(text: string, start: number, end: number): string {
+  let from = 0;
+  let to = text.length;
+  for (const m of text.matchAll(/[.!?](?=\s)|\n/g)) {
+    const at = m.index + m[0].length;
+    if (at <= start) from = at;
+    else if (m.index >= end) {
+      to = m.index + 1;
+      break;
+    }
+  }
+  return text.slice(from, to).trim();
+}
+
 /** Problems with one fix; empty when every value is grounded in the cited, valid sources. */
-export function fixViolations(c: Claim, v: VerdictRecord, campaign: Campaign, registry: Registry): string[] {
+export function fixViolations(c: Claim, v: VerdictRecord, campaign: Campaign, registry: Registry, sentence = ""): string[] {
   if (v.fix.kind !== "replace" && v.fix.kind !== "replace_sentence") return [];
   const problems: string[] = [];
   const cited = v.fix.sourceIds.map((id) => registry.sources.find((s) => s.id === id));
@@ -119,7 +159,9 @@ export function fixViolations(c: Claim, v: VerdictRecord, campaign: Campaign, re
     if (!s) problems.push(`unknown source ${v.fix.kind === "replace" || v.fix.kind === "replace_sentence" ? v.fix.sourceIds[i] : ""}`);
     else if (!assessSource(s, campaign).valid) problems.push(`${s.id} is not approved, in scope and valid for these dates`);
   });
-  const allowed = allowedValues(cited.filter((s): s is Source => Boolean(s)));
+  const citedSources = cited.filter((s): s is Source => Boolean(s));
+  const allowed = allowedValues(citedSources);
+  const totals = stayTotals(citedSources, statedNights(sentence));
   let rest = v.fix.replacement;
   for (const u of v.fix.replacement.match(URL) ?? []) {
     const clean = u.replace(/[.,;:!?]+$/, "");
@@ -128,7 +170,7 @@ export function fixViolations(c: Claim, v: VerdictRecord, campaign: Campaign, re
   }
   for (const m of rest.matchAll(MONEY)) {
     const amount = num(m[1] ?? m[2]);
-    if (!allowed.money.has(amount)) problems.push(`amount ${amount} is not in the cited sources`);
+    if (!allowed.money.has(amount) && !totals.has(amount)) problems.push(`amount ${amount} is not in the cited sources`);
   }
   rest = rest.replace(MONEY, " ");
   const claimNumbers = new Set((c.text.replace(MONEY, " ").match(NUMBER) ?? []).map(num));
@@ -164,7 +206,8 @@ describe("no invention — suggested fixes use only registry values", () => {
         if (v.fix.kind !== "replace" && v.fix.kind !== "replace_sentence") return;
         replacements += 1;
         if (v.fix.kind === "replace_sentence") sentenceFixes += 1;
-        for (const p of fixViolations(claims[i], v, campaign, staticRegistry)) problems.push(`${label} "${claims[i].text}" → "${v.fix.replacement}": ${p}`);
+        const sentence = sentenceAround(draft[claims[i].part], claims[i].start, claims[i].end);
+        for (const p of fixViolations(claims[i], v, campaign, staticRegistry, sentence)) problems.push(`${label} "${claims[i].text}" → "${v.fix.replacement}": ${p}`);
       });
     }
     expect(problems).toEqual([]);
@@ -193,6 +236,36 @@ describe("no invention — suggested fixes use only registry values", () => {
     expect(problems.some((p) => p.includes("link https://example.com/deal"))).toBe(true);
     const draftSource: VerdictRecord = { ...invented, fix: { kind: "replace", replacement: "$149 per night", sourceIds: ["SRC-RATE-CYR-KING-2612"], description: "" } };
     expect(fixViolations(c, draftSource, nov, staticRegistry).some((p) => p.includes("not approved"))).toBe(true);
+  });
+
+  it("accepts a stay total only as nights stated in the sentence × cited nightly amounts (negative controls)", () => {
+    expect(statedNights("Book two nights and the tab comes to just $500 all in.")).toEqual([2]);
+    expect(statedNights("A 3-night stay")).toEqual([3]);
+    expect(statedNights("Tonight only: $500 all in.")).toEqual([]);
+    expect(sentenceAround("First one. Book two nights for $500 all in. Third.", 31, 42)).toBe("Book two nights for $500 all in.");
+    const campaign = scenarios.find((s) => s.id === "cy-december-rates")!.campaign;
+    const nov = { ...campaign, sendDate: "2026-10-20", bookingWindow: { start: "2026-10-20", end: "2026-11-20" }, stayWindow: { start: "2026-11-02", end: "2026-11-20" } };
+    const rate = staticRegistry.sources.find((s) => s.id === "SRC-RATE-CYR-KING-2611")!;
+    if (rate.claimType !== "rate") throw new Error("expected a rate source");
+    const nightly = rate.value.amount;
+    const c = { id: "x", part: "body", start: 0, end: 9, text: "$1 all in", sentenceId: "body:0", claimType: "rate", value: { kind: "money", amount: 1, currency: "USD", per: "stay", role: "package", qualifier: "total" }, subjectRefs: [], confidence: 1, extractor: "rules" } as Claim;
+    const withTotal = (amount: number): VerdictRecord => ({
+      claimId: "x",
+      result: "ESCALATE",
+      reasonCode: "CONTRADICTS_SOURCE",
+      explanation: "",
+      matchedSourceIds: [],
+      ownerId: "own-revenue",
+      routedBecause: "",
+      authority: { category: "rates_fees", label: "Rates and fees", authorityLabel: "Property" },
+      checks: [],
+      fix: { kind: "replace", replacement: `$${amount} all in`, sourceIds: [rate.id], description: "" },
+    });
+    const flagged = (amount: number, sentence: string) => fixViolations(c, withTotal(amount), nov, staticRegistry, sentence).some((p) => p.includes(`amount ${amount} `));
+    expect(flagged(3 * nightly, "Book three nights for $1 all in.")).toBe(false);
+    expect(flagged(3 * nightly, "Book two nights for $1 all in.")).toBe(true);
+    expect(flagged(3 * nightly, "Book now for $1 all in.")).toBe(true);
+    expect(flagged(3 * nightly + 1, "Book three nights for $1 all in.")).toBe(true);
   });
 
   it("the LLM drafter brief exposes only approved, in-scope source values", () => {
