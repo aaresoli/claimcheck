@@ -51,6 +51,14 @@ jobs:
       - name: Run unit and integration tests
         run: npx vitest run
 
+      # Next compiles only what changed since the cached build. A new lockfile starts from nothing.
+      - name: Restore the Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: next-${{ hashFiles('package-lock.json') }}-
+
       - name: Build application
         run: npm run build
 
