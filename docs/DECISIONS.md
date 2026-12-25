@@ -2590,3 +2590,13 @@ say what is too long. They don't cut a pasted email short, because a check of ha
 ### The caches trust that a campaign and a registry never change
 The speedup remembers results per campaign, registry and claims object. Every change in the app makes a new object, so nothing goes
 stale. Code that edits one of these in place after a check would get old answers.
+
+### Small models learn the job and don't replace the 30B (Dec 24, 2026)
+The bar for round 3 was written before training: on the two locked tests together, the 95% range of the difference from the stock
+30B stays above -2 points. The best, Qwen3 4B, ended at -6.7 (-8.6 to -4.7). The gains from training are large (+31.8 to +59.4
+points) and the models still accept more wrong claims than the 30B, so the app keeps the stock 30B.
+
+### A false alarm is cheaper than a missed mistake (Dec 24, 2026)
+A change that let some model-found statements pass cut six false alarms on 36 development emails and lost no catch there. A reviewer
+then wrote sentences it got wrong ("Lofts are no longer $167 a night in December"). It was withdrawn whole and not patched
+sentence by sentence. 27 such sentences are now tests that must stay flagged.

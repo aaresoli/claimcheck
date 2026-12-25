@@ -4,7 +4,7 @@
   "setup": {
     "method": "LoRA, rank 16, on the full-precision weights (round 2 trained the 4-bit model)",
     "data": "The same rows as round 2: 642 synthetic examples about made-up hotels, with a short worked step before each answer",
-    "steps": "4 rows a step, about one pass, stopped by a time limit: Qwen3 4B 146 steps.",
+    "steps": "4 rows a step, about one pass. Qwen3 0.6B and 1.7B: 160 steps. Qwen3 4B: 146, stopped by a time limit.",
     "stock": "On the locked tests, once with thinking and once without, at the publisher’s settings; the better of the two counts. On this project’s emails, without thinking.",
     "timing": "Every model answered the same prompts, 8 at a time. The figure is the total time divided by the number of prompts."
   },
@@ -23,22 +23,42 @@
     {
       "name": "Qwen3 0.6B",
       "paramsB": 0.6,
-      "stock": { "multi": "pending", "hard": "pending", "pooled": "pending", "project": "pending" },
-      "tuned": { "multi": "pending", "hard": "pending", "pooled": "pending", "project": "pending" },
-      "changeRange": { "pooled": "pending", "project": "pending" },
-      "againstReference": { "changeRange": { "pooled": "pending", "project": "pending" } },
-      "trainMinutes": "pending",
-      "speed": "pending"
+      "stock": {
+        "multi": { "right": 59, "claims": 542, "range": [8.1, 13.7], "wrongAccepted": { "accepted": 140, "of": 323 } },
+        "hard": { "right": 92, "claims": 360, "range": [21.6, 29.6], "wrongAccepted": { "accepted": 95, "of": 190 } },
+        "pooled": { "right": 151, "claims": 902, "range": [14.1, 19.6], "wrongAccepted": { "accepted": 235, "of": 513 } },
+        "project": { "right": 81, "claims": 922, "range": [5.7, 12.5], "wrongAccepted": { "accepted": 16, "of": 129 } }
+      },
+      "tuned": {
+        "multi": { "right": 408, "claims": 542, "range": [71.4, 79.2], "wrongAccepted": { "accepted": 35, "of": 323 } },
+        "hard": { "right": 279, "claims": 360, "range": [73.4, 81.8], "wrongAccepted": { "accepted": 35, "of": 190 } },
+        "pooled": { "right": 687, "claims": 902, "range": [73.2, 79.0], "wrongAccepted": { "accepted": 70, "of": 513 } },
+        "project": { "right": 499, "claims": 922, "range": [50.3, 57.8], "wrongAccepted": { "accepted": 15, "of": 129 } }
+      },
+      "changeRange": { "pooled": [55.1, 63.4], "project": [39.8, 50.3] },
+      "againstReference": { "changeRange": { "pooled": [-25.5, -19.4], "project": [-38.8, -30.3] } },
+      "trainMinutes": 8.0,
+      "speed": { "secondsPerPrompt": 1.58, "tokensPerSecond": 440 }
     },
     {
       "name": "Qwen3 1.7B",
       "paramsB": 1.7,
-      "stock": { "multi": "pending", "hard": "pending", "pooled": "pending", "project": "pending" },
-      "tuned": { "multi": "pending", "hard": "pending", "pooled": "pending", "project": "pending" },
-      "changeRange": { "pooled": "pending", "project": "pending" },
-      "againstReference": { "changeRange": { "pooled": "pending", "project": "pending" } },
-      "trainMinutes": "pending",
-      "speed": "pending"
+      "stock": {
+        "multi": { "right": 150, "claims": 542, "range": [23.4, 32.1], "wrongAccepted": { "accepted": 88, "of": 323 } },
+        "hard": { "right": 180, "claims": 360, "range": [44.5, 55.4], "wrongAccepted": { "accepted": 52, "of": 190 } },
+        "pooled": { "right": 330, "claims": 902, "range": [32.8, 40.4], "wrongAccepted": { "accepted": 140, "of": 513 } },
+        "project": { "right": 779, "claims": 922, "range": [80.9, 87.7], "wrongAccepted": { "accepted": 127, "of": 129 } }
+      },
+      "tuned": {
+        "multi": { "right": 451, "claims": 542, "range": [79.4, 86.7], "wrongAccepted": { "accepted": 34, "of": 323 } },
+        "hard": { "right": 295, "claims": 360, "range": [77.9, 85.7], "wrongAccepted": { "accepted": 35, "of": 190 } },
+        "pooled": { "right": 746, "claims": 902, "range": [79.9, 85.3], "wrongAccepted": { "accepted": 69, "of": 513 } },
+        "project": { "right": 679, "claims": 922, "range": [69.4, 77.5], "wrongAccepted": { "accepted": 26, "of": 129 } }
+      },
+      "changeRange": { "pooled": [41.2, 51.1], "project": [-15.7, -6.1] },
+      "againstReference": { "changeRange": { "pooled": [-18.7, -13.1], "project": [-19.7, -10.4] } },
+      "trainMinutes": 15.0,
+      "speed": { "secondsPerPrompt": 2.7, "tokensPerSecond": 257 }
     },
     {
       "name": "Qwen3 4B",

@@ -95,15 +95,17 @@ One narrow step, matching a claim to its record, was also given to models we tra
 wrote every training label. The tests were locked, and the pass marks written down, before training. The code, data
 generators and plans are in [`training/`](training/README.md); the app's `/model` page has every result, failures included.
 
-| 902 locked claims, right answers | Before training | After |
-|---|---|---|
-| Qwen3 4B, 29 minutes of training | 542 (60%) | **829 (92%)** |
-| Muse Glimmer 1.5 30B, 2.5 hours | 889 (98.6%) | **900 (99.8%)** |
+| Model | Training | Right on 902 locked claims, before | After |
+|---|---|---|---|
+| Qwen3 0.6B | 8 minutes | 151 (17%) | **687 (76%)** |
+| Qwen3 1.7B | 15 minutes | 330 (37%) | **746 (83%)** |
+| Qwen3 4B | 29 minutes | 542 (60%) | **829 (92%)** |
+| Muse Glimmer 1.5 30B | 2.5 hours | 889 (98.6%) | **900 (99.8%)** |
 
-Neither passed its mark, so the app uses the untrained 30B model. The tuned 30B accepted one wrong claim more than the stock
-model on this project's own emails, and made no clear difference in the whole checker. The tuned 4B stayed 7 points behind the
-stock 30B model, and did worse on this project's longer prompts (73% against 89%). An earlier round, trained on answers without
-worked steps, made the 30B model worse.
+None passed its mark, so the app uses the untrained 30B model. The tuned 30B accepted one wrong claim more than the stock
+model on this project's own emails, and made no clear difference in the whole checker. The best small model stayed 7 points
+behind the stock 30B, and all three did worse on this project's longer prompts (at most 74%, against 89%). An earlier round,
+trained on answers without worked steps, made the 30B model worse.
 
 ## Worth reading in the code
 

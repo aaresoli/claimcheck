@@ -62,20 +62,23 @@ The locked tests are in [the main README](../README.md#round-3-small-models). Th
 project's own development emails, with longer prompts. These emails had been read before, and their file is not in this
 repository. The untrained small models answer them without thinking.
 
-<!-- Fill in from data/small-models.json. Use "not run" for a model that was not trained. -->
-
 | Model | Stock | Tuned | Tuned minus stock 30B, 95% range | Wrong claims accepted, stock | Wrong claims accepted, tuned |
 | --- | --- | --- | --- | --- | --- |
 | Muse Glimmer 1.5 30B (reference) | 817 | – | – | 1 of 129 | – |
 | Qwen3 4B | 766 | 669 | −20.3 to −11.6 | 108 of 129 | 13 of 129 |
-| Qwen3 1.7B | pending | pending | pending | pending | pending |
-| Qwen3 0.6B | pending | pending | pending | pending | pending |
+| Qwen3 1.7B | 779 | 679 | −19.7 to −10.4 | 127 of 129 | 26 of 129 |
+| Qwen3 0.6B | 81 | 499 | −38.8 to −30.3 | 16 of 129 | 15 of 129 |
+
+Read the wrong claims accepted before the totals. Most claims here are true, so an untrained model that says "same" to nearly
+everything looks accurate: the untrained 1.7B got 779 right and accepted 127 of 129 wrong claims. Training stopped most of that,
+but the tuned models then doubt many true claims. The untrained 0.6B mostly gave answers that could not be read (108 of 134).
+The training prompts are shorter and simpler than these, which is the likely reason and the first thing to change next.
 
 | Model | Training steps | Training time | Peak GPU memory |
 | --- | --- | --- | --- |
 | Qwen3 4B | 146 | 29 min | 33.5 GiB |
-| Qwen3 1.7B | pending | pending | pending |
-| Qwen3 0.6B | pending | pending | pending |
+| Qwen3 1.7B | 160 | 15 min | 25.0 GiB |
+| Qwen3 0.6B | 160 | 8 min | 19.7 GiB |
 
 ## Limits
 

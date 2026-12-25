@@ -185,8 +185,7 @@ check for leaks and hashes, and test the scoring.
 
 **Question:** can a small tuned model match claims to records as well as the stock 30B model?
 
-The candidates are Qwen3 4B, 1.7B and 0.6B (Apache 2.0). 4B matters most, and the smaller ones are trained only as time
-allows. They learn from the same 642 rows as round 2 and answer the same locked tests.
+The candidates are Qwen3 4B, 1.7B and 0.6B (Apache 2.0). They learn from the same 642 rows as round 2 and answer the same locked tests.
 
 The bar was written before training ([`plans/round-3.md`](plans/round-3.md)). A small model "matches" the 30B model if, on the
 two locked tests together, the 95% range of its score minus the stock 30B score stays above −2 points. Whatever comes
@@ -205,14 +204,15 @@ out, the app's default does not change.
 Results on the two locked tests together, 902 claims. "Stock" is the better of two ways to ask the untrained model: with
 and without thinking.
 
-<!-- Fill in from data/small-models.json. Use "not run" for a model that was not trained. -->
-
 | Model | Stock | Tuned | Tuned minus stock 30B, 95% range | Matches the 30B? | Wrong claims accepted, tuned | Seconds per prompt |
 | --- | --- | --- | --- | --- | --- | --- |
 | Muse Glimmer 1.5 30B (reference) | 889 | – | – | – | stock: 3 of 513 | 2.4 |
 | Qwen3 4B | 542 | 829 | −8.6 to −4.7 | no | 31 of 513 (stock: 130) | 5.0 |
-| Qwen3 1.7B | pending | pending | pending | pending | pending | pending |
-| Qwen3 0.6B | pending | pending | pending | pending | pending | pending |
+| Qwen3 1.7B | 330 | 746 | −18.7 to −13.1 | no | 69 of 513 (stock: 140) | 2.7 |
+| Qwen3 0.6B | 151 | 687 | −25.5 to −19.4 | no | 70 of 513 (stock: 235) | 1.6 |
 
-"Pending" means that no result is recorded here, not that a run is under way. How to run it, and the results on the
-project's own claims, are in [`small/README.md`](small/README.md).
+**Training helped every size a lot, and none matches the 30B.** The gains are +59.4, +46.1 and +31.8 points for 0.6B, 1.7B and
+4B. The smaller the model, the more it gained and the lower it ended. The 4B was also slower than the 30B on this server (5.0 s
+against 2.4 s a prompt): it ran at full precision, while the 30B is a 4-bit model with speculative decoding.
+
+How to run it, and the results on the project's own claims, are in [`small/README.md`](small/README.md).

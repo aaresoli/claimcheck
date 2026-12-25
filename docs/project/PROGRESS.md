@@ -815,6 +815,13 @@ The capstone is delivered; this work makes the repo stand on its own for a reade
 - [x] SR.8 Round 2 and the whole-checker rows filled in on the model card. Better than stock on the locked tests, no clear
   difference in the whole checker (86 against 88 caught without the reader, 95 each with it). It missed the bar set before
   training by one claim, so it stays off by default.
+- [x] SR.10 `training/`: the data generators, trainers, locked tests and plans, with tests in CI.
+- [x] SR.11 Round 3, small models. Right on 902 locked claims before and after: Qwen3 0.6B 151 and 687, 1.7B 330 and 746, 4B 542
+  and 829. None comes within 2 points of the stock 30B (889), the bar set beforehand, so the app doesn't use them.
+- [x] SR.12 `npm run eval:replay`, a regression gate on recorded model answers, in CI.
+- [x] SR.13 `npm run eval:injection`: five attack texts on 20 emails, none silenced the second reader.
+- [x] SR.14 A change to cut false alarms was written, reviewed and withdrawn: each part let some real mistake pass. Its examples
+  stay as tests. Blind set T (20 emails) is written and sealed for the next real change; it has not been scored.
 
 ## Speed and slow inputs (Dec 24, 2026)
 
