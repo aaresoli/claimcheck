@@ -1,11 +1,11 @@
 name: CI
 
-# Nothing here reads Markdown, so a commit that changes only Markdown has nothing to test.
+# A commit that changes only Markdown has nothing to test, except in training/: its tests read the README and the plans.
 on:
   push:
-    paths-ignore: ["**/*.md"]
+    paths: ["**", "!**/*.md", "training/**/*.md"]
   pull_request:
-    paths-ignore: ["**/*.md"]
+    paths: ["**", "!**/*.md", "training/**/*.md"]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
