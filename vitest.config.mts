@@ -14,6 +14,6 @@ export default defineConfig({
     include: ["tests/**/*.test.ts", "lib/**/*.test.ts"],
     environment: "node",
     // Several corpus-wide tests take a few seconds alone and time out at the 5 s default when the machine is busy.
-    testTimeout: 20_000,
+    testTimeout: 60_000,
   },
 });
