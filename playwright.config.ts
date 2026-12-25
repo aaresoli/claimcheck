@@ -17,7 +17,11 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [["list"]],
-  use: { baseURL, trace: "retain-on-failure" },
+  // Recording a trace of every test took a fifth to a quarter of the suite's processor time, nearly all of it for tests that pass. A
+  // failed test now runs once more with the trace on, and a test that passes only the second time still fails the run.
+  retries: 1,
+  failOnFlakyTests: true,
+  use: { baseURL, trace: "on-first-retry" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 1000 } } }],
   webServer: [
     {

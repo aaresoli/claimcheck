@@ -58,7 +58,7 @@ jobs:
         run: npm run build:site
 
       - name: Install Playwright Chromium with system dependencies
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps --only-shell chromium
 
       - name: Run Playwright e2e tests
         run: npx playwright test
