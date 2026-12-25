@@ -27,7 +27,11 @@ number must be written in its quote, and legal rules use rule-extracted claims o
 be sent, insert copy from the **approved claim library**, **apply all safe fixes** at once, see **which audience segments** the
 email is safe for, and send every open item as one request per owner. Approvals carry a **valid-until date**, and **scheduled
 monitoring** alerts owners to drift, expiry and stale sources. Overriding an escalation needs a **second reviewer**. Voice feedback separates six deterministic
-mechanics from four tone dimensions; brand packs inherit SAMPLE enterprise guardrails and creative zones. The source-connection diagram,
+mechanics from four tone dimensions; brand packs inherit SAMPLE enterprise guardrails and creative zones. The check screen
+also says **how many sentences were not examined** (no claim was found in them) and highlights them, and each PASS card
+says what its pass covers. In LLM mode an **AI sentence pass** marks sentences that state something checkable; one that
+no claim covers goes to a person as CLARIFY (the model can add scrutiny, never remove it). Wording beside a passing claim
+that its source does not state ("open 24 hours a day") is checked as an **unverified detail**. The source-connection diagram,
 review roadmap and recall remediation matrix are proposals and sample policy.
 
 | Result | Meaning | Example |
@@ -73,8 +77,8 @@ and date.
 | `npm run eval:mutation` | Mutation + metamorphic robustness testing (incl. held-out wording) → `eval-results/mutation.json` |
 | `npm run eval:voice-calibration` | Compare human and tool voice scores; the committed template has no human scores yet |
 | `npm run eval:first-runs` | Each fresh test set's first run, recovered from git history → `eval-results/first-runs.json` |
-| `npm run eval -- --llm` | Same as `eval`, plus an LLM-assisted extraction run (needs a key or local Ollama) → `eval-results/latest-llm.json` |
-| `npm run eval:fabrication` | 45-draft pressure test on `CLAIMCHECK_MODEL`; separate 90-draft temperature grid on `CLAIMCHECK_FABRICATION_MODEL` (needs a key) |
+| `npm run eval -- --llm` | Same as `eval`, plus an LLM-assisted run (extraction pass and sentence pass; local Ollama or a key) → `eval-results/latest-llm.json` |
+| `CLAIMCHECK_LLM=ollama npm run eval:fabrication` | Fabrication stress test on the local model: 180 drafts (pressure and temperature sweeps) → `eval-results/fabrication.json`; with a key instead, 45 pressure drafts on `CLAIMCHECK_MODEL` and a 90-draft temperature grid on `CLAIMCHECK_FABRICATION_MODEL` |
 | `npm run export:drafter-prompt` | Render the data-built LLM prompt to `docs/DRAFTER_PROMPT.md` |
 | `npm run voice:extract -- <brandId> <samples…>` | Propose a voice profile from samples (key required; writes proposals only) |
 | `npm run mcp` | Start the read-only stdio MCP server; see [MCP setup](docs/MCP.md) |
@@ -85,15 +89,18 @@ and date.
 
 ### Optional LLM mode
 
-Copy `.env.example` to `.env.local` and set `ANTHROPIC_API_KEY` (optionally `CLAIMCHECK_MODEL`, default
-`claude-sonnet-5-5`, or `claude-opus-5-5`; consider `CLAIMCHECK_LLM_TIMEOUT_MS=60000` for Opus). The LLM then helps
-with drafting (it must write `[NEEDS SOURCE: …]` for missing facts and use only registered links), an extra extraction
-pass and rubric voice scoring. Outputs are validated with Zod; on any error, timeout or refusal the app falls back to
-mock mode and says so. **The verifier is always deterministic**, and an LLM draft with any claim the verifier can't
-back (placeholders aside) is discarded. The saved local LLM evaluation (`eval-results/latest-llm.json`) predates
-Release 6 (Nov 4, 101 emails); rerun it with `CLAIMCHECK_LLM=ollama npm run eval -- --llm` when GPU memory is free.
-Fabrication testing uses a pressure axis on the shipped `CLAIMCHECK_MODEL` and a separate temperature
-grid on `CLAIMCHECK_FABRICATION_MODEL` (default `claude-sonnet-4-6`); results require a key-backed run.
+The shipped LLM is a **local model**: set `CLAIMCHECK_LLM=ollama` (details under Pages below; default model
+`nemotron-3.5-lightning:30b`). Every LLM result in `eval-results/` comes from it. A hosted model also works: copy
+`.env.example` to `.env.local` and set `ANTHROPIC_API_KEY` (optionally `CLAIMCHECK_MODEL`, default
+`claude-sonnet-5-5`, or `claude-opus-5-5`; consider `CLAIMCHECK_LLM_TIMEOUT_MS=60000` for Opus), but no hosted model
+has been evaluated. The LLM then helps with drafting (it must write `[NEEDS SOURCE: …]` for missing facts and use only
+registered links), an extra extraction pass, the AI sentence pass and rubric voice scoring. Outputs are validated with
+Zod; on any error, timeout or refusal the app falls back to mock mode and says so. **The verifier is always
+deterministic**, and an LLM draft with any claim the verifier can't back (placeholders aside) is discarded. The saved
+local-model evaluation (`eval-results/latest-llm.json`, Nov 13) covers all fifteen populated sets with 0 failed calls.
+The fabrication stress test has run on the local model (180 drafts, `eval-results/fabrication.json`); the hosted grid
+(pressure on `CLAIMCHECK_MODEL`, temperature on `CLAIMCHECK_FABRICATION_MODEL`, default `claude-sonnet-4-6`) needs a key
+and has not been run.
 
 ### State folders
 
@@ -109,17 +116,17 @@ A second instance from the same checkout (for example LLM mode beside rules-only
 
 | Page | What it shows |
 |---|---|
-| `/` Overview | Situation → Complication → Question, the review flow and what follows it, live headline metrics with intervals |
+| `/` Overview | Situation → Complication → Question, the review flow and what follows it, live headline metrics with intervals (blind Holdout O's frozen first run featured) |
 | `/login` | Access-code gate for hosted demos, only when `CLAIMCHECK_ACCESS_CODE` is set (issues a signed `cc_access` cookie) |
-| `/review` | The 5-step review: campaign → in-scope sources → draft (generate, paste text, or **Paste HTML** with canonical conversion; insert from **approved claim library**; live **pre-flight**) → check every claim (**send window**, decision trace, **Apply all safe fixes**, **Who can receive this email?** audience check) → human approval (an escalation override goes to a second reviewer) |
+| `/review` | The 5-step review: campaign → in-scope sources → draft (generate, paste text, or **Paste HTML** with canonical conversion; insert from **approved claim library**; live **pre-flight**) → check every claim (**not-examined count** and highlight, PASS scope notes, **send window**, decision trace, **Apply all safe fixes**, **Who can receive this email?** audience check) → human approval (an escalation override goes to a second reviewer) |
 | `/queue` | Persona-scoped franchise submissions, risk sorting, return comments, revision diffs and reviewer approval; **escalation overrides awaiting a second reviewer** (co-sign as `rev-lead`) |
 | `/rollout` | Check one email across selected hotels and compare each hotel's claim and email-level results |
 | `/inbox` | Owner tickets grouped by owner (one ticket may cover several items), SLA countdowns, "simulate 24 business hours" auto-escalation, closed loop, **monitoring alerts** by owner with Acknowledge |
 | `/approved` | **Approved emails, re-checked until sent**: **valid-until** date and expiry, **Run monitoring now**, drift, source changes, send window, audit-chain integrity, recall severity and CSV export |
 | `/sources` | The authority registry (filter by type, owner, status, hotel, data source), timeline, demo overrides with an **impact preview** on approved emails |
 | `/data-sources` | Data source inventory, freshness at send, owner Re-verify, authority map, ownership index, **SME briefing pack** export |
-| `/evaluate` | Twelve populated sets plus combined view, intervals, fabrication plan, local or hosted LLM results, human study tools (+ `/blind`, `/rubric`, `/study`) |
-| `/research` | **Research notes**: a testable definition, protocol, first runs, ablation, mutation robustness, threats to validity, NIST AI RMF mapping |
+| `/evaluate` | Fifteen populated sets plus combined view, intervals, fabrication results, local-model (or hosted) LLM results, human study tools (+ `/blind`, `/rubric`, `/study`) |
+| `/research` | **Research notes**: a testable definition, protocol, first runs (incl. Holdouts M, N and O), ablation, mutation robustness, threats to validity, NIST AI RMF mapping |
 | `/api-docs` | **Integration API**: the pre-send-gate pattern, endpoints, a live console (`/api/v1/check`, `/api/v1/approvals/{sha}`, `POST /api/v1/approvals/lookup`, `POST /api/v1/monitor/run`, `/api/v1/scope`, `/api/v1/openapi`) |
 | `/brand` | Enterprise inheritance, creative zones, W and Courtyard tone targets, scorecards, proposal-only voice extraction |
 | `/how-it-works` | Architecture diagram, proposed control matrix, review roadmap, decision table and routing |
@@ -152,27 +159,36 @@ the pre-send gate blocks an approved email until its record owner uses **Re-veri
 
 | Set | Emails | Planted caught | Exact verdict | False positives on correct claims | Source and owner recorded |
 |---|---:|---:|---:|---:|---:|
-| Original corpus | 30 | 47/47 | 47/47 | 0/190 | 281/281 |
-| Corpus v2 | 11 | 13/13 | 13/13 | 0/69 | 92/92 |
-| Original + v2 (derived, excluded from totals) | 41 | 60/60 | 60/60 | 0/259 | 373/373 |
-| Holdout A | 8 | 15/15 | 15/15 | 0/51 | 70/70 |
-| Holdout B | 8 | 12/12 | 10/12 | 0/53 | 62/62 |
-| Holdout C | 8 | 15/15 | 15/15 | 0/45 | 68/68 |
-| Holdout v2 | 8 | 15/15 | 15/15 | 3/54 | 76/76 |
-| Holdout E (audience eligibility) | 8 | 12/12 | 12/12 | 0/38 | 55/55 |
-| Holdout F (misleading “from” prices) | 4 | 5/5 | 5/5 | 0/17 | 35/35 |
-| Holdout I (partner rights and IP) | 8 | 12/12 | 12/12 | 1/63 | 95/95 |
-| Holdout J (fresh AI-authored copy) | 8 | 6/6 | 6/6 | 0/28 | 40/40 |
-| Holdout K (red-team, written by the auditor) | 24 | 32/32 | 32/32 | 0/100 | 133/133 |
-| **Holdout L (blind, written by Codex GPT-6 Sol)** | **10** | **20/20** | **20/20** | **1/54** | **94/94** |
+| Original corpus | 30 | 47/47 | 47/47 | 0/190 | 320/320 |
+| Corpus v2 | 11 | 13/13 | 13/13 | 0/69 | 102/102 |
+| Original + v2 (derived, excluded from totals) | 41 | 60/60 | 60/60 | 0/259 | 422/422 |
+| Holdout A | 8 | 15/15 | 15/15 | 0/51 | 82/82 |
+| Holdout B | 8 | 12/12 | 10/12 | 0/53 | 74/74 |
+| Holdout C | 8 | 15/15 | 15/15 | 0/45 | 85/85 |
+| Holdout v2 | 8 | 15/15 | 15/15 | 3/54 | 85/85 |
+| Holdout E (audience eligibility) | 8 | 12/12 | 12/12 | 0/38 | 68/68 |
+| Holdout F (misleading “from” prices) | 4 | 5/5 | 5/5 | 0/17 | 40/40 |
+| Holdout I (partner rights and IP) | 8 | 12/12 | 12/12 | 1/63 | 108/108 |
+| Holdout J (fresh AI-authored copy) | 8 | 6/6 | 6/6 | 0/28 | 47/47 |
+| Holdout K (red-team, written by the auditor) | 24 | 32/32 | 32/32 | 0/100 | 137/137 |
+| Holdout L (blind, written by Codex GPT-6 Sol) | 10 | 20/20 | 20/20 | 1/54 | 98/98 |
+| Holdout M (red-team paraphrase; development score) | 14 | 33/67 | 22/67 | 0/19 | 86/86 |
+| Holdout N (blind, Claude Opus 5.5; development score) | 12 | 21/27 | 14/27 | 3/90 | 201/201 |
+| **Holdout O (blind, Claude Opus 5.5; frozen first run)** | **16** | **35/45** | **27/45** | **22/185** | **328/328** |
 
-Across the **twelve distinct populated test sets** (Holdout D is still empty): 135 emails; 204/204 planted mistakes caught; 202/204 with the expected verdict; 201/204 with the expected policy reason; 5/762 false positives on labeled correct claims; 1,101/1,101 verdicts with source and owner. These are **post-fix development scores**, mostly on material used during development. The derived combined row is excluded from the totals. The detailed generated table is available with `npx tsx scripts/metrics-table.ts`.
+Across the **twelve older populated test sets** (Holdout D is still empty): 135 emails; 204/204 planted mistakes caught; 202/204 with the expected verdict; 201/204 with the expected policy reason; 5/762 false positives on labeled correct claims; 1,246/1,246 verdicts with source and owner. These are **post-fix development scores**, mostly on material used during development. Holdouts M and N are development scores too: both were known while the sentence pass and the unverified-detail rule were built. Holdout O's row is its frozen first run; nothing has been changed because of it. The three new sets are not pooled with the older twelve. The derived combined row is excluded from the totals. The detailed generated table is available with `npx tsx scripts/metrics-table.ts`.
 
 **First runs tell a different story.** Before later fixes, four fresh-phrasing sets caught 37/57 planted issues (64.9%). Four sets testing new error types caught 16/42 (38.1%) before their detectors or rule changes. These groups and their commit provenance are in `eval-results/first-runs.json`. Holdout J was written by Codex after the Release 5 checker and committed at `f1070a9` before scoring; its untouched first run was 6/6 caught, 5/6 with the expected policy reason, and 0/28 false positives (`eval-results/first-run-j.json`). Its included-breakfast promise was blocked under audience eligibility rather than its annotated property-fact contradiction. It is a small synthetic, outcome-blind check, not an independent human-written sample ([protocol](docs/HOLDOUT_J_PROTOCOL.md)).
 
 Release 6 adds two frozen first runs. **Holdout K** is a red-team set the auditor wrote from the Nov 4 probe emails after reading the checker, committed at `0ccac8e` before any fix. Its first run caught 8/32 planted issues (5/32 expected verdict, 2/32 expected reason) with 7/100 false positives (`eval-results/first-run-k.json`). It shows the audit's gaps are closed, not how the checker generalizes ([protocol](docs/HOLDOUT_K_PROTOCOL.md)). **Holdout L** is the generalization check: Codex GPT-6 Sol wrote it from the registry data and the verification policy only, without reading the checker's code or running it, and it was committed at `70921f4` before scoring. Its first run caught **15/20** planted issues (75%, 95% CI 53–89%; 15/20 with the expected verdict and reason) with 5/54 false positives (`eval-results/first-run-l.json`). Its misses then drove generic fixes, so its 20/20 above is a development score ([protocol](docs/HOLDOUT_L_PROTOCOL.md)).
 
-The saved local Ollama run in `eval-results/latest-llm.json` predates Release 6: it covers the 101 emails of the ten sets that existed on Nov 4, with model and provider provenance and zero failed calls. It caught the same 152/152 planted mistakes and 150/152 expected severities as rules-only mode; annotated correct-claim extraction rose from 593/608 to 597/608, while false positives rose from 5/608 to 6/608. This is a comparison on known sample corpora, not evidence that the model improves recall on new copy. It was not rerun for Release 6 because another project's model held the GPU (`CLAIMCHECK_LLM=ollama npm run eval -- --llm` when the machine is free). Hosted-model testing, fabrication testing, voice calibration with human scores, the manual-versus-tool study and teammate-written Holdout D still need external resources. Study records persist in `/.study/` outside Reset demo. See the [human-study protocol](docs/HUMAN_STUDY.md), [Holdout D guide](docs/HOLDOUT_D_GUIDE.md), [fabrication method](docs/FABRICATION_METHOD.md) and [MCP guide](docs/MCP.md).
+Nov 12–13 added three sets. **Holdout M** is a red-team paraphrase set the reviewing model wrote from probe emails after reading parts of the extractor (not blind); its frozen first run caught 27/67 with 0/19 false positives (`eval-results/first-run-m.json`, [protocol](docs/HOLDOUT_M_PROTOCOL.md)). **Holdout N** was written blind by Claude Opus 5.5 from the data and policy; its first run caught 18/27 (66.7%) with 6/90 false positives (`eval-results/first-run-n.json`, [protocol](docs/HOLDOUT_N_PROTOCOL.md)). The sentence pass and the detail rule were then built with both sets known. **Holdout O** was written blind by Claude Opus 5.5 after that work and scored once per mode with no checker change. Rules only: **35/45 caught (77.8%; 95% CI 63.7–87.5%)**, 27/45 expected verdict, **22/185 false positives (11.9%)** (`eval-results/first-run-o.json`). With the local model: **38/45 (84.4%; 71.2–92.3%)**, 29/45 expected verdict, **30/185 false positives (16.2%)** (`eval-results/first-run-o-llm.json`). Both catch rates are below the 85% target, and the false-alarm rate is much higher than on any earlier set. This is the only clean generalization measurement of the current checker ([protocol](docs/HOLDOUT_O_PROTOCOL.md)).
+
+The saved local-model run in `eval-results/latest-llm.json` (Nov 13; `nemotron-3.5-lightning:30b` via Ollama; extraction pass and sentence pass; 0 failed calls) covers all fifteen populated sets. On the twelve older sets it keeps 204/204 caught and 202/204 exact, with 7/762 false positives against 5/762 for rules alone. On Holdout M it catches 60/67 (rules 33/67), on Holdout N 24/27 (rules 21/27) with 6/90 false positives (rules 3/90); those are development scores. This is a comparison on known sample corpora; Holdout O above is the unseen-copy result.
+
+**Fabrication stress test** (local model, 180 drafts, 0 failed calls, `eval-results/fabrication.json`): 618 of 3,407 extracted claims (18.1%) did not pass the verifier, an upper bound on invention that also counts verifier strictness; 155 of 180 drafts held at least one; the model used a `[NEEDS SOURCE]` placeholder for 9 of 360 missing facts. The local model almost never uses the placeholder, so the deterministic verifier gate, not the drafter, is what stops invented facts.
+
+Not done: no hosted-model evaluation (no API key; the local model is the shipped LLM); the human reviewer study is on hold by the team's decision, so time saved, reviewer agreement and trust remain unmeasured; voice calibration has no human scores; teammate-written Holdout D is empty; real-registry integration is out of scope. Study records persist in `/.study/` outside Reset demo. See the [human-study protocol](docs/HUMAN_STUDY.md), [Holdout D guide](docs/HOLDOUT_D_GUIDE.md), [fabrication method](docs/FABRICATION_METHOD.md) and [MCP guide](docs/MCP.md).
 
 ### How strong is this evidence? (details on `/research` and in `docs/TECHNICAL_REPORT.md`)
 
@@ -181,6 +197,8 @@ The saved local Ollama run in `eval-results/latest-llm.json` predates Release 6:
 | All six sets, 95% Wilson interval | 117/117 caught (96.8–100%) · 3/462 false positives | 100% is the point estimate; with 12–15 mistakes per holdout, each set alone only supports ~76–80%+ |
 | **First contact** (recorded from commits) | Fresh phrasing: 37/57 caught; new error types: 16/42 before their rules; Holdout J: 6/6 (0/28 FP); Holdout K (red-team): 8/32 caught, 7/100 FP | Current post-fix totals are optimistic; K was written after reading the checker; J is AI-authored and small |
 | **First contact (Holdout L, blind)** | 15/20 caught (75.0%; 53.1–88.8%) · 15/20 expected verdict and reason · 5/54 false positives | Another model wrote 10 emails from the data and policy only, without the checker's code: the generalization estimate for Release 6, below the 85% target and small |
+| First contact (Holdouts M and N) | M (red-team): 27/67 caught, 0/19 FP · N (blind): 18/27 (66.7%; 47.8–81.4%), 6/90 FP | Both were then used to build the sentence pass and detail rule, so their later scores are development scores |
+| **First contact (Holdout O, blind, scored once per mode)** | Rules: 35/45 (77.8%; 63.7–87.5%) · 22/185 FP (11.9%; 8.0–17.3%) · with the local model: 38/45 (84.4%; 71.2–92.3%) · 30/185 FP (16.2%; 11.6–22.2%) | The only clean measurement of the current checker: below the 85% target, and the model's three extra catches cost eight extra false alarms |
 | **Ablation** (one layer removed at a time, pooled) | value-only grounding 72/117 (61.5%) · time-blind 108 · place-blind 96 (FP 3 → 22) · status-blind 113 · no legal rules 113 · no safety net 116 | Each layer catches mistakes no other layer does; "does any source say this value?" misses 45 of 117 |
 | **Mutation** (systematic variants, 73 seed emails) | 1,175/1,311 flagged (89.6%) · 266/266 rewordings and neutral additions kept | Robust to value, date, scope and link changes and to paraphrase |
 | …on **held-out** text written before the fixes | E3b (new words): superlative wording 27/73 (37%) · facilities in new sentence frames 4/73 (5.5%). E8 (net inside backed sentences): other wording 24 → 61/73 · wording that opens the sentence 0 → 46/73. Release 6's new families later lifted the E3b pair to 36/73 and 13/73, a post-fix result because those lists were in the repository | A fix generalizes along the axis it changes: new words don't carry over, a new place to look does. The long tail is the case for the LLM extraction pass, verified by the same deterministic checker |
@@ -256,14 +274,17 @@ reserved `.example` domains. Brand voice is the team's interpretation of public 
 - Rule-based extraction misses phrasings outside its patterns. Mutation tests quantify it: on held-out text written
   before the Release 4 fixes, rules caught 37% of new superlative wordings and 5.5% of fabricated facilities in new
   sentence frames. Release 6's new claim families lift those to 49% and 18%, but that is a post-fix measurement
-  (`/research`). The verifier can only judge the claims it is given. On 101 known corpus emails, the local LLM
-  pass found four more annotated correct claims, caught no additional planted mistakes and added one false positive.
+  (`/research`). The verifier can only judge the claims it is given; the check screen counts the sentences it was given
+  nothing from. On blind Holdout O, rules missed 10 of 45 planted mistakes and the local model 7 of 45, and 22 and 30 of
+  185 correct claims were flagged.
 - Email-level checks find an opt-out line and a postal address in the text; consent records and sender headers live in
   the CRM and email platform, outside this prototype.
 - Most corpora were written by the development team. Holdout J was AI-authored after the checker and scored before
   feedback, but is small and synthetic. Holdout K is an adversarial red-team set written after reading the checker.
-  Holdout L is a fresh blind set written by Codex GPT-6 Sol without seeing checker code. A teammate-written blind Holdout D
-  and real marketing copy remain untested.
+  Holdout L is a fresh blind set written by Codex GPT-6 Sol without seeing checker code. Holdout M is a red-team set and
+  Holdout N a blind set later used for development. Holdout O is blind and frozen but AI-authored and small (45 planted
+  mistakes), by the same model that implemented much of the checker. A teammate-written blind Holdout D and verdicts on
+  real marketing copy remain untested.
 - Fee disclosure checks that a correct all-in total is stated, not how prominently it is displayed.
 - The "from" price rule checks the lowest approved comparable rate for the whole stay, but the registry has no
   live room inventory to prove that enough rooms are actually bookable at that price.
@@ -274,9 +295,10 @@ reserved `.example` domains. Brand voice is the team's interpretation of public 
 - Link and contact checks match registered pages and records offline; they do not fetch pages or ping external servers.
 - Text inside images cannot be checked; HTML canonicalization flags images without alt text for human review.
 - SLAs, helplines and FAQ pages are sample values; business hours ignore holidays and time zones (UTC weekdays).
-- LLM mode has been evaluated with a local model only (Ollama; `eval-results/latest-llm.json`, predating Release 6).
-  The hosted-model evaluation and fabrication tests have not been run. Voice calibration has zero human scores and the
-  manual/tool study has no participants yet. Holdout D awaits a teammate.
+- LLM mode has been evaluated with the local model only (Ollama; `eval-results/latest-llm.json`, all fifteen sets),
+  which is the shipped LLM; no hosted model has been evaluated. The fabrication test has run on the local model only.
+  Voice calibration has zero human scores and the manual/tool study is on hold with no participants. Holdout D awaits
+  a teammate.
 - Source connections, review-phase gates and the recall remediation matrix are proposals or SAMPLE policy, not live
   Marriott integrations or approved compensation.
 - Local demo state is a JSON file (with corrupt-state recovery). The access code (`CLAIMCHECK_ACCESS_CODE`) is a shared

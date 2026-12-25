@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { FlowSteps } from "@/components/flow-steps";
 import { VerdictLegend } from "@/components/verdict-legend";
-import { loadFirstRuns, loadHoldoutLFirstRun, loadLatestEval } from "@/lib/eval/load";
+import { loadFirstRuns, loadHoldoutLFirstRun, loadHoldoutOFirstRun, loadHoldoutOLlmFirstRun, loadLatestEval } from "@/lib/eval/load";
 import { TARGETS } from "@/lib/eval/harness";
 import { formatInterval, wilson } from "@/lib/eval/stats";
 import { cn } from "@/lib/cn";
@@ -28,10 +28,24 @@ const sampleProof = buildSampleProof();
 export default function OverviewPage() {
   const latest = loadLatestEval();
   const main = latest?.file.main.metrics;
-  // The newest held-out set's frozen first run (scored once, before any feedback), not its current re-run.
-  const holdoutLFirst = loadHoldoutLFirstRun();
-  const hold = holdoutLFirst?.report.metrics ?? latest?.file.holdoutV2?.metrics ?? latest?.file.holdoutC?.metrics;
-  const holdLabel = holdoutLFirst ? "Caught on blind Holdout L (frozen first run)" : latest?.file.holdoutV2 ? "Caught on Holdout v2" : "Caught on Holdout C";
+  // The newest blind set's frozen first run (scored once per mode, before any feedback), not its current re-run.
+  // Holdout O is the only blind set scored after the current checker was finished; Holdout L is the older fallback.
+  const holdoutOFirst = loadHoldoutOFirstRun();
+  const holdoutOLlm = loadHoldoutOLlmFirstRun();
+  const holdoutLFirst = holdoutOFirst ? null : loadHoldoutLFirstRun();
+  const blindFirst = holdoutOFirst ?? holdoutLFirst;
+  const hold = blindFirst?.report.metrics ?? latest?.file.holdoutV2?.metrics ?? latest?.file.holdoutC?.metrics;
+  const holdLabel = holdoutOFirst
+    ? "Caught on blind Holdout O (frozen first run, rules only)"
+    : holdoutLFirst
+      ? "Caught on blind Holdout L (frozen first run)"
+      : latest?.file.holdoutV2
+        ? "Caught on Holdout v2"
+        : "Caught on Holdout C";
+  const llmM = holdoutOFirst && holdoutOLlm ? holdoutOLlm.report.metrics : null;
+  const holdExtra = blindFirst
+    ? ` · ${blindFirst.report.metrics.falsePositives}/${blindFirst.report.metrics.correctTotal} correct claims flagged${llmM ? ` · with the local model ${llmM.caught}/${llmM.plantedTotal} caught, ${llmM.falsePositives}/${llmM.correctTotal} flagged` : ""}`
+    : "";
   const combined = latest?.file.combined?.metrics;
   const managed = staticRegistry.properties.filter((p) => p.operatingModel === "managed").length;
   const approvedCount = staticRegistry.sources.filter((s) => s.status === "approved").length;
@@ -76,7 +90,10 @@ export default function OverviewPage() {
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="eval-h" className="font-heading text-lg text-ink">Live results from the latest evaluation</h2>
           <p className="max-w-[70ch] font-label text-xs leading-5 text-muted">
-            <strong className="text-ink">Scope note:</strong> Earlier first-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. {holdoutLFirst && `Codex-authored Holdout L (blind): ${holdoutLFirst.report.metrics.caught}/${holdoutLFirst.report.metrics.plantedTotal} on its first run.`} These are small sample sets; independent validation is pending.
+            <strong className="text-ink">Scope note:</strong> Earlier first-run catch on fresh phrasing: {firstRunNote}; on new error types: {newTypeNote}. {holdoutOFirst
+              ? `Holdout O, written blind by Claude Opus 5.5 and scored once per mode with no checker change: ${holdoutOFirst.report.metrics.caught}/${holdoutOFirst.report.metrics.plantedTotal} rules only${llmM ? `, ${llmM.caught}/${llmM.plantedTotal} with the local model` : ""}, below the 85% target.`
+              : holdoutLFirst && `Codex-authored Holdout L (blind): ${holdoutLFirst.report.metrics.caught}/${holdoutLFirst.report.metrics.plantedTotal} on its first run.`}{" "}
+            These are small synthetic sample sets; independent validation on real copy is pending.
           </p>
         </div>
           {main ? (
@@ -87,7 +104,7 @@ export default function OverviewPage() {
                 value={pct((combined ?? main).catchRate)}
                 target="≥ 85%"
                 ok={(combined ?? main).catchRate >= TARGETS.catchRate}
-                note={`${(combined ?? main).caught}/${(combined ?? main).plantedTotal} in ${(combined ?? main).emails} emails · 95% CI ${formatInterval(wilson((combined ?? main).caught, (combined ?? main).plantedTotal))}`}
+                note={`${(combined ?? main).caught}/${(combined ?? main).plantedTotal} in ${(combined ?? main).emails} emails · 95% CI ${formatInterval(wilson((combined ?? main).caught, (combined ?? main).plantedTotal))} · development score, after fixes`}
               />
               {hold && (
                 <Metric
@@ -95,7 +112,7 @@ export default function OverviewPage() {
                   value={pct(hold.catchRate)}
                   target="≥ 85%"
                   ok={hold.catchRate >= TARGETS.catchRate}
-                  note={`${hold.caught}/${hold.plantedTotal} in ${hold.emails} emails · 95% CI ${formatInterval(wilson(hold.caught, hold.plantedTotal))}`}
+                  note={`${hold.caught}/${hold.plantedTotal} in ${hold.emails} emails · 95% CI ${formatInterval(wilson(hold.caught, hold.plantedTotal))}${holdExtra}`}
                 />
               )}
               <Metric

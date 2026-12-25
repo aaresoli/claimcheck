@@ -368,7 +368,7 @@ export default function HowItWorksPage() {
                 </Link>{" "}
                 page; the optional LLM extraction pass is the remedy, verified by the same checker.
               </li>
-              <li>The same team wrote most corpora and the extractor; numbers are optimistic. First runs of fresh sets and blind holdouts (Holdout L, and future Holdout D) are the better estimate.</li>
+              <li>The same team wrote most corpora and the extractor; numbers are optimistic. First runs of fresh sets and blind holdouts (Holdouts L and O, and a future Holdout D) are the better estimate.</li>
               <li>Link and contact checks match registered records offline; they do not fetch pages or call numbers. Web links must use https on the default port, with only allow-listed UTM parameters. SLAs, helplines and FAQ pages are sample values.</li>
               <li>Text inside images cannot be checked; an image without alt text is flagged for a person to look at.</li>
               <li>The demo access code is a shared secret, not enterprise SSO.</li>

@@ -378,7 +378,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="fab-h" className="text-lg font-semibold text-ink">
-              Fabrication stress test <span className="text-sm font-normal text-muted">· local or hosted LLM</span>
+              Fabrication stress test <span className="text-sm font-normal text-muted">· local model (hosted runnable with a key)</span>
             </h2>
             <p className="mt-1 max-w-[70ch] text-sm text-muted">
               Does an upbeat brand voice make the drafter “people-please” by inventing facts? {FABRICATION_BRIEFS.length} fixed briefs ask for facts that are deliberately missing
@@ -502,7 +502,7 @@ function BeyondTheCorpus() {
           href: "/research#first-contact",
           label: "Results on first use",
           value: pct(first.p),
-          note: `${first.k}/${first.n} planted mistakes caught the first time each fresh set ran · 95% CI ${formatInterval(first)}. Each of those sets is at 100% today because its misses became fixes; Holdouts M, N and O are still at their first-run scores.`,
+          note: `${first.k}/${first.n} planted mistakes caught the first time each fresh set ran · 95% CI ${formatInterval(first)}. Each of those sets is at 100% today because its misses became fixes. Holdouts M and N moved after their first runs (development scores); Holdout O is shown at its frozen first run.`,
         }
       : null,
     naive && full
@@ -606,7 +606,7 @@ function evalTabs(file: EvalFile): EvalTab[] {
           label: "Fresh blind emails by Claude Opus 5.5 (Holdout N)",
           report: file.holdoutN,
           fresh: true,
-          note: "Written by Claude Opus 5.5 from the registry and the decision table only, without running the checker or reading its code, and committed before its first run. Small, synthetic and AI-authored. See docs/HOLDOUT_N_PROTOCOL.md.",
+          note: "Written by Claude Opus 5.5 from the registry and the decision table only, without running the checker or reading its code, and committed before its first run (eval-results/first-run-n.json). The sentence pass and the unverified-detail rule were built while its results were known, so its current score is a development score. Small, synthetic and AI-authored. See docs/HOLDOUT_N_PROTOCOL.md.",
         }
       : null,
     file.holdoutO
