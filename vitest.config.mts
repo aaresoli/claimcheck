@@ -1,5 +1,12 @@
+import { totalmem } from "node:os";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+
+/**
+ * Vitest starts one worker per processor thread less one, about 200 MB each. On a 16 GB laptop that already runs a browser
+ * and an agent, that is most of the free memory. CI and larger machines keep the default; --maxWorkers overrides both.
+ */
+const smallMachine = !process.env.CI && totalmem() < 24 * 1024 ** 3;
 
 export default defineConfig({
   resolve: {
@@ -13,6 +20,7 @@ export default defineConfig({
     env: { CLAIMCHECK_AUDIT_KEY: "vitest-audit-key" },
     include: ["tests/**/*.test.ts", "lib/**/*.test.ts"],
     environment: "node",
+    ...(smallMachine && { maxWorkers: 3 }),
     // Several corpus-wide tests take a few seconds alone and time out at the 5 s default when the machine is busy.
     testTimeout: 20_000,
   },
