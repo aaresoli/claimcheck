@@ -26,7 +26,7 @@ of its eleven claims can't go out, and on Friday all of them can.
 
 ## Run the full app
 
-Node 20 or newer. No API key, database or network needed.
+Node 22 or newer. No API key, database or network needed.
 
 ```bash
 npm install

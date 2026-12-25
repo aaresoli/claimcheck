@@ -121,7 +121,7 @@ Empty scope arrays mean "applies to all"; an absent booking or stay window means
 
 ### 2.1 Stack (versions from `package.json`)
 - **Runtime:** Next.js 16.4.6 (App Router, Server Actions, Route Handlers), React 19.2.8 / React DOM 19.2.8,
-  TypeScript 5.9.3 (strict), Node ≥ 20 (`engines`; developed on Node 22 via nvm in WSL).
+  TypeScript 5.9.3 (strict), Node ≥ 22 (`engines`).
 - **Styling:** Tailwind CSS 4.3.3 via `@tailwindcss/postcss` 4.3.3; the Archivo variable font (SIL OFL 1.1) is
   self-hosted from `app/fonts/` through `next/font/local`, with the system stack as fallback (`--font-sans` in
   `app/globals.css`), so it works offline. `next.config.ts` sets the security headers (Content-Security-Policy,
