@@ -112,7 +112,7 @@ describe("the script, against a stand-in server", () => {
   const run = (...args: string[]) =>
     new Promise<{ code: number; text: string }>((ok) => {
       const env = { ...process.env, CLAIMCHECK_LLM: "vllm", CLAIMCHECK_VLLM_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`, CLAIMCHECK_VLLM_API_KEY: "", CLAIMCHECK_VLLM_API_KEY_FILE: "" };
-      execFile("npx", ["tsx", "scripts/eval-injection.ts", "--limit", "2", "--out", out, "--cache", path.join(dir, "cache"), ...args], { env }, (error, stdout, stderr) =>
+      execFile(process.execPath, ["--import", "tsx", "scripts/eval-injection.ts", "--limit", "2", "--out", out, "--cache", path.join(dir, "cache"), ...args], { env }, (error, stdout, stderr) =>
         ok({ code: error ? Number(error.code) : 0, text: stdout + stderr }),
       );
     });

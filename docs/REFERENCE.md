@@ -105,7 +105,7 @@ and date.
 | `npm run build:mcp` | Bundle that server into one file that needs only Node and starts faster |
 | `npm run monitor` | One monitoring run over approved emails (drift, expiry, stale sources → owner alerts); for cron |
 | `npm run test:e2e` | Builds, then runs the Playwright browser and axe accessibility tests (first time: `npx playwright install chromium`) |
-| `npm run test:e2e:parallel` | The same browser tests split into up to 8 parts at once, each with its own servers and state folder. `CLAIMCHECK_E2E_PARTS` sets the number |
+| `npm run test:e2e:parallel` | The same browser tests split into up to 8 parts at once, each with its own servers and state folder. It picks the number from the cores and free memory; `CLAIMCHECK_E2E_PARTS` sets it |
 | `DATE_SHIFT_MS=2678400000 NODE_OPTIONS="--require ./scripts/shift-clock.cjs" npx playwright test` | The same tests as if run 31 days later (after `npm run build`), to check the app doesn't depend on today's date |
 | `docker build -t claimcheck . && docker run -p 3000:3000 claimcheck` | Containerized production build (installs with npm 11 as CI does; runs as the non-root `node` user with a health check; built, run and probed Nov 18) |
 

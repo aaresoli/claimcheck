@@ -102,10 +102,11 @@ generators and plans are in [`training/`](training/README.md); the app's `/model
 | Qwen3 4B | 29 minutes | 542 (60%) | **829 (92%)** |
 | Muse Glimmer 1.5 30B | 2.5 hours | 889 (98.6%) | **900 (99.8%)** |
 
-None passed its mark, so the app uses the untrained 30B model. The tuned 30B accepted one wrong claim more than the stock
-model on this project's own emails, and made no clear difference in the whole checker. The best small model stayed 7 points
-behind the stock 30B, and all three did worse on this project's longer prompts (at most 74%, against 89%). An earlier round,
-trained on answers without worked steps, made the 30B model worse.
+None passed its mark, so the app uses the stock 30B model. The tuned 30B does this one step only and is off by default; the
+second reader is the stock model and was not fine-tuned. The tuned 30B accepted one wrong claim more than the stock model on
+this project's own emails, and made no clear difference in the whole checker. The best small model stayed 7 points behind the
+stock 30B, and all three did worse on this project's longer prompts (at most 74%, against 89%). An earlier round, trained on
+answers without worked steps, made the 30B model worse.
 
 ## Worth reading in the code
 
@@ -127,7 +128,7 @@ trained on answers without worked steps, made the 30B model worse.
   reader](docs/PROMPT_INJECTION.md), and by design it can't clear a rule's flag whatever it answers.
 
 Stack: TypeScript (strict), Next.js 16, React 19, Tailwind 4, Zod, Vitest, Playwright with axe. CI runs lint, types, about
-1,400 unit tests, both builds and about 90 browser tests.
+1,700 unit tests, both builds and about 100 browser tests.
 
 ## Limits
 

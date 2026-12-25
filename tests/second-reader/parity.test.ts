@@ -47,7 +47,7 @@ describe.skipIf(!dir || !existsSync(path.join(dir, "auditor", "format.py")))("pr
     const tmp = mkdtempSync(path.join(tmpdir(), "cc-parity-"));
     try {
       const rows = path.join(tmp, "rows.jsonl");
-      execFileSync("npx", ["tsx", path.join(dir!, "auditor", "export.ts"), `data/corpus/holdout-${set}`, rows], { stdio: "ignore" });
+      execFileSync(process.execPath, ["--import", "tsx", path.join(dir!, "auditor", "export.ts"), `data/corpus/holdout-${set}`, rows], { stdio: "ignore" });
       const code = "import sys,json; sys.dont_write_bytecode=True; sys.path.insert(0,sys.argv[1]); import format as F; print(json.dumps({r['id']: F.messages(r) for r in map(json.loads, open(sys.argv[2]))}))";
       const out = execFileSync("python3", ["-c", code, path.join(dir!, "auditor"), rows], { encoding: "utf8", maxBuffer: 1e8 });
       // One deliberate difference: the export's renovation rule quotes a phrase that Holdout K plants as a mistake, and the
