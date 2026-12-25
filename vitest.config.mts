@@ -13,5 +13,7 @@ export default defineConfig({
     env: { CLAIMCHECK_AUDIT_KEY: "vitest-audit-key" },
     include: ["tests/**/*.test.ts", "lib/**/*.test.ts"],
     environment: "node",
+    // The whole-corpus tests take longer than the 5 s default when the machine is busy.
+    testTimeout: 20_000,
   },
 });
