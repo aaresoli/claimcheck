@@ -1,6 +1,6 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readRecoveryRecord, readState, resetState, updateState } from "@/lib/runtime/store";
 import { runtimeDir } from "@/lib/runtime/paths";
 import { GET } from "@/app/api/health/route";
@@ -99,5 +99,30 @@ describe("runtime store recovery (R6.12 item 2)", () => {
     });
     const prevJson2 = JSON.parse(readFileSync(PREV_FILE, "utf8"));
     expect(prevJson2.clockOffsetMs).toBe(2222);
+  });
+
+  it("an update fails when the state can't be read, and never saves an empty state over it", async () => {
+    await updateState((st) => {
+      st.clockOffsetMs = 4444;
+    });
+    // A folder in the file's place makes every read fail, on any system and for any user.
+    const aside = `${FILE}.aside`;
+    renameSync(FILE, aside);
+    mkdirSync(FILE);
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const change = vi.fn();
+    expect(readState().clockOffsetMs).toBe(0); // a page still renders
+    await expect(updateState(change)).rejects.toThrow();
+    expect(change).not.toHaveBeenCalled();
+    quiet.mockRestore();
+
+    rmSync(FILE, { recursive: true });
+    renameSync(aside, FILE);
+    expect(readState().clockOffsetMs).toBe(4444);
+    // One failed update doesn't stop the ones after it.
+    await updateState((st) => {
+      st.clockOffsetMs += 1;
+    });
+    expect(readState().clockOffsetMs).toBe(4445);
   });
 });
