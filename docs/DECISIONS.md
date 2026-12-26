@@ -2609,3 +2609,17 @@ parts on its four cores: 103 s in the first run, against 178 and 199 s in the tw
 
 ### Node 22 is the minimum (Dec 25, 2026)
 The approval pages call `Map.groupBy`, which Node 20 doesn't have, so email approval crashed there. CI and Docker already used 22.
+
+### Fewer AI steps: the pass mark for blind set T (Dec 26, 2026, written before scoring)
+On development sets P and Q, the rules and the second reader alone caught as many mistakes as the app's full set of AI steps, with
+55 false alarms against 63 of 592, but the rules gave the expected verdict on 69 of the 100 mistakes against 79. The drop in false
+alarms could be chance (-1.4 points, 95% range -3.6 to +0.8). Set T (20 sealed emails, 64 planted mistakes, 330 correct claims,
+manifest `11f21334ef19`) decides it, once.
+
+- **Full:** rules, extraction and sentence passes, linking by the stock model, second reader. **Simple:** rules and second reader.
+  Both use the same second-reader answers, stock Muse Glimmer 1.5 30B, `medium` effort. The rules alone are reported too.
+- **The simple setup becomes the default only if all three hold:** it catches no fewer mistakes than the full one; the 95% range
+  of the change in false alarms (paired by email, 10,000 draws) is wholly below zero; and it matches the expected verdict on at
+  most 10 points fewer mistakes. Otherwise the default stays.
+- The totals are reported whatever they are. Nobody reads the failures, and no code, prompt or label changes because of them.
+- Set T was first set aside for the false-alarm fix that was withdrawn before any scoring, so it is still unused.
