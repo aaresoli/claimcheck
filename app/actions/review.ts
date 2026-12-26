@@ -386,22 +386,21 @@ export async function requestAllFromOwnersAction(input: unknown): Promise<Ticket
   const registry = effectiveRegistry(state);
   const { claims, verdicts } = checkEmail(draft, campaign, registry, extra, { links: latestCheck?.links });
 
-  const openTickets = state.tickets.filter((t) => t.status === "open");
-  const openClaimTexts = new Set<string>();
-  for (const t of openTickets) {
-    if (t.items && t.items.length > 0) {
-      for (const it of t.items) openClaimTexts.add(it.claimText);
-    } else {
-      openClaimTexts.add(t.claimText);
-    }
-  }
+  // A claim is already asked about when an open ticket for this hotel puts the same words, for the same reason, to the same
+  // owner. The same sentence in another hotel's email is another question.
+  const question = (ownerId: string, q: { claimText: string; reasonCode: string }) => JSON.stringify([ownerId, q.reasonCode, q.claimText]);
+  const asked = new Set(
+    state.tickets
+      .filter((t) => t.status === "open" && t.campaign.propertyId === campaign.propertyId)
+      .flatMap((t) => (t.items?.length ? t.items : [t]).map((q) => question(t.ownerId, q))),
+  );
 
   const claimsByOwner = new Map<string, { claim: Claim; verdict: VerdictRecord }[]>();
   for (let i = 0; i < claims.length; i++) {
     const c = claims[i];
     const v = verdicts[i];
     if (v.result === "PASS") continue;
-    if (openClaimTexts.has(c.text)) continue;
+    if (asked.has(question(v.ownerId, { claimText: c.text, reasonCode: v.reasonCode }))) continue;
 
     const list = claimsByOwner.get(v.ownerId) ?? [];
     list.push({ claim: c, verdict: v });
