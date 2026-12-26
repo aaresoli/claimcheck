@@ -24,10 +24,6 @@ export interface MonitoringResult {
   run: MonitorRun;
 }
 
-function daysBetween(fromIso: string, toIso: string): number {
-  return Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86_400_000);
-}
-
 function approvingReviewerOwner(audit: AuditRecord): AlertOwner {
   if (audit.approvedBy) {
     return { id: audit.approvedBy.personaId, role: audit.approvedBy.label };
@@ -113,9 +109,8 @@ export function runMonitoring(
 
     // 2. Expiring alert (valid until within 3 days)
     if (validUntil != null && validUntil >= today && validUntil <= addDays(today, 3)) {
-      const days = daysBetween(today, validUntil);
-      const daysText = days === 0 ? "today" : `in ${days} day${days === 1 ? "" : "s"}`;
-      const detail = `Approval valid until ${formatDate(validUntil)} (expires ${daysText}): re-check and re-approve before sending.`;
+      // No countdown in the text: alerts are told apart by it, so a daily run would raise the same one again each day.
+      const detail = `Approval valid until ${formatDate(validUntil)}: re-check and re-approve before sending.`;
       candidates.push({
         id: alertId(audit.id, "expiring", detail),
         auditId: audit.id,
@@ -242,13 +237,15 @@ export function runMonitoring(
 /**
  * Run monitoring against the current registry (with demo overrides) and record it in `state`: the alerts replace the
  * stored ones, the run is kept with the 19 before it, and the activity log says who ran it (`actor`, e.g. "Pat ran" or
- * "API triggered"). Mutates `state`; call inside updateState. Shared by the monitor action and POST /api/v1/monitor/run.
+ * "API triggered"). Mutates `state`; call inside updateState. Every way to run monitoring goes through here: the monitor
+ * action, POST /api/v1/monitor/run, `npm run monitor` and the in-process timer. `quiet` logs a run only when it raised an
+ * alert, so a timer doesn't push everything else out of the activity log.
  */
-export function recordMonitoringRun(state: RuntimeState, actor: string): MonitoringResult {
+export function recordMonitoringRun(state: RuntimeState, actor: string, opts: { quiet?: boolean } = {}): MonitoringResult {
   const nowIso = demoIso(state);
   const res = runMonitoring(state, effectiveRegistry(state), nowIso.slice(0, 10), nowIso);
   state.alerts = res.alerts;
   state.monitorRuns = [res.run, ...(state.monitorRuns ?? [])].slice(0, 20);
-  logActivity(state, "monitoring", `${actor} monitoring: ${plural(res.emailsChecked, "email")} checked, ${plural(res.newAlerts.length, "new alert")}`);
+  if (!opts.quiet || res.newAlerts.length) logActivity(state, "monitoring", `${actor} monitoring: ${plural(res.emailsChecked, "email")} checked, ${plural(res.newAlerts.length, "new alert")}`);
   return res;
 }

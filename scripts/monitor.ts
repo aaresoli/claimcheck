@@ -1,22 +1,11 @@
-import { effectiveRegistry, readState, updateState } from "@/lib/runtime/store";
-import { runMonitoring } from "@/lib/review/monitor";
-import { demoIso } from "@/lib/runtime/clock";
+import { updateState } from "@/lib/runtime/store";
+import { recordMonitoringRun } from "@/lib/review/monitor";
 
 async function main() {
-  const state = readState();
-  const registry = effectiveRegistry(state);
-  // The sample-data clock (see lib/runtime/clock.ts); a separate process, so it starts on the anchor date today.
-  const nowIso = demoIso(state);
-  const today = nowIso.slice(0, 10);
+  // On the sample-data clock (see lib/runtime/clock.ts); a separate process, so it starts on the anchor date today.
+  const res = await updateState((state) => recordMonitoringRun(state, "Scheduled", { quiet: true }));
 
-  const res = runMonitoring(state, registry, today, nowIso);
-
-  await updateState((st) => {
-    st.alerts = res.alerts;
-    st.monitorRuns = [res.run, ...(st.monitorRuns ?? [])].slice(0, 20);
-  });
-
-  console.log(`ClaimCheck monitoring run: ${today}`);
+  console.log(`ClaimCheck monitoring run: ${res.run.at.slice(0, 10)}`);
   console.log(`Emails checked: ${res.emailsChecked}`);
   console.log(`New alerts:     ${res.newAlerts.length}`);
   if (res.newAlerts.length > 0) {

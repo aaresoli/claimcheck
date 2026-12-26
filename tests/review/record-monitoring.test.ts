@@ -16,4 +16,11 @@ describe("recordMonitoringRun (S1)", () => {
     expect(state.activity[0].message).toBe(`Invented Tester ran monitoring: ${plural(res.emailsChecked, "email")} checked, ${plural(res.newAlerts.length, "new alert")}`);
     expect(state.activity[0].type).toBe("monitoring");
   });
+
+  it("a quiet run that raises nothing is recorded but not logged", () => {
+    const state = emptyState();
+    recordMonitoringRun(state, "Scheduled", { quiet: true });
+    expect(state.monitorRuns).toHaveLength(1);
+    expect(state.activity).toHaveLength(0);
+  });
 });
