@@ -83,8 +83,11 @@ jobs:
       - name: Install Playwright Chromium with system dependencies
         run: npx playwright install --with-deps --only-shell chromium
 
+      # Two copies of the app side by side, each with half the tests: the runner has four cores (docs/DECISIONS.md, Dec 25).
       - name: Run Playwright e2e tests
-        run: npx playwright test
+        run: npx tsx scripts/e2e-parallel.ts
+        env:
+          CLAIMCHECK_E2E_PARTS: "2"
 
       - name: Upload Playwright report and traces on failure
         if: failure()

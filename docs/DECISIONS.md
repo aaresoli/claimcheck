@@ -2604,7 +2604,8 @@ sentence by sentence. 27 such sentences are now tests that must stay flagged.
 ### Browser tests can run in parts, each with its own server (Dec 25, 2026)
 The specs reset the app's state between tests, so more Playwright workers on one server would wipe each other's data.
 `npm run test:e2e:parallel` starts up to eight copies of the suite, each with its own ports, state folder and share of the tests. On
-the DGX, 98 tests took 31 to 40 s in three runs, against 218 s one at a time. CI still runs them one at a time.
+the DGX, 98 tests took 31 to 40 s in three runs, against 218 s one at a time. CI runs two
+parts on its four cores: 103 s in the first run, against 178 and 199 s in the two runs before it.
 
 ### Node 22 is the minimum (Dec 25, 2026)
 The approval pages call `Map.groupBy`, which Node 20 doesn't have, so email approval crashed there. CI and Docker already used 22.
