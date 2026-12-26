@@ -135,6 +135,36 @@ running the tests never touches demo state.
 A second instance from the same checkout (for example LLM mode beside rules-only) just needs its own runtime folder:
 `CLAIMCHECK_RUNTIME_DIR=.runtime-llm CLAIMCHECK_LLM=ollama npx next start -p 3001`.
 
+### Settings
+
+All are optional and can go in `.env.local`; [`.env.example`](../.env.example) explains the app's own at more length. The vLLM
+server, the second reader and source linking have [their own table](SECOND_READER.md#settings).
+`tests/data/settings-documented.test.ts` fails when the code reads a setting that neither table lists.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `CLAIMCHECK_LLM` | unset | `ollama` or `vllm` uses a local server; unset, Anthropic if there is a key, else no model |
+| `ANTHROPIC_API_KEY`, `CLAIMCHECK_MODEL` | unset, `claude-sonnet-5-5` | The hosted model |
+| `CLAIMCHECK_LLM_TIMEOUT_MS` | `25000` | Time allowed per hosted call |
+| `OLLAMA_URL`, `CLAIMCHECK_OLLAMA_MODEL`, `CLAIMCHECK_OLLAMA_KEEP_ALIVE` | see [Pages](#pages) | The Ollama server, its model and how long it stays loaded |
+| `CLAIMCHECK_RUNTIME_DIR` | `.runtime` | Folder for demo state |
+| `CLAIMCHECK_DEMO_DATE` | the sample date | `real`, or a start date for the clock |
+| `CLAIMCHECK_MONITOR_INTERVAL_MIN` | unset | Minutes between monitoring runs inside the app |
+| `CLAIMCHECK_ACCESS_CODE` | unset | A shared code in front of the whole app |
+| `CLAIMCHECK_API_KEY` | unset | The key API calls must send |
+| `CLAIMCHECK_SESSION_SECRET` | derived | Signs the two cookies |
+| `CLAIMCHECK_AUDIT_KEY` | a file in the state folder | Signs the audit trail |
+| `CLAIMCHECK_RATE_LIMIT_PER_MIN` | `120` | API requests a minute per client; `0` turns the limit off |
+| `CLAIMCHECK_TRUST_PROXY` | unset | `1` tells clients apart by `X-Forwarded-For` |
+| `CLAIMCHECK_HSTS` | unset | `1` sends `Strict-Transport-Security` |
+| `CLAIMCHECK_FABRICATION_MODEL` | `claude-sonnet-4-6` | Second model of the hosted fabrication test |
+| `CLAIMCHECK_LLM_CACHE_DIR` | unset | Evaluation only: keep model answers here and reuse them |
+| `CLAIMCHECK_LLM_CACHE_ONLY` | unset | `1` answers from that folder only and never calls a server |
+| `CLAIMCHECK_LLM_CACHE_TAG` | unset | Keeps the answers of two models served under one name apart |
+| `CLAIMCHECK_E2E_PORT`, `CLAIMCHECK_E2E_PARTS` | `3210`, from the machine | Browser tests: first port, and number of parts |
+| `CLAIMCHECK_SHOTS` | unset | Browser tests: a folder to save screenshots of the model screens in |
+| `SITE_REPO_URL` | unset | The repository link on the static time desk |
+
 ---
 
 ## Pages
