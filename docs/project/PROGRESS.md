@@ -821,7 +821,7 @@ The capstone is delivered; this work makes the repo stand on its own for a reade
 - [x] SR.12 `npm run eval:replay`, a regression gate on recorded model answers, in CI.
 - [x] SR.13 `npm run eval:injection`: five attack texts on 20 emails, none silenced the second reader.
 - [x] SR.14 A change to cut false alarms was written, reviewed and withdrawn: each part let some real mistake pass. Its examples
-  stay as tests. Blind set T (20 emails) is written and sealed for the next real change; it has not been scored.
+  stay as tests. Blind set T (20 emails) was written and sealed for the next real change (scored on Dec 26, RV.3).
 
 ## Speed and slow inputs (Dec 24, 2026)
 
@@ -840,4 +840,5 @@ The capstone is delivered; this work makes the repo stand on its own for a reade
   tests and all three builds pass, and `npm run eval` gives the committed results again. Each fix has its own pull request.
 - [x] RV.2 Rules and second reader without the other AI steps, scored on development sets P and Q from saved answers
   ([`SECOND_READER.md`](../SECOND_READER.md#limits)).
-- [ ] RV.3 Test that on a blind set before changing the default. Set T is sealed and unscored.
+- [x] RV.3 Tested once on blind set T, with the pass mark committed first: 63 of 64 caught against 64, false alarms 43 against 61 of
+  330, expected verdict 44 against 51. It missed the mark, so the default stays ([`DECISIONS.md`](../DECISIONS.md)). Set T is used up.

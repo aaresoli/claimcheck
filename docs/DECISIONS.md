@@ -2623,3 +2623,17 @@ manifest `11f21334ef19`) decides it, once.
   most 10 points fewer mistakes. Otherwise the default stays.
 - The totals are reported whatever they are. Nobody reads the failures, and no code, prompt or label changes because of them.
 - Set T was first set aside for the false-alarm fix that was withdrawn before any scoring, so it is still unused.
+
+**Result (Dec 26, 2026, one run at `80bbfd8`): the pass mark was missed, so the default stays.**
+
+| Set T | Mistakes caught (of 64) | False alarms (of 330) | Expected verdict (of 64) |
+|---|---:|---:|---:|
+| Rules only | 52 | 43 | 44 |
+| Simple | 63 | 43 | 44 |
+| Full | 64 | 61 | 51 |
+| Simple against full, points (95% range) | -1.6 (-5.0 to 0.0) | -5.5 (-9.2 to -2.1) | -10.9 (-18.6 to -4.0) |
+
+The simple setup raises clearly fewer false alarms, but it missed one mistake the full one caught, and it matched the expected
+verdict on 10.9 points fewer, over the limit of 10. The second reader added no false alarm in either setup. One extraction answer of
+the full run was unusable and was scored as missing, as the app would treat it; it was not asked for again. The model server was
+newer than the one used for set S (same model file). Set T is now used up: a later change needs a new blind set.

@@ -104,12 +104,12 @@ and how many false alarms came from a question that also caught one.
   (Claude Opus 5.6) that also helped build the app, no person has reviewed it, and it has no case of an out-of-date record.
 - On development sets P and Q the app caught 100 of 100 with the reader and stock linking, with 63 false alarms in 592. Those
   sets had been read while building. Two extraction answers of set P were unusable and were scored as missing.
-- **The other AI steps may not be needed beside the reader.** On P and Q the rules and the reader alone also caught 100 of
-  100, with 55 false alarms in 592 against 63, and without the extraction, sentence and linking calls. That is 1.4 points fewer, 95% range 3.6 fewer to
-  0.8 more, so these sets don't show a difference. It has a cost: the expected verdict matched on 69 of the 100 against 79,
-  because a question names a problem but gives no verdict. This is a lead to test on a new blind set, not a result, and the
-  default is unchanged. To repeat it: `npm run eval:modes -- --set holdout-p --set holdout-q --mode none --reader`, with
-  `--replay` if the answers are already in `.runtime-eval-cache/`.
+- **Without the other AI steps there are fewer false alarms, and a little is lost.** On blind set T (20 sealed emails, run once
+  on Dec 26, 2026) the rules and the reader alone caught 63 of 64 planted mistakes with 43 false alarms in 330; the app's default,
+  with every AI step, caught 64 with 61. The expected verdict matched on 44 against 51, because a question names a problem but
+  gives no verdict. That missed the pass mark written beforehand, so the default is unchanged
+  ([`DECISIONS.md`](DECISIONS.md)). On P and Q both caught 100 of 100, with 55 and 63 false alarms in 592. Set T was
+  also written by Claude Opus 5.6, and no person has reviewed it.
 - The default of `medium` rests on an experiment outside the app: on 36 development emails (sets P and Q), the model alone
   caught 98 of 100 planted mistakes at `low` and 99 at `medium`. That is one mistake apart, well within noise, and those
   sets had been read while building.
