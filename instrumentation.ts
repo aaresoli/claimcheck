@@ -15,19 +15,13 @@ export async function register() {
     }
 
     const intervalMs = Math.round(intervalMin * 60 * 1000);
-    const { effectiveRegistry, updateState } = await import("@/lib/runtime/store");
-    const { runMonitoring } = await import("@/lib/review/monitor");
-    const { demoIso } = await import("@/lib/runtime/clock");
+    const { updateState } = await import("@/lib/runtime/store");
+    const { recordMonitoringRun } = await import("@/lib/review/monitor");
 
     const timer = setInterval(async () => {
       try {
         await updateState((state) => {
-          const nowIso = demoIso(state);
-          const today = nowIso.slice(0, 10);
-          const registry = effectiveRegistry(state);
-          const res = runMonitoring(state, registry, today, nowIso);
-          state.alerts = res.alerts;
-          state.monitorRuns = [res.run, ...(state.monitorRuns ?? [])].slice(0, 20);
+          recordMonitoringRun(state, "Scheduled", { quiet: true });
         });
       } catch (err) {
         console.error("In-process scheduled monitoring timer error:", err);

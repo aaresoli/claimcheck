@@ -129,10 +129,20 @@ describe("R6.10 Approval valid-until and scheduled monitoring", () => {
       const expiringAlert = result.newAlerts.find((a) => a.kind === "expiring");
       expect(expiringAlert).toBeDefined();
       expect(expiringAlert?.auditId).toBe(audit.id);
-      expect(expiringAlert?.detail).toContain("Approval valid until Dec 15, 2026 (expires in 2 days)");
+      expect(expiringAlert?.detail).toContain("Approval valid until Dec 15, 2026: re-check");
       expect(expiringAlert?.owners).toEqual([
         { id: "rev-brand", role: "Brand marketing reviewer" },
       ]);
+    });
+
+    it("raises one expiring alert however many days in a row monitoring runs", () => {
+      const state = { ...emptyState(), audits: [approve("w-holiday-clean")] }; // valid until 2026-12-15
+      const raised = ["2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15"].map((today) => {
+        const res = runMonitoring(state, staticRegistry, today);
+        state.alerts = res.alerts;
+        return res.newAlerts.filter((a) => a.kind === "expiring").length;
+      });
+      expect(raised).toEqual([1, 0, 0, 0]);
     });
 
     it("detects expired alert when validUntil is in the past and routes to approving reviewer", () => {
