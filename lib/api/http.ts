@@ -14,11 +14,19 @@ export const apiError = (body: ApiError, status: number, headers: HeadersInit = 
 export const apiOk = (body: unknown, headers: HeadersInit = {}) =>
   Response.json(body, { headers: { ...NO_STORE, ...headers } });
 
-/** Client key fingerprint for rate limiting: API key hash if present, else IP (if CLAIMCHECK_TRUST_PROXY=1), else cookie hash, else 'anon'. */
+/** Whether a presented key is the configured one, compared in constant time (both hashed first). */
+function isConfiguredKey(provided: string | null): boolean {
+  const configured = configuredApiKey();
+  if (!provided || !configured) return false;
+  return timingSafeEqual(createHash("sha256").update(provided).digest(), createHash("sha256").update(configured).digest());
+}
+
+/** Client key fingerprint for rate limiting: API key hash if it is the configured key, else IP (if CLAIMCHECK_TRUST_PROXY=1), else cookie hash, else 'anon'. */
 export function getClientKey(req: Request): string {
   const { key: rawKey, accessCookie: accessVal, sessionCookie: sessionVal } = readCredentials(req.headers);
 
-  if (rawKey) {
+  // Only the configured key earns its own bucket; otherwise a client could send a new made-up key with every request.
+  if (rawKey && isConfiguredKey(rawKey)) {
     const fingerprint = createHash("sha256").update(rawKey).digest("hex").slice(0, 16);
     return `key:${fingerprint}`;
   }
@@ -45,15 +53,17 @@ export function getClientKey(req: Request): string {
 
 interface RateBucket {
   count: number;
-  windowStart: number;
 }
 
 const rateBuckets = new Map<string, RateBucket>();
+/** The window the buckets were last cleared for: buckets of a past window are dropped, so the map can't grow for ever. */
+let bucketsWindow = 0;
 let rateLimitClock: (() => number) | null = null;
 
 /** Reset rate limit buckets or inject a custom clock for testing. */
 export function resetRateLimiter(clock?: () => number) {
   rateBuckets.clear();
+  bucketsWindow = 0;
   rateLimitClock = clock ?? null;
 }
 
@@ -91,9 +101,13 @@ export function checkRateLimit(req: Request): RateLimitResult | null {
   const resetSec = Math.floor(windowEnd / 1000);
   const retryAfterSec = Math.max(1, Math.ceil((windowEnd - nowMs) / 1000));
 
+  if (bucketsWindow !== windowStart) {
+    rateBuckets.clear();
+    bucketsWindow = windowStart;
+  }
   let bucket = rateBuckets.get(bucketKey);
-  if (!bucket || bucket.windowStart !== windowStart) {
-    bucket = { count: 0, windowStart };
+  if (!bucket) {
+    bucket = { count: 0 };
     rateBuckets.set(bucketKey, bucket);
   }
 
@@ -166,10 +180,7 @@ export function guardApi(req: Request, options: GuardOptions = {}): GuardResult 
 
       let keyValid = false;
       if (providedKey) {
-        // Compare in constant time: hash both with SHA-256, then crypto.timingSafeEqual
-        const hProvided = createHash("sha256").update(providedKey).digest();
-        const hExpected = createHash("sha256").update(apiKeyEnv).digest();
-        keyValid = timingSafeEqual(hProvided, hExpected);
+        keyValid = isConfiguredKey(providedKey);
         if (!keyValid) {
           return {
             ok: false,
