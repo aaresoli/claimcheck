@@ -83,6 +83,25 @@ describe("batch owner requests and resolution", () => {
     expect(tickets2).toHaveLength(0);
   });
 
+  it("another hotel's open ticket for the same words doesn't stop this hotel's request", async () => {
+    const sc = scenarios.find((s) => s.id === "cy-december-rates")!;
+    const [ticket] = await requestAllFromOwnersAction({ campaign: sc.campaign, draft: sc.draft });
+    await updateState((s) => {
+      s.tickets[0].campaign = { ...s.tickets[0].campaign, propertyId: "another-hotel" };
+    });
+    const again = await requestAllFromOwnersAction({ campaign: sc.campaign, draft: sc.draft });
+    expect(again.map((t) => t.items?.map((i) => i.claimText))).toEqual([ticket.items?.map((i) => i.claimText)]);
+  });
+
+  it("asks again when the same words fail for a different reason", async () => {
+    const sc = scenarios.find((s) => s.id === "cy-december-rates")!;
+    await requestAllFromOwnersAction({ campaign: sc.campaign, draft: sc.draft });
+    await updateState((s) => {
+      for (const item of s.tickets[0].items!) item.reasonCode = "NO_SOURCE";
+    });
+    expect(await requestAllFromOwnersAction({ campaign: sc.campaign, draft: sc.draft })).toHaveLength(1);
+  });
+
   it("resolving a batch ticket approves every item's draft source and a re-check then passes", async () => {
     const sc = scenarios.find((s) => s.id === "cy-december-rates")!;
     const check1 = checkEmail(sc.draft, sc.campaign, effectiveRegistry());
