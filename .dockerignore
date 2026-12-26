@@ -10,3 +10,6 @@ playwright-report
 !.env.example
 .study
 training
+# Kept out of git, so kept out of the image too: third-party email copy and local working files.
+research
+.local-artifacts

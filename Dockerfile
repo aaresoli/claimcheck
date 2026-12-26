@@ -13,8 +13,8 @@ FROM node:22-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production
 
-# Ensure runtime directories exist and are owned by node user
-RUN mkdir -p /app/.runtime /app/.study && chown -R node:node /app
+# Ensure the runtime directory exists and is owned by node user
+RUN mkdir -p /app/.runtime && chown -R node:node /app
 
 COPY --chown=node:node --from=build /app ./
 
