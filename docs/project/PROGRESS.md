@@ -831,3 +831,13 @@ The capstone is delivered; this work makes the repo stand on its own for a reade
 - [x] SP.4 `npm run build:mcp`: the MCP server as one file.
 - [x] Checks: typecheck, lint, Vitest 1719 passed and 6 skipped, 41 training tests, both builds, Playwright 98/98; old and new code
   also gave identical results on 5,000 randomly edited emails (65,157 claims).
+
+## CI speed and a repo-wide review (Dec 24 and 25, 2026)
+
+- [x] CI.1 Pull requests 1 to 7: CI skips Markdown-only commits and repeated runs, keeps its lint, type and build caches, and
+  records a browser trace only for a failed test. Browser tests can run in parts. Node 22 is the minimum.
+- [x] RV.1 Review of the whole repo after the second reader, the training rounds and the speedup. Unit, browser and training
+  tests and all three builds pass, and `npm run eval` gives the committed results again. Each fix has its own pull request.
+- [x] RV.2 Rules and second reader without the other AI steps, scored on development sets P and Q from saved answers
+  ([`SECOND_READER.md`](../SECOND_READER.md#limits)).
+- [ ] RV.3 Test that on a blind set before changing the default. Set T is sealed and unscored.
