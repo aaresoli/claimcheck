@@ -53,18 +53,22 @@ function handleCorruptState(filePath: string, errorMessage: string) {
 }
 
 export function readState(): RuntimeState {
-  if (!existsSync(FILE())) {
-    return emptyState();
-  }
-  let raw: string;
   try {
-    raw = readFileSync(FILE(), "utf8");
+    return loadState();
   } catch (err) {
     // A failed read (permissions, a busy file) is not corruption: leave the file in place rather than moving good state
-    // aside. Only unparseable or invalid content is recovered below.
+    // aside. Only unparseable or invalid content is recovered in loadState.
     console.error("ClaimCheck: could not read runtime state; using an empty state for this request.", err instanceof Error ? err.message : err);
     return emptyState();
   }
+}
+
+/** The stored state, or an empty one when there is none or its content is invalid. Throws when the file can't be read. */
+function loadState(): RuntimeState {
+  if (!existsSync(FILE())) {
+    return emptyState();
+  }
+  const raw = readFileSync(FILE(), "utf8");
 
   try {
     const json = JSON.parse(raw);
@@ -97,10 +101,13 @@ function writeState(state: RuntimeState) {
 
 let queue: Promise<unknown> = Promise.resolve();
 
-/** Apply a mutation to the runtime state (serialized so concurrent server actions don't clobber each other). */
+/**
+ * Apply a mutation to the runtime state (serialized so concurrent server actions don't clobber each other). When the
+ * stored state can't be read the update fails: saving over it would replace every approval and ticket with an empty state.
+ */
 export function updateState<T>(fn: (state: RuntimeState) => T): Promise<T> {
   const run = queue.then(() => {
-    const state = readState();
+    const state = loadState();
     const result = fn(state);
     writeState(state);
     return result;
