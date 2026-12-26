@@ -46,7 +46,7 @@ ClaimCheck is an academic proof of concept (MSIS Capstone, Indiana University Ke
      - `CLAIMCHECK_API_KEY`: when configured, programmatic calls to integration and export endpoints accept `Authorization: Bearer <key>` or `X-API-Key: <key>` (constant-time verification). The former `Sec-Fetch-Site: same-origin` header exemption is removed. Browser requests from the app's own pages are authenticated by signed cookies:
        - In hosted demos (`CLAIMCHECK_ACCESS_CODE` configured): a valid `cc_access` cookie is required.
        - In local demos (no access code configured): a valid `cc_session` cookie issued by `proxy.ts` on page responses (`base64url(HMAC-SHA-256(key, "cc-session-v1"))`, HttpOnly, SameSite=Strict) is accepted. Note that the `cc_session` path is a local-demo convenience (anyone who can load a page gets one) and `CLAIMCHECK_ACCESS_CODE` is what protects a hosted demo.
-     - `CLAIMCHECK_RATE_LIMIT_PER_MIN`: in-process request rate limiting per client. `getClientKey` only trusts `X-Forwarded-For` (first hop) when `CLAIMCHECK_TRUST_PROXY=1` is configured; otherwise requests are keyed by API-key fingerprint, else access/session cookie fingerprint, else a shared anonymous bucket.
+     - `CLAIMCHECK_RATE_LIMIT_PER_MIN`: in-process request rate limiting per client. `getClientKey` only trusts `X-Forwarded-For` (first hop) when `CLAIMCHECK_TRUST_PROXY=1` is configured; otherwise requests are keyed by the configured API key, else access/session cookie fingerprint, else a shared anonymous bucket.
 
 ---
 

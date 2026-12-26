@@ -415,12 +415,20 @@ describe("lib/api/http.ts - guardApi & getClientKey", () => {
   });
 
   describe("getClientKey rate-limit keying with and without CLAIMCHECK_TRUST_PROXY", () => {
-    it("keys by API-key fingerprint when an API key is present", () => {
+    it("keys by API-key fingerprint when the configured API key is sent", () => {
+      process.env.CLAIMCHECK_API_KEY = "test-api-key";
       const req = new Request("http://test/api/v1/check", {
         headers: { authorization: "Bearer test-api-key", "x-forwarded-for": "1.2.3.4" },
       });
       const key = getClientKey(req);
       expect(key.startsWith("key:")).toBe(true);
+    });
+
+    it("a made-up API key gets no bucket of its own, so changing it doesn't get around the limit", () => {
+      process.env.CLAIMCHECK_RATE_LIMIT_PER_MIN = "3";
+      const send = (i: number) => guardApi(new Request("http://test/api/v1/check", { headers: { "x-api-key": `made-up-${i}` } }), { auth: true, rateLimit: true }).ok;
+      expect([1, 2, 3, 4, 5].map(send)).toEqual([true, true, true, false, false]);
+      delete process.env.CLAIMCHECK_RATE_LIMIT_PER_MIN;
     });
 
     it("ignores X-Forwarded-For when CLAIMCHECK_TRUST_PROXY is unset or 0", () => {
