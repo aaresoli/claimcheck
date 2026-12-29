@@ -852,7 +852,10 @@ export type Check = z.infer<typeof Check>;
 
 export const SuggestedFix = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("replace"), replacement: z.string(), sourceIds: z.array(z.string()), description: z.string() }),
-  /** Replace the whole sentence containing the claim with approved copy (e.g., an exception's guest-facing text). */
+  /**
+   * Replace the whole sentence containing the claim with approved copy (e.g., an exception's guest-facing text), or with
+   * the same sentence plus the approved audience qualifier when a later claim in it rests on the same record.
+   */
   z.object({
     kind: z.literal("replace_sentence"),
     replacement: z.string(),

@@ -29,7 +29,10 @@ test("live run: a generated draft passes, Simulate the edit adds four risky line
   await expect(summary(page)).toContainText(/2\s*clarify/i);
   // Offered once per run: not again for the edited draft, nor after the edit is fixed.
   await expect(page.getByRole("button", { name: "Simulate the edit" })).toHaveCount(0);
-  await page.getByRole("button", { name: /Apply all safe fixes/ }).click();
+  // "2 pm" and "late checkout" rest on one perk record: one edit, one approved qualifier.
+  await page.getByRole("button", { name: "Apply all safe fixes (1)" }).click();
   await expect(summary(page)).toContainText(/1\s*escalate/i);
+  await expect(page.getByText("Applied safe fix (1):")).toBeVisible();
+  await expect(page.locator("body")).toContainText("you will also enjoy 2 pm late checkout for Gold Elite members and above. Rooms from");
   await expect(page.getByRole("button", { name: "Simulate the edit" })).toHaveCount(0);
 });

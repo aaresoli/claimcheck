@@ -674,6 +674,44 @@ function alreadyFlagged({ claims, verdicts }: VerifyContext): Set<string> {
   return flagged;
 }
 
+const qualifiedByVerdicts = new WeakMap<VerdictRecord[], Map<string, Claim[]>>();
+/** The claims that need the approved qualifier of record `sourceId` in the sentence of `claim`, in text order. */
+function claimsToQualify(claim: Claim, sourceId: string, { claims, verdicts }: VerifyContext): Claim[] {
+  if (!verdicts) return [];
+  let groups = qualifiedByVerdicts.get(verdicts);
+  if (!groups) {
+    qualifiedByVerdicts.set(verdicts, (groups = new Map()));
+    for (const [i, c] of claims.entries()) {
+      const v = verdicts[i];
+      if (v?.reasonCode !== "AUDIENCE_NOT_ELIGIBLE" || v.fix.kind !== "replace") continue;
+      const key = `${c.sentenceId}|${v.fix.sourceIds[0]}`;
+      groups.set(key, [...(groups.get(key) ?? []), c]);
+    }
+  }
+  return groups.get(`${claim.sentenceId}|${sourceId}`) ?? [];
+}
+
+/**
+ * One qualifier per record and sentence: "2 pm" and "late checkout" resting on one perk need its qualifier once, after
+ * the last of them. That last claim keeps its own replacement; the others offer the same edit as a sentence fix (the
+ * sentence as written plus the approved qualifier), so any one card, and all of them together, give the same text.
+ */
+function qualifyOnce(claim: Claim, cand: SuggestedFix, ctx: VerifyContext): SuggestedFix {
+  if (cand.kind !== "replace" || !ctx.draft) return cand;
+  const last = claimsToQualify(claim, cand.sourceIds[0], ctx).at(-1);
+  if (!last || last.end <= claim.end) return cand;
+  const text = ctx.draft[claim.part];
+  const s = splitSentences(text).find((x) => claim.start >= x.start && claim.start < x.end);
+  if (!s || last.end > s.end) return cand;
+  const qualifier = cand.replacement.slice(claim.text.length);
+  return {
+    kind: "replace_sentence",
+    replacement: text.slice(s.start, last.end) + qualifier + text.slice(last.end, s.end),
+    sourceIds: cand.sourceIds,
+    description: `${cand.description} It goes in once, after "${last.text}", and covers this too.`,
+  };
+}
+
 export function verifyCandidateFix(
   claim: Claim,
   cand: SuggestedFix,
@@ -732,6 +770,11 @@ export function verifyCandidateFix(
   const checkEnd = cand.kind === "replace" ? Math.max(regionEnd, claim.start + cand.replacement.length) : regionEnd;
   const touched = editedClaims.flatMap((c, i) => (c.part === claim.part && c.start <= checkEnd && c.end >= checkStart ? [i] : []));
   if (touched.some((i) => verdictAt(i).result !== "PASS")) return manual;
+  // A sentence fix that leaves the claim's own words in place, before the edited words, must make that claim pass too.
+  if (cand.kind === "replace_sentence" && claim.end <= regionStart) {
+    const kept = editedClaims.flatMap((c, i) => (c.part === claim.part && c.start < claim.end && c.end > claim.start ? [i] : []));
+    if (!kept.length || kept.some((i) => verdictAt(i).result !== "PASS")) return manual;
+  }
 
   // Invariant check on replacement fixes (R6.3 item 6):
   // After applying a replacement, a claim overlapping the edited text must have the same claimType and value kind
@@ -817,8 +860,13 @@ function fallbackKeyFor(claim: Claim): FallbackKey {
 }
 
 export function suggestFix(claim: Claim, analysis: Analysis, reason: ReasonCode, ctx: VerifyContext): SuggestedFix {
-  const cand = rawSuggestFix(claim, analysis, reason, ctx);
-  const verified = verifyCandidateFix(claim, cand, ctx);
+  const own = rawSuggestFix(claim, analysis, reason, ctx);
+  const cand = reason === "AUDIENCE_NOT_ELIGIBLE" ? qualifyOnce(claim, own, ctx) : own;
+  let verified = verifyCandidateFix(claim, cand, ctx);
+  // Not proven: name the approved qualifier to use, not the whole sentence.
+  if (cand !== own && verified.kind === "none" && "replacement" in own) {
+    verified = { kind: "none", description: `Needs a manual rewrite using the approved value/copy "${own.replacement}".` };
+  }
 
   if (
     claim.claimType === "partner_mark" ||
