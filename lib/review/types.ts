@@ -1,4 +1,4 @@
-import type { Campaign, Claim, EmailDraft, EmailPart, Owner, SecondReading, Source, VerdictRecord } from "@/lib/domain/schemas";
+import type { AiStep, Campaign, Claim, EmailDraft, EmailPart, Owner, SecondReading, Source, VerdictRecord } from "@/lib/domain/schemas";
 import type { SourceAssessment, ExclusionReason } from "@/lib/scope/assess";
 import type { VoiceScore } from "@/lib/voice/heuristic";
 import type { EmailCheck } from "@/lib/verify/email-checks";
@@ -19,6 +19,8 @@ export interface CheckResponse {
   mode: "mock" | "llm";
   /** Shown when an LLM pass was requested but fell back to mock. */
   modeNote?: string;
+  /** AI steps that were asked for and failed, as stored with the check; absent when none did. */
+  incomplete?: AiStep[];
   llmClaims: number;
   /**
    * The AI sentence pass (LLM mode only). On success, the sentence ranges judged to carry no checkable fact (the model

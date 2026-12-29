@@ -27,7 +27,8 @@ The model is **Muse Glimmer 1.5 30B as published, with no extra training**. A fi
   gave them go into the audit record.
 
 If the server is down, slow or returns nonsense, the check finishes with the rules and any questions already open for that
-text, and the screen says so. With no model at all, ClaimCheck works as it did before. The rules live in
+text, and the screen says so. The stored check records that the second reader didn't run, so the review queue, the approval step,
+a co-signer and the audit record say it too. Approval isn't blocked by it. With no model at all, ClaimCheck works as it did before. The rules live in
 [`lib/second-reader/notes.ts`](../lib/second-reader/notes.ts) and [`carry.ts`](../lib/second-reader/carry.ts), and are
 tested in `tests/second-reader/trust.test.ts`.
 

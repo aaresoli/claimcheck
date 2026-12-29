@@ -56,7 +56,7 @@ export interface DriftReport {
   textIntact: boolean;
   claims: ClaimDrift[];
   /** Claims extracted now that match no approved claim (a registry or pipeline change, or an edited record); listed, never hidden. */
-  newClaims: Array<{ part: string; text: string; result: Verdict; reasonCode: ReasonCode }>;
+  newClaims: Array<{ part: string; text: string; result: Verdict; reasonCode: ReasonCode; explanation: string; ownerId: string }>;
   worse: number;
   better: number;
   /** Cited sources whose status or windows differ from the approval snapshot. */
@@ -166,7 +166,7 @@ export function driftReport(audit: AuditRecord, registry: Registry): DriftReport
       ...(change === "worse" ? { severity: recallSeverity({ result: v.result, reasonCode: v.reasonCode, audienceSegment: audit.campaign.audienceSegment, ...currentNumericPromise(c, [...v.matchedSourceIds, ...a.sources.map((s) => s.id)], registry) }) } : {}),
     };
   });
-  const newClaims = now.filter((_, j) => !used.has(j)).map(({ c, v }) => ({ part: c.part, text: c.text, result: v.result, reasonCode: v.reasonCode }));
+  const newClaims = now.filter((_, j) => !used.has(j)).map(({ c, v }) => ({ part: c.part, text: c.text, result: v.result, reasonCode: v.reasonCode, explanation: v.explanation, ownerId: v.ownerId }));
   const failedBefore = new Set((audit.emailChecks ?? []).filter((k) => k.status === "fail").map((k) => k.id));
   const newlyFailingEmailChecks = audit.emailChecks ? emailChecks.filter((k) => k.status === "fail" && !failedBefore.has(k.id)).map((k) => k.id) : [];
   // An approved claim nobody re-verified ("gone") counts against the approval: fail closed.

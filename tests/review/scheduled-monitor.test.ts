@@ -121,6 +121,33 @@ describe("R6.10 Approval valid-until and scheduled monitoring", () => {
       expect(driftAlert?.owners.some((o) => o.id === sourceOwner)).toBe(true);
     });
 
+    it("tells the owner of a claim found only since approval, once, because it blocks the send", () => {
+      const full = approve("w-holiday-clean");
+      const registry: Registry = {
+        ...staticRegistry,
+        sources: staticRegistry.sources.map((s) => (s.id === HOLIDAY_OFFER ? { ...s, status: "retired" as const } : s)),
+      };
+      // As if the rules at approval had not found this claim: it is in the text, but not in the approved set.
+      const i = full.claims.findIndex((c) => c.sources.some((s) => s.id === HOLIDAY_OFFER));
+      const without = <T,>(list: T[]) => list.filter((_, j) => j !== i);
+      const audit = { ...full, claims: without(full.claims), reviewedClaims: without(full.reviewedClaims!) };
+      const newAlerts = (r: Registry) => runMonitoring({ ...emptyState(), audits: [audit] }, r, "2026-11-04").newAlerts.filter((a) => a.detail.includes("was not found at approval"));
+
+      const [alert, ...others] = newAlerts(registry);
+      expect(others).toEqual([]);
+      expect(alert).toMatchObject({ kind: "drift", auditId: audit.id, detail: expect.stringMatching(/retired/) });
+      expect(alert.detail).toContain(`"${full.claims[i].text}"`);
+      expect(alert.owners.map((o) => o.id)).toEqual([staticRegistry.sources.find((s) => s.id === HOLIDAY_OFFER)!.ownerId]);
+      expect(approvalStatus(audit.textHash!, [audit], registry, sendIntent(audit.campaign))!.sendable).toBe(false);
+
+      // The next day's run gives it the same id and doesn't raise it again.
+      const first = runMonitoring({ ...emptyState(), audits: [audit] }, registry, "2026-11-04");
+      expect(runMonitoring({ ...emptyState(), audits: [audit] }, registry, "2026-11-05").newAlerts.map((a) => a.id)).toContain(alert.id);
+      expect(runMonitoring({ ...emptyState(), audits: [audit], alerts: first.alerts }, registry, "2026-11-05").newAlerts).toEqual([]);
+      // A new claim that passes blocks nothing and alerts nobody.
+      expect(newAlerts(staticRegistry)).toEqual([]);
+    });
+
     it("detects expiring alert when validUntil is within 3 days and routes to approving reviewer", () => {
       const audit = approve("w-holiday-clean"); // validUntil is 2026-12-15
       const state = { ...emptyState(), audits: [audit] };

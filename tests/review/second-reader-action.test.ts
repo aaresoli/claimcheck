@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { RuntimeState } from "@/lib/runtime/types";
+import { RuntimeState } from "@/lib/runtime/types";
 
 /**
  * The second reader inside the review: check, answers, approval, co-sign and the audit record. The model is mocked at the
@@ -36,6 +36,8 @@ import { verifyChain } from "@/lib/review/chain";
 import { resultDigest } from "@/lib/review/hash";
 import { approvalGate } from "@/lib/review/gate";
 import { buildQueueItems } from "@/lib/review/queue";
+import { LINK_SYSTEM_PROMPT } from "@/lib/llm/link";
+import { TRIAGE_SYSTEM_PROMPT } from "@/lib/llm/triage";
 import { SECOND_READER_SYSTEM_PROMPT } from "@/lib/second-reader/prompt";
 import { openQuestions, secondReaderNotes } from "@/lib/second-reader/notes";
 import { readerInput } from "@/lib/second-reader/records";
@@ -50,12 +52,15 @@ const passedClaim = rules.claims.find((c, i) => c.part === "body" && rules.verdi
 type Problem = { n: number; quote: string; problem: string; keys: string[] };
 let problems: Problem[] | "fail" = [];
 let calls: string[] = [];
+/** Other AI passes that answer with a server error, by the field they return. */
+let broken: Array<"claims" | "sentences" | "links"> = [];
 
 beforeEach(() => {
   asPersona("rev-brand");
   mem.state = null;
   problems = [];
   calls = [];
+  broken = [];
   vi.stubEnv("CLAIMCHECK_LLM", "vllm");
   vi.stubGlobal(
     "fetch",
@@ -67,6 +72,9 @@ beforeEach(() => {
         return problems === "fail" ? new Response("", { status: 500 }) : reply({ problems });
       }
       calls.push("other");
+      const { content } = messages[0];
+      const pass = content.startsWith(TRIAGE_SYSTEM_PROMPT) ? "sentences" : content.startsWith(LINK_SYSTEM_PROMPT) ? "links" : "claims";
+      if (broken.includes(pass)) return new Response("", { status: 500 });
       // The sentence pass finds nothing checkable; extraction and linking find nothing.
       const sentences = [...messages[1].content.matchAll(/^(\d+)\. /gm)].map((m) => ({ n: Number(m[1]), checkable: false }));
       return reply({ claims: [], sentences, links: [] });
@@ -464,5 +472,105 @@ describe("a co-signed override", () => {
     vi.stubEnv("CLAIMCHECK_LLM", "");
     await approve(await check(escalated), JUSTIFICATION);
     expect(mem.state!.overrideRequests[0]).not.toHaveProperty("openQuestions");
+  });
+});
+
+describe("an AI step that failed is told to whoever acts on the check", () => {
+  // One statement with no source, so linking has something to ask about.
+  const unsourced: EmailDraft = { ...draft, body: `${draft.body}\n\nEnjoy free kayak rentals all weekend.` };
+  const incompleteOf = async (d: EmailDraft, useLlm = true) => {
+    const c = await checkAction({ campaign, draft: d, useLlm });
+    expect(mem.state!.checks[0].incomplete).toEqual(c.incomplete);
+    return c.incomplete;
+  };
+
+  it("names each failed step on the check, from a fixed list", async () => {
+    const base = checkEmail(unsourced, campaign, staticRegistry);
+    expect(base.verdicts.map((v) => v.reasonCode)).toContain("NO_SOURCE");
+    expect(await incompleteOf(unsourced)).toBeUndefined();
+    broken = ["claims"];
+    expect(await incompleteOf(unsourced)).toEqual(["extraction"]);
+    broken = ["sentences"];
+    expect(await incompleteOf(unsourced)).toEqual(["sentence_pass"]);
+    broken = ["links"];
+    expect(await incompleteOf(unsourced)).toEqual(["source_linking"]);
+    broken = [];
+    problems = "fail";
+    expect(await incompleteOf(unsourced)).toEqual(["second_reader"]);
+    // With both passes down, linking is skipped; it counts only when there was something to ask it.
+    broken = ["claims", "sentences"];
+    expect(await incompleteOf(unsourced)).toEqual(["extraction", "sentence_pass", "source_linking", "second_reader"]);
+    expect(await incompleteOf(draft)).toEqual(["extraction", "sentence_pass", "second_reader"]);
+  });
+
+  it("nothing is incomplete when AI was not asked for, is not configured, or the step is off", async () => {
+    problems = "fail";
+    broken = ["claims", "sentences", "links"];
+    expect(await incompleteOf(unsourced, false)).toBeUndefined();
+    broken = [];
+    vi.stubEnv("CLAIMCHECK_SECOND_READER", "off");
+    expect(await incompleteOf(unsourced)).toBeUndefined();
+    vi.stubEnv("CLAIMCHECK_LLM", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    expect(await incompleteOf(unsourced)).toBeUndefined();
+    for (const r of mem.state!.checks) expect(r).not.toHaveProperty("incomplete");
+  });
+
+  it("doesn't block approval; the audit record and both reports say it, without the error, and the chain verifies", async () => {
+    const complete = await approve(await check());
+    problems = "fail";
+    const partial = await approve(await check());
+    if (!complete.ok || !partial.ok) throw new Error("not approved");
+    expect(complete.audit).not.toHaveProperty("incomplete");
+    expect(partial.audit.incomplete).toEqual(["second_reader"]);
+    const NOTE = "The second reader didn't run on this check.";
+    expect(partial.markdown).toContain(NOTE);
+    expect(renderPrintableAudit(partial.audit)).toContain(NOTE.replace("'", "&#39;"));
+    expect(complete.markdown).not.toContain("didn't run");
+    expect(renderPrintableAudit(complete.audit)).not.toContain("AI Steps Incomplete");
+    expect(JSON.stringify(mem.state!.audits) + partial.markdown).not.toContain("error 500");
+
+    // One record with the field and one without, through storage and back.
+    const stored = RuntimeState.parse(JSON.parse(JSON.stringify(mem.state)));
+    expect(stored.audits.map((r) => r.incomplete)).toEqual([["second_reader"], undefined]);
+    expect(verifyChain(stored.audits)).toMatchObject({ ok: true, length: 2 });
+    // It is sealed: taking it out of the record breaks the chain.
+    const { incomplete: _removed, ...rest } = stored.audits[0];
+    expect(verifyChain([rest, stored.audits[1]])).toMatchObject({ ok: false, brokenAt: { id: rest.id, reason: "content_changed" } });
+  });
+
+  it("the co-signer of an override is told too, and it is on the record", async () => {
+    problems = "fail";
+    const escalated: EmailDraft = { ...draft, body: `${draft.body}\n\nEnjoy free valet parking all weekend.` };
+    const requested = await approve(await check(escalated), "The general manager confirmed this in writing today.");
+    if (requested.ok || !requested.pending) throw new Error("not sent for co-sign");
+    expect(mem.state!.overrideRequests[0].incomplete).toEqual(["second_reader"]);
+    asPersona("rev-lead");
+    const signed = await cosignOverrideAction({ requestId: requested.requestId });
+    expect(signed.ok && signed.audit.incomplete).toEqual(["second_reader"]);
+  });
+
+  it("the queue doesn't call it clean, until a later AI check runs every step; a rules-only check doesn't hide it", async () => {
+    const f = scenarios
+      .filter((s) => staticRegistry.properties.find((p) => p.id === s.campaign.propertyId)?.operatingModel === "franchised" && s.campaign.audienceSegment)
+      .map(({ campaign: c }) => ({ campaign: c, draft: generateDraft(c, { registry: staticRegistry }).draft }))
+      .find((x) => {
+        const { verdicts, emailChecks } = checkEmail(x.draft, x.campaign, staticRegistry);
+        return approvalGate(verdicts, null, emailChecks).ok;
+      })!;
+    const item = () => buildQueueItems(mem.state!.submissions, staticRegistry, mem.state!.checks)[0];
+    problems = "fail";
+    asPersona(`mkt-${f.campaign.propertyId}`);
+    const c = await checkAction(f);
+    const sub = await submitDraftAction({ ...f, checkedHash: c.textHash, checkedDigest: c.resultDigest });
+    if (!sub.ok) throw new Error(sub.error);
+    expect(item()).toMatchObject({ incomplete: ["second_reader"], riskTier: "warning", riskLabel: "Rules passed · AI steps incomplete" });
+
+    asPersona("rev-brand");
+    await checkAction({ ...f, useLlm: false });
+    expect(item().incomplete).toEqual(["second_reader"]);
+    problems = [];
+    await checkAction(f);
+    expect(item()).toMatchObject({ incomplete: [], riskTier: "clean", riskLabel: "Clean · Ready to approve" });
   });
 });

@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { plural } from "@/lib/format";
-import { Campaign, Claim, ClaimType, EmailDraft, ReasonCode, Verdict, type LinkProposal, type SecondReaderDismissal, type SecondReading, type VerdictRecord } from "@/lib/domain/schemas";
+import { Campaign, Claim, ClaimType, EmailDraft, ReasonCode, Verdict, type AiStep, type LinkProposal, type SecondReaderDismissal, type SecondReading, type VerdictRecord } from "@/lib/domain/schemas";
 import { selectSources } from "@/lib/scope/assess";
 import { generateDraft, RISKS, type GeneratedDraft, type RiskKind } from "@/lib/generate/template";
 import { checkEmail } from "@/lib/pipeline";
@@ -20,6 +20,7 @@ import { llmGenerateDraft, llmScoreVoice, REDRAFT_ATTEMPTS, redraftOptions } fro
 import { llmCheckClaims, llmModeNote } from "@/lib/llm/triage";
 import { llmSecondReading, secondReaderModeNote } from "@/lib/llm/second-reader";
 import { linkingEnabled, linkModeNote, linkNoSourceClaims } from "@/lib/link";
+import { linkTargets } from "@/lib/link/apply";
 import { carryForward, sameQuestion, unseenQuestions } from "@/lib/second-reader/carry";
 import { openQuestions, reportIds, secondReaderNotes, type SecondReaderNote } from "@/lib/second-reader/notes";
 import { readerRecords } from "@/lib/second-reader/records";
@@ -166,6 +167,7 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
   let sentencePass: CheckResponse["sentencePass"];
   let reading: SecondReading | undefined;
   let secondReaderError: string | undefined;
+  const failed: AiStep[] = [];
   let voice = scoreVoice(draft, campaign.brandId, registry);
   if (useLlm && llmConfigured()) {
     // The extraction pass and the sentence pass run in parallel (lib/llm/triage.ts); either one alone still counts. The
@@ -183,6 +185,8 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
       modeNote = llmModeNote(ex.value);
       sentencePass = ex.value.sentencePass.ok ? { ok: true, notCheckable: ex.value.sentencePass.notCheckable } : { ok: false };
     } else modeNote = `LLM extraction unavailable (${ex.error}); rule-based extraction only.`;
+    if (!ex.ok || !ex.value.extraction.ok) failed.push("extraction");
+    if (!ex.ok || !ex.value.sentencePass.ok) failed.push("sentence_pass");
     if (vs.ok) voice = vs.value;
   }
   const checked = checkEmail(draft, campaign, registry, extra);
@@ -197,7 +201,13 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     links = run.proposals;
     const note = linkModeNote(run.summary);
     if (note) modeNote = modeNote ? `${modeNote} ${note}` : note;
+    if (run.summary.error) failed.push("source_linking");
+  } else if (failed.length && linkingEnabled() && linkTargets(draft, claims, verdicts).length) {
+    // Both passes failed, so linking was skipped although there were statements to ask about.
+    failed.push("source_linking");
   }
+  if (secondReaderError) failed.push("second_reader");
+  const incomplete = failed.length ? { incomplete: failed } : {};
   const sources: CheckResponse["sources"] = {};
   const owners: CheckResponse["owners"] = {};
   for (const v of [...verdicts, ...emailChecks.map((c) => ({ matchedSourceIds: c.sourceIds, ownerId: c.ownerId }))]) {
@@ -217,7 +227,7 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     // nothing at all; so they are part of the results, the approval gate and the audit record like its own.
     const secondReader = carryForward({ fresh: reading, hash, campaignKey: key, checks: state.checks, claims, verdicts, notesOf: storedNotes(draft, campaign, registry), records: readerRecords(campaign, registry) });
     const digest = resultDigest(claims, verdicts, emailChecks, secondReader);
-    const record = { hash, campaignKey: key, at, mode, llmClaims: extra, links, resultDigest: digest, ...(secondReader ? { secondReader } : {}) };
+    const record = { hash, campaignKey: key, at, mode, llmClaims: extra, links, resultDigest: digest, ...(secondReader ? { secondReader } : {}), ...incomplete };
     state.checks = [record, ...state.checks].slice(0, 200);
     return { checkedAt: at, digest, secondReader };
   });
@@ -234,6 +244,7 @@ export async function checkAction(input: unknown): Promise<CheckResponse> {
     voice,
     mode,
     modeNote,
+    ...incomplete,
     llmClaims: claims.filter((c) => c.extractor === "llm").length,
     ...(sentencePass ? { sentencePass } : {}),
     ...(secondReader ? { secondReader: { ok: true as const, reading: secondReader } } : secondReaderError ? { secondReader: { ok: false as const } } : {}),
@@ -499,6 +510,8 @@ interface SealAuditParams {
   links: LinkProposal[];
   /** The second reading stored with the check, and the answers given to it. */
   secondReader: SecondReading | undefined;
+  /** AI steps that failed at the approved check. */
+  incomplete: AiStep[] | undefined;
   registry: ReturnType<typeof effectiveRegistry>;
   currentHash: string;
   checkedAt?: string;
@@ -526,6 +539,7 @@ function sealAuditRecord(params: SealAuditParams): {
     mode,
     links,
     secondReader,
+    incomplete,
     registry,
     currentHash,
     checkedAt,
@@ -554,6 +568,7 @@ function sealAuditRecord(params: SealAuditParams): {
     sendWindow: sendWindowSummary(sendWindowReport(claims, campaign, registry, { draft, links })),
     links,
     secondReader,
+    incomplete,
     submissionId: matchingSubmission?.id,
     overrideCosignedBy,
     overrideCosignNote,
@@ -679,6 +694,7 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
           reason: REASON_LABEL[x.v.reasonCode] ?? x.v.reasonCode,
         })),
         ...(unanswered.length ? { openQuestions: unanswered.map((n) => ({ text: n.text, problem: n.problem })) } : {}),
+        ...(issued.incomplete ? { incomplete: issued.incomplete } : {}),
         status: "awaiting_cosign",
       };
       state.overrideRequests.unshift(overrideReq);
@@ -708,6 +724,7 @@ export async function approveAction(input: unknown): Promise<ApproveResult> {
       mode,
       links: issued.links,
       secondReader: issued.secondReader,
+      incomplete: issued.incomplete,
       registry,
       currentHash,
       checkedAt: issued.at,
@@ -800,6 +817,7 @@ export async function cosignOverrideAction(input: unknown): Promise<CosignOverri
       mode,
       links: issued.links,
       secondReader: issued.secondReader,
+      incomplete: issued.incomplete,
       registry,
       currentHash: req.textHash,
       checkedAt: issued.at,

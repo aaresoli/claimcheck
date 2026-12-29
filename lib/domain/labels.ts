@@ -1,4 +1,4 @@
-import type { ClaimType, LinkProvenance, ReasonCode, SecondReaderProblem, Verdict } from "./schemas";
+import type { AiStep, ClaimType, LinkProvenance, ReasonCode, SecondReaderProblem, Verdict } from "./schemas";
 
 export const CLAIM_TYPE_LABEL: Record<ClaimType, string> = {
   rate: "Rate",
@@ -26,6 +26,21 @@ export const SECOND_READER_PROBLEM_LABEL: Record<SecondReaderProblem, string> = 
   no_record: "No record found for this",
   rule: "May break a house rule",
 };
+
+const AI_STEP_LABEL: Record<AiStep, string> = {
+  extraction: "AI claim extraction",
+  sentence_pass: "the AI sentence pass",
+  source_linking: "AI source linking",
+  second_reader: "the second reader",
+};
+
+/** "The second reader didn't run on this check." Empty when every AI step asked for ran. */
+export function incompleteNote(steps: readonly AiStep[] | undefined): string {
+  if (!steps?.length) return "";
+  const names = steps.map((s) => AI_STEP_LABEL[s]);
+  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+  return `${list[0].toUpperCase()}${list.slice(1)} didn't run on this check.`;
+}
 
 export const REASON_LABEL: Record<ReasonCode, string> = {
   LEGAL_RULE: "Legal rule applies",

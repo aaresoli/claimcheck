@@ -922,6 +922,10 @@ export type LinkProvenance = z.infer<typeof LinkProvenance>;
 export const SecondReaderProblem = z.enum(["contradicts", "not_valid", "wrong_scope", "no_record", "rule"]);
 export type SecondReaderProblem = z.infer<typeof SecondReaderProblem>;
 
+/** The AI steps of a check (LLM mode). A stored check names the ones that failed; never the error, which can quote the email. */
+export const AiStep = z.enum(["extraction", "sentence_pass", "source_linking", "second_reader"]);
+export type AiStep = z.infer<typeof AiStep>;
+
 /** A record the second reader cited, as it was sent to the model. `sourceId` is absent for a house rule. */
 export const SecondReaderRecord = z.object({ key: z.string(), sourceId: z.string().optional(), text: z.string() });
 export type SecondReaderRecord = z.infer<typeof SecondReaderRecord>;
