@@ -7,7 +7,7 @@ import { selectSources } from "@/lib/scope/assess";
 import { generateDraft, RISKS, type GeneratedDraft, type RiskKind } from "@/lib/generate/template";
 import { checkEmail } from "@/lib/pipeline";
 import { scoreVoice } from "@/lib/voice/heuristic";
-import { effectiveRegistry, logActivity, newId, readState, updateState } from "@/lib/runtime/store";
+import { effectiveRegistry, logActivity, newId, readStateStrict, updateState } from "@/lib/runtime/store";
 import { buildAuditRecord, auditToMarkdown, emailToHtml } from "@/lib/review/audit";
 import type { CheckResponse, ScopeResponse } from "@/lib/review/types";
 import type { AuditRecord, CheckRecord, OverrideRequest, SubmissionRecord, SubmissionRevision, Ticket, TicketItem } from "@/lib/runtime/types";
@@ -49,7 +49,7 @@ export async function scopeAction(input: unknown): Promise<ScopeResponse> {
   const persona = await currentPersona();
   const perm = can(persona, "scope", { propertyId: campaign.propertyId, campaign });
   if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
-  const state = readState();
+  const state = readStateStrict();
   const registry = effectiveRegistry(state);
   const { included, excluded } = selectSources(campaign, registry.sources);
   return { included, excluded, overriddenIds: Object.keys(state.overrides) };
@@ -357,7 +357,7 @@ export async function applyAllSafeFixesAction(input: unknown): Promise<ApplyAllS
   const perm = can(persona, "check", { propertyId: campaign.propertyId, campaign });
   if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
 
-  const state = readState();
+  const state = readStateStrict();
   const hash = textHash(draft);
   const key = campaignKey(campaign);
   const latestCheck = state.checks.find((c) => c.hash === hash && c.campaignKey === key);
@@ -378,7 +378,7 @@ export async function requestAllFromOwnersAction(input: unknown): Promise<Ticket
   const perm = can(persona, "requestOwner", { propertyId: campaign.propertyId, campaign });
   if (!perm.ok) throw new PermissionDeniedError(perm.reason, perm.requiredRole, perm.suggestPersonaId);
 
-  const state = readState();
+  const state = readStateStrict();
   const hash = textHash(draft);
   const key = campaignKey(campaign);
   const latestCheck = state.checks.find((c) => c.hash === hash && c.campaignKey === key);

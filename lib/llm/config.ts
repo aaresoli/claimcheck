@@ -16,11 +16,24 @@ export const TUNED_LINK_MODEL_NAME = "tuned";
 export type LlmProvider = "anthropic" | "ollama" | "vllm";
 export const PROVIDER_LABEL: Record<LlmProvider, string> = { anthropic: "Anthropic", ollama: "Ollama", vllm: "vLLM" };
 
-/** `CLAIMCHECK_LLM=ollama` or `vllm` selects a local server; otherwise Anthropic is used when a key is set. */
+// On globalThis, not module scope: Next.js bundles server code several times, and each copy would warn again.
+const WARNED = Symbol.for("claimcheck.llm.warned");
+
+/**
+ * `CLAIMCHECK_LLM=ollama` or `vllm` selects a local server; `off` or `mock` no model; unset or `anthropic`, Anthropic when a
+ * key is set. Any other value means no model: a misspelled local choice must not send email text to a hosted service.
+ */
 export function llmProvider(): LlmProvider | null {
   const choice = process.env.CLAIMCHECK_LLM?.trim().toLowerCase();
   if (choice === "ollama" || choice === "vllm") return choice;
-  return process.env.ANTHROPIC_API_KEY?.trim() ? "anthropic" : null;
+  if (!choice || choice === "anthropic") return process.env.ANTHROPIC_API_KEY?.trim() ? "anthropic" : null;
+  const g = globalThis as unknown as Record<symbol, boolean | undefined>;
+  if (choice !== "off" && choice !== "mock" && !g[WARNED]) {
+    g[WARNED] = true;
+    // The value is not repeated: it could be a key pasted into the wrong setting.
+    console.warn("ClaimCheck: CLAIMCHECK_LLM is not one of ollama, vllm, anthropic, off or mock; running without a model.");
+  }
+  return null;
 }
 
 /** A model served on this machine or network (Ollama or vLLM), as opposed to a hosted API. */

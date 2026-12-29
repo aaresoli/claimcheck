@@ -1,5 +1,5 @@
-import { guardApi } from "@/lib/api/http";
-import { effectiveRegistry, readState } from "@/lib/runtime/store";
+import { guardApi, readApiState } from "@/lib/api/http";
+import { effectiveRegistry } from "@/lib/runtime/store";
 import { demoNow } from "@/lib/runtime/sla";
 import { recallCsv } from "@/lib/review/recall";
 
@@ -9,7 +9,9 @@ export const dynamic = "force-dynamic";
 export function GET(req: Request) {
   const guard = guardApi(req, { auth: true });
   if (!guard.ok) return guard.response;
-  const state = readState();
+  const stored = readApiState();
+  if ("response" in stored) return guard.wrap(stored.response);
+  const { state } = stored;
   const today = new Date(demoNow(state)).toISOString().slice(0, 10);
   return new Response(recallCsv(state.audits, effectiveRegistry(state), today), {
     headers: {

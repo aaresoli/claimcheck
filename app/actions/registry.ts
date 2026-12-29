@@ -7,7 +7,7 @@ import { withoutPending } from "@/data/sources";
 import { z } from "zod";
 import { DateWindow, SourceStatus } from "@/lib/domain/schemas";
 import { staticRegistry } from "@/lib/domain/registry";
-import { effectiveRegistry, logActivity, readState, resetState, updateState } from "@/lib/runtime/store";
+import { effectiveRegistry, logActivity, readStateStrict, resetState, updateState } from "@/lib/runtime/store";
 import { addBusinessHours, autoEscalate } from "@/lib/runtime/sla";
 import { demoIso, demoNow } from "@/lib/runtime/clock";
 import type { RuntimeState, SourceOverride } from "@/lib/runtime/types";
@@ -56,7 +56,7 @@ export type ImpactPreview = ReturnType<typeof impactOf>;
 export async function impactPreviewAction(input: unknown): Promise<ImpactPreview> {
   const o = OverrideInput.parse(input);
   const persona = await currentPersona();
-  return impactFor(readState(), o, persona.label, persona.id);
+  return impactFor(readStateStrict(), o, persona.label, persona.id);
 }
 
 export async function saveOverrideAction(input: unknown): Promise<{ ok: true }> {
@@ -162,7 +162,7 @@ const ResolveInput = z.object({
 /** Owner resolves a ticket; optionally approves a draft source (the closed loop: re-check then passes). */
 export async function resolveTicketAction(input: unknown): Promise<{ ok: true }> {
   const r = ResolveInput.parse(input);
-  const state = readState();
+  const state = readStateStrict();
   const t = state.tickets.find((x) => x.id === r.ticketId);
   if (!t) throw new Error("Unknown ticket");
 

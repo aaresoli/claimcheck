@@ -1,6 +1,7 @@
 "use client";
 
 import { refreshNavCounts } from "@/lib/nav-refresh";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition, type MouseEvent } from "react";
 import type { Scenario } from "@/data/scenarios";
 import { liveEditsFor } from "@/data/live-edits";
@@ -164,6 +165,7 @@ export function ReviewWorkspace({
   // rule — this check just avoids calling it, and offers a one-click switch instead.)
   const hotelAccess = can(persona, "scope", { propertyId: state.campaign.propertyId });
 
+  const router = useRouter();
   const loadScope = useCallback((campaign: Campaign) => {
     if (!can(persona, "scope", { propertyId: campaign.propertyId }).ok) return; // banner below offers the switch
     const r = run.current;
@@ -176,10 +178,11 @@ export function ReviewWorkspace({
       } catch {
         if (r !== run.current) return;
         setError("Couldn't load the sources for this hotel. Check who you're signed in as, then try again.");
+        router.refresh(); // when the saved state is the reason, the page's banner says so
       }
       setBusyWhat(null);
     });
-  }, [persona]);
+  }, [persona, router]);
 
   /** Run the check and store its result; never throws (a failure shows the inline error). Callers own the busy state. */
   const checkNow = useCallback(async (campaign: Campaign, draft: EmailDraft) => {
@@ -196,8 +199,9 @@ export function ReviewWorkspace({
     } catch {
       if (r !== run.current) return;
       setError("The check failed. Please try again.");
+      router.refresh();
     }
-  }, []);
+  }, [router]);
 
   const runCheck = useCallback((campaign: Campaign, draft: EmailDraft) => {
     const r = run.current;

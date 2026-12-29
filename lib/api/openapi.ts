@@ -27,6 +27,7 @@ function campaignRequestSchema(s: z.ZodType, segmentRequired: boolean) {
 
 const json = (ref: string) => ({ "application/json": { schema: { $ref: `#/components/schemas/${ref}` } } });
 const error = (description: string) => ({ description, content: json("ApiError") });
+const STATE_UNAVAILABLE = error("The saved state can't be read or was damaged, so no answer is given: treat it as not cleared to send");
 
 export function openApiDocument(exampleRequest?: unknown) {
   return {
@@ -52,6 +53,7 @@ export function openApiDocument(exampleRequest?: unknown) {
             "401": error("Unauthorized: missing or invalid API key (when CLAIMCHECK_API_KEY is configured)"),
             "413": error(`Payload too large: request bodies are limited to 64 KB, and the email body to ${MAX_BODY_CHARS.toLocaleString("en-US")} characters (for HTML, after it is canonicalized to text)`),
             "429": error("Rate limited: client exceeded requests per minute limit"),
+            "503": STATE_UNAVAILABLE,
           },
         },
       },
@@ -67,6 +69,7 @@ export function openApiDocument(exampleRequest?: unknown) {
             "401": error("Unauthorized: missing or invalid API key (when CLAIMCHECK_API_KEY is configured)"),
             "413": error("Payload too large: request bodies are limited to 64 KB"),
             "429": error("Rate limited: client exceeded requests per minute limit"),
+            "503": STATE_UNAVAILABLE,
           },
         },
       },
@@ -89,6 +92,7 @@ export function openApiDocument(exampleRequest?: unknown) {
             "401": error("Unauthorized: missing or invalid API key (when CLAIMCHECK_API_KEY is configured)"),
             "404": error("No approval for this exact text"),
             "429": error("Rate limited: client exceeded requests per minute limit"),
+            "503": STATE_UNAVAILABLE,
           },
         },
       },
@@ -106,6 +110,7 @@ export function openApiDocument(exampleRequest?: unknown) {
             "404": error("No approval for this exact text"),
             "413": error("Payload too large: request bodies are limited to 64 KB"),
             "429": error("Rate limited: client exceeded requests per minute limit"),
+            "503": STATE_UNAVAILABLE,
           },
         },
       },
@@ -136,6 +141,7 @@ export function openApiDocument(exampleRequest?: unknown) {
             },
             "401": error("Unauthorized: missing or invalid API key (when CLAIMCHECK_API_KEY is configured)"),
             "429": error("Rate limited: client exceeded requests per minute limit"),
+            "503": STATE_UNAVAILABLE,
           },
         },
       },

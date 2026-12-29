@@ -1,6 +1,8 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { ZodType } from "zod";
 import { configuredApiKey, isAccessCodeConfigured, isValidAccessCookie, isValidSessionCookie, readCredentials } from "../auth/access";
+import { readStateStrict, StateUnavailableError } from "../runtime/store";
+import type { RuntimeState } from "../runtime/types";
 import { invalidRequest, type ApiError } from "./v1";
 
 /** Shared request handling for the v1 routes: size limit, auth guard, rate limit, JSON parsing and schema validation. */
@@ -304,4 +306,14 @@ export async function readJson<T>(
   }
   const parsed = schema.safeParse(json);
   return parsed.success ? { data: parsed.data } : { response: apiError(invalidRequest(parsed.error), 400) };
+}
+
+/** The runtime state an answer is judged against, or the 503 to send when it can't be trusted. */
+export function readApiState(): { state: RuntimeState } | { response: Response } {
+  try {
+    return { state: readStateStrict() };
+  } catch (err) {
+    if (!(err instanceof StateUnavailableError)) throw err;
+    return { response: apiError({ error: "state_unavailable", message: err.message }, 503) };
+  }
 }

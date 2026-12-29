@@ -4,7 +4,7 @@ import { SiteNav } from "@/components/site-nav";
 import { isLocalProvider, llmConfigured, llmModel, llmProvider, PROVIDER_LABEL } from "@/lib/llm/config";
 import { currentPersona } from "@/lib/auth/session";
 import { navCounts, type NavCounts } from "@/lib/review/nav-counts";
-import { effectiveRegistry, readState } from "@/lib/runtime/store";
+import { effectiveRegistry, readState, stateProblem } from "@/lib/runtime/store";
 import { archivo, archivoExt } from "./fonts";
 import "./globals.css";
 
@@ -25,6 +25,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   } catch {
     counts = undefined;
   }
+  const problem = stateProblem();
   return (
     <html lang="en" className={`${archivo.variable} ${archivoExt.className} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
@@ -40,6 +41,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           Sample data for a university capstone — not Marriott data or systems.
         </div>
+        {problem && (
+          <div role="alert" className="no-print bg-escalate-soft px-4 py-3 text-center text-sm font-medium text-escalate">
+            {problem}
+          </div>
+        )}
         <SiteNav
           mode={llmConfigured() ? "llm" : "mock"}
           llm={llmConfigured() ? { local: isLocalProvider(llmProvider()), server: PROVIDER_LABEL[llmProvider()!], model: llmModel() } : undefined}

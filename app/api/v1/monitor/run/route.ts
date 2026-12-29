@@ -1,4 +1,4 @@
-import { apiOk, guardApi } from "@/lib/api/http";
+import { apiOk, guardApi, readApiState } from "@/lib/api/http";
 import { updateState } from "@/lib/runtime/store";
 import { recordMonitoringRun } from "@/lib/review/monitor";
 
@@ -12,6 +12,9 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const guard = guardApi(req, { auth: true, rateLimit: true });
   if (!guard.ok) return guard.response;
+
+  const stored = readApiState();
+  if ("response" in stored) return guard.wrap(stored.response);
 
   const summary = await updateState((state) => {
     const res = recordMonitoringRun(state, "API triggered");

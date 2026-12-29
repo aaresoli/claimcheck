@@ -266,6 +266,7 @@ export const ApiError = z.object({
     "too_large",
     "unauthorized",
     "rate_limited",
+    "state_unavailable",
     "not_found",
   ]),
   message: z.string(),
