@@ -1,8 +1,8 @@
 import { ApprovalLookupRequest, approvalStatus, intentFromLookup } from "@/lib/api/v1";
-import { apiError, apiOk, guardApi, MAX_BODY_BYTES, readJson } from "@/lib/api/http";
+import { apiError, apiOk, guardApi, MAX_BODY_BYTES, readApiState, readJson } from "@/lib/api/http";
 import { canonicalizeHtmlEmail } from "@/lib/extract/html";
 import { textHash } from "@/lib/review/hash";
-import { effectiveRegistry, readState } from "@/lib/runtime/store";
+import { effectiveRegistry } from "@/lib/runtime/store";
 import { demoToday } from "@/lib/runtime/clock";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +22,9 @@ export async function POST(req: Request) {
   const canonical = "html" in body.data.draft ? canonicalizeHtmlEmail(body.data.draft) : body.data.draft;
   const hash = textHash(canonical);
 
-  const state = readState();
+  const stored = readApiState();
+  if ("response" in stored) return guard.wrap(stored.response);
+  const { state } = stored;
   const status = approvalStatus(
     hash,
     state.audits,

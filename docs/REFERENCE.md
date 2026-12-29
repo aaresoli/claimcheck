@@ -132,6 +132,12 @@ and has not been run.
 Demo state (`state.json`, the generated audit key, UI-triggered evaluation runs) lives in `.runtime/` in the working
 directory; `CLAIMCHECK_RUNTIME_DIR` moves it elsewhere. The Vitest and Playwright suites always use temporary folders, so
 running the tests never touches demo state.
+
+When `state.json` can't be read, or was damaged and set aside (`state.corrupt-<timestamp>.json`, noted in `recovered.json`), pages
+still open, under a banner, but nothing is checked, approved or changed: without it a withdrawn record would look approved. The API
+answers 503. To clear a damaged state, copy `state.prev.json` to `state.json` (it lacks the last change) and delete
+`recovered.json`, or use Reset demo.
+
 A second instance from the same checkout (for example LLM mode beside rules-only) just needs its own runtime folder:
 `CLAIMCHECK_RUNTIME_DIR=.runtime-llm CLAIMCHECK_LLM=ollama npx next start -p 3001`.
 
@@ -143,7 +149,7 @@ server, the second reader and source linking have [their own table](SECOND_READE
 
 | Setting | Default | What it does |
 |---|---|---|
-| `CLAIMCHECK_LLM` | unset | `ollama` or `vllm` uses a local server; unset, Anthropic if there is a key, else no model |
+| `CLAIMCHECK_LLM` | unset | `ollama` or `vllm` uses a local server; `off` or `mock`, no model; unset or `anthropic`, Anthropic if there is a key, else no model. Any other value: no model, and a warning |
 | `ANTHROPIC_API_KEY`, `CLAIMCHECK_MODEL` | unset, `claude-sonnet-5-5` | The hosted model |
 | `CLAIMCHECK_LLM_TIMEOUT_MS` | `25000` | Time allowed per hosted call |
 | `OLLAMA_URL`, `CLAIMCHECK_OLLAMA_MODEL`, `CLAIMCHECK_OLLAMA_KEEP_ALIVE` | see [Pages](#pages) | The Ollama server, its model and how long it stays loaded |

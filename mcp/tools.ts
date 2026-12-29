@@ -2,7 +2,7 @@ import { z } from "zod";
 import { getOwner, type Registry } from "@/lib/domain/registry";
 import { ClaimType } from "@/lib/domain/schemas";
 import { API_VERSION, apiCheck, apiScope, draftTooLarge, draftToCheck, approvalStatus, CheckRequest, ScopeRequest, SendIntent, unknownReferences, invalidRequest, type ApiError } from "@/lib/api/v1";
-import { effectiveRegistry, readState } from "@/lib/runtime/store";
+import { effectiveRegistry, readStateStrict, StateUnavailableError } from "@/lib/runtime/store";
 import { demoNow, demoToday } from "@/lib/runtime/clock";
 import { selectSources } from "@/lib/scope/assess";
 import type { AuditRecord } from "@/lib/runtime/types";
@@ -28,20 +28,32 @@ function parsed<T>(schema: z.ZodType<T>, input: unknown): { data: T } | { error:
 }
 
 function registryNow() {
-  const state = readState();
+  const state = readStateStrict();
   return { registry: effectiveRegistry(state), audits: state.audits };
 }
 
+/** A tool that answers with an error, like the HTTP routes' 503, when the saved state can't be trusted. */
+function needsState<A extends unknown[]>(tool: (...args: A) => ReturnType<typeof jsonResult>) {
+  return (...args: A) => {
+    try {
+      return tool(...args);
+    } catch (err) {
+      if (!(err instanceof StateUnavailableError)) throw err;
+      return jsonResult({ error: "state_unavailable", message: err.message }, true);
+    }
+  };
+}
+
 /** Same validated request and pure handler as POST /api/v1/scope. */
-export function scopeTool(input: unknown, registry: Registry = registryNow().registry) {
+export const scopeTool = needsState((input: unknown, registry: Registry = registryNow().registry) => {
   const request = parsed(ScopeRequest, input);
   if ("error" in request) return jsonResult(request.error, true);
   const unknown = unknownReferences(request.data.campaign, registry);
   return unknown ? jsonResult(unknown, true) : jsonResult(apiScope(request.data.campaign, registry));
-}
+});
 
 /** An approved-only view of the same source selection used by the scope API and verifier. */
-export function lookupSourcesTool(input: unknown, registry: Registry = registryNow().registry) {
+export const lookupSourcesTool = needsState((input: unknown, registry: Registry = registryNow().registry) => {
   const request = parsed(LookupRequest, input);
   if ("error" in request) return jsonResult(request.error, true);
   const { campaign, claimType } = request.data;
@@ -55,24 +67,24 @@ export function lookupSourcesTool(input: unknown, registry: Registry = registryN
       return { ...source, owner: { id: owner.id, role: owner.role } };
     });
   return jsonResult({ apiVersion: API_VERSION, sources });
-}
+});
 
 /** Same validated request and pure handler as POST /api/v1/check. */
-export function checkDraftTool(input: unknown, registry: Registry = registryNow().registry, now: Date = new Date(demoNow(readState()))) {
+export const checkDraftTool = needsState((input: unknown, registry: Registry = registryNow().registry, now: Date = new Date(demoNow(readStateStrict()))) => {
   const request = parsed(CheckRequest, input);
   if ("error" in request) return jsonResult(request.error, true);
   const unknown = unknownReferences(request.data.campaign, registry);
   if (unknown) return jsonResult(unknown, true);
   const tooLarge = draftTooLarge(draftToCheck(request.data));
   return tooLarge ? jsonResult(tooLarge, true) : jsonResult(apiCheck(request.data, registry, now));
-}
+});
 
 /** Same hash, campaign and send-date semantics as GET /api/v1/approvals/{textSha256}. */
-export function approvalStatusTool(input: unknown, registry?: Registry, audits?: AuditRecord[], today: string = demoToday(readState())) {
+export const approvalStatusTool = needsState((input: unknown, registry?: Registry, audits?: AuditRecord[], today: string = demoToday(readStateStrict())) => {
   const request = parsed(ApprovalRequest, input);
   if ("error" in request) return jsonResult(request.error, true);
   const current = registry && audits ? { registry, audits } : registryNow();
   const { textSha256, ...intent } = request.data;
   const status = approvalStatus(textSha256, current.audits, current.registry, intent, today);
   return status ? jsonResult(status) : jsonResult({ error: "not_found", message: "No approval on record for this exact text. Check and approve it in ClaimCheck first." }, true);
-}
+});

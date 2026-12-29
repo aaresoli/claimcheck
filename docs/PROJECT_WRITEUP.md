@@ -150,7 +150,7 @@ Empty scope arrays mean "applies to all"; an absent booking or stay window means
 | `CLAIMCHECK_MODEL` | `claude-sonnet-5-5` | Anthropic model for drafting, extra extraction and voice rubric (`claude-opus-5-5` is the alternative) |
 | `CLAIMCHECK_LLM_TIMEOUT_MS` | 25 000 | Per-call timeout; about 60 000 recommended for Opus |
 | `CLAIMCHECK_FABRICATION_MODEL` | `claude-sonnet-4-6` | Secondary, explicitly different model for the 90-draft temperature grid; the shipped `CLAIMCHECK_MODEL` uses a 45-draft pressure axis |
-| `CLAIMCHECK_LLM` | unset | `ollama` selects the local provider and takes precedence over Anthropic |
+| `CLAIMCHECK_LLM` | unset | `ollama` or `vllm` selects a local provider and takes precedence over Anthropic; `off` or `mock`, or any unknown value, means no model |
 | `CLAIMCHECK_OLLAMA_MODEL` | `nemotron-3.5-lightning:30b` | Local model (≈ 24 GB; needs Ollama ≥ 0.40) |
 | `CLAIMCHECK_LINK` | unset = on | `off` disables source linking in LLM mode (§5.7); rules-only mode never links |
 | `CLAIMCHECK_LLM_CACHE_DIR` | unset | Evaluation replays: each successful model answer is kept as a JSON file named by a hash of the request and an identical later call is answered from it (still schema-validated); unset, nothing is read or written |

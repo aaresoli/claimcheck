@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { brands } from "@/data/brands";
 import { properties } from "@/data/properties";
 import type { Scenario } from "@/data/scenarios";
@@ -101,6 +102,7 @@ function exportCsv(result: RolloutCheckResult) {
 }
 
 export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
+  const router = useRouter();
   const defaultScenario = scenarios.find((s) => s.rolloutPreset) ?? scenarios[0];
   // Only the multi-hotel presets are listed; single-hotel review scenarios say nothing across hotels. Pasting your own copy below is the other path.
   const listedScenarios = scenarios.some((s) => s.rolloutPreset) ? scenarios.filter((s) => s.rolloutPreset) : scenarios;
@@ -187,6 +189,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Rollout check failed. Please check inputs.";
         setError(msg);
+        router.refresh(); // when the saved state is the reason, the page's banner says so
       }
     });
   }

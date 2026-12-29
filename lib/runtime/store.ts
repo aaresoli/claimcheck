@@ -31,27 +31,36 @@ export function readRecoveryRecord(): RecoveryRecord | null {
   return null;
 }
 
+/** The saved state can't be trusted, so no verdict or "may this be sent" answer may be given from it. */
+export class StateUnavailableError extends Error {
+  override name = "StateUnavailableError";
+}
+
+const NO_ANSWERS = "so nothing can be checked, approved or changed: a withdrawn record could look approved.";
+const UNREADABLE = `ClaimCheck can't read its saved state, ${NO_ANSWERS} Make state.json in the runtime folder readable, then try again.`;
+const SET_ASIDE =
+  `ClaimCheck's saved state was damaged and set aside, ${NO_ANSWERS} In the runtime folder, copy state.prev.json to state.json ` +
+  "(it lacks the last change) and delete recovered.json. Or use Reset demo, which deletes all saved state.";
+
+/** Sets a damaged state file aside. Throws, leaving it in place, when that can't be recorded. */
 function handleCorruptState(filePath: string, errorMessage: string) {
-  mkdirSync(DIR(), { recursive: true });
   const timestamp = Date.now();
   const corruptFile = path.join(DIR(), `state.corrupt-${timestamp}.json`);
-  try {
-    renameSync(filePath, corruptFile);
-  } catch {
-    // If rename fails, do not throw
-  }
   const record: RecoveryRecord = {
     at: new Date().toISOString(),
     file: corruptFile,
     error: errorMessage,
   };
+  // Recorded first: a file moved aside without a record would look like a fresh start.
+  writeFileSync(RECOVERED_FILE(), JSON.stringify(record, null, 2));
   try {
-    writeFileSync(RECOVERED_FILE(), JSON.stringify(record, null, 2));
+    renameSync(filePath, corruptFile);
   } catch {
-    // ignore write error
+    // If rename fails, do not throw
   }
 }
 
+/** For pages that only display data: an unreadable state shows as empty. Anything that judges uses readStateStrict. */
 export function readState(): RuntimeState {
   try {
     return loadState();
@@ -63,26 +72,53 @@ export function readState(): RuntimeState {
   }
 }
 
+/**
+ * The stored state, for every verdict, "may this be sent" answer and update. Throws StateUnavailableError when the file
+ * can't be read, or was damaged and nobody has restored or reset it yet: without its overrides a withdrawn record passes.
+ */
+export function readStateStrict(): RuntimeState {
+  let state: RuntimeState;
+  try {
+    state = loadState();
+  } catch (err) {
+    console.error("ClaimCheck: could not read runtime state.", err instanceof Error ? err.message : err);
+    throw new StateUnavailableError(UNREADABLE);
+  }
+  if (existsSync(RECOVERED_FILE())) throw new StateUnavailableError(SET_ASIDE);
+  return state;
+}
+
+/** Why nothing can be checked right now, in words for a person; null when the state is fine. */
+export function stateProblem(): string | null {
+  try {
+    readStateStrict();
+    return null;
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err);
+  }
+}
+
 /** The stored state, or an empty one when there is none or its content is invalid. Throws when the file can't be read. */
 function loadState(): RuntimeState {
-  if (!existsSync(FILE())) {
-    return emptyState();
-  }
-  const raw = readFileSync(FILE(), "utf8");
-
+  let raw: string;
   try {
-    const json = JSON.parse(raw);
-    const parsed = RuntimeState.safeParse(json);
-    if (parsed.success) {
-      return parsed.data;
-    }
-    handleCorruptState(FILE(), parsed.error.message);
-    return emptyState();
+    raw = readFileSync(FILE(), "utf8");
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    handleCorruptState(FILE(), msg);
-    return emptyState();
+    // Only a missing file is a fresh start. (existsSync also says "no" for a folder it may not look into.)
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return emptyState();
+    throw err;
   }
+
+  let problem: string;
+  try {
+    const parsed = RuntimeState.safeParse(JSON.parse(raw));
+    if (parsed.success) return parsed.data;
+    problem = parsed.error.message;
+  } catch (err) {
+    problem = err instanceof Error ? err.message : String(err);
+  }
+  handleCorruptState(FILE(), problem);
+  return emptyState();
 }
 
 function writeState(state: RuntimeState) {
@@ -104,10 +140,11 @@ let queue: Promise<unknown> = Promise.resolve();
 /**
  * Apply a mutation to the runtime state (serialized so concurrent server actions don't clobber each other). When the
  * stored state can't be read the update fails: saving over it would replace every approval and ticket with an empty state.
+ * It also fails after a recovery nobody has dealt with: a second save would replace state.prev.json, the copy to restore.
  */
 export function updateState<T>(fn: (state: RuntimeState) => T): Promise<T> {
   const run = queue.then(() => {
-    const state = loadState();
+    const state = readStateStrict();
     const result = fn(state);
     writeState(state);
     return result;
@@ -148,7 +185,7 @@ export function applyOverrides(sources: Source[], state: RuntimeState): Source[]
   });
 }
 
-export function effectiveRegistry(state: RuntimeState = readState()): Registry {
+export function effectiveRegistry(state: RuntimeState = readStateStrict()): Registry {
   return { ...staticRegistry, sources: applyOverrides(staticRegistry.sources, state) };
 }
 

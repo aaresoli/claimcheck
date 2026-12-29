@@ -16,7 +16,7 @@ import { sendIntent } from "../helpers";
 const mem = vi.hoisted(() => ({ state: null as RuntimeState | null }));
 vi.mock("@/lib/runtime/store", async (importActual) => {
   const actual = await importActual<typeof import("@/lib/runtime/store")>();
-  return { ...actual, readState: () => mem.state ?? actual.readState() };
+  return { ...actual, readStateStrict: () => mem.state ?? actual.readStateStrict() };
 });
 const { GET: approvalsRoute } = await import("@/app/api/v1/approvals/[hash]/route");
 

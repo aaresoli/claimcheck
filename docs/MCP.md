@@ -117,6 +117,11 @@ An approval for a different hotel or segment comes back with `sendable: false` a
 
 If that exact draft has no human approval, the result is `{"error":"not_found","message":"No approval on record for this exact text. Check and approve it in ClaimCheck first."}`. An approved result includes `sendable`, drift and audit integrity checks, and any blockers. Reading this status does not approve or send the draft.
 
+## When the saved state can't be read
+
+Every tool answers with an error, `{"error":"state_unavailable","message":"..."}`, when `.runtime/state.json` can't be read or was
+damaged and set aside. Without it a withdrawn record would look approved. The message says how to clear it.
+
 ## Demo prompt
 
 > Draft a W holiday email using only ClaimCheck sources, then check it.
