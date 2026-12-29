@@ -139,6 +139,11 @@ The plan also asked for the project's claims without those that only name a date
 
 So it stays off. In the whole app, on a blind set, it made no clear difference either.
 
+## Check the numbers yourself
+
+[`evidence/`](evidence) holds every answer behind the round 2 and round 3 tables, claim by claim, and the loss of every run.
+`python3 recount.py` works the tables out again in a second, with no GPU. A test in CI fails if a published number differs.
+
 ## How leaks are avoided
 
 - Training and test rows use different hotel, city, area, offer and place names. The multi-step test also uses
@@ -216,3 +221,9 @@ and without thinking.
 against 2.4 s a prompt): it ran at full precision, while the 30B is a 4-bit model with speculative decoding.
 
 How to run it, and the results on the project's own claims, are in [`small/README.md`](small/README.md).
+
+## What comes next
+
+The tuned 4B dropped from 92% on the locked tests to 73% on the project's own claims. Its training catalogs had at most 62 records;
+the app's have 279. [`plans/round-4.md`](plans/round-4.md) proposes the fix: rows of real length, ablations, three seeds, and passing
+unsure claims to the 30B. It has not been run.
