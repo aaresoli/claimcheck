@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EmailDraft } from "@/lib/domain/schemas";
 import { factCatalog, findEntry } from "@/lib/link/catalog";
@@ -15,6 +16,10 @@ import { innCampaign as campaign, linkRegistry as registry, sentenceClaim } from
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+it("asks with the prompt the model was trained on, to the byte", () => {
+  expect(TUNED_LINK_SYSTEM_PROMPT).toBe(readFileSync("training/system-prompt-hard.txt", "utf8"));
 });
 
 type Link = { n: number; keys: string[]; relation: "same" | "conflicts" | "not_covered" };
