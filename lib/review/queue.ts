@@ -3,7 +3,7 @@ import { campaignKey, resultDigest } from "./hash";
 import { findCheck } from "./gate";
 import { openQuestions, secondReaderNotes } from "@/lib/second-reader/notes";
 import { getBrand, getProperty, type Registry } from "@/lib/domain/registry";
-import type { Property } from "@/lib/domain/schemas";
+import type { AiStep, Property } from "@/lib/domain/schemas";
 import { submittedResults, type CheckRecord, type SubmissionRecord } from "@/lib/runtime/types";
 import type { Persona } from "@/data/personas";
 
@@ -19,6 +19,8 @@ export interface QueueItem {
   missingElements: number;
   /** The second reader's questions nobody has answered; each blocks approval (0 when it did not run). */
   openQuestions: number;
+  /** AI steps that failed at the newest AI check of this text (empty when none did). Informs; doesn't block approval. */
+  incomplete: AiStep[];
   claimsCount: number;
   drift: boolean;
   checkMissing: boolean;
@@ -70,6 +72,9 @@ export function buildQueueItems(submissions: SubmissionRecord[], registry: Regis
     const readResult = read && read !== issued ? checkEmail(sub.draft, sub.campaign, registry, read.llmClaims, { links: read.links }) : checkResult;
     const questions = openQuestions(secondReaderNotes(readResult.claims, readResult.verdicts, read?.secondReader)).length;
 
+    // A rules-only check asks for no AI step, so it can't stand in for a failed one; a later AI check can.
+    const incomplete = checks.find((c) => c.hash === sub.textHash && c.campaignKey === key && (c.mode === "llm" || c.incomplete))?.incomplete ?? [];
+
     const drift = !checkMissing && resultDigest(checkResult.claims, checkResult.verdicts, checkResult.emailChecks) !== submittedResults(sub);
     const staleSources = checkResult.verdicts.some((v) => v.reasonCode === "STALE_SOURCE");
 
@@ -107,6 +112,10 @@ export function buildQueueItems(submissions: SubmissionRecord[], registry: Regis
         riskTier = "warning";
         riskLabel = drift ? "Drifted vs submission" : "Stale source detected";
         riskScore = 200;
+      } else if (incomplete.length) {
+        riskTier = "warning";
+        riskLabel = "Rules passed · AI steps incomplete";
+        riskScore = 150;
       } else {
         riskTier = "clean";
         riskLabel = "Clean \u00b7 Ready to approve";
@@ -123,6 +132,7 @@ export function buildQueueItems(submissions: SubmissionRecord[], registry: Regis
       escalateCount,
       missingElements,
       openQuestions: questions,
+      incomplete,
       claimsCount,
       drift,
       checkMissing,

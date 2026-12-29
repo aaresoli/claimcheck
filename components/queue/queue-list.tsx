@@ -17,7 +17,7 @@ import { cosignOverrideAction, rejectOverrideAction, returnSubmissionAction } fr
 import { properties } from "@/data/properties";
 import type { OverrideRequest } from "@/lib/runtime/types";
 import { cn } from "@/lib/cn";
-import { SECOND_READER_PROBLEM_LABEL } from "@/lib/domain/labels";
+import { incompleteNote, SECOND_READER_PROBLEM_LABEL } from "@/lib/domain/labels";
 import { VERDICT_STYLE } from "@/components/verdict";
 import type { Verdict } from "@/lib/domain/schemas";
 
@@ -233,6 +233,8 @@ export function QueueList({
                           </ul>
                         </div>
                       )}
+
+                      {req.incomplete && <p className="text-sm leading-6 text-clarify">{incompleteNote(req.incomplete)}</p>}
 
                       {overrideError && targetRequestId === req.id && (
                         <p className="rounded-lg bg-escalate-soft px-4 py-3 text-sm font-medium text-escalate ring-1 ring-escalate-line ring-inset" role="alert">
@@ -466,6 +468,8 @@ export function QueueList({
                       </Badge>
                     )}
                   </div>
+
+                  {isPending && item.incomplete.length > 0 && <p className="text-sm leading-6 text-clarify">{incompleteNote(item.incomplete)}</p>}
 
                   {isReturned && item.submission.returnComment && (
                     <div className="rounded-lg bg-clarify-soft px-4 py-3 text-sm leading-6 ring-1 ring-clarify-line ring-inset">

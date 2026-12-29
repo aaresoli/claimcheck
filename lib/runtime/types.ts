@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Campaign, Claim, ClaimType, DateWindow, EmailDraft, ISODate, LinkProposal, LinkProvenance, ReasonCode, SecondReaderProblem, SecondReaderReport, SecondReading, SourceStatus, Verdict } from "@/lib/domain/schemas";
+import { AiStep, Campaign, Claim, ClaimType, DateWindow, EmailDraft, ISODate, LinkProposal, LinkProvenance, ReasonCode, SecondReaderProblem, SecondReaderReport, SecondReading, SourceStatus, Verdict } from "@/lib/domain/schemas";
 
 /** Runtime state persisted to /.runtime/state.json (gitignored). Never written to /data. */
 
@@ -140,6 +140,8 @@ export const AuditRecord = z.object({
       ),
     })
     .optional(),
+  /** AI steps that were asked for and failed at the approved check. Absent when none did, and in older records. */
+  incomplete: z.array(AiStep).optional(),
   statement: z.string(),
   /** SHA-256 of the exact approved text (F14); optional only for records written before hash locking. */
   textHash: z.string().optional(),
@@ -200,6 +202,8 @@ export const CheckRecord = z.object({
   resultDigest: z.string().optional(),
   /** The second reader's reports and the answers people gave them (lib/second-reader/notes.ts); absent when it did not run. */
   secondReader: SecondReading.optional(),
+  /** AI steps that were asked for and failed. Absent when none did, or when no AI was asked for or configured. */
+  incomplete: z.array(AiStep).optional(),
 });
 export type CheckRecord = z.infer<typeof CheckRecord>;
 
@@ -319,6 +323,8 @@ export const OverrideRequest = z.object({
   escalatedItems: z.array(z.object({ claimText: z.string(), reason: z.string() })),
   /** The second reader's questions still open when the override was requested; absent when there were none. */
   openQuestions: z.array(z.object({ text: z.string(), problem: SecondReaderProblem })).optional(),
+  /** AI steps that failed at the requester's check; absent when none did. */
+  incomplete: z.array(AiStep).optional(),
   status: z.enum(["awaiting_cosign", "cosigned", "rejected"]).default("awaiting_cosign"),
   cosignedBy: z.object({ personaId: z.string(), label: z.string() }).optional(),
   cosignedAt: z.string().optional(),

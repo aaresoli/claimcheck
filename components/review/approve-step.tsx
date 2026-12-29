@@ -7,7 +7,7 @@ import { auditValidUntil, type AuditRecord, type SubmissionRecord } from "@/lib/
 import { properties } from "@/data/properties";
 import { formatDate } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
-import { REASON_LABEL, SECOND_READER_PROBLEM_LABEL } from "@/lib/domain/labels";
+import { incompleteNote, REASON_LABEL, SECOND_READER_PROBLEM_LABEL } from "@/lib/domain/labels";
 import { MIN_JUSTIFICATION, nonOverridable } from "@/lib/review/gate";
 import { sendWindowLine } from "@/lib/review/audit";
 import { openQuestions, secondReaderNotes } from "@/lib/second-reader/notes";
@@ -246,6 +246,11 @@ export function ApproveStep({
                 ))}
               </ul>
             </div>
+          )}
+          {check?.incomplete && !stale && (
+            <p data-testid="incomplete-notice" className="border-l-2 border-line-strong pl-3 text-sm leading-6 text-ink-soft">
+              {incompleteNote(check.incomplete)} You can still approve; the audit record will say so.
+            </p>
           )}
           {check && !stale && notExamined > 0 && (
             <p data-testid="not-examined-notice" className="border-l-2 border-line-strong pl-3 text-sm leading-6 text-ink-soft">

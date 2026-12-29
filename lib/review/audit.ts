@@ -1,6 +1,6 @@
 import { formatDate, formatWindow } from "@/lib/dates";
 import { plural } from "@/lib/format";
-import { CLAIM_TYPE_LABEL, linkLabel, REASON_LABEL, SECOND_READER_PROBLEM_LABEL } from "@/lib/domain/labels";
+import { CLAIM_TYPE_LABEL, incompleteNote, linkLabel, REASON_LABEL, SECOND_READER_PROBLEM_LABEL } from "@/lib/domain/labels";
 import { getBrand, getOwner, getProperty, type Registry } from "@/lib/domain/registry";
 import type { Campaign, Claim, EmailDraft, SecondReading, VerdictRecord } from "@/lib/domain/schemas";
 import type { AuditRecord } from "@/lib/runtime/types";
@@ -35,6 +35,8 @@ export function buildAuditRecord(input: {
   links?: AuditRecord["links"];
   /** The second reader's reading the approved check stored, with people's answers. */
   secondReader?: SecondReading;
+  /** AI steps that failed at the approved check. */
+  incomplete?: AuditRecord["incomplete"];
   validUntil?: string | null;
   submissionId?: string;
   overrideCosignedBy?: { personaId: string; label: string };
@@ -77,6 +79,7 @@ export function buildAuditRecord(input: {
     reviewedClaims: input.claims,
     ...(input.links?.length ? { links: input.links } : {}),
     ...(input.secondReader ? { secondReader: auditedReading(input.claims, input.verdicts, input.secondReader) } : {}),
+    ...(input.incomplete?.length ? { incomplete: input.incomplete } : {}),
     claims: input.claims.map((c, i) => {
       const v = input.verdicts[i];
       const owner = getOwner(v.ownerId, registry);
@@ -178,6 +181,7 @@ export function auditToMarkdown(r: AuditRecord): string {
     `- **Reviewer override:** ${r.overrideJustification ? `YES — "${r.overrideJustification}"` : "no"}`,
     ...(r.overrideCosignedBy ? [`- **Override co-signed by:** **${r.overrideCosignedBy.label}**${r.overrideCosignNote ? ` — "${r.overrideCosignNote}"` : ""}`] : []),
     `- **Review time:** ${r.reviewDurationMs != null ? `${Math.round(r.reviewDurationMs / 1000)} s` : "—"} · mode ${r.mode} · data ${r.dataVersion}`,
+    ...(r.incomplete?.length ? [`- **AI steps incomplete:** ${incompleteNote(r.incomplete)}`] : []),
     `- **Approved text SHA-256:** ${r.textHash ?? "—"}${r.checkedAt ? ` (checked ${r.checkedAt})` : ""}`,
     ...(r.sendWindow ? [`- **Send window:** ${sendWindowLine(r.sendWindow)}`] : []),
     ...(validUntil ? [`- **Valid until:** ${formatDate(validUntil)}`] : []),

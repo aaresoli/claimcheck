@@ -3,7 +3,7 @@ import path from "node:path";
 import type { AuditRecord } from "@/lib/runtime/types";
 import { auditValidUntil } from "@/lib/runtime/types";
 import { formatDate, formatWindow } from "@/lib/dates";
-import { CLAIM_TYPE_LABEL, linkLabel, REASON_LABEL, SECOND_READER_PROBLEM_LABEL } from "@/lib/domain/labels";
+import { CLAIM_TYPE_LABEL, incompleteNote, linkLabel, REASON_LABEL, SECOND_READER_PROBLEM_LABEL } from "@/lib/domain/labels";
 import { coverageLine, secondReaderNotice, secondReaderOutcome, sendWindowLine } from "@/lib/review/audit";
 import { sampleClockNote } from "@/lib/runtime/clock";
 
@@ -344,6 +344,7 @@ ${r.coverage ? `        <div class="meta-item">
           <span class="meta-label">Verification Mode & Time</span>
           <span class="meta-val">${escHtml(r.mode === "mock" ? "Sample-data mode" : "LLM mode")} · ${r.reviewDurationMs != null ? `${Math.round(r.reviewDurationMs / 1000)}s` : "—"}</span>
         </div>
+        ${r.incomplete?.length ? `<div class="meta-item"><span class="meta-label">AI Steps Incomplete</span><span class="meta-val">${escHtml(incompleteNote(r.incomplete))}</span></div>` : ""}
         <div class="meta-item">
           <span class="meta-label">Authority Data Version</span>
           <span class="meta-val">${escHtml(r.dataVersion)}</span>

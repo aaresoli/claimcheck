@@ -68,7 +68,7 @@ function alertId(auditId: string, kind: string, detail: string): string {
  * Pure and deterministic monitoring for a fixed today (ISO date).
  * Re-verifies approved emails whose planned send date or valid-until date is today or later.
  * Raises alerts of kind:
- *   - drift: a claim no longer passes against current registry
+ *   - drift: a claim no longer passes against current registry, or today's rules find a new one that doesn't pass
  *   - expiring: valid until within 3 days
  *   - expired: valid until date is in the past
  *   - stale: a source relied on is stale on today
@@ -143,6 +143,24 @@ export function runMonitoring(
           status: "open",
         });
       }
+    }
+
+    // These block the send as well (lib/review/drift.ts counts them), so their owner is told too.
+    for (const c of drift.newClaims) {
+      if (c.result === "PASS") continue;
+      const owner = getOwner(c.ownerId, registry);
+      const detail = `Claim "${c.text}" was not found at approval; it now results in ${c.result} (${REASON_LABEL[c.reasonCode]}): ${c.explanation}`;
+      candidates.push({
+        id: alertId(audit.id, "drift", detail),
+        auditId: audit.id,
+        kind: "drift",
+        detail,
+        subject: audit.draft.subject,
+        hotel: audit.propertyName,
+        owners: [{ id: owner.id, role: owner.role }],
+        createdAt: nowIso,
+        status: "open",
+      });
     }
 
     for (const checkId of drift.newlyFailingEmailChecks) {
