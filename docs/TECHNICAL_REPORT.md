@@ -1,5 +1,9 @@
 # ClaimCheck: Temporal Authority Checks for Brand Marketing Emails
 
+> **Dated document.** This report describes the project as it was in November 2026. For what came later, see
+> [REFERENCE.md](REFERENCE.md) (current pages, settings and results), [SECOND_READER.md](SECOND_READER.md) (the second reader,
+> blind sets S and T) and [training/README.md](../training/README.md) (the fine-tuned models).
+
 **Technical report** · MSIS Capstone, Indiana University Kelley School of Business · Sponsor: Accenture · Target: Marriott
 International · Team: Aahan Bajaj, Toluwalase Iyelolu, Sphoorthi Malladad, Aashish Solipuram (technical lead) ·
 November 2026
@@ -408,8 +412,8 @@ about 80%.
 
 ### 6.1 Committed test sets (mock mode)
 
-`eval-results/latest.json`, regenerated Nov 14 at the final checker (`bfad94f`, after source linking, the two price rules
-and the stated-period date check; committed in `5697d76`); the source + owner column grew from the earlier release because the detail rule adds claims and verdicts. Holdouts M, N and O are
+`eval-results/latest.json`, regenerated Nov 18 (`35392f8`, after source linking, the two price rules, the stated-period
+date check and the November audits); the source + owner column grew from the earlier release because the detail rule adds claims and verdicts. Holdouts M, N and O are
 **development scores**: M and N were known while the sentence pass and the detail rule were built, and O's failures were
 diagnosed and fixed after its frozen first runs (§6.5), which stay its only clean result. Holdout P's row is a
 development score: the set was read on Nov 14 and the stated-period check was built from it (§6.10); its frozen first run
@@ -446,9 +450,9 @@ developed against, development from the start, blind with frozen first runs), an
 
 Provenance coverage across the twelve older sets is 1,250/1,250 (100%): 1,193 cite a registry source and 57 state "no source found" explicitly, each naming a registered owner; Holdouts M, N and O are also 100% (625/625), Holdout P (424/424), Holdout Q (469/469) and Holdout R (483/483). A cited source may be expired, draft or out of scope; citation is traceability, not approval. Expected policy reasons match 202/204 planted mistakes on the older sets (21/67 on M, 15/27 on N, 37/45 on O, 33/50 on P and 33/50 on Q, all development scores; 32/50 on P's frozen first run); Holdout J's included-breakfast promise is blocked under audience eligibility rather than its annotated property-fact contradiction.
 
-**Local model on every set.** `eval-results/latest-llm.json` (Nov 14, at the final checker, `5697d76`) runs the local
+**Local model on every set.** `eval-results/latest-llm.json` (Nov 18, `35392f8`) runs the local
 model `nemotron-3.5-lightning:30b` through Ollama on all eighteen populated sets, with the LLM extraction pass, the AI
-sentence pass and source linking: 0 failed model calls, 0 failed link calls (rerun on Nov 16 after the audit fixes). On the twelve older sets it
+sentence pass and source linking: 0 failed model calls, 0 failed link calls. On the twelve older sets it
 keeps 204/204 caught (203/204 exact, 198/204 reason) with 6/762 false positives (0.4–1.7%) against 4/762 for rules alone,
 and 53 unlabeled flags against 35. On Holdout M it catches 59/67 (88.1%; 78.2–93.8%) against 35/67 with 0/19 false
 positives; on Holdout N 24/27 (88.9%; 71.9–96.1%) against 21/27, with 1/90 false positives (0.2–6.0%), the same as rules
@@ -460,7 +464,7 @@ against 40/50, with 39/297 false positives (13.1%; 9.8–17.4%) against 26/297; 
 scores in this mode too. Holdout M is the one regression from the Holdout O fixes: before them the
 model caught 60/67; the lost catch, `HM-07-m7`, sits in a sentence the rules now partly cover, so the sentence pass no
 longer reads it (§4.4). These corpora are mostly development-used; the run measures local-mode behavior, not external
-recall. No hosted model has been evaluated (no API key); the local model is the shipped LLM.
+recall. No hosted model has been evaluated (no API key), and no model is on by default.
 
 Exact counts a planted mistake when any overlapping claim has the expected verdict. The older eight-set result was 132/134 exact, or 129/134 when only the most severe overlapping verdict counts: three Original-corpus mistakes expected CLARIFY and also drew an ESCALATE from an overlapping claim (`TE-W06-m2`, `TE-W09-m1`, `TE-W10-m1`), on top of the two Holdout B misses under both definitions (`HB-01-m2`, `HB-06-m1`). Holdouts I and J add 18/18 exact expected verdicts. `/evaluate` and `/research` show both definitions.
 
@@ -793,7 +797,7 @@ coarseness: a stay end or deadline stated for one benefit narrows the dates for 
 
 Development scores, rules only: Holdout P false alarms 37/297 → 26/297, caught 40/50 unchanged, expected verdict 34 → 35;
 Holdout I 1/63 → 0/63; no caught count fell on any set. With the local model and linking, Holdout P is now 42/50 and
-38/297. Mutation testing lost 12 kills (§6.4).
+39/297. Mutation testing lost 12 kills (§6.4).
 
 **Holdout R.** Claude Opus 5.5 wrote 18 emails (51 planted mistakes, 305 correct claims, ids `HS-`;
 `docs/HOLDOUT_R_PROTOCOL.md`) from the registry and a standalone copy of the decision table, without the README, the
@@ -929,7 +933,7 @@ inventory: a matching rate can pass with few or no rooms left. If no comparable 
 owner is asked instead. Email-level checks find an opt-out line and a postal address in the text, not consent records. Link
 checks match registered pages and contact points without fetching them. Text inside images cannot be checked: the
 HTML canonicalizer surfaces alt text and asks a person to look at any image without it. The demo access code is a shared
-secret, not SSO. LLM mode has been evaluated with the local Ollama model (`nemotron-3.5-lightning:30b`, the shipped LLM) on all eighteen
+secret, not SSO. LLM mode has been evaluated with the local Ollama model (`nemotron-3.5-lightning:30b`) on all eighteen
 sets, once each on the first runs of blind Holdouts O, P and R, and once more on Holdout P after source linking (§6.9); no hosted model has been evaluated, because there is no API key. A human reviewer
 study (blind brand test ≥ 80%, review time ≤ 5 min, usefulness ≥ 4/5) was out of scope for this project, so time saved,
 reviewer agreement and trust are not measured. Holdout O's first-run false alarms and misses have been diagnosed and

@@ -2637,3 +2637,40 @@ The simple setup raises clearly fewer false alarms, but it missed one mistake th
 verdict on 10.9 points fewer, over the limit of 10. The second reader added no false alarm in either setup. One extraction answer of
 the full run was unusable and was scored as missing, as the app would treat it; it was not asked for again. The model server was
 newer than the one used for set S (same model file). Set T is now used up: a later change needs a new blind set.
+
+## Cohesion check (Dec 29, 2026)
+
+### Two problems that let things through silently
+- **`CLAIMCHECK_LLM` typos.** Any value but `ollama` or `vllm` meant "Anthropic when a key is set", so `ollma` or `off` sent email
+  text to a hosted service. Now `off`, `mock` and unknown values mean no model; an unknown one is warned about once, without
+  repeating it, since it could be a key in the wrong place. Unset is as before, and `anthropic` can be named.
+- **Unreadable or damaged state.** Both gave an empty state, so withdrawn records counted as approved and an email relying on one
+  came back approvable. Everything that judges, approves or changes now uses `readStateStrict`, which throws: 503 from the API, a
+  tool error from MCP. Pages keep the tolerant read, under a banner.
+- **Clearing a recovery is a person's act.** The recovery of R6.12a stays, but answers stop until someone restores
+  `state.prev.json` and deletes `recovered.json`, or resets the demo. Restoring automatically was turned down: that copy lacks the
+  last change, which may be the withdrawal itself. Updates stop too, because the second one would overwrite `state.prev.json`.
+
+### A failed AI step is recorded with the check
+Only the person running the check saw that an AI step had failed, so a reviewer's queue could say "Clean · Ready to approve" about an
+email the second reader never read. The check record now lists the failed steps, and the queue, the approval step, the co-sign
+request and the audit record show them. It informs and doesn't block, because the rules remain the decision. Only names from a
+fixed list are stored, never the error, which can quote the email. A check that didn't ask for AI, or has none configured, lists
+nothing. In the queue a later AI check of the same text replaces the list; a rules-only check doesn't. The field is optional, so older
+records still load and verify.
+
+### A claim found only since approval alerts its owner
+Such a claim already blocked the send when it didn't pass, but monitoring raised no alert for it. It now raises a drift alert to the
+owner the verdict names, once.
+
+### One approved qualifier per perk and sentence
+- **Problem:** each claim got its own copy of the perk's approved qualifier, so "2 pm late checkout" (two claims, one record) became
+  "2 pm for Gold Elite members and above late checkout for Gold Elite members and above", and passed.
+- **Now** the qualifier goes in once per record and sentence, after the last claim that needs it. That claim keeps its `replace` fix;
+  the others offer the same edit as a `replace_sentence` fix (the sentence as written plus the approved copy). Any one card, and
+  Apply all safe fixes, give the same text. Both fix kinds already existed, so the API, MCP server and time desk needed no change.
+- **Still proven:** the edit is checked again, and a claim left in place by a sentence fix must now pass too. The button counts
+  different edits, not cards.
+- **Two perks keep a qualifier each,** even with the same wording: after the last one only, a reader could take the first perk as
+  open to everyone.
+- **Effect:** no corpus verdict changed; 3 suggested fixes did (two corpus emails and one demo scenario).

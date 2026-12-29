@@ -69,15 +69,16 @@ The fair test is 18 emails the checker had never seen, committed before scoring 
 | True claims flagged by mistake | 30 of 305 (10%) | 7–14% |
 
 That makes it a **triage aid, not a gate**. The 85% target isn't shown to be met. The set is small and synthetic, and it was
-written by the same AI model that helped build the checker. Scores on the development sets are far higher (204 of 204) and
-say little about new copy, which is why they aren't the headline. All the numbers, including the failures:
+written by the same AI model that helped build the checker. The twelve oldest sets, most of which the rules were tuned on,
+score far higher (204 of 204). That says little about new copy, so it isn't the headline. All the rules-only numbers,
+including the failures:
 [reference](docs/REFERENCE.md#evaluation-results-sample-data-mode-eval-resultslatestjson) and
 [technical report](docs/TECHNICAL_REPORT.md).
 
 ### With a local model reading along
 
-The checker can also use a 30-billion-parameter model on a local server, so email text never leaves the building. A
-[second reader](docs/SECOND_READER.md) goes through the whole email and may raise questions, but can't clear a claim or
+The checker can also use Muse Glimmer 1.5 30B, a 30-billion-parameter model, on a local server, so email text never leaves the
+building. It is off by default. A [second reader](docs/SECOND_READER.md) goes through the whole email and may raise questions, but can't clear a claim or
 change a verdict. Scored once on 30 other sealed emails (95 planted mistakes, 481 true claims):
 
 | | Mistakes caught | True claims flagged |
@@ -102,7 +103,7 @@ generators and plans are in [`training/`](training/README.md); the app's `/model
 | Qwen3 4B | 29 minutes | 542 (60%) | **829 (92%)** |
 | Muse Glimmer 1.5 30B | 2.5 hours | 889 (98.6%) | **900 (99.8%)** |
 
-None passed its mark, so the app uses the stock 30B model. The tuned 30B does this one step only and is off by default; the
+None passed its mark, so the app uses the stock 30B model when the local model is on. The tuned 30B does this one step only and is off by default; the
 second reader is the stock model and was not fine-tuned. The tuned 30B accepted one wrong claim more than the stock model on
 this project's own emails, and made no clear difference in the whole checker. The best small model stayed 7 points behind the
 stock 30B, and all three did worse on this project's longer prompts (at most 74%, against 89%). An earlier round, trained on

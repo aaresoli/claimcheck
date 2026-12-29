@@ -17,6 +17,7 @@ import { demoNow } from "@/lib/runtime/sla";
 import { sendWindowLine } from "@/lib/review/audit";
 import { verifyChain } from "@/lib/review/chain";
 import { driftReport, type DriftReport, type DriftStatus } from "@/lib/review/drift";
+import { sendStatus, type SendStatus } from "@/lib/review/send-gate";
 import { cn } from "@/lib/cn";
 import { Figure, FigureRow } from "@/components/ui/figures";
 import { RecordPanel, RecordHeader, RecordBody, RecordFacts, RecordActions } from "@/components/records/record";
@@ -26,8 +27,8 @@ import { auditValidUntil, type MonitoringAlert } from "@/lib/runtime/types";
 export const metadata: Metadata = { title: "Approved emails" };
 export const dynamic = "force-dynamic";
 
-const STATUS: Record<DriftStatus, { label: string; tone: "pass" | "escalate" | "accent"; icon: string }> = {
-  current: { label: "Still valid", tone: "pass", icon: "✓" },
+/** An email whose verdicts didn't change is labelled by the send gate instead (lib/review/send-gate.ts). */
+const STATUS: Record<Exclude<DriftStatus, "current">, { label: string; tone: "escalate" | "accent"; icon: string }> = {
   drifted: { label: "Drifted · re-check before sending", tone: "escalate", icon: "!" },
   improved: { label: "Improved since approval", tone: "accent", icon: "↑" },
 };
@@ -48,11 +49,16 @@ export default async function ApprovedPage() {
   const state = readState();
   const registry = effectiveRegistry(state);
   const today = new Date(demoNow(state)).toISOString().slice(0, 10);
-  const rows = state.audits.map((audit) => ({ audit, drift: driftReport(audit, registry) }));
   const chain = verifyChain(state.audits);
+  const rows = state.audits.map((audit) => {
+    const drift = driftReport(audit, registry);
+    return { audit, drift, send: sendStatus(audit, { drift, chainOk: chain.ok, registry, today, alerts: state.alerts ?? [] }) };
+  });
   // Unkeyed or pre-sealing records can't be checked against the audit key, so an intact chain with them is amber, not green.
   const partlyVerified = chain.ok && (chain.unkeyed > 0 || chain.legacy > 0);
   const count = (s: DriftStatus) => rows.filter((r) => r.drift.status === s).length;
+  const sameVerdicts = count("current");
+  const sendable = rows.filter((r) => r.drift.status === "current" && r.send.tone === "pass").length;
   const overrides = Object.keys(state.overrides).length;
   const lastRun = state.monitorRuns?.[0];
   const openAlertsCount = (state.alerts ?? []).filter((a) => a.status === "open").length;
@@ -103,7 +109,12 @@ export default async function ApprovedPage() {
 
       <FigureRow cols={4} className="mb-12">
         <Figure label="Approved emails" value={rows.length} note={`${plural(overrides, "registry override")} in effect`} />
-        <Figure label="Still valid" value={count("current")} note="Same verdicts as at approval" tone={count("current") ? "pass" : undefined} />
+        <Figure
+          label="Same verdicts as at approval"
+          value={sameVerdicts}
+          note={!sameVerdicts ? "Nothing to send yet" : sameVerdicts === sendable ? "All could be sent as planned" : `${sendable} could be sent as planned, ${sameVerdicts - sendable} need${sameVerdicts - sendable === 1 ? "s" : ""} a step first`}
+          tone={!sameVerdicts ? undefined : sameVerdicts === sendable ? "pass" : "clarify"}
+        />
         <Figure label="Drifted" value={count("drifted")} note="A claim no longer passes — re-check" tone={count("drifted") ? "escalate" : undefined} />
         <div className="min-w-0">
           <dt className="font-label text-[0.8125rem] leading-5 text-ink-soft">Audit trail (HMAC-keyed)</dt>
@@ -137,8 +148,8 @@ export default async function ApprovedPage() {
         </EmptyState>
       ) : (
         <ul className="space-y-4">
-          {rows.map(({ audit, drift }) => (
-            <ApprovedCard key={audit.id} audit={audit} drift={drift} today={today} alerts={state.alerts} />
+          {rows.map(({ audit, drift, send }) => (
+            <ApprovedCard key={audit.id} audit={audit} drift={drift} send={send} today={today} alerts={state.alerts} />
           ))}
         </ul>
       )}
@@ -187,15 +198,17 @@ export default async function ApprovedPage() {
 function ApprovedCard({
   audit,
   drift,
+  send,
   today,
   alerts,
 }: {
   audit: ReturnType<typeof readState>["audits"][number];
   drift: DriftReport;
+  send: SendStatus;
   today: string;
   alerts?: MonitoringAlert[];
 }) {
-  const s = STATUS[drift.status];
+  const s = drift.status === "current" ? { ...send, icon: send.tone === "pass" ? "✓" : "!" } : STATUS[drift.status];
   const worse = drift.claims.filter((c) => c.change === "worse");
   const better = drift.claims.filter((c) => c.change === "better");
   // The same words in the subject and the body drift together: show them once, with a count.
@@ -220,6 +233,8 @@ function ApprovedCard({
   }
 
   const openAlerts = (alerts ?? []).filter((a) => a.auditId === audit.id && a.status === "open");
+  // What the send gate refuses, unless an open alert below already says it.
+  const refusals = drift.status === "current" ? send.blockers.filter((b) => !openAlerts.some((a) => a.kind === b.kind)) : [];
 
   return (
     <RecordPanel className={drift.status === "drifted" ? "border-escalate-line" : undefined}>
@@ -227,7 +242,7 @@ function ApprovedCard({
         title={audit.draft.subject}
         id={audit.id}
         marks={<>
-          <Badge tone={s.tone}><span aria-hidden>{s.icon}</span> {s.label}</Badge>
+          <Badge tone={s.tone} className="max-w-full whitespace-normal!"><span aria-hidden>{s.icon}</span> {s.label}</Badge>
           {validityText && <Badge tone={validityTone}>{validityText}</Badge>}
           <BrandChip brandId={audit.campaign.brandId} short />
         </>}
@@ -263,6 +278,16 @@ function ApprovedCard({
                     · Owner: {a.owners.map((o) => o.role).join(", ")}
                   </span>
                 </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {refusals.length > 0 && (
+          <div>
+            <p className="font-medium text-clarify">Why the pre-send check would refuse it now</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-ink-soft marker:text-muted">
+              {refusals.map((b) => (
+                <li key={b.text}>{b.text}</li>
               ))}
             </ul>
           </div>

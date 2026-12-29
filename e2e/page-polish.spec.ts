@@ -32,7 +32,7 @@ test("on a phone the active primary link is scrolled into view", async ({ page }
 
 test("registry content-type tiles act as a Type quick filter", async ({ page }) => {
   await page.goto("/sources");
-  const tiles = page.getByRole("group", { name: "Sources by content type" });
+  const tiles = page.getByRole("group", { name: "Records by content type" });
   const legal = tiles.getByRole("button", { name: /^Legal/ });
   // The label wraps its select, so its text also contains every option; match the label by how it starts.
   const typeSelect = page.locator("label").filter({ hasText: /^Type/ }).locator("select");

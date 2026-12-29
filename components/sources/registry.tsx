@@ -122,7 +122,7 @@ export function Registry({
       <div className="overflow-clip rounded-xl border border-line-strong bg-paper">
       <div
         role="group"
-        aria-label="Sources by content type"
+        aria-label="Records by content type"
         className="flex flex-wrap gap-2 border-b border-line-strong bg-canvas px-5 py-3.5"
       >
         {byType.map(({ t, n }) => {
@@ -132,7 +132,7 @@ export function Registry({
               key={t}
               type="button"
               aria-pressed={active}
-              title={active ? `Showing ${CLAIM_TYPE_LABEL[t]} only — click to show all types` : `Show only ${CLAIM_TYPE_LABEL[t]} sources`}
+              title={active ? `Showing ${CLAIM_TYPE_LABEL[t]} only — click to show all types` : `Show only ${CLAIM_TYPE_LABEL[t]} records`}
               onClick={() => setType(active ? "" : t)}
               className={cn(
                 "inline-flex h-8 min-w-0 items-center gap-2 rounded-full border px-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-sm:h-10",
@@ -193,7 +193,7 @@ export function Registry({
           </select>
         </label>
         <label className={filterLabel}>
-          Inventory
+          Data source
           <select className={filterField} value={inv} onChange={(e) => setInv(e.target.value)}>
             <option value="">Any data source</option>
             {inventory.map((e) => (
@@ -213,7 +213,7 @@ export function Registry({
       </div>
       </div>
       <p className="flex flex-wrap items-center gap-x-1 gap-y-1 pt-1 text-sm leading-6 text-ink-soft tabular-nums">
-        Showing {filtered.length} of {sources.length} sources · {plural(Object.keys(overrides).length, "runtime override")}
+        Showing {filtered.length} of {plural(sources.length, "record")} · {plural(Object.keys(overrides).length, "runtime override")}
         {view === "table" && !narrowed && (
           <span className="inline-flex gap-1 max-sm:-ml-2 sm:ml-3">
             <button type="button" className="rounded-md px-2 py-0.5 font-medium text-accent hover:bg-accent-soft max-sm:min-h-10" onClick={() => setOpenGroups(new Set(ClaimType.options))}>
@@ -233,15 +233,15 @@ export function Registry({
       </p>
 
       {filtered.length === 0 ? (
-        <EmptyState title="No sources match these filters" />
+        <EmptyState title="No records match these filters" />
       ) : view === "timeline" ? (
         <Timeline sources={filtered} campaign={overlay} onSelect={setSelected} />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line-strong bg-paper" tabIndex={0} role="region" aria-label="Source registry table">
+        <div className="overflow-x-auto rounded-xl border border-line-strong bg-paper" tabIndex={0} role="region" aria-label="Registry records table">
           <table className="w-full min-w-[1000px] text-left text-sm">
             <thead className="border-b border-line-strong bg-canvas text-xs text-ink-soft">
               <tr>
-                <th className="font-label w-[30%] px-5 py-2.5 font-medium">Source</th>
+                <th className="font-label w-[30%] px-5 py-2.5 font-medium">Record</th>
                 <th className="font-label w-[16%] px-4 py-2.5 font-medium">Type · owner</th>
                 <th className="font-label w-[15%] px-4 py-2.5 font-medium">Scope</th>
                 <th className="font-label px-4 py-2.5 font-medium">Windows</th>
@@ -268,7 +268,7 @@ export function Registry({
                           {open ? "▾" : "▸"}
                         </span>
                         <span className="mr-1 font-heading text-base text-ink">{CLAIM_TYPE_LABEL[g.type]}</span>
-                        <span className="font-label text-[0.8125rem] text-ink-soft tabular-nums">{g.rows.length} sources</span>
+                        <span className="font-label text-[0.8125rem] text-ink-soft tabular-nums">{plural(g.rows.length, "record")}</span>
                         <span className="font-label text-[0.8125rem] text-ink-soft tabular-nums">{by("approved")} approved</span>
                         {by("draft") > 0 && <span className="font-label text-[0.8125rem] font-semibold text-clarify tabular-nums">{by("draft")} draft</span>}
                         {by("retired") > 0 && <span className="font-label text-[0.8125rem] text-ink-soft tabular-nums">{by("retired")} retired</span>}
@@ -455,7 +455,7 @@ function Drawer({
                 <dd className="text-ink-soft">{s.provenance.groundedIn}</dd>
               </>
             )}
-            <dt className="text-muted">Inventory</dt>
+            <dt className="text-muted">Data source</dt>
             <dd className="text-ink-soft">
               {inventoryById.get(s.inventoryId)?.name ?? s.inventoryId}{" "}
               <span className="text-muted">({inventoryById.get(s.inventoryId)?.level ?? "—"} level)</span>
@@ -493,10 +493,10 @@ function Drawer({
                 ))}
               </ul>
             ) : (
-              <p className="mt-1.5 text-sm leading-6 text-ink-soft">No approved email cites this source yet.</p>
+              <p className="mt-1.5 text-sm leading-6 text-ink-soft">No approved email cites this record yet.</p>
             )}
             <p className="mt-2 text-xs leading-5 text-muted">
-              Changing this source re-checks them on the{" "}
+              Changing this record re-checks them on the{" "}
               <a className="text-accent underline" href="/approved">
                 Approved emails
               </a>{" "}

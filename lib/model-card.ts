@@ -126,6 +126,24 @@ export function readModelCard(raw: unknown): { ok: true; card: ModelCard } | { o
   return { ok: false, problems: parsed.error.issues.map((i) => `${i.path.join(".") || "card"}: ${i.message}`) };
 }
 
+/** The blind set the whole checker was scored on, two ways: the rules alone, and with the local model and second reader. */
+export interface LaterBlindSet {
+  name: string;
+  rules: z.infer<typeof CheckerTotals>;
+  withReader: z.infer<typeof CheckerTotals>;
+}
+
+/** Null when the card is broken or a row isn't measured, so a page shows both results or neither. */
+export function laterBlindSet(raw: unknown): LaterBlindSet | null {
+  const read = readModelCard(raw);
+  if (!read.ok) return null;
+  const { set, rows } = read.card.checker;
+  const rules = rows.find((r) => r.linking === "none" && !r.passes && !r.secondReader)?.totals;
+  const withReader = rows.find((r) => r.linking === "stock" && r.passes && r.secondReader)?.totals;
+  if (set === PENDING || !rules || rules === PENDING || !withReader || withReader === PENDING) return null;
+  return { name: set.split(":")[0].replace(/^Blind/, "blind"), rules, withReader };
+}
+
 /** What a change shows. "unclear": its 95% range includes no change at all, whichever way the number points. */
 export type Outcome = "pending" | "better" | "worse" | "unclear";
 
@@ -165,16 +183,17 @@ export function roundSentence(round: Round): string {
   return `${round.name}: ${list(parts)}.`;
 }
 
-/** The answer the page opens with, from the latest round alone. */
+/** The answer the page opens with, from the latest round alone, which it names. */
 export function headline(card: ModelCard): string {
   const round = card.rounds[card.rounds.length - 1];
   const t = tally(round);
   if (t.pending === t.total) return `${round.name} has no result yet`;
   if (t.pending) return `${round.name} is only partly measured`;
-  if (t.better && t.worse) return "Fine-tuning helped on some tests and hurt on others";
-  if (t.worse) return "Fine-tuning made linking worse";
-  if (!t.better) return "Fine-tuning did not help";
-  return t.better === t.total ? "Fine-tuning helped on every linking test" : `Fine-tuning helped on ${t.better} of ${t.total} linking tests`;
+  const said = `In ${round.name.toLowerCase()}, fine-tuning`;
+  if (t.better && t.worse) return `${said} helped on some tests and hurt on others`;
+  if (t.worse) return `${said} made linking worse`;
+  if (!t.better) return `${said} did not help`;
+  return t.better === t.total ? `${said} helped on every linking test` : `${said} helped on ${t.better} of ${t.total} linking tests`;
 }
 
 /** Whether better linking made a better checker, which is the question that matters. */

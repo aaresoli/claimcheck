@@ -24,6 +24,7 @@ import { emailTooLong } from "@/lib/domain/email-size";
 import { CLAIM_TYPE_LABEL, REASON_LABEL } from "@/lib/domain/labels";
 import type { AudienceSegment, DateWindow, EliteTier, EmailDraft } from "@/lib/domain/schemas";
 import { cn } from "@/lib/cn";
+import { plural } from "@/lib/format";
 
 const inputClass =
   "h-10 w-full rounded-md border border-control bg-paper px-3 text-sm text-ink focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30";
@@ -359,7 +360,7 @@ export function RolloutClient({ scenarios }: { scenarios: Scenario[] }) {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-strong pb-2">
                   <div className="flex items-center gap-2">
                     <BrandChip brandId={b.id} />
-                    <span className="font-label text-[0.8125rem] text-ink-soft">({brandProps.length} hotels)</span>
+                    <span className="font-label text-[0.8125rem] text-ink-soft">({plural(brandProps.length, "hotel")})</span>
                   </div>
                   <button
                     type="button"

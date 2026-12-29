@@ -607,12 +607,13 @@ function secondReaderOn(claimId: string, notes: SecondReaderNote[]): "agrees" | 
 
 function modeLabel(check: CheckResponse): string {
   const second = check.secondReader?.ok && !check.secondReader.reading.unanswered ? " + second reader" : "";
-  if (check.mode !== "llm") return `Rules${second}`;
-  return `${check.sentencePass?.ok ? "LLM + sentence pass + rules" : "LLM + rules"}${second}`;
+  if (check.mode !== "llm") return second ? `Rules${second}` : "Rules only";
+  // A check doesn't record whether its model was local or hosted, so the label doesn't say.
+  return `Rules + AI model${second}`;
 }
 
 function modeTitle(check: CheckResponse): string {
-  if (check.mode !== "llm") return "Sample-data mode: rule-based extraction; the verifier is deterministic in every mode";
+  if (check.mode !== "llm") return "Rule-based extraction, no model finds claims; the verifier is deterministic in every mode";
   const passes = check.sentencePass?.ok ? "LLM extraction, an AI reading of every sentence, and rules" : "LLM extraction and rules";
   return `${passes} (${check.llmClaims} LLM-found claims); the verifier is deterministic`;
 }

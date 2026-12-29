@@ -2,8 +2,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ModelCardView } from "@/components/model/model-card";
+import { BlindResult } from "@/components/overview/blind-result";
 import committed from "@/data/model-card.json";
-import { checkerSentence, headline, outcomeOf, PENDING, readModelCard, roundSentence, type ModelCard, type Result } from "@/lib/model-card";
+import { checkerSentence, headline, laterBlindSet, outcomeOf, PENDING, readModelCard, roundSentence, type ModelCard, type Result } from "@/lib/model-card";
 
 /** /model may say only what the numbers in data/model-card.json show, and must say so when there are none yet. */
 const page = (raw: unknown) =>
@@ -59,7 +60,7 @@ describe("the committed model card", () => {
 
   it("records round 2 as it was measured, and why the tuned model still stays off", () => {
     const card = load();
-    expect(headline(card)).toBe("Fine-tuning helped on 1 of 3 linking tests");
+    expect(headline(card)).toBe("In round 2, fine-tuning helped on 1 of 3 linking tests");
     expect(roundSentence(card.rounds[1])).toBe("Round 2: better than the stock model on 1 test and no clear difference on 2 tests.");
     const text = page(committed);
     expect(text).toContain("Change +1.8 points, 95% range +0.6 to +3.3.");
@@ -119,15 +120,15 @@ describe("conclusions come from the numbers", () => {
 
   it("says fine-tuning did not help when round 2 shows no gain, even if the number went up", () => {
     const card = measured(UNCLEAR, UNCLEAR);
-    expect(headline(card)).toBe("Fine-tuning did not help");
+    expect(headline(card)).toBe("In round 2, fine-tuning did not help");
     expect(page(card)).toContain("Round 2: no clear difference on 2 tests.");
   });
 
   it.each([
-    ["Fine-tuning made linking worse", [WORSE, UNCLEAR]],
-    ["Fine-tuning helped on some tests and hurt on others", [BETTER, WORSE]],
-    ["Fine-tuning helped on 1 of 2 linking tests", [BETTER, UNCLEAR]],
-    ["Fine-tuning helped on every linking test", [BETTER, BETTER]],
+    ["In round 2, fine-tuning made linking worse", [WORSE, UNCLEAR]],
+    ["In round 2, fine-tuning helped on some tests and hurt on others", [BETTER, WORSE]],
+    ["In round 2, fine-tuning helped on 1 of 2 linking tests", [BETTER, UNCLEAR]],
+    ["In round 2, fine-tuning helped on every linking test", [BETTER, BETTER]],
   ])("%s", (expected, results) => {
     expect(headline(measured(...results))).toBe(expected);
   });
@@ -199,5 +200,29 @@ describe("a card that doesn't add up is refused whole", () => {
     const text = page(card);
     expect(text).toContain("82.5% (33/40)");
     expect(text).toContain("7.8% (7/90)");
+  });
+});
+
+describe("the blind result on the Overview, /evaluate and the public site", () => {
+  const blind = { emails: 18, caught: 43, planted: 51, flagged: 30, correct: 305 };
+  const text = (raw: unknown) =>
+    renderToStaticMarkup(createElement(BlindResult, { ...blind, later: laterBlindSet(raw) }))
+      .replace(/<[^>]+>/g, "")
+      .replace(/\s+/g, " ");
+
+  it("shows the later blind set beside the headline set, from the model card", () => {
+    const shown = text(committed);
+    expect(shown).toContain("On blind set S, scored later, the rules alone caught 71 of 95.");
+    expect(shown).toContain("95 of 95 were caught, with 81 of 481 true claims flagged");
+    expect(shown).toContain("the rules alone reached 84% here and 75% on blind set S");
+  });
+
+  it("leaves the later set out when the card is broken or not measured", () => {
+    const pending = structuredClone(committed) as { checker: { rows: Array<{ totals: unknown }> } };
+    pending.checker.rows[0].totals = PENDING;
+    for (const raw of [{}, pending]) {
+      expect(laterBlindSet(raw)).toBeNull();
+      expect(text(raw)).toContain("the rules alone reached 84% here.");
+    }
   });
 });

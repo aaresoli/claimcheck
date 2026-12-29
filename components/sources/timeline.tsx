@@ -92,11 +92,11 @@ export function Timeline({ sources, campaign, onSelect }: { sources: Source[]; c
             })}
           </ul>
         </div>
-        {hidden > 0 && <p className="border-t border-line bg-canvas px-5 py-3 text-[0.8125rem] leading-5 text-ink-soft">{plural(hidden, "evergreen source")} valid across the whole period are hidden (fees, fact sheets, brand and legal rules, standing perks).</p>}
+        {hidden > 0 && <p className="border-t border-line bg-canvas px-5 py-3 text-[0.8125rem] leading-5 text-ink-soft">{plural(hidden, "evergreen record")} valid across the whole period are hidden (fees, fact sheets, brand and legal rules, standing perks).</p>}
         {campaign && (
           <p className="border-t border-line bg-canvas px-5 py-3 text-[0.8125rem] leading-5 text-ink-soft">
             Overlay from your active review: send {formatDate(campaign.sendDate)}, booking {formatWindow(campaign.bookingWindow)}, stay {formatWindow(campaign.stayWindow)}. A
-            source backs a claim only if its bars fully cover the campaign dates.
+            record backs a claim only if its bars fully cover the campaign dates.
           </p>
         )}
       </div>

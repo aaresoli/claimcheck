@@ -9,7 +9,7 @@ Related: [the second reader](SECOND_READER.md) and [prompt injection](PROMPT_INJ
 
 | | Development sets | Blind sets |
 |---|---|---|
-| Which | Holdout P and Q (18 emails each) | Holdout R and S |
+| Which | Holdout P and Q (18 emails each) | Holdout R, set S and set T |
 | May we read the emails and the mistakes in them? | Yes | No |
 | How often scored | As often as we like | Once, after the version to be scored is fixed |
 | What a score tells us | Whether a change helped or broke something | How the checker does on emails it wasn't built on |

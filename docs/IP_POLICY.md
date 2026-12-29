@@ -1,6 +1,6 @@
 # Partner Names & Third-Party Marks IP Policy
 
-This document defines the verification policy and pre-registered detection criteria for partner names, third-party trademarks, and implied brand affiliations in marketing communications. It governs the future detector implementation and the held-out test set (`holdout-i`).
+This document defines the verification policy and pre-registered detection criteria for partner names, third-party trademarks, and implied brand affiliations in marketing communications. The detector is built ([`lib/extract/partner.ts`](../lib/extract/partner.ts)), and `holdout-i` is its test set.
 
 ## Architectural Context
 
@@ -117,12 +117,12 @@ In accordance with project-wide safeguards against hallucination:
 | Scenario | Condition | Decision Table Rule | Verdict | Reason Code | Routed Owner |
 |---|---|---|---|---|---|
 | Protected mark mentioned | No agreement in `coversMarkIds` | Row 1 (Legal Rule) | `ESCALATE` | `LEGAL_RULE` | Legal & Compliance (`own-legal`) |
-| Protected mark licensed | In-scope valid agreement with mark in `coversMarkIds` | Row 15 (Verified) | `PASS` | `VERIFIED` | Brand Partnerships & IP (`own-ip`) |
+| Protected mark licensed | In-scope valid agreement with mark in `coversMarkIds` | Row 17 (Verified) | `PASS` | `VERIFIED` | Brand Partnerships & IP (`own-ip`) |
 | Implied sponsorship/affiliation | No agreement permitting affiliation | Row 1 (Legal Rule) | `ESCALATE` | `LEGAL_RULE` | Legal & Compliance (`own-legal`) |
-| Implied sponsorship/affiliation | Agreement with `permittedUses: ["affiliation"]` | Row 15 (Verified) | `PASS` | `VERIFIED` | Brand Partnerships & IP (`own-ip`) |
-| Partner agreement active | Approved, in-scope, dates valid | Row 15 (Verified) | `PASS` | `VERIFIED` | Brand Partnerships & IP (`own-ip`) |
-| Partner agreement retired/ended | `status: "retired"` or window past | Row 7 (Expired) | `CLARIFY` | `EXPIRED` | Brand Partnerships & IP (`own-ip`) |
-| Partner agreement not yet valid | `status: "draft"` or window in future | Row 8 (Not yet valid) | `CLARIFY` | `NOT_YET_VALID` | Brand Partnerships & IP (`own-ip`) |
-| Partner agreement out of scope | Different property/brand/region | Row 10 (Out of scope) | `CLARIFY` | `OUT_OF_SCOPE` | Brand Partnerships & IP (`own-ip`) |
-| Partner agreement partial dates | Stay window partially outside | Row 11 (Partial coverage) | `CLARIFY` | `PARTIAL_COVERAGE` | Brand Partnerships & IP (`own-ip`) |
-| Unregistered partner / brand mark | No agreement on file | Row 14 (No source) | `CLARIFY` | `NO_SOURCE` | Brand Partnerships & IP (`own-ip`) |
+| Implied sponsorship/affiliation | Agreement with `permittedUses: ["affiliation"]` | Row 17 (Verified) | `PASS` | `VERIFIED` | Brand Partnerships & IP (`own-ip`) |
+| Partner agreement active | Approved, in-scope, dates valid | Row 17 (Verified) | `PASS` | `VERIFIED` | Brand Partnerships & IP (`own-ip`) |
+| Partner agreement retired/ended | `status: "retired"` or window past | Row 8 (Expired) | `CLARIFY` | `EXPIRED` | Brand Partnerships & IP (`own-ip`) |
+| Partner agreement not yet valid | `status: "draft"` or window in future | Row 9 (Not yet valid) | `CLARIFY` | `NOT_YET_VALID` | Brand Partnerships & IP (`own-ip`) |
+| Partner agreement out of scope | Different property/brand/region | Row 11 (Out of scope) | `CLARIFY` | `OUT_OF_SCOPE` | Brand Partnerships & IP (`own-ip`) |
+| Partner agreement partial dates | Stay window partially outside | Row 12 (Partial coverage) | `CLARIFY` | `PARTIAL_COVERAGE` | Brand Partnerships & IP (`own-ip`) |
+| Unregistered partner / brand mark | No agreement on file | Row 16 (No source) | `CLARIFY` | `NO_SOURCE` | Brand Partnerships & IP (`own-ip`) |

@@ -842,3 +842,18 @@ The capstone is delivered; this work makes the repo stand on its own for a reade
   ([`SECOND_READER.md`](../SECOND_READER.md#limits)).
 - [x] RV.3 Tested once on blind set T, with the pass mark committed first: 63 of 64 caught against 64, false alarms 43 against 61 of
   330, expected verdict 44 against 51. It missed the mark, so the default stays ([`DECISIONS.md`](../DECISIONS.md)). Set T is used up.
+
+## Cohesion check (Dec 29, 2026)
+
+- [x] CO.1 Pages and living docs tell one story: both blind results side by side on the Overview, `/evaluate` and the public
+  site; "records" and "data sources" kept apart; one name for each way of running the checker; stale numbers and dates fixed.
+  An approved email is green only when the pre-send check would let it go (`lib/review/send-gate.ts`, shared with the API).
+  No checking logic changed. Checks: typecheck, lint, Vitest 1734 passed and 6 skipped, both builds, Playwright 98/98.
+- [x] CO.2 Two silent failures closed: a misspelled `CLAIMCHECK_LLM` no longer reaches a hosted model, and nothing is checked or
+  approved while the saved state can't be read or was damaged ([`DECISIONS.md`](../DECISIONS.md)). Every corpus verdict unchanged.
+- [x] CO.3 Whoever must act is told: failed AI steps show in the queue, at approval, to a co-signer and in the audit record, and a
+  claim found only since approval alerts its owner ([`DECISIONS.md`](../DECISIONS.md)).
+- [x] CO.4 One approved qualifier per perk and sentence: "2 pm late checkout for Gold Elite members and above", from any card or
+  from Apply all safe fixes ([`DECISIONS.md`](../DECISIONS.md)). Demo script counts updated.
+- [x] CO.5 Fine-tuning: every published number can be recounted from `training/evidence/`, and round 4 is planned but not run
+  ([`round-4.md`](../../training/plans/round-4.md)).

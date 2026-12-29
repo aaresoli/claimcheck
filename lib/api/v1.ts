@@ -1,17 +1,16 @@
 import { z } from "zod";
-import { plural } from "@/lib/format";
 import { emailTooLong, MAX_BODY_CHARS } from "@/lib/domain/email-size";
 import { getOwner, type Registry } from "@/lib/domain/registry";
 import { AudienceSegment, Campaign, ClaimType, DateWindow, EmailDraft, EmailPart, ISODate, ReasonCode, SourceStatus, Verdict } from "@/lib/domain/schemas";
 import { checkEmail } from "@/lib/pipeline";
 import { verifyChain } from "@/lib/review/chain";
 import { driftReport } from "@/lib/review/drift";
+import { sendBlockers } from "@/lib/review/send-gate";
 import { approvalGate } from "@/lib/review/gate";
 import { textHash } from "@/lib/review/hash";
 import { auditValidUntil, type AuditRecord } from "@/lib/runtime/types";
 import { exclusionReasons, selectSources } from "@/lib/scope/assess";
 import { sendWindowReport } from "@/lib/temporal/send-window";
-import { freshnessPolicy, isStaleOn } from "@/lib/temporal/staleness";
 import { canonicalizeHtmlEmail } from "@/lib/extract/html";
 import { audienceSweep } from "@/lib/review/audiences";
 import { demoNow } from "@/lib/runtime/clock";
@@ -293,24 +292,6 @@ export function unknownReferences(campaign: z.infer<typeof Campaign>, registry: 
   return issues.length ? { error: "unknown_reference", message: "The campaign names a brand or hotel the registry doesn't know, or a region that isn't the hotel's.", issues } : null;
 }
 
-/**
- * Records behind the approved text's passing claims that are too old to rely on (E12): records a person re-attests, as
- * of the send date; records a system keeps current (rate feed, link checker), as of `today` — the day the gate is asked.
- * The passing claims are the approved claim set re-verified now (lib/review/drift.ts), including LLM-found claims.
- */
-function staleBlockers(passingSourceIds: string[], registry: Registry, sendDate: string, today: string | undefined): string[] {
-  const ids = new Set(passingSourceIds);
-  const out: string[] = [];
-  for (const s of registry.sources.filter((x) => ids.has(x.id))) {
-    const policy = freshnessPolicy(s);
-    const asOf = policy?.maintainedBy === "system" ? today : sendDate;
-    if (!policy || !asOf || !isStaleOn(s, asOf)) continue;
-    const when = policy.maintainedBy === "system" ? "today" : `on ${asOf}`;
-    out.push(`"${s.title}" was last verified on ${s.lastVerified} and must be re-verified every ${plural(policy.maxAgeDays ?? 0, "day")}, so it is too old to rely on ${when}. Ask ${getOwner(s.ownerId, registry).role} to re-verify it before sending.`);
-  }
-  return out;
-}
-
 type Segment = z.infer<typeof AudienceSegment>;
 const sameSegment = (a: Segment | undefined, b: Segment) => a?.kind === b.kind && (a.minTier ?? null) === (b.minTier ?? null);
 const segmentText = (s: Segment | undefined) => (!s ? "no recipient segment" : s.kind === "all_guests" ? "all guests" : s.kind === "members" ? "members" : `${s.minTier} Elite and above`);
@@ -327,23 +308,14 @@ export function approvalStatus(hash: string, audits: AuditRecord[], registry: Re
   const audit = match ?? forText[0];
   const drift = driftReport(audit, registry);
   const chain = verifyChain(audits);
-  const w = drift.sendWindow.window;
   const { sendDate } = intent;
-  const inWindow = Boolean(w && w.start <= sendDate && sendDate <= w.end);
-  const validUntil = auditValidUntil(audit);
-  const isExpired = Boolean(validUntil && ((today && today > validUntil) || sendDate > validUntil));
   const requestedHotel = registry.properties.find((p) => p.id === intent.propertyId)?.name ?? intent.propertyId;
   const blockers = [
-    match
-      ? null
-      : `This text was approved for ${audit.propertyName} (${segmentText(audit.campaign.audienceSegment)}), not for ${requestedHotel} (${segmentText(intent.audienceSegment)}). Check and approve it for this hotel and audience first.`,
-    isExpired ? `Approval expired on ${validUntil}: re-check and re-approve.` : null,
-    drift.status === "drifted" ? `${plural(drift.worse, "claim")} no longer ${drift.worse === 1 ? "passes" : "pass"} against the current registry — re-check and re-approve.` : null,
-    drift.textIntact ? null : "The stored text no longer matches the approved SHA-256.",
-    chain.ok ? null : "The audit trail does not verify, so this record can't be trusted.",
-    inWindow ? null : `${sendDate} is outside the email's send window (${w ? `${w.start} to ${w.end}` : "no workable send date around the planned one"}).`,
-    ...staleBlockers(drift.passingSourceIds, registry, sendDate, today),
-  ].filter((x): x is string => x !== null);
+    ...(match
+      ? []
+      : [`This text was approved for ${audit.propertyName} (${segmentText(audit.campaign.audienceSegment)}), not for ${requestedHotel} (${segmentText(intent.audienceSegment)}). Check and approve it for this hotel and audience first.`]),
+    ...sendBlockers(audit, { drift, chainOk: chain.ok, registry, sendDate, today }).map((b) => b.text),
+  ];
   return {
     apiVersion: API_VERSION,
     textSha256: hash,
@@ -357,7 +329,7 @@ export function approvalStatus(hash: string, audits: AuditRecord[], registry: Re
     campaignMatches: Boolean(match),
     sendDate,
     plannedSendDate: audit.campaign.sendDate,
-    validUntil,
+    validUntil: auditValidUntil(audit),
     override: Boolean(audit.overrideJustification),
     drift: { status: drift.status, claimsNoLongerPassing: drift.worse, claimsNowPassing: drift.better },
     textIntact: drift.textIntact,

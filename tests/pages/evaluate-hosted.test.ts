@@ -27,17 +27,17 @@ describe("hosted evaluation tab", () => {
     const tree = await EvaluatePage({ searchParams: Promise.resolve({ mode: "hosted" }) });
     const serialized = visibleText(tree);
     expect(serialized).toContain("test-hosted-model");
-    expect(serialized).toContain("Mock versus LLM mode");
+    expect(serialized).toMatch(/Rules only versus\s+rules \+ a model/);
     expect(serialized).toContain("Oct 30, 2026");
-    expect(serialized).toMatch(/LLM-mode run with model\s+test-hosted-model/);
+    expect(serialized).toMatch(/Run with model\s+test-hosted-model/);
     expect(serialized).not.toMatch(/Hosted model/);
   });
   it("labels recorded local and hosted providers accurately", async () => {
     const mock = JSON.parse(readFileSync(path.join(process.cwd(), "eval-results", "latest.json"), "utf8")) as EvalFile;
     state.hosted = { ...mock, mode: "llm", provider: "ollama", model: "local-test-model" };
-    expect(visibleText(await EvaluatePage({ searchParams: Promise.resolve({ mode: "hosted" }) }))).toContain("Local-model evaluation");
+    expect(visibleText(await EvaluatePage({ searchParams: Promise.resolve({ mode: "hosted" }) }))).toContain("Rules + local model");
     state.hosted = { ...mock, mode: "llm", provider: "anthropic", model: "hosted-test-model" };
-    expect(visibleText(await EvaluatePage({ searchParams: Promise.resolve({ mode: "hosted" }) }))).toContain("Hosted-model evaluation");
+    expect(visibleText(await EvaluatePage({ searchParams: Promise.resolve({ mode: "hosted" }) }))).toContain("Rules + hosted model");
   });
   it("doesn't call a run hosted when the file doesn't record its model, and names the sets it lacks", async () => {
     const mock = JSON.parse(readFileSync(path.join(process.cwd(), "eval-results", "latest.json"), "utf8")) as EvalFile;

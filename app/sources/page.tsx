@@ -26,10 +26,10 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader
-        title="Every approved source a claim can rely on"
+        title="Every approved record a claim can rely on"
         description={
           <>
-            {registry.sources.length} sources ({counts.approved} approved, {counts.draft} draft, {counts.retired} retired) for {registry.properties.length} hotels and{" "}
+            {registry.sources.length} records ({counts.approved} approved, {counts.draft} draft, {counts.retired} retired) for {registry.properties.length} hotels and{" "}
             {registry.brands.length} brands, each with one owner, a scope, and publish / booking / stay windows. Sample data unless marked PUBLIC ({publicCount} public
             citations).
           </>

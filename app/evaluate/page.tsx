@@ -25,6 +25,9 @@ import { llmConfigured } from "@/lib/llm/config";
 import { cn } from "@/lib/cn";
 import type { Verdict } from "@/lib/domain/schemas";
 import { catchRateStatus } from "@/lib/eval/targets";
+import { laterBlindSet } from "@/lib/model-card";
+import modelCard from "@/data/model-card.json";
+import { plural } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Evaluation" };
 export const dynamic = "force-dynamic";
@@ -52,13 +55,13 @@ function Tile({ label, value, sub, ok }: { label: string; value: ReactNode; sub?
  */
 function llmRunProvenance(file: EvalFile, mock: EvalFile | null) {
   const llmSets = new Set(evalTabs(file).map((t) => t.key));
-  const missing = mock ? evalTabs(mock).filter((t) => !llmSets.has(t.key)).map((t) => t.label) : [];
+  const missing = mock ? evalTabs(mock).filter((t) => t.key !== "combined" && !llmSets.has(t.key)).map((t) => t.label) : [];
   return (
     <div className="mb-6 max-w-3xl space-y-1 rounded-lg bg-clarify-soft px-4 py-3 text-sm leading-6 text-ink ring-1 ring-clarify-line ring-inset">
-      <p className="font-semibold text-clarify">{llmRunLabel(file)} (saved evaluation snapshot)</p>
+      <p className="font-semibold text-clarify">{modeName(file)} (saved evaluation snapshot)</p>
       <p className="text-ink">
         {file.model ? (
-          <>LLM-mode run with model {file.model}{file.provider ? ` via ${PROVIDER_LABEL[file.provider]}` : ""}.</>
+          <>Run with model {file.model}{file.provider ? ` via ${PROVIDER_LABEL[file.provider]}` : ""}.</>
         ) : (
           <>This results file does not record its model. docs/DECISIONS.md documents the committed run as a local model served by Ollama (see the change history); no hosted-model run is recorded.</>
         )}{" "}
@@ -69,8 +72,10 @@ function llmRunProvenance(file: EvalFile, mock: EvalFile | null) {
   );
 }
 
-function llmRunLabel(file: EvalFile): string {
-  return isLocalProvider(file.provider) ? "Local-model evaluation" : file.provider === "anthropic" ? "Hosted-model evaluation" : "Historical local-model test";
+/** What ran, in the words every page uses. A file that names no provider can't be called local or hosted. */
+function modeName(file: EvalFile): string {
+  if (file.mode === "mock") return "Rules only";
+  return isLocalProvider(file.provider) ? "Rules + local model" : file.provider === "anthropic" ? "Rules + hosted model" : "Rules + a model (older run)";
 }
 
 /** The catch rate against the 85% target by its 95% interval, the rule in lib/eval/targets.ts. */
@@ -89,14 +94,14 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
   const committedMock = loadBaseline("latest.json");
 
   if (mode === "hosted" && !hosted) {
-    return <><PageHeader title="LLM-assisted evaluation" /><div role="tablist" aria-label="Evaluation mode" className={modeTablistClass}><Link href="/evaluate" className={modeLinkClass(false)} role="tab" aria-selected={false}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className={modeLinkClass(true)} role="tab" aria-selected>LLM-assisted evaluation</Link></div><EmptyState title="No LLM-assisted run recorded yet">Run <code>{localEvalCommand}</code> for a local model, or <code>{hostedEvalCommand}</code> for Anthropic (default {DEFAULT_MODEL}). Either writes eval-results/latest-llm.json with provider and model provenance.</EmptyState></>;
+    return <><PageHeader title="Evaluation with a model" /><div role="tablist" aria-label="Evaluation mode" className={modeTablistClass}><Link href="/evaluate" className={modeLinkClass(false)} role="tab" aria-selected={false}>Rules only</Link><Link href="/evaluate?mode=hosted" className={modeLinkClass(true)} role="tab" aria-selected>Rules + local model</Link></div><EmptyState title="No run with a model recorded yet">Run <code>{localEvalCommand}</code> for a local model, or <code>{hostedEvalCommand}</code> for Anthropic (default {DEFAULT_MODEL}). Either writes eval-results/latest-llm.json with provider and model provenance.</EmptyState></>;
   }
   if (!latest && !hosted) {
     return (
       <>
         <PageHeader title="How well does ClaimCheck catch planted mistakes?" actions={<RunEvalButton />} />
         <EmptyState title="No evaluation results yet">Run the evaluation here or with `npm run eval`.</EmptyState>
-        <ButtonLink href="/evaluate?mode=hosted" variant="secondary" className="mt-4">LLM-mode results and run command</ButtonLink>
+        <ButtonLink href="/evaluate?mode=hosted" variant="secondary" className="mt-4">Results with a model, and the run command</ButtonLink>
       </>
     );
   }
@@ -133,7 +138,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
       )}
     >
       <span className="min-w-0">{t.label}</span>{" "}
-      <span className={cn("shrink-0 tabular-nums", view === t.key ? "text-white" : "text-ink-soft")}>({t.report.metrics.emails})</span>
+      <span className={cn("shrink-0 tabular-nums", view === t.key ? "text-white" : "text-ink-soft")}>{plural(t.report.metrics.emails, "email")}</span>
     </Link>
   );
 
@@ -145,7 +150,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
           <>
             The original corpus ({file.main.metrics.emails} emails: {file.main.emails.filter((e) => e.kind !== "control").length} with planted mistakes + {file.main.emails.filter((e) => e.kind === "control").length} clean
             controls), sponsor-feedback cases ({file.v2?.metrics.emails ?? 0} emails), and {tabs.filter((t) => t.key.startsWith("holdout")).length} available holdout sets are reported separately. Last run{" "}
-            {new Date(file.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · {file.mode} mode{file.model ? ` · model ${file.model}` : ""} · {origin === "runtime" ? "run from this app" : "saved results file"}.
+            {new Date(file.generatedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} · {modeName(file).toLowerCase()}{file.model ? ` · model ${file.model}` : ""} · {origin === "runtime" ? "run from this app" : "saved results file"}.
             <span className="mt-2 block">
               A fine-tuned model for finding a claim&apos;s source is measured separately, on{" "}
               <Link href="/model" className="text-accent underline underline-offset-2">
@@ -172,12 +177,12 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
       {/* Opened without choosing a set, the page answers its own question before it lists the evidence. */}
       {!set && !mode && blind && (
         <div className="mb-14 border-b border-line-strong pb-12">
-          <BlindResult emails={blind.emails} caught={blind.caught} planted={blind.plantedTotal} flagged={blind.falsePositives} correct={blind.correctTotal} />
+          <BlindResult emails={blind.emails} caught={blind.caught} planted={blind.plantedTotal} flagged={blind.falsePositives} correct={blind.correctTotal} later={laterBlindSet(modelCard)} />
         </div>
       )}
       {!set && !mode && blind && <h2 className="mb-2 font-heading text-2xl text-ink">Every test set</h2>}
 
-      <div role="tablist" aria-label="Evaluation mode" className={modeTablistClass}><Link href="/evaluate" className={modeLinkClass(!usingHosted)} role="tab" aria-selected={!usingHosted}>Results from the built-in checker</Link><Link href="/evaluate?mode=hosted" className={modeLinkClass(usingHosted)} role="tab" aria-selected={usingHosted}>{hosted ? `${llmRunLabel(hosted)} · ${hosted.model ?? "model not recorded"}` : "LLM-assisted evaluation · not run"}</Link></div>
+      <div role="tablist" aria-label="Evaluation mode" className={modeTablistClass}><Link href="/evaluate" className={modeLinkClass(!usingHosted)} role="tab" aria-selected={!usingHosted}>Rules only</Link><Link href="/evaluate?mode=hosted" className={modeLinkClass(usingHosted)} role="tab" aria-selected={usingHosted}>{hosted ? `${modeName(hosted)} · ${hosted.model ?? "model not recorded"}` : "Rules + local model · not run"}</Link></div>
       {usingHosted && hosted && llmRunProvenance(hosted, committedMock)}
 
       {/* The test-set switcher: the blind first run first, the development sets behind one disclosure (open when one of them is selected). Each group is a framed grid of equal cells, the selected set filled with the accent; phones keep a single scrolling row. */}
@@ -192,7 +197,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
       {devTabs.length > 0 && (
         <details className="group/dev mb-6 overflow-clip rounded-xl border border-line-strong bg-paper text-sm" open={devTabs.some((t) => t.key === view)}>
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-heading text-[0.9375rem] text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent group-open/dev:border-b group-open/dev:border-line-strong group-open/dev:bg-canvas [&::-webkit-details-marker]:hidden">
-            <span>Development sets ({devTabs.length})</span>
+            <span>{plural(devTabs.filter((t) => t.key !== "combined").length, "development set")}</span>
             <span aria-hidden className="text-ink-soft group-open/dev:rotate-180">
               ▾
             </span>
@@ -202,7 +207,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
           </div>
         </details>
       )}
-      {usingHosted && committedMock && <section aria-labelledby="mode-comparison" className="mb-6 overflow-clip rounded-xl border border-line-strong bg-paper"><div className="border-b border-line-strong bg-canvas px-5 py-3.5"><h2 id="mode-comparison" className="font-heading text-base text-ink">Mock versus LLM mode · {tab.label}</h2><p className="mt-1 max-w-[80ch] text-sm leading-6 text-ink-soft">Same corpus set; the LLM run adds an LLM extraction pass{file.sentencePass ? ", the AI sentence pass" : ""}{file.linking?.ran ? " and source linking (the model proposes the record behind a no-source claim; rules decide)" : ""}. Differences are descriptive, not a statistical test.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[420px] text-left text-sm"><thead className="bg-canvas"><tr className="font-label text-xs text-ink-soft"><th className="px-5 py-2.5 font-medium">Measure</th><th className="px-5 py-2.5 text-right font-medium">Mock</th><th className="px-5 py-2.5 text-right font-medium">LLM</th></tr></thead><tbody>{([ ["Planted caught", "caught", "plantedTotal"], ["Exact verdict", "caughtCorrectVerdict", "plantedTotal"], ["False flags", "falsePositives", "correctTotal"], ["Correct claims extracted", "correctExtracted", "correctTotal"] ] as const).map(([label, numerator, denominator]) => { const mock = evalTabs(committedMock).find((t) => t.key === view)?.report.metrics; return <tr key={label} className="border-t border-line"><th className="px-5 py-3 font-normal text-ink">{label}</th><td className="px-5 py-3 text-right tabular-nums">{mock ? `${mock[numerator]}/${mock[denominator]}` : "—"}</td><td className="px-5 py-3 text-right tabular-nums">{m[numerator]}/{m[denominator]}</td></tr>; })}</tbody></table></div></section>}
+      {usingHosted && committedMock && <section aria-labelledby="mode-comparison" className="mb-6 overflow-clip rounded-xl border border-line-strong bg-paper"><div className="border-b border-line-strong bg-canvas px-5 py-3.5"><h2 id="mode-comparison" className="font-heading text-base text-ink">Rules only versus {modeName(file).toLowerCase()} · {tab.label}</h2><p className="mt-1 max-w-[80ch] text-sm leading-6 text-ink-soft">Same test set; the run with the model adds an extraction pass{file.sentencePass ? ", the AI sentence pass" : ""}{file.linking?.ran ? " and source linking (the model proposes the record behind a no-source claim; rules decide)" : ""}. Differences are descriptive, not a statistical test.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[420px] text-left text-sm"><thead className="bg-canvas"><tr className="font-label text-xs text-ink-soft"><th className="px-5 py-2.5 font-medium">Measure</th><th className="px-5 py-2.5 text-right font-medium">Rules only</th><th className="px-5 py-2.5 text-right font-medium">{modeName(file)}</th></tr></thead><tbody>{([ ["Planted caught", "caught", "plantedTotal"], ["Exact verdict", "caughtCorrectVerdict", "plantedTotal"], ["False flags", "falsePositives", "correctTotal"], ["Correct claims extracted", "correctExtracted", "correctTotal"] ] as const).map(([label, numerator, denominator]) => { const mock = evalTabs(committedMock).find((t) => t.key === view)?.report.metrics; return <tr key={label} className="border-t border-line"><th className="px-5 py-3 font-normal text-ink">{label}</th><td className="px-5 py-3 text-right tabular-nums">{mock ? `${mock[numerator]}/${mock[denominator]}` : "—"}</td><td className="px-5 py-3 text-right tabular-nums">{m[numerator]}/{m[denominator]}</td></tr>; })}</tbody></table></div></section>}
       {tab.note && (
         <p className={cn("mb-8 max-w-3xl rounded-lg px-4 py-3 text-sm leading-6 text-ink ring-1 ring-inset", tab.fresh ? "bg-accent-soft ring-accent/30" : "bg-clarify-soft ring-clarify-line")}>
           {tab.note}
@@ -256,7 +261,7 @@ export default async function EvaluatePage({ searchParams }: { searchParams: Pro
         <Tile label="Correct claims extracted" value={`${m.correctExtracted}/${m.correctTotal}`} sub="Annotated correct claims the extractor found" />
         <Tile label="Claims flagged outside the marked examples" value={String(m.unlabeledFlags)} sub="Non-PASS claims outside any annotated span" />
         <Tile label="Emails" value={String(m.emails)} sub={`${m.plantedTotal} planted mistakes · ${m.verdictsTotal} claims checked`} />
-        <Tile label="Mode" value={<span className="font-heading text-xl">{file.mode === "mock" ? "Sample data" : "LLM"}</span>} sub="The verifier is deterministic in every mode" />
+        <Tile label="Mode" value={<span className="font-heading text-xl">{modeName(file)}</span>} sub="The verifier is deterministic in every mode" />
       </FigureRow>
 
       <div className="mt-6 max-w-4xl rounded-lg bg-canvas px-5 py-4 text-sm leading-6">

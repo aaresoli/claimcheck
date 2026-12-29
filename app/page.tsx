@@ -5,6 +5,8 @@ import { HomeDesk } from "@/components/overview/home-desk";
 import { HowDecided, Opening } from "@/components/overview/story";
 import { deskExamples, deskHotels, firstOpening, turningOpening } from "@/lib/desk/start";
 import { loadHoldoutRFirstRun } from "@/lib/eval/load";
+import { laterBlindSet } from "@/lib/model-card";
+import modelCard from "@/data/model-card.json";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +44,7 @@ export default function OverviewPage() {
 
       {blind && (
         <div className="mt-20 border-t border-line-strong pt-10">
-          <BlindResult emails={blind.emails} caught={blind.caught} planted={blind.plantedTotal} flagged={blind.falsePositives} correct={blind.correctTotal} />
+          <BlindResult emails={blind.emails} caught={blind.caught} planted={blind.plantedTotal} flagged={blind.falsePositives} correct={blind.correctTotal} later={laterBlindSet(modelCard)} />
           <p className="mt-3">
             <Link href="/evaluate" className="font-medium text-accent underline underline-offset-4">
               All test sets, first runs and failure types

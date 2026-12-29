@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { InventoryEntry, InventoryLevel } from "@/lib/domain/schemas";
 import { LEVELS_META, type InspectableRecord, type InventoryBreakdown } from "@/lib/sme/pack";
 import { cn } from "@/lib/cn";
+import { plural } from "@/lib/format";
 import { EmptyState } from "@/components/empty-state";
 import { CONNECTION_PROPOSAL_NOTE } from "@/lib/sme/control-matrix";
 
@@ -147,7 +148,7 @@ function SourceRow({
         </span>
         <span className="flex items-baseline justify-between gap-3 md:justify-end">
           <span className="font-label text-[0.8125rem] text-ink-soft tabular-nums">
-            <span className="mr-0.5 font-heading text-lg text-ink">{n}</span> records
+            <span className="mr-0.5 font-heading text-lg text-ink">{n}</span> {n === 1 ? "record" : "records"}
           </span>
           <span aria-hidden className={cn("text-ink-soft transition-transform", expanded && "rotate-180")}>
             ▾
@@ -386,7 +387,7 @@ export function InventoryExplorer({ entries, breakdowns }: { entries: InventoryE
                     {title}
                   </h3>
                   <p className="font-label text-[0.8125rem] text-ink-soft tabular-nums">
-                    {tier.length} source{tier.length === 1 ? "" : "s"} · {tierRecords} records
+                    {tier.length} source{tier.length === 1 ? "" : "s"} · {plural(tierRecords, "record")}
                   </p>
                 </div>
                 <p className="mb-4 max-w-3xl text-[15px] leading-6 text-ink-soft">{blurb}</p>
