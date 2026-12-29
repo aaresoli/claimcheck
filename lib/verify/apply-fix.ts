@@ -3,7 +3,8 @@ import { splitSentences } from "@/lib/extract/text";
 
 /**
  * Apply a suggested fix to the draft text. Replacements come only from approved sources (see lib/verify/fix.ts);
- * "replace_sentence" swaps the claim's sentence for approved copy; "remove_sentence" deletes the sentence containing
+ * "replace_sentence" swaps the claim's sentence for approved copy, or for the same sentence with an approved qualifier
+ * added; "remove_sentence" deletes the sentence containing
  * the claim. Returns a new draft; the caller re-checks it.
  */
 export function applyFix(draft: EmailDraft, claim: Pick<Claim, "part" | "start" | "end" | "text">, fix: SuggestedFix): EmailDraft {
@@ -54,6 +55,20 @@ function sentencesToRemove(draft: EmailDraft, claims: Claim[], verdicts: { resul
 /** How many distinct sentences `removeFlaggedSentences` would remove. */
 export function countFlaggedSentences(draft: EmailDraft, claims: Claim[], verdicts: { result: string; fix: SuggestedFix }[]): number {
   return sentencesToRemove(draft, claims, verdicts).length;
+}
+
+/**
+ * How many different edits "Apply all safe fixes" offers: replacements on non-PASS claims, without fallback copy (a
+ * per-claim choice). Claims that share one edit, such as one qualifier for two details of a perk, count once.
+ */
+export function countSafeFixes(draft: EmailDraft, claims: Claim[], verdicts: { result: string; fix: SuggestedFix }[]): number {
+  const edits = new Set<string>();
+  claims.forEach((claim, i) => {
+    const v = verdicts[i];
+    if (!v || v.result === "PASS") return;
+    if (v.fix.kind === "replace" || (v.fix.kind === "replace_sentence" && !v.fix.fallback)) edits.add(`${claim.part}:${applyFix(draft, claim, v.fix)[claim.part]}`);
+  });
+  return edits.size;
 }
 
 /**

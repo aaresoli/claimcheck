@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/cn";
 import { ClaimCard } from "./claim-card";
-import { countFlaggedSentences } from "@/lib/review/apply-fix";
+import { countFlaggedSentences, countSafeFixes } from "@/lib/review/apply-fix";
 import { brandFidelity, VOICE_FLOOR } from "@/lib/voice/fidelity";
 import { DiffPreview, EmailPreview } from "./email-preview";
 import { VerdictCounts } from "./verdict-counts";
@@ -128,16 +128,7 @@ export function CheckStep({
     }
   };
 
-  const safeFixCount = useMemo(() => {
-    if (!check) return 0;
-    return check.claims.reduce((acc, c, idx) => {
-      const v = check.verdicts[idx];
-      if (v && v.result !== "PASS" && (v.fix.kind === "replace" || (v.fix.kind === "replace_sentence" && !v.fix.fallback))) {
-        return acc + 1;
-      }
-      return acc;
-    }, 0);
-  }, [check]);
+  const safeFixCount = useMemo(() => (check ? countSafeFixes(check.draft, check.claims, check.verdicts) : 0), [check]);
 
   const flaggedSentenceCount = useMemo(() => (check ? countFlaggedSentences(draft, check.claims, check.verdicts) : 0), [check, draft]);
 
