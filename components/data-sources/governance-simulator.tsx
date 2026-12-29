@@ -6,6 +6,7 @@ import { simulateGovernanceTrace, type TraceSituation } from "@/lib/sme/pack";
 import type { Property } from "@/lib/domain/schemas";
 import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { plural } from "@/lib/format";
 import { VERDICT_STYLE } from "@/components/verdict";
 
 interface Preset {
@@ -186,7 +187,7 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
                 <a href={`#${e.id}`} className="block h-full rounded-lg bg-canvas px-4 py-3 transition-colors hover:bg-accent-soft">
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="text-sm font-medium text-ink">{e.name}</span>
-                    <span className="shrink-0 font-label text-[0.8125rem] text-ink-soft tabular-nums">{e.matchingRecords} records</span>
+                    <span className="shrink-0 font-label text-[0.8125rem] text-ink-soft tabular-nums">{plural(e.matchingRecords, "record")}</span>
                   </span>
                   <span className="mt-1 block text-[0.8125rem] leading-5 text-ink-soft">Proposed production analog: {e.productionAnalog}</span>
                 </a>
@@ -200,7 +201,7 @@ export function GovernanceSimulator({ properties }: { properties: Property[] }) 
                       <span className="font-normal text-ink-soft">Can override: </span>
                       {e.name}
                     </span>
-                    <span className="shrink-0 font-label text-[0.8125rem] text-ink-soft tabular-nums">{e.matchingRecords} records</span>
+                    <span className="shrink-0 font-label text-[0.8125rem] text-ink-soft tabular-nums">{plural(e.matchingRecords, "record")}</span>
                   </span>
                 </a>
               </li>

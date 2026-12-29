@@ -48,7 +48,7 @@ test("every page renders", async ({ page }) => {
     ["/", "This email is wrong on Tuesday and right on Friday."],
     ["/desk", "Time desk"],
     ["/review", "Check a promotional email before it goes out"],
-    ["/sources", "Every approved source a claim can rely on"],
+    ["/sources", "Every approved record a claim can rely on"],
     ["/inbox", "Clarifications and escalations"],
     ["/approved", "Approval is a point in time"],
     ["/evaluate", "How well does ClaimCheck catch planted mistakes?"],
@@ -448,8 +448,8 @@ test("integration API: exact-text approval needs stale records re-verified befor
 
 test("authority registry: groups expand, and a filter shows matching rows", async ({ page }) => {
   await page.goto("/sources");
-  await expect(page.getByRole("button", { name: /Legal\s+\d+ sources/ })).toBeVisible();
-  await page.getByRole("button", { name: /Legal\s+\d+ sources/ }).click();
+  await expect(page.getByRole("button", { name: /Legal\s+\d+ records/ })).toBeVisible();
+  await page.getByRole("button", { name: /Legal\s+\d+ records/ }).click();
   await expect(page.getByRole("button", { name: /US CAN-SPAM Act/ })).toBeVisible();
   await page.getByPlaceholder("Title, ID or value").fill("Park, Sleep");
   await expect(page.getByRole("button", { name: /Park, Sleep & Fly — one night/ })).toBeVisible();

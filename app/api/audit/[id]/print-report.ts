@@ -342,7 +342,7 @@ ${r.coverage ? `        <div class="meta-item">
         ${r.submissionId ? `<div class="meta-item"><span class="meta-label">Franchise Submission</span><span class="meta-val">${escHtml(r.submissionId)}</span></div>` : ""}
         <div class="meta-item">
           <span class="meta-label">Verification Mode & Time</span>
-          <span class="meta-val">${escHtml(r.mode === "mock" ? "Sample-data mode" : "LLM mode")} · ${r.reviewDurationMs != null ? `${Math.round(r.reviewDurationMs / 1000)}s` : "—"}</span>
+          <span class="meta-val">${escHtml(r.mode === "mock" ? "Rules only" : "Rules + AI model")} · ${r.reviewDurationMs != null ? `${Math.round(r.reviewDurationMs / 1000)}s` : "—"}</span>
         </div>
         <div class="meta-item">
           <span class="meta-label">Authority Data Version</span>

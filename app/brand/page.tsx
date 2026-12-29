@@ -81,7 +81,7 @@ export default function BrandPage() {
           {[
             ["Factual fidelity", "Gate", "Every claim PASSes against an approved, current, in-scope source."],
             ["+", "", ""],
-            ["Voice fidelity", "Score 1–5", "Six rule-based mechanics checks plus up to four tone scales, against the brand's profile. In sample-data mode a tone scale is scored only when the rules find cue words for it; with a model configured, all four are assessed. Required elements are checked by the compliance gate."],
+            ["Voice fidelity", "Score 1–5", "Six rule-based mechanics checks plus up to four tone scales, against the brand's profile. With no model, a tone scale is scored only when the rules find cue words for it; with a model configured, all four are assessed. Required elements are checked by the compliance gate."],
             ["+", "", ""],
             ["Compliance", "Gate", "No legal-rule, fee-disclosure, other-brand naming or unapproved-link issue."],
             ["=", "", ""],
@@ -132,7 +132,7 @@ export default function BrandPage() {
 
       <section aria-labelledby="rubric-layers-h" className="mt-14 border-t border-line-strong pt-8">
         <h2 id="rubric-layers-h" className="font-heading text-xl text-ink">Two layers of the voice rubric</h2>
-        <p className="mt-3 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">Mechanics checks brand vocabulary, banned phrases, sentence rhythm, exclamation density, second-person address and register with deterministic rules. Tone locates the copy on four five-point scales. In sample-data mode, a tone position is a lexical estimate from cue words; a scale with no cue words is shown as not assessed and left out of the score, so the score is the mean of the six mechanics checks and the tone scales that were assessed. With a configured LLM, all four scales are model assessments. Every row shows evidence and coaching. The voice score never changes a claim verdict.</p>
+        <p className="mt-3 max-w-[70ch] text-[0.9375rem] leading-7 text-ink-soft">Mechanics checks brand vocabulary, banned phrases, sentence rhythm, exclamation density, second-person address and register with deterministic rules. Tone locates the copy on four five-point scales. With no model, a tone position is a lexical estimate from cue words; a scale with no cue words is shown as not assessed and left out of the score, so the score is the mean of the six mechanics checks and the tone scales that were assessed. With a configured LLM, all four scales are model assessments. Every row shows evidence and coaching. The voice score never changes a claim verdict.</p>
         <p className="mt-3 max-w-[70ch] text-sm leading-6 text-ink-soft">Tone framework: <a className="text-accent underline" href={TONE_CITATION.url}>{TONE_CITATION.title}</a>, {TONE_CITATION.author}, Nielsen Norman Group ({TONE_CITATION.date}). Both brands&apos; dimensions on one page: <Link className="text-accent underline" href="/evaluate/rubric">printable voice rubric</Link>.</p>
       </section>
 

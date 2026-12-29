@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { AuthorityMapTable, OwnerRoutingTable, RegionalRuleSets } from "@/components/authority-tables";
 import { BrandChip } from "@/components/badges";
 import { FreshnessPanel } from "@/components/data-sources/freshness-panel";
@@ -16,6 +17,7 @@ import { inventoryBreakdowns, portfolioMatrix, smePackMarkdown, type PropertyPor
 import { buttonClass } from "@/components/ui/button";
 import { Figure, FigureRow } from "@/components/ui/figures";
 import { cn } from "@/lib/cn";
+import { plural } from "@/lib/format";
 import { currentPersona } from "@/lib/auth/session";
 import { demoToday } from "@/lib/runtime/clock";
 
@@ -221,6 +223,12 @@ export default async function DataSourcesPage() {
   const freshness = freshnessReport(registry, today);
 
   const totalRecords = [...breakdownMap.values()].reduce((acc, b) => acc + b.totalRecords, 0);
+  // Records that back no claim themselves, by kind: they are counted here and not in the Registry.
+  const otherRecords = [...breakdownMap.values()].flatMap((b) => b.records.filter((r) => r.kind !== "source"));
+  const supporting = [...Map.groupBy(otherRecords, (r) => r.kindLabel.toLowerCase())]
+    .map(([kind, rows]) => plural(rows.length, kind))
+    .join(", ")
+    .replace(/, ([^,]*)$/, " and $1");
   const approvedSources = registry.sources.filter((s) => s.status === "approved").length;
   const draftSources = registry.sources.filter((s) => s.status === "draft").length;
   const retiredSources = registry.sources.filter((s) => s.status === "retired").length;
@@ -243,7 +251,7 @@ export default async function DataSourcesPage() {
 
   const stats = [
     { value: inventory.length, label: "data sources", note: `${levelCount("enterprise")} enterprise · ${levelCount("property")} property · ${levelCount("governance")} governance` },
-    { value: totalRecords, label: "records", note: "each traced to one source" },
+    { value: totalRecords, label: "records", note: `${registry.sources.length} in the Registry, ${totalRecords - registry.sources.length} supporting` },
     { value: approvedSources, label: "approved for use", note: `of ${registry.sources.length}; ${draftSources} draft, ${retiredSources} retired` },
     { value: attentionCount, label: "need attention", note: "lapsed, expiring in 30 days or draft", href: "#freshness-h" },
     { value: registry.owners.length, label: "owner roles", note: "every question has a named owner" },
@@ -306,15 +314,22 @@ export default async function DataSourcesPage() {
             id="inventory-h"
             title="Data sources"
             meta={`${inventory.length} sources · ${totalRecords} records`}
-            intro="Each row says what goes wrong without the source and who owns it. Open a row for the production system, refresh cadence and every record ClaimCheck checks against. Search reaches inside the records too, so you can type a hotel, an offer or a regulation."
+            intro="Each row says what goes wrong without the source and who owns it. Open a row for the production system, refresh cadence and every record that comes from it. Search reaches inside the records too, so you can type a hotel, an offer or a regulation."
           >
+            <p className="-mt-4 mb-8 max-w-[70ch] text-sm leading-6 text-ink-soft">
+              Why {totalRecords} here and {registry.sources.length} in the{" "}
+              <Link href="/sources" className="text-accent underline underline-offset-2">
+                Registry
+              </Link>
+              : the Registry holds only the records a claim can be checked against. The other {totalRecords - registry.sources.length} support the check: {supporting}.
+            </p>
             <InventoryExplorer entries={inventory} breakdowns={breakdownsObj} />
           </Section>
 
           <Section
             id="freshness-h"
             title="Freshness and coverage"
-            intro="A source only counts if it is valid on the dates in the email. Move the date forward to see which records lapse, which drafts start to block emails, and which hotel-months have no approved rate yet. Approving a draft in the owner inbox updates this view."
+            intro="A record only counts if it is valid on the dates in the email. Move the date forward to see which records lapse, which drafts start to block emails, and which hotel-months have no approved rate yet. Approving a draft in the owner inbox updates this view."
           >
             <FreshnessPanel today={today} sources={registry.sources} properties={registry.properties} owners={registry.owners} inventoryNames={inventoryNames} persona={persona} />
           </Section>

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { formatInterval, wilson } from "@/lib/eval/stats";
+import type { LaterBlindSet } from "@/lib/model-card";
 
 /** One square per labelled claim of the blind test, so the misses and false alarms are as visible as the rest. */
 function Squares({ total, marked, base, mark, label }: { total: number; marked: number; base: string; mark: string; label: string }) {
@@ -31,9 +32,13 @@ export interface BlindCounts {
   planted: number;
   flagged: number;
   correct: number;
+  /** The blind set scored after this one (data/model-card.json), so neither result is read alone. */
+  later: LaterBlindSet | null;
 }
 
-export function BlindResult({ emails, caught, planted, flagged, correct }: BlindCounts) {
+const percent = (k: number, n: number) => `${Math.round((100 * k) / n)}%`;
+
+export function BlindResult({ emails, caught, planted, flagged, correct, later }: BlindCounts) {
   return (
     <section aria-labelledby="blind">
       <h2 id="blind" className="font-heading text-2xl text-ink">
@@ -53,7 +58,16 @@ export function BlindResult({ emails, caught, planted, flagged, correct }: Blind
         </Result>
       </div>
       <p className="mt-7 max-w-[70ch] text-base leading-7 text-ink-soft">
-        So it sorts work for a reviewer and can’t replace one. The catch rate is just under the team’s goal of 85%, on a set that is small, synthetic and written by the same model that helped build the checker.
+        {later ? (
+          <>
+            That is the rules alone. On {later.name}, scored later, the rules alone caught {later.rules.caught} of {later.rules.planted}. With a local model and a second reader, both off by default, {later.withReader.caught} of {later.withReader.planted} were caught, with {later.withReader.falseAlarms} of {later.withReader.correct} true claims flagged.
+          </>
+        ) : (
+          "That is the rules alone."
+        )}
+      </p>
+      <p className="mt-4 max-w-[70ch] text-base leading-7 text-ink-soft">
+        So it sorts work for a reviewer and can’t replace one. The team’s goal is to catch 85%; the rules alone reached {percent(caught, planted)} here{later ? ` and ${percent(later.rules.caught, later.rules.planted)} on ${later.name}` : ""}. {later ? "Both sets are" : "The set is"} small, synthetic and written by AI models that also helped build the checker.
       </p>
     </section>
   );

@@ -10,6 +10,8 @@ import { renderToString } from "react-dom/server";
 import { build } from "vite";
 import { deskExamples, deskHotels, firstOpening, turningOpening } from "@/lib/desk/start";
 import { loadHoldoutRFirstRun } from "@/lib/eval/load";
+import { laterBlindSet } from "@/lib/model-card";
+import modelCard from "@/data/model-card.json";
 import { SitePage, type SiteData } from "@/site/page";
 
 const root = process.cwd();
@@ -21,7 +23,7 @@ const data: SiteData = {
   turnsOn: turning?.turnsOn,
   examples: deskExamples,
   hotels: deskHotels,
-  blind: { emails: m.emails, caught: m.caught, planted: m.plantedTotal, flagged: m.falsePositives, correct: m.correctTotal },
+  blind: { emails: m.emails, caught: m.caught, planted: m.plantedTotal, flagged: m.falsePositives, correct: m.correctTotal, later: laterBlindSet(modelCard) },
   ...(process.env.SITE_REPO_URL ? { repo: process.env.SITE_REPO_URL } : {}),
 };
 

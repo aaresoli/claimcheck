@@ -212,7 +212,7 @@ export function DraftStep({
           {tab === "generate" ? (
             <div className="space-y-3">
               <p className="text-sm leading-6 text-ink-soft">
-                {llm ? "LLM drafting constrained to in-scope approved sources (falls back to templates on error)." : "Template generator (sample-data mode): fills brand templates only with values from in-scope approved sources."}
+                {llm ? "LLM drafting constrained to in-scope approved sources (falls back to templates on error)." : "Template generator, no model: fills brand templates only with values from in-scope approved sources."}
               </p>
               {/* A ruled disclosure, not a box inside the Draft panel. */}
               <details className="border-y border-line">

@@ -318,7 +318,7 @@ export default function ResearchPage() {
             title="Results with uncertainty"
             lead={
               <>
-                Current sample-data results for every set, with Wilson 95% intervals. With only 5–67 planted mistakes per holdout, even &ldquo;100%&rdquo; has a wide interval. Target: catch ≥ {Math.round(TARGETS.catchRate * 100)}%.
+                Current rules-only results for every set, with Wilson 95% intervals. With only 5–67 planted mistakes per holdout, even &ldquo;100%&rdquo; has a wide interval. Target: catch ≥ {Math.round(TARGETS.catchRate * 100)}%.
               </>
             }
           >
@@ -495,7 +495,7 @@ export default function ResearchPage() {
               <>
                 Each configuration removes one layer by changing what the verifier can see, never its code — a time-blind verifier reads a registry whose windows are always
                 open; a place-blind one, a registry where every source applies everywhere. The full configuration is the shipped system (a test checks it reproduces the
-                normal evaluation). Pooled over all six sets, each email once (<code>npm run eval:ablation</code>).
+                normal evaluation). Pooled over the six earliest sets, each email once (<code>npm run eval:ablation</code>).
               </>
             }
           >
