@@ -222,6 +222,13 @@ against 2.4 s a prompt): it ran at full precision, while the 30B is a 4-bit mode
 
 How to run it, and the results on the project's own claims, are in [`small/README.md`](small/README.md).
 
+## Round 4a: realistic rows
+
+The same 4B, trained on catalogs and questions written the way the app writes them ([plan and result](plans/round-4a.md), code in
+`round4/`). On the project's own claims it went from 669 to 808 right of 922, and on a new locked test from 522 to 582 of 625. It
+also accepts more wrong claims (40 of 129 on the project's claims, before 13; the stock 30B accepts 1) and lost ground on round 3's tests
+(829 to 731 of 902). It missed the bar set beforehand, and the app doesn't use it.
+
 ## What comes next
 
 The tuned 4B dropped from 92% on the locked tests to 73% on the project's own claims. Its training catalogs had at most 62 records;

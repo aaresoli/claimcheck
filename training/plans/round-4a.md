@@ -36,3 +36,29 @@ unreadable answer counts as "not covered" for all its claims.
 
 **Success tonight:** on the new locked test, the 95% range of (new 4B minus round 3's 4B) is above zero, and it accepts no larger share of wrong
 claims. **This decides nothing about the app.** That needs the bar in `round-4.md`, including the sealed emails.
+
+## Result (Dec 30)
+
+Trained 131 steps in 56 minutes (1,086 tokens a second, 42 GiB peak GPU memory, never under 60 GiB of free memory). Held-out loss 0.473 to
+0.008. The run was ended by hand, not at the deadline, because the loss was flat; that was decided before any test was scored.
+
+| Test | Round 3's 4B | Round 4a's 4B | Change, 95% range | Wrong claims accepted, before | after |
+| --- | --- | --- | --- | --- | --- |
+| New locked test (625) | 522 (83.5%) | **582 (93.1%)** | +6.5 to +12.7 points | 12 of 221 | 18 of 221 |
+| Project's claims (922), development | 669 (72.6%) | **808 (87.6%)** | +11.5 to +18.7 | 13 of 129 | **40 of 129** |
+| Round 3's locked tests (902) | **829 (91.9%)** | 731 (81.0%) | −13.9 to −7.8 | 31 of 513 | 68 of 513 |
+
+**Success was not reached.** Accuracy on the new locked test rose clearly, but the plan also asked for no larger share of wrong claims
+accepted, and that share went up on all three tests. The stock 30B gets 817 of the project's claims right and accepts 1 wrong claim of 129. The new
+4B is close on the total and far off on the number that matters most, so the app stays as it is.
+
+**What was learned**
+- The kind of question was the cause of round 3's drop, not the length of the prompt.
+- Most of the gain is true claims it no longer doubts: 49 of 793 doubted on the project's claims.
+- The wrong claims it accepts are mostly kinds missing from the new rows: days of the week, limits, registration, "all taxes" when only VAT
+  is included, and sentences whose subject is in the sentence before. That is read from the errors, not tested.
+- Multi-step sums got worse: too few of round 3's rows were kept.
+
+Not done: a second round of data, DPO (`round4/mine.py` and `round4/dpo.py` are written but have never been run to the end), the untrained 4B
+and Nemotron on the new test, more seeds, the sealed emails, 4-bit. One run, one seed; the tests are synthetic.
+Every answer is in `evidence/round-4a.jsonl`. The adapter is only on the DGX (`~/claim-matching/r4/runs/a/final`).

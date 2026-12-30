@@ -1,6 +1,6 @@
 # Round 4: a small model that holds up on real-length prompts (proposal, Dec 29, 2026)
 
-Not started. Once the first training run starts, the parts marked **fixed** don't change.
+The first night is in [round-4a.md](round-4a.md); the full plan below is not done. Once the first training run starts, the parts marked **fixed** don't change.
 
 ## Why
 
