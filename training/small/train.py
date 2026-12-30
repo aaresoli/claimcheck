@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""LoRA training of a small Qwen3 model on the round 2 rows, on one DGX Spark. This is the round 3 trainer.
+"""LoRA training of a small Qwen3 model on one DGX Spark. This is the trainer of rounds 3 and 4.
 
     python small/train.py --model model/Qwen3-4B --data data/train2.jsonl --eval-data data/train2-eval.jsonl \\
         --out small/runs/4b --deadline 13:10
 
 Same prompts, same worked steps and answers, and same safety code as ../train2.py. What differs: the weights are bf16
 instead of 4-bit, the worked steps go inside Qwen's <think> block, and the GPU memory cap is 40 GiB.
+Round 4 trains on longer rows: --max-tokens 14000 --cap 50 --keep 32. A file named STOP in the output folder ends the run
+early and saves; --save-every keeps a copy on the way.
 --check reads the rows and shows one, without the GPU.
 """
 
@@ -50,15 +52,15 @@ def fit_layers(layers, hidden, tokens, budget_gib=KEEP_GIB):
         layer.gradient_checkpointing = i >= keep
 
 
-def load_rows(tok, path):
+def load_rows(tok, path, max_tokens=MAX_TOKENS):
     """(the rows that fit, the number of all rows). A row that is too long is left out whole, never cut."""
     with open(path) as f:
         rows = [encode(tok, json.loads(line)) for line in f if line.strip()]
-    return [r for r in rows if base.size(r) <= MAX_TOKENS], len(rows)
+    return [r for r in rows if base.size(r) <= max_tokens], len(rows)
 
 
-def check(tok, path):
-    rows, n = load_rows(tok, path)
+def check(tok, path, max_tokens=MAX_TOKENS):
+    rows, n = load_rows(tok, path, max_tokens)
     sizes = sorted(map(base.size, rows))
     with open(path) as f:
         prompt, answer = encode(tok, json.loads(f.readline()))
@@ -70,9 +72,9 @@ def log(text):
     print(time.strftime("%H:%M:%S ") + text, flush=True)
 
 
-def order(rows):
+def order(rows, seed=3407):
     """Endless rows, shuffled for each pass. The longest row comes first, so a memory problem shows at once."""
-    rng, first = random.Random(3407), True
+    rng, first = random.Random(seed), True
     while True:
         idx = list(range(len(rows)))
         rng.shuffle(idx)
@@ -95,6 +97,12 @@ def main():
     ap.add_argument("--rank", type=int, default=16)
     ap.add_argument("--lr", type=float, default=2e-4)
     ap.add_argument("--accum", type=int, default=4, help="rows per step")
+    ap.add_argument("--seed", type=int, default=3407, help="order of the rows and starting weights of the adapter")
+    ap.add_argument("--max-tokens", type=int, default=MAX_TOKENS, help="longer rows are left out")
+    ap.add_argument("--cap", type=int, default=CAP_GIB, help="GPU memory cap in GiB")
+    ap.add_argument("--keep", type=int, default=KEEP_GIB, help="GiB for activations that are kept, not computed twice")
+    ap.add_argument("--init", help="go on from this adapter instead of starting a new one")
+    ap.add_argument("--save-every", type=int, default=0, help="save a copy every N steps")
     ap.add_argument("--check", action="store_true", help="only check the text, no GPU")
     a = ap.parse_args()
     if not a.check and not (a.out and a.deadline):
@@ -104,26 +112,26 @@ def main():
 
     tok = AutoTokenizer.from_pretrained(a.model)
     if a.check:
-        check(tok, a.data)
+        check(tok, a.data, a.max_tokens)
         return
     hour, minute = map(int, a.deadline.split(":"))
     end = datetime.datetime.now().replace(hour=hour, minute=minute, second=0).timestamp() - 30  # time for saving
     if end < time.time() + 60:
         sys.exit("deadline is in the past")
     guard = base.Guard(base.preflight())
-    rows, n = load_rows(tok, a.data)
-    held = load_rows(tok, a.eval_data)[0] if a.eval_data else []
+    rows, n = load_rows(tok, a.data, a.max_tokens)
+    held = load_rows(tok, a.eval_data, a.max_tokens)[0] if a.eval_data else []
     rows.sort(key=base.size, reverse=True)
     steps = max(1, round(a.epochs * len(rows) / a.accum))
     mean = sum(map(base.size, rows)) / len(rows)
     log(f"{pathlib.Path(a.model).name}: {len(rows)} of {n} rows, mean {mean:.0f} tokens, {steps} steps of {a.accum}")
 
     import torch
-    from peft import LoraConfig, get_peft_model
+    from peft import LoraConfig, PeftModel, get_peft_model
 
-    base.CAP_GIB = CAP_GIB
+    base.CAP_GIB = a.cap
     base.cap_gpu(torch)
-    torch.manual_seed(3407)
+    torch.manual_seed(a.seed)
     try:
         model = AutoModelForCausalLM.from_pretrained(
             a.model, dtype=torch.bfloat16, device_map={"": 0}, attn_implementation="sdpa", use_kernels=False
@@ -134,7 +142,7 @@ def main():
         lora = LoraConfig(
             r=a.rank, lora_alpha=a.rank, lora_dropout=0.0, bias="none", target_modules=TARGETS, task_type="CAUSAL_LM"
         )
-        model = get_peft_model(model, lora)
+        model = PeftModel.from_pretrained(model, a.init, is_trainable=True) if a.init else get_peft_model(model, lora)
         model.train()
         params = [p for p in model.parameters() if p.requires_grad]
         log(
@@ -153,7 +161,7 @@ def main():
             model.train()
             return total / max(1, count)
 
-        data, tokens, why = order(rows), 0, "steps done"
+        data, tokens, why = order(rows, a.seed), 0, "steps done"
         log(f"held-out loss before: {held_out_loss():.4f}")
         t0 = time.time()
         for step in range(steps):
@@ -161,6 +169,11 @@ def main():
             if time.time() + avg > end:
                 why = "deadline"
                 break
+            if (pathlib.Path(a.out) / "STOP").exists():
+                why = "STOP file"
+                break
+            if a.save_every and step and step % a.save_every == 0:
+                base.save(model, pathlib.Path(a.out), f"ckpt-{step}")
             # learning rate: 5 warm-up steps, then cosine to zero where training will really end
             left = max(1, min(steps, step + (end - time.time()) / avg if avg else steps) - 5)
             if step < 5:
@@ -173,7 +186,7 @@ def main():
             for _ in range(a.accum):
                 guard.cool()
                 p, t = next(data)
-                fit_layers(layers, hidden, len(p) + len(t))
+                fit_layers(layers, hidden, len(p) + len(t), a.keep)
                 v = base.micro(torch, model, p, t, 1 / a.accum)
                 loss += v / a.accum
                 tokens += len(p) + len(t)
@@ -189,7 +202,7 @@ def main():
                     f"(reserved {torch.cuda.max_memory_reserved() / GIB:.1f}) "
                     f"avail {base.available_gib():.0f} temp {guard.temp}C"
                 )
-            if torch.cuda.memory_reserved() > (CAP_GIB - 4) * GIB:
+            if torch.cuda.memory_reserved() > (a.cap - 4) * GIB:
                 torch.cuda.empty_cache()
         else:
             step = steps
