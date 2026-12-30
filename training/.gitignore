@@ -8,6 +8,7 @@ venv/
 /results/
 /adapter*/
 /round*/
+!/round4/
 /small/cache/
 /small/results/
 /small/runs/
