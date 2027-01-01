@@ -10,7 +10,9 @@ The server's key comes from GLIMMER_API_KEY or GLIMMER_API_KEY_FILE.
 
 import argparse
 import json
+import math
 import pathlib
+import re
 import statistics
 import sys
 import time
@@ -40,8 +42,26 @@ def read_answer(content, finish_reason):
     return links if isinstance(links, list) else [], None
 
 
-def ask(url, row, model, mode, max_tokens):
-    """(scored statements, token usage, seconds, error)"""
+STEP = re.compile(r"^(\d+)\. .* -> (same|conflicts|not_covered)\b", re.M)
+
+
+def confidence(tokens):
+    """{statement number: (p_verdict, p_step)} from the log probabilities of a tuned model's answer, which has one worked
+    step per line. p_verdict: the word after the arrow, given the step before it. p_step: the whole line up to that word."""
+    text, spans = "", []
+    for t in tokens:
+        spans.append((len(text), len(text) + len(t["token"]), t["logprob"]))
+        text += t["token"]
+    out = {}
+    for m in STEP.finditer(text.split("</think>")[0]):
+        inside = [(a, lp) for a, z, lp in spans if z > m.start() and a < m.end()]
+        verdict = [lp for a, z, lp in spans if z > m.start(2) and a < m.end(2)]
+        out[int(m[1])] = math.exp(sum(verdict)), math.exp(sum(lp for _, lp in inside))
+    return out
+
+
+def ask(url, row, model, mode, max_tokens, sure=False):
+    """(scored statements, token usage, seconds, error). With sure, each statement also gets p_verdict and p_step."""
     llm.cool()
     body = dict(
         model=model,
@@ -49,6 +69,7 @@ def ask(url, row, model, mode, max_tokens):
         max_tokens=max_tokens,
         chat_template_kwargs={"enable_thinking": mode != "direct"},
         **SAMPLING[mode],
+        **(dict(logprobs=True) if sure else {}),
     )
     headers = {"Content-Type": "application/json", "Authorization": "Bearer " + llm.api_key()}
     request = urllib.request.Request(url + "/v1/chat/completions", json.dumps(body).encode(), headers)
@@ -57,7 +78,12 @@ def ask(url, row, model, mode, max_tokens):
         reply = json.load(f)
     choice = reply["choices"][0]
     links, error = read_answer(choice["message"].get("content"), choice["finish_reason"])
-    return score(row, links), reply["usage"], time.time() - start, error
+    scored = score(row, links)
+    if sure:
+        p = confidence(choice["logprobs"]["content"])
+        for x in scored:  # a statement without a readable step has no confidence
+            x["p_verdict"], x["p_step"] = p.get(x["n"] + 1, (0.0, 0.0))
+    return scored, reply["usage"], time.time() - start, error
 
 
 def main():
@@ -69,13 +95,14 @@ def main():
     ap.add_argument("--url", default="http://127.0.0.1:8218")
     ap.add_argument("--parallel", type=int, default=8)
     ap.add_argument("--max-tokens", type=int, default=8192)
+    ap.add_argument("--confidence", action="store_true", help="also save how sure the tuned model is of each verdict")
     ap.add_argument("--limit", type=int, help="only the first rows")
     a = ap.parse_args()
     with open(a.data) as f:
         rows = [json.loads(line) for line in f][: a.limit]
     start = time.time()
     with ThreadPoolExecutor(a.parallel) as pool:
-        got = list(pool.map(lambda row: ask(a.url, row, a.model, a.mode, a.max_tokens), rows))
+        got = list(pool.map(lambda row: ask(a.url, row, a.model, a.mode, a.max_tokens, a.confidence), rows))
     wall = time.time() - start
     errors = [error for *_, error in got if error]
     meta = dict(

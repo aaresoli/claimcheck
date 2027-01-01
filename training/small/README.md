@@ -9,6 +9,8 @@ in [the main training README](../README.md#round-3-small-models). The plan was w
 | `train.py` | Trains one Qwen3 model. The safety code, the worked steps and the answers come from `../train2.py`. |
 | `serve.sh` | Serves the untrained and the tuned model from one vLLM server, in Docker. |
 | `evaluate.py` | Asks the served model the questions and scores the answers like the 30B runs. |
+| `serve-many.sh` | Round 4b: one server with several adapters, to compare them without a restart. |
+| `cutoff.py` | Round 4b: picks a confidence cut-off on used-up tests and applies it to others. |
 | `eval-all.sh` | Runs all tests for one model: serve, ask, stop. |
 | `card_entry.py` | Turns the result files into one entry for `data/small-models.json`. |
 

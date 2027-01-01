@@ -229,8 +229,24 @@ The same 4B, trained on catalogs and questions written the way the app writes th
 also accepts more wrong claims (40 of 129 on the project's claims, before 13; the stock 30B accepts 1) and lost ground on round 3's tests
 (829 to 731 of 902). It missed the bar set beforehand, and the app doesn't use it.
 
+## Round 4b: fewer wrong claims accepted
+
+Three ways to bring the wrong approvals down ([plan and result](plans/round-4b.md)). On a new locked test of 995 claims:
+
+| Qwen3 4B | Fully right | Wrong claims accepted, of 477 |
+| --- | --- | --- |
+| Untrained | 471 (47.3%) | 370 |
+| Round 3 | 854 (85.8%) | 15 |
+| Round 4b | **933 (93.8%)** | 22, or 12 when unsure approvals go to a person |
+| Round 4b, second seed | 920 (92.5%) | 46, or 13 |
+| Round 4b after DPO | 870 (87.4%) | 47, or 11 |
+
+It missed the bar set beforehand, which asked for no more wrong approvals than round 3. The accuracy held with a second seed, the wrong
+approvals did not. Sending approvals the model is unsure of to a person helped most, at the price of doubting 93 of 518 true claims
+instead of 34. DPO on its own wrong steps made the model worse. `python3 round4/report.py` recounts all of it.
+
 ## What comes next
 
 The tuned 4B dropped from 92% on the locked tests to 73% on the project's own claims. Its training catalogs had at most 62 records;
 the app's have 279. [`plans/round-4.md`](plans/round-4.md) proposes the fix: rows of real length, ablations, three seeds, and passing
-unsure claims to the 30B. It has not been run.
+unsure claims to the 30B. Rounds 4a and 4b did parts of it; the bar for the app, with sealed emails, has not been tried.
