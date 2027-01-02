@@ -174,7 +174,8 @@ export function fixViolations(c: Claim, v: VerdictRecord, campaign: Campaign, re
     if (!allowed.money.has(amount) && !totals.has(amount)) problems.push(`amount ${amount} is not in the cited sources`);
   }
   rest = rest.replace(MONEY, " ");
-  const claimNumbers = new Set((c.text.replace(MONEY, " ").match(NUMBER) ?? []).map(num));
+  const baselineText = v.fix.kind === "replace_sentence" && sentence ? sentence : c.text;
+  const claimNumbers = new Set((baselineText.replace(MONEY, " ").match(NUMBER) ?? []).map(num));
   for (const n of rest.match(NUMBER) ?? []) {
     if (!allowed.numbers.has(num(n)) && !claimNumbers.has(num(n))) problems.push(`number ${n} is not in the cited sources`);
   }

@@ -122,7 +122,7 @@ export function voiceSeparationInputs(load: (set: CorpusSet) => CorpusItem[]): S
       sets: ["data/voice-examples.ts (other voice)"],
       drafts: voiceExamples.map((x) => ({ brandId: x.campaign.brandId, draft: draftOf(x.otherVoice) })),
     },
-    corpusGroup("development", ALL_CORPUS_SETS.filter((s) => s !== BLIND_CORPUS_SET)),
+    corpusGroup("development", ALL_CORPUS_SETS.filter((s) => s !== BLIND_CORPUS_SET && s !== "holdout-u")),
     corpusGroup("blind", [BLIND_CORPUS_SET]),
   ];
 }
