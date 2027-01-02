@@ -68,10 +68,26 @@ The fair test is 18 emails the checker had never seen, committed before scoring 
 | Planted mistakes caught | 43 of 51 (84%) | 72–92% |
 | True claims flagged by mistake | 30 of 305 (10%) | 7–14% |
 
-That makes it a **triage aid, not a gate**. The 85% target isn't shown to be met. The set is small and synthetic, and it was
-written by the same AI model that helped build the checker. The twelve oldest sets, most of which the rules were tuned on,
-score far higher (204 of 204). That says little about new copy, so it isn't the headline. All the rules-only numbers,
-including the failures:
+A larger blind set, **Holdout U** (40 emails, 120 planted mistakes, 441 true claims, 10 clean controls;
+[protocol](docs/HOLDOUT_U_PROTOCOL.md)), was committed at `c5364cc` and scored once, rules only (`eval-results/first-run-u.json`).
+It was written by Gemini Helium (an earlier Gemini model implemented parts of this checker, so it is a new author but not a
+fully independent one), and **no person has reviewed the labels**:
+
+| | Result | 95% interval |
+|---|---|---|
+| Planted mistakes caught | 109 of 120 (91%) | 84–95% |
+| True claims flagged by mistake | 64 of 441 (15%) | 12–18% |
+
+On Holdout U's 10 clean controls, rules flagged 32 of 152 true claims (21%, interval 15–28%), leaving 0 of 10 completely clean.
+Nearly half the false alarms (31 of 64) were `STALE_SOURCE` on January–February 2027 sends, past the 92-day freshness limit
+in `data/inventory.ts` (unread during blind authoring). Even excluding those 31, 33 of 441 true claims (7.5%) were flagged,
+and 11 planted mistakes were missed (mostly unbacked amenities, `"on foot"` distances, and offer/tax phrasings). Local-model
+scoring on Holdout U has **not yet been run** (GPU off limits).
+
+That makes it a **triage aid, not a gate**. On Holdout R the 85% target isn't shown to be met, and Holdout U's interval still
+reaches 84%. Both sets are small and synthetic, and neither has human-reviewed labels. The twelve oldest sets, most of which
+the rules were tuned on, score far higher (204 of 204). That says little about new copy, so it isn't the headline. All the
+rules-only numbers, including the failures:
 [reference](docs/REFERENCE.md#evaluation-results-sample-data-mode-eval-resultslatestjson) and
 [technical report](docs/TECHNICAL_REPORT.md).
 
