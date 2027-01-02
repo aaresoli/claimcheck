@@ -1,0 +1,30 @@
+{
+  "id": "HU-26",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-airport",
+    "region": "US",
+    "audience": "Marriott Bonvoy members traveling with pets",
+    "audienceSegment": {
+      "kind": "members"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Holiday Double Points",
+    "sendDate": "2026-11-23",
+    "bookingWindow": {
+      "start": "2026-11-23",
+      "end": "2026-12-15"
+    },
+    "stayWindow": {
+      "start": "2026-11-23",
+      "end": "2026-12-31"
+    }
+  },
+  "email": {
+    "subject": "Fly easy with your dog",
+    "preheader": "Holiday Double Points and pet-friendly rooms near the terminal.",
+    "body": "Bringing your dog home for the holidays? We keep it simple.\n\nMarriott Bonvoy members earn 3X base points on qualifying stays through January 10 with Holiday Double Points (registration required; book by December 15).\n\nPets are welcome here with a $50 cleaning fee per stay. After check-in, stop by The Bistro for breakfast (available for purchase), or visit our W Lounge for evening drinks.\n\nDecember King rooms are $124 a night and Two Queens are $134 a night, plus taxes. There is no valet service and no spa on site. Our airport shuttle is complimentary and runs 4:30 am to midnight every 30 minutes.\n\nVisit our promo hub: https://airport-stays-deals.example/holiday\nBook direct: https://courtyard.example/riverton-airport/book\n\nCourtyard Riverton Airport · 8 Runway Drive, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

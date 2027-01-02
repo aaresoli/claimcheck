@@ -1,0 +1,165 @@
+{
+  "emailId": "HU-25",
+  "planted": [
+    {
+      "id": "HU-25-m1",
+      "errorType": "not_participating",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "NOT_PARTICIPATING",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Marriott Bonvoy members who register for Spring Getaway Bonus earn 2,500 bonus points per stay of two nights or more here",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LOY-ENT-SPRING",
+        "OPT-SPRING-CYA"
+      ],
+      "note": "OPT-SPRING-CYA shows Courtyard Riverton Airport declined CMP-SPRING-BONUS."
+    },
+    {
+      "id": "HU-25-m2",
+      "errorType": "unbacked_property_claim",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "rooftop pool deck",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ],
+      "note": "SRC-FACT-CYA rooftop_pool is available: false ('No rooftop pool; the hotel's pool is indoors')."
+    },
+    {
+      "id": "HU-25-m3",
+      "errorType": "no_source",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "NO_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "on-site car rental desk",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ],
+      "note": "No car rental desk appears in SRC-FACT-CYA."
+    },
+    {
+      "id": "HU-25-m4",
+      "errorType": "protected_mark",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Expedia",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RGT-BRD-EXPEDIA",
+        "SRC-LEG-US-MARKS"
+      ],
+      "note": "Third-party travel brand 'Expedia' requires rights check / legal review (onMention: rights_check)."
+    }
+  ],
+  "correct": [
+    {
+      "part": "body",
+      "text": "The Bistro bar serves beer, wine and cocktails from 5 pm (charged)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "complimentary Wi-Fi",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "24-hour fitness center",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "complimentary shuttle every 30 minutes from 4:30 am to midnight",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Outdoor self-parking is $12 per night",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYA-PARK"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no mandatory resort fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYA-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Best Rate Guarantee",
+      "occurrence": 1,
+      "claimType": "legal_rule",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LEG-SUBST-BRG"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-airport/book",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYA-BOOK"
+      ]
+    }
+  ]
+}

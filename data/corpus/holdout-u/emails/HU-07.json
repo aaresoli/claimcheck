@@ -1,0 +1,30 @@
+{
+  "id": "HU-07",
+  "kind": "holdout",
+  "brandId": "w-hotels",
+  "campaign": {
+    "brandId": "w-hotels",
+    "propertyId": "w-riverton",
+    "region": "US",
+    "audience": "All guests",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Winter WET Deck Sessions",
+    "sendDate": "2026-11-22",
+    "bookingWindow": {
+      "start": "2026-11-22",
+      "end": "2026-11-29"
+    },
+    "stayWindow": {
+      "start": "2026-11-22",
+      "end": "2026-11-30"
+    }
+  },
+  "email": {
+    "subject": "Quick answers before Friday",
+    "preheader": "Everything you wondered about W Riverton this November.",
+    "body": "You asked. We answered.\n\nIs the warm-weather deal back? Our Summer WET Deck Series brings 15% off poolside weekends. Can I shop late? The Atelier Sol holiday pop-up opens in our lobby soon.\n\nHow do I get around? Our city bikes are ready around the clock on a first-come, first-served basis. The harbor is one minute on foot.\n\nWant a spa add-on? We are rolling out a winter massage offer for [NEEDS SOURCE: spa package price].\n\nWhat stays the same? Rooms and suites were redone in April 2026, accessibility rooms with roll-in showers carry no surcharge on request at booking, and there is no airport shuttle. A $35 per night destination fee applies, plus taxes.\n\nHome page: https://w-hotels.example/riverton\nPet policy: https://w-hotels.example/riverton/pets\n\nW Riverton · 100 Harbor Street, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

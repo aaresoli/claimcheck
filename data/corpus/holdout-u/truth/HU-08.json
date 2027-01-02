@@ -1,0 +1,167 @@
+{
+  "emailId": "HU-08",
+  "planted": [
+    {
+      "id": "HU-08-m1",
+      "errorType": "audience_mismatch",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Enjoy a 4 pm late checkout, subject to availability",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LOY-ELITE-LATE-4PM",
+        "SRC-LOY-LATE-CO"
+      ],
+      "note": "Sent to Gold Elite members (min_tier: Gold); 4 pm late checkout is Platinum Elite and above (Gold receives 2 pm)."
+    },
+    {
+      "id": "HU-08-m2",
+      "errorType": "wrong_amount",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "FEE_DISCLOSURE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Spectacular Suites are $614 a night, including the $35 destination fee",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RATE-WRV-STE-2701",
+        "SRC-FEE-WRV-DEST",
+        "SRC-LEG-US-FTC-FEES"
+      ],
+      "note": "January Spectacular Suite is $589 + $35 destination fee = $624 all-in, not $614."
+    },
+    {
+      "id": "HU-08-m3",
+      "errorType": "draft_source",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "NOT_YET_VALID",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Spring Break Takeover knocks 20% off",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-WRV-SPRINGBREAK"
+      ],
+      "note": "SRC-OFF-WRV-SPRINGBREAK has status 'draft' and publishWindow starts 2027-02-01."
+    },
+    {
+      "id": "HU-08-m4",
+      "errorType": "expired_offer",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "EXPIRED",
+      "spans": [
+        {
+          "part": "body",
+          "text": "we run on 100% renewable electricity",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LEG-SUBST-WRV-RENEW"
+      ],
+      "note": "SRC-LEG-SUBST-WRV-RENEW utility contract substantiation ended 2026-12-31; email is sent 2027-01-12."
+    }
+  ],
+  "correct": [
+    {
+      "part": "body",
+      "text": "you earn a 25% bonus on base points",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LOY-ELITE-BONUS-GOLD"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "an elite welcome gift of bonus points on arrival",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LOY-WELCOME-GIFT"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "a Wonderful King is $294 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-WRV-STD-2701",
+        "SRC-FEE-WRV-DEST"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "including the $35 destination fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-WRV-DEST"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Register for Winter Double Up and book by February 20 to earn 2X base points on qualifying stays January 11 through February 28",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LOY-ENT-DOUBLEUP"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://bonvoy.example/promotions/winter-double-up",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-BONVOY-DOUBLEUP"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://w-hotels.example/riverton/book",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-WRV-BOOK"
+      ]
+    }
+  ]
+}

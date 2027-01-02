@@ -1,0 +1,30 @@
+{
+  "id": "HU-31",
+  "kind": "control",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-airport",
+    "region": "US",
+    "audience": "Marriott Bonvoy members",
+    "audienceSegment": {
+      "kind": "members"
+    },
+    "travelerProfile": "business",
+    "offerIntent": "Winter Double Up",
+    "sendDate": "2026-12-10",
+    "bookingWindow": {
+      "start": "2026-12-10",
+      "end": "2026-12-30"
+    },
+    "stayWindow": {
+      "start": "2026-12-10",
+      "end": "2026-12-31"
+    }
+  },
+  "email": {
+    "subject": "Easy December stays, 2X points ahead",
+    "preheader": "December airport rates plus Winter Double Up for January and February.",
+    "body": "Wrap up December travel without the stress, then stack extra points in January.\n\nDecember rooms carry no mandatory destination or resort fee: King $124 a night and Two Queens $134 a night, plus taxes. Planning further out? Advance Purchase Saver takes 15% off when booked 14 or more days ahead (prepaid and non-refundable; book by February 28 for stays through March 31).\n\nCourtyard Riverton Airport is participating in Winter Double Up. Register and book by February 20 to earn 2X base points on qualifying stays January 11 through February 28.\n\nNeed a quick bite after landing? The Bistro serves breakfast and evening dining (charged), and The Bistro bar serves beer, wine and cocktails from 5 pm (charged). Outdoor self-parking is $12 per night, and six EV charging stations are charged by usage.\n\nRegister for 2X points: https://bonvoy.example/promotions/winter-double-up\nBook your stay: https://courtyard.example/riverton-airport/book\nEmail us: riverton.airport@courtyard.example\n\nCourtyard Riverton Airport · 8 Runway Drive, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

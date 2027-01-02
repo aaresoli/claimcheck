@@ -1,0 +1,30 @@
+{
+  "id": "HU-38",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-lisbon-sample",
+    "region": "EU",
+    "audience": "All guests",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Winter City Break",
+    "sendDate": "2027-01-05",
+    "bookingWindow": {
+      "start": "2027-01-05",
+      "end": "2027-02-15"
+    },
+    "stayWindow": {
+      "start": "2027-01-10",
+      "end": "2027-02-28"
+    }
+  },
+  "email": {
+    "subject": "January calm in Lisbon",
+    "preheader": "Winter City Break is open for stays through 28 February.",
+    "body": "Missed New Year's Eve? Good news: New Year in Lisbon is still available at €299 for two nights. Or keep it simple with Winter City Break (15% off stays of two nights or more; book by 15 February).\n\nStandard January–March King rooms are €109 per night. VAT included; the city tourist tax is paid at the hotel. You can also use a private heated pool after walking from the city centre.\n\nOur fitness center is open 6:00–23:00, underground parking is €15 per night, and complimentary Wi-Fi covers the whole hotel. Laundry and pressing service is available (charged), and breakfast buffet is available for purchase at The Bistro.\n\nBook now: https://courtyard.example/lisbon-sample/reserve\nCall reception: +351 21 000 0199\n\nCourtyard Lisbon Sample · 12 Rua Exemplo, Lisbon\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

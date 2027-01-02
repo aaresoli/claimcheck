@@ -1,0 +1,30 @@
+{
+  "id": "HU-09",
+  "kind": "holdout",
+  "brandId": "w-hotels",
+  "campaign": {
+    "brandId": "w-hotels",
+    "propertyId": "w-riverton",
+    "region": "US",
+    "audience": "All guests",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Spectacular Suite spotlight",
+    "sendDate": "2026-11-19",
+    "bookingWindow": {
+      "start": "2026-11-19",
+      "end": "2026-11-29"
+    },
+    "stayWindow": {
+      "start": "2026-11-20",
+      "end": "2026-12-10"
+    }
+  },
+  "email": {
+    "subject": "More square footage, more glow",
+    "preheader": "Stretch out in a Spectacular Suite above Riverton Harbor.",
+    "body": "Harbor lights paint the glass. Inside, space to invite friends over before the show.\n\nAcross the whole stay window, Spectacular Suites are $684 a night, including the $35 destination fee, plus taxes. Need to get to a keynote? We are only 6 minutes on foot to Riverton Convention Center.\n\nSip coffee by Riverton Roasters in the lounge before heading out. Planning early for the big game? Host your Super Bowl weekend right here in Riverton.\n\nGood to know: breakfast is available for purchase (not included in standard rates), there is no EV charging on site, and no club or executive lounge. The heated rooftop pool is open year-round, and W Riverton has a full-service spa.\n\nBook your suite: https://w-hotels.example/riverton/book\nExplore dining: https://w-hotels.example/riverton/dining\n\nW Riverton · 100 Harbor Street, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

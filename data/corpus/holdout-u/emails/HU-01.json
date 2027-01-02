@@ -1,0 +1,30 @@
+{
+  "id": "HU-01",
+  "kind": "holdout",
+  "brandId": "w-hotels",
+  "campaign": {
+    "brandId": "w-hotels",
+    "propertyId": "w-riverton",
+    "region": "US",
+    "audience": "Riverton weekenders",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Winter WET Deck Sessions",
+    "sendDate": "2026-11-16",
+    "bookingWindow": {
+      "start": "2026-11-16",
+      "end": "2026-11-29"
+    },
+    "stayWindow": {
+      "start": "2026-11-20",
+      "end": "2026-11-29"
+    }
+  },
+  "email": {
+    "subject": "Steam, vinyl and cold air",
+    "preheader": "Winter WET Deck Sessions run Saturdays through November with live DJ sets.",
+    "body": "Cold snap outside. Warm water on top. Every Saturday through November, Winter WET Deck Sessions turn the rooftop into Riverton's #1 rooftop scene.\n\nBring your swimsuit even if the forecast drops. Between laps in our heated indoor pool, catch live DJ sets and one welcome cocktail per hotel guest. Bath amenities by Maison Verde wait back in your room.\n\nFor November stays, a Wonderful King is $289 a night, plus taxes. Need more room for the weekend? A Spectacular Suite is $684 a night, including the $35 destination fee, plus taxes.\n\nWi-Fi is complimentary throughout the hotel, and the 24-hour fitness studio stays open whenever you wake up. Pets are welcome for a $150 one-time pet fee.\n\nSee session details: https://w-hotels.example/riverton/offers/wet-deck-winter\nBook your room: https://w-hotels.example/riverton/book\nCall the desk: +1 312-555-0141\n\nW Riverton · 100 Harbor Street, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

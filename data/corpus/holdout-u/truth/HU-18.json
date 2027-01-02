@@ -1,0 +1,175 @@
+{
+  "emailId": "HU-18",
+  "planted": [
+    {
+      "id": "HU-18-m1",
+      "errorType": "wrong_tax_statement",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "all taxes included",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ],
+      "note": "SRC-FACT-CYR pricing.taxesIncluded is false (approvedPhrase: 'plus taxes')."
+    },
+    {
+      "id": "HU-18-m2",
+      "errorType": "no_source",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "NO_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "outdoor fire pit courtyard",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ],
+      "note": "No fire pit courtyard exists in SRC-FACT-CYR (neither available nor explicitly false)."
+    },
+    {
+      "id": "HU-18-m3",
+      "errorType": "retired_brand_term",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "OUT_OF_SCOPE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Bonvoy Rewards",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-BR-RETIRED-NAMES"
+      ],
+      "note": "SRC-BR-RETIRED-NAMES retires 'Bonvoy Rewards'; approved replacement is 'Marriott Bonvoy'."
+    },
+    {
+      "id": "HU-18-m4",
+      "errorType": "protected_mark",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "March Madness",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RGT-MRK-MARCH-MADNESS",
+        "SRC-LEG-US-MARKS"
+      ],
+      "note": "Protected NCAA mark 'March Madness' requires legal review (onMention: legal_review)."
+    }
+  ],
+  "correct": [
+    {
+      "part": "preheader",
+      "text": "Work Week Ready takes 15% off Sunday–Thursday nights",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-BIZ"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Work Week Ready takes 15% off Sunday through Thursday night stays",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-BIZ"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Book by December 15 for stays through December 20",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-BIZ"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Members also collect 1,000 bonus points per qualifying stay through December 20",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LOY-CYR-BONUS"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "dinner at The Bistro (beer and wine charged separately)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "November King rate is $159 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYR-KING-2611"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no mandatory resort fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYR-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-downtown/offers/work-week-ready",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYR-WORKWEEK"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-downtown/book",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYR-BOOK"
+      ]
+    }
+  ]
+}

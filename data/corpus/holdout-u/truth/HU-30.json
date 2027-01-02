@@ -1,0 +1,194 @@
+{
+  "emailId": "HU-30",
+  "planted": [],
+  "correct": [
+    {
+      "part": "body",
+      "text": "Park, Sleep & Fly is $199 for one night in a King room",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYA-PSF"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "self-parking for up to 7 days",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYA-PSF"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "complimentary airport shuttle (every 30 minutes, 4:30 am to midnight)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Riverton International Airport is a 5-minute drive",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "King rooms are $134 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYA-KING-2611"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "they were $154 before this month",
+      "occurrence": 1,
+      "claimType": "legal_rule",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LEG-SUBST-CYA-REFPRICE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Two Queens are $144 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYA-QQ-2611"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no mandatory destination or resort fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYA-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "the building is LEED Silver certified",
+      "occurrence": 1,
+      "claimType": "legal_rule",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LEG-SUBST-CYA-LEED"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "24-hour fitness center",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "indoor heated pool (6 am to 10 pm)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "four meeting rooms for up to 120 guests",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Pets are welcome for a $75 cleaning fee per stay",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYA-PET",
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-airport/offers/park-sleep-fly",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYA-PSF"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-airport/shuttle",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYA-SHUTTLE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "+1 312-555-0163",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYA-PHONE"
+      ]
+    }
+  ]
+}

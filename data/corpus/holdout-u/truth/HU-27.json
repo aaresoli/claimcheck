@@ -1,0 +1,153 @@
+{
+  "emailId": "HU-27",
+  "planted": [
+    {
+      "id": "HU-27-m1",
+      "errorType": "audience_mismatch",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "enjoy 2 pm late checkout, subject to availability",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LOY-LATE-CO"
+      ],
+      "note": "Sent to Silver Elite (min_tier: Silver), but 2 pm late checkout requires Gold Elite and above."
+    },
+    {
+      "id": "HU-27-m2",
+      "errorType": "unsubstantiated_reference_price",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "(regularly $149)",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LEG-US-REFPRICE",
+        "SRC-LEG-SUBST-CYA-REFPRICE"
+      ],
+      "note": "FTC 16 CFR § 233.1: substantiation covers pre-November King $154 only (expires Nov 30), not $149 in Dec/Jan."
+    },
+    {
+      "id": "HU-27-m3",
+      "errorType": "wrong_renovation",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "completely renovated this year",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ],
+      "note": "SRC-FACT-CYA renovation.completedOn is 2023-09-30, not 2026."
+    },
+    {
+      "id": "HU-27-m4",
+      "errorType": "wrong_location",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "10-minute drive from Riverton Convention Center",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ],
+      "note": "SRC-FACT-CYA lists Riverton Convention Center as driveMinutes: 22, not 10."
+    }
+  ],
+  "correct": [
+    {
+      "part": "body",
+      "text": "you earn a 10% bonus on base points",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LOY-ELITE-BONUS-SILVER"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "January King rooms are $119 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYA-KING-2701"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no mandatory resort fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYA-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Register for Winter Double Up and book by February 20 for 2X base points on qualifying stays January 11 through February 28",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LOY-ENT-DOUBLEUP"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://bonvoy.example/promotions/winter-double-up",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-BONVOY-DOUBLEUP"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "+1 312-555-0163",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYA-PHONE"
+      ]
+    }
+  ]
+}

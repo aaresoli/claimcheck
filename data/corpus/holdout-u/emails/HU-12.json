@@ -1,0 +1,30 @@
+{
+  "id": "HU-12",
+  "kind": "control",
+  "brandId": "w-hotels",
+  "campaign": {
+    "brandId": "w-hotels",
+    "propertyId": "w-riverton",
+    "region": "US",
+    "audience": "Marriott Bonvoy members",
+    "audienceSegment": {
+      "kind": "members"
+    },
+    "travelerProfile": "business",
+    "offerIntent": "Winter Double Up",
+    "sendDate": "2027-01-18",
+    "bookingWindow": {
+      "start": "2027-01-18",
+      "end": "2027-01-30"
+    },
+    "stayWindow": {
+      "start": "2027-01-18",
+      "end": "2027-01-31"
+    }
+  },
+  "email": {
+    "subject": "Riverton, off the clock",
+    "preheader": "January all-in rates and 2X base points for registered members.",
+    "body": "January trips do not have to feel gray. Clock out, drop the bag and reset beside the harbor.\n\nJanuary rates carry the $35 per night destination fee inside the number: a Wonderful King is $294 a night and a Spectacular Suite is $624 a night, plus taxes.\n\nW Riverton is participating in Winter Double Up. Register and book by February 20 to collect 2X base points on qualifying stays from January 11 through February 28. Signed-in members also save 10% with Member Rate when booking direct.\n\nBetween meetings: complimentary Wi-Fi throughout the hotel, city bikes from 8 am to 8 pm, and a 24-hour fitness studio. Need printing? There is no business center, so ask Whatever/Whenever for printing on request. We are an 18-minute walk or 6-minute drive from Riverton Convention Center.\n\nRegister for 2X points: https://bonvoy.example/promotions/winter-double-up\nBook your room: https://w-hotels.example/riverton/book\nMember Rates: https://bonvoy.example/member-rates\n\nW Riverton · 100 Harbor Street, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

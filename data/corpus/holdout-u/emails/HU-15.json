@@ -1,0 +1,30 @@
+{
+  "id": "HU-15",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-downtown",
+    "region": "US",
+    "audience": "Marriott Bonvoy members",
+    "audienceSegment": {
+      "kind": "members"
+    },
+    "travelerProfile": "business",
+    "offerIntent": "Weekend Recharge",
+    "sendDate": "2026-12-03",
+    "bookingWindow": {
+      "start": "2026-12-03",
+      "end": "2027-01-31"
+    },
+    "stayWindow": {
+      "start": "2027-01-08",
+      "end": "2027-01-31"
+    }
+  },
+  "email": {
+    "subject": "Winter weekends downtown",
+    "preheader": "January rooms and Weekend Recharge perks on Market Avenue.",
+    "body": "Start your January Fridays and Saturdays at Courtyard Riverton Downtown.\n\nWith Weekend Recharge (Friday or Saturday arrivals, 2-night minimum), enjoy daily breakfast for two at The Bistro and 2 pm late checkout. Book by March 12 for stays January 8 through March 28.\n\nMarriott Bonvoy members who register for Winter Double Up and book by February 20 earn 2X base points here on stays January 11 through February 28.\n\nNeed room to unpack? Our January King rate is $139 a night and Two Queens are $145 a night, plus taxes, with no mandatory resort fee. Also note the hotel's rooms and The Bistro were freshly renovated last year.\n\nWeekend offer: https://courtyard.example/riverton-downtown/offers/weekend-recharge\nQuestions? Call (312) 555-0199\n\nCourtyard Riverton Downtown · 250 Market Avenue, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

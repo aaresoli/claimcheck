@@ -1,0 +1,30 @@
+{
+  "id": "HU-34",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-lisbon-sample",
+    "region": "EU",
+    "audience": "Corporate guests travelling to Lisbon",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "business",
+    "offerIntent": "Winter City Break",
+    "sendDate": "2026-11-19",
+    "bookingWindow": {
+      "start": "2026-11-19",
+      "end": "2026-12-30"
+    },
+    "stayWindow": {
+      "start": "2026-11-20",
+      "end": "2026-12-31"
+    }
+  },
+  "email": {
+    "subject": "Practical stays for your Lisbon meetings",
+    "preheader": "Two meeting rooms, complimentary Wi-Fi and November–December rates.",
+    "body": "In Lisbon for work? Courtyard Lisbon Sample keeps your trip straightforward.\n\nOur November–December King rate is €129 per night (was €159 last month). VAT included; the city tourist tax is paid at the hotel. Looking ahead to January? Our January King rate is €119 per night.\n\nStay even a single night with Winter City Break and take 15% off (book by 15 February; stays through 28 February). After work, borrow a guest bicycle from our complimentary bike rental rack to explore the neighbourhood.\n\nThe hotel has two meeting rooms, a fitness center open 6:00–23:00, and mobility-accessible rooms (request at booking, no surcharge). Breakfast buffet is available for purchase at The Bistro.\n\nBook online: https://courtyard.example/lisbon-sample/reserve\nCall the hotel: +351 21 000 0174\n\nCourtyard Lisbon Sample · 12 Rua Exemplo, Lisbon\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "emailId": "HU-16",
+  "planted": [
+    {
+      "id": "HU-16-m1",
+      "errorType": "partial_coverage",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "PARTIAL_COVERAGE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Park & Stay gives free self-parking for stays of two nights or more",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-CYR-PARKSTAY"
+      ],
+      "note": "SRC-OFF-CYR-PARKSTAY stayWindow ends 2027-01-31; campaign stayWindow runs through 2027-02-20."
+    },
+    {
+      "id": "HU-16-m2",
+      "errorType": "audience_mismatch",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Enjoy 2 pm late checkout, subject to availability",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LOY-LATE-CO"
+      ],
+      "note": "Sent to all_guests, but 2 pm elite late checkout is for Gold Elite members and above (qualifier missing)."
+    },
+    {
+      "id": "HU-16-m3",
+      "errorType": "perk_not_offered",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "complimentary room service available until midnight",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ],
+      "note": "SRC-FACT-CYR room_service is available: false ('No room service')."
+    },
+    {
+      "id": "HU-16-m4",
+      "errorType": "unresolved_placeholder",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "UNRESOLVED_PLACEHOLDER",
+      "spans": [
+        {
+          "part": "body",
+          "text": "[NEEDS SOURCE: standard check-in time]",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [],
+      "note": "Unresolved drafting placeholder left in email body."
+    }
+  ],
+  "correct": [
+    {
+      "part": "body",
+      "text": "24-hour fitness center",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "complimentary Wi-Fi",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "mobility-accessible rooms with roll-in showers (request at booking, no surcharge)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "7-minute walk or 3-minute drive from Riverton Convention Center",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Self-parking without the package is $18 per night",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYR-PARK"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no mandatory destination or resort fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYR-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-downtown/offers/park-and-stay",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYR-PARKSTAY"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "riverton.downtown@courtyard.example",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYR-EMAIL"
+      ]
+    }
+  ]
+}

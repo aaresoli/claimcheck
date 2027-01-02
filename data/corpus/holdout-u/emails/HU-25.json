@@ -1,0 +1,30 @@
+{
+  "id": "HU-25",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-airport",
+    "region": "US",
+    "audience": "Marriott Bonvoy members",
+    "audienceSegment": {
+      "kind": "members"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Spring Getaway Bonus",
+    "sendDate": "2027-02-18",
+    "bookingWindow": {
+      "start": "2027-02-18",
+      "end": "2027-03-31"
+    },
+    "stayWindow": {
+      "start": "2027-03-01",
+      "end": "2027-04-30"
+    }
+  },
+  "email": {
+    "subject": "Spring trips out of Riverton",
+    "preheader": "Easy terminal access and 24-hour essentials at Courtyard Airport.",
+    "body": "Heading out of town for spring break? Courtyard Riverton Airport keeps travel days easy.\n\nMarriott Bonvoy members who register for Spring Getaway Bonus earn 2,500 bonus points per stay of two nights or more here, for stays March 1 through April 30.\n\nBefore your flight, relax on our rooftop pool deck or stop by our on-site car rental desk in the lobby. The Bistro bar serves beer, wine and cocktails from 5 pm (charged).\n\nYour stay includes complimentary Wi-Fi, 24-hour fitness center access, and a complimentary shuttle every 30 minutes from 4:30 am to midnight. Outdoor self-parking is $12 per night, with no mandatory resort fee.\n\nSkip checking Expedia for your spring getaway. Book direct with our Best Rate Guarantee.\n\nRegister: https://bonvoy.example/promotions/spring-getaway-bonus\nBook direct: https://courtyard.example/riverton-airport/book\n\nCourtyard Riverton Airport · 8 Runway Drive, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

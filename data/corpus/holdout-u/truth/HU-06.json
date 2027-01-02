@@ -1,0 +1,174 @@
+{
+  "emailId": "HU-06",
+  "planted": [
+    {
+      "id": "HU-06-m1",
+      "errorType": "expired_offer",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "EXPIRED",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Black Friday Flash Sale is still open for 30% off",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-WRV-BLACKFRI"
+      ],
+      "note": "SRC-OFF-WRV-BLACKFRI publishWindow ended 2026-12-01; this email is sent 2026-12-05."
+    },
+    {
+      "id": "HU-06-m2",
+      "errorType": "retired_brand_term",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "OUT_OF_SCOPE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Starwood Preferred Guest",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-BR-RETIRED-NAMES"
+      ],
+      "note": "SRC-BR-RETIRED-NAMES retires 'Starwood Preferred Guest'; approved replacement is 'Marriott Bonvoy'."
+    },
+    {
+      "id": "HU-06-m3",
+      "errorType": "not_yet_valid",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "NOT_YET_VALID",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Valentine's Weekend Escape brings champagne and an upgrade subject to availability",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-WRV-VALENTINE"
+      ],
+      "note": "SRC-OFF-WRV-VALENTINE publishWindow starts 2027-01-15; this email is sent 2026-12-05."
+    },
+    {
+      "id": "HU-06-m4",
+      "errorType": "unsubstantiated_environmental",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "a carbon-neutral stay",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LEG-US-GREEN"
+      ],
+      "note": "Unsubstantiated environmental claim under FTC Green Guides; renewable electricity contract does not back 'carbon-neutral'."
+    }
+  ],
+  "correct": [
+    {
+      "part": "body",
+      "text": "Mobile Key",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "heated rooftop pool",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "city bike between 8 am and 8 pm",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "DJ sets in the W Lounge from 9 pm (no cover charge for hotel guests)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Marriott Bonvoy members who register for Holiday Double Points by December 15 earn 2X base points on qualifying stays through January 10",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LOY-2X-HOLIDAY"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "mandatory $35 per night destination fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-WRV-DEST"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://w-hotels.example/riverton/book",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-WRV-BOOK"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://bonvoy.example/terms",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-BONVOY-TERMS"
+      ]
+    }
+  ]
+}

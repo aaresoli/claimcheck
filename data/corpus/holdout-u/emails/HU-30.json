@@ -1,0 +1,30 @@
+{
+  "id": "HU-30",
+  "kind": "control",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-airport",
+    "region": "US",
+    "audience": "All guests",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "business",
+    "offerIntent": "Park, Sleep & Fly",
+    "sendDate": "2026-11-17",
+    "bookingWindow": {
+      "start": "2026-11-17",
+      "end": "2026-11-29"
+    },
+    "stayWindow": {
+      "start": "2026-11-17",
+      "end": "2026-11-30"
+    }
+  },
+  "email": {
+    "subject": "Park, sleep and catch your flight",
+    "preheader": "One King night, up to 7 days of parking and a free shuttle.",
+    "body": "Early takeoff? Stay minutes from the gate.\n\nPark, Sleep & Fly is $199 for one night in a King room, plus taxes. It includes self-parking for up to 7 days and our complimentary airport shuttle (every 30 minutes, 4:30 am to midnight). Riverton International Airport is a 5-minute drive.\n\nBooking a standard November room instead? King rooms are $134 a night (they were $154 before this month) and Two Queens are $144 a night, plus taxes, with no mandatory destination or resort fee.\n\nGood to know: the building is LEED Silver certified. We offer a 24-hour fitness center, an indoor heated pool (6 am to 10 pm), and four meeting rooms for up to 120 guests. Pets are welcome for a $75 cleaning fee per stay.\n\nBook Park, Sleep & Fly: https://courtyard.example/riverton-airport/offers/park-sleep-fly\nShuttle schedule: https://courtyard.example/riverton-airport/shuttle\nCall us: +1 312-555-0163\n\nCourtyard Riverton Airport · 8 Runway Drive, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

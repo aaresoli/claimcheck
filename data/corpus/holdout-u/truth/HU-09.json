@@ -1,0 +1,165 @@
+{
+  "emailId": "HU-09",
+  "planted": [
+    {
+      "id": "HU-09-m1",
+      "errorType": "partial_coverage",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "PARTIAL_COVERAGE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Spectacular Suites are $684 a night, including the $35 destination fee",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RATE-WRV-STE-2611",
+        "SRC-FEE-WRV-DEST"
+      ],
+      "note": "SRC-RATE-WRV-STE-2611 covers Nov 1–30 only; campaign stayWindow extends to Dec 10 with no Dec Spectacular Suite rate."
+    },
+    {
+      "id": "HU-09-m2",
+      "errorType": "wrong_location",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "only 6 minutes on foot to Riverton Convention Center",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ],
+      "note": "SRC-FACT-WRV lists Riverton Convention Center as walkMinutes: 18 (driveMinutes: 6), not 6 minutes on foot."
+    },
+    {
+      "id": "HU-09-m3",
+      "errorType": "wrong_property_scope",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "OUT_OF_SCOPE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "coffee by Riverton Roasters",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RGT-CYR-RIVERTON-ROASTERS"
+      ],
+      "note": "SRC-RGT-CYR-RIVERTON-ROASTERS is scoped to Courtyard Riverton Downtown only, not W Riverton."
+    },
+    {
+      "id": "HU-09-m4",
+      "errorType": "protected_mark",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Super Bowl weekend",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RGT-MRK-SUPER-BOWL",
+        "SRC-LEG-US-MARKS"
+      ],
+      "note": "Protected NFL mark 'Super Bowl' requires legal review (onMention: legal_review)."
+    }
+  ],
+  "correct": [
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "breakfast is available for purchase (not included in standard rates)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no EV charging on site",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no club or executive lounge",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "The heated rooftop pool is open year-round",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "full-service spa",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://w-hotels.example/riverton/book",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-WRV-BOOK"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://w-hotels.example/riverton/dining",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-WRV-DINING"
+      ]
+    }
+  ]
+}

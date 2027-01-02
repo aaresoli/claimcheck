@@ -1,0 +1,174 @@
+{
+  "emailId": "HU-34",
+  "planted": [
+    {
+      "id": "HU-34-m1",
+      "errorType": "unsubstantiated_reference_price",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "(was €159 last month)",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LEG-EU-REFPRICE"
+      ],
+      "note": "EU price reduction / former-price claims require Legal review (SRC-LEG-EU-REFPRICE) and have no substantiation record."
+    },
+    {
+      "id": "HU-34-m2",
+      "errorType": "not_yet_valid",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "NOT_YET_VALID",
+      "spans": [
+        {
+          "part": "body",
+          "text": "January King rate is €119 per night",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RATE-CYL-KING-2701"
+      ],
+      "note": "SRC-RATE-CYL-KING-2701 publishWindow starts 2026-12-01; this email is sent 2026-11-19."
+    },
+    {
+      "id": "HU-34-m3",
+      "errorType": "wrong_offer_terms",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Stay even a single night with Winter City Break",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-CYL-WINTER"
+      ],
+      "note": "SRC-OFF-CYL-WINTER requires minNights: 2, not 1."
+    },
+    {
+      "id": "HU-34-m4",
+      "errorType": "no_source",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "NO_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "complimentary bike rental rack",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ],
+      "note": "bike_rental does not appear in SRC-FACT-CYL (neither available nor explicitly false)."
+    }
+  ],
+  "correct": [
+    {
+      "part": "body",
+      "text": "November–December King rate is €129 per night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYL-KING-2611"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "VAT included; the city tourist tax is paid at the hotel",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "book by 15 February; stays through 28 February",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYL-WINTER"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "two meeting rooms",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "fitness center open 6:00–23:00",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "mobility-accessible rooms (request at booking, no surcharge)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Breakfast buffet is available for purchase at The Bistro",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/lisbon-sample/reserve",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYL-BOOK"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "+351 21 000 0174",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYL-PHONE"
+      ]
+    }
+  ]
+}

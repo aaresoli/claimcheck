@@ -45,6 +45,8 @@ export interface EvalFile {
   holdoutQ?: EvalReport | null;
   /** Holdout R: blind, written after source linking and the stated-period date fix. */
   holdoutR?: EvalReport | null;
+  /** Holdout U: blind 40-email set written by Gemini Helium (rules-only scored once; model mode not yet run). */
+  holdoutU?: EvalReport | null;
 }
 
 /** The EvalFile key that holds each corpus set's report (the combined report is not a corpus set). */
@@ -68,6 +70,7 @@ export const EVAL_SET_KEY = {
   "holdout-p": "holdoutP",
   "holdout-q": "holdoutQ",
   "holdout-r": "holdoutR",
+  "holdout-u": "holdoutU",
 } as const satisfies Record<CorpusSet, keyof EvalFile>;
 export type EvalSetKey = (typeof EVAL_SET_KEY)[CorpusSet];
 
@@ -200,6 +203,12 @@ export const loadHoldoutRFirstRun = () => readResult<FrozenFirstRun>("first-run-
 
 /** The same blind Holdout R scored once with the local model, the sentence pass and source linking, or null if not recorded. */
 export const loadHoldoutRLlmFirstRun = () => readResult<FrozenFirstRun>("first-run-r-llm.json");
+
+/**
+ * The frozen blind Holdout U result (Gemini Helium, 40 emails, 120 planted mistakes, 441 correct claims): scored once
+ * rules-only with no checker change. Model/GPU mode has not yet been run.
+ */
+export const loadHoldoutUFirstRun = () => readResult<FrozenFirstRun>("first-run-u.json");
 
 /** Committed first-run results (eval-results/first-runs.json), or null if the file is missing. */
 export function loadFirstRuns(): FirstRun[] | null {

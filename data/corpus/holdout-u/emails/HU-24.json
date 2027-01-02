@@ -1,0 +1,30 @@
+{
+  "id": "HU-24",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-airport",
+    "region": "US",
+    "audience": "Business travelers booking ahead",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "business",
+    "offerIntent": "Advance Purchase Saver",
+    "sendDate": "2026-12-02",
+    "bookingWindow": {
+      "start": "2026-12-02",
+      "end": "2027-02-20"
+    },
+    "stayWindow": {
+      "start": "2026-12-16",
+      "end": "2027-02-28"
+    }
+  },
+  "email": {
+    "subject": "Lock in 15% off early",
+    "preheader": "Advance Purchase Saver rewards planning at least 14 days ahead.",
+    "body": "Book ahead and keep your trip predictable.\n\nWith Advance Purchase Saver, save 15% when you book 14 or more days ahead (stays through March 31; book by February 28). Flexible cancellation up to 24 hours before arrival keeps your schedule stress-free.\n\nDecember rates are live: King $124 a night and Two Queens $134 a night, plus taxes. Planning a February trip? February King rooms are $129 a night, plus taxes.\n\nWe have four meeting rooms for up to 200 guests, six EV charging stations (charged by usage), and an indoor whirlpool next to the pool.\n\nCheck parking guide: https://courtyard.example/riverton-airport/parking-guide\nAdvance Purchase: https://courtyard.example/riverton-airport/offers/advance-purchase\n\nCourtyard Riverton Airport · 8 Runway Drive, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

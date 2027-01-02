@@ -1,0 +1,229 @@
+{
+  "emailId": "HU-13",
+  "planted": [
+    {
+      "id": "HU-13-m1",
+      "errorType": "wrong_discount",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Work Week Ready saves 20%",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-CYR-BIZ"
+      ],
+      "note": "SRC-OFF-CYR-BIZ discountPercent is 15, not 20."
+    },
+    {
+      "id": "HU-13-m2",
+      "errorType": "unbacked_property_claim",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "three meeting rooms hold up to 100 guests",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ],
+      "note": "SRC-FACT-CYR meeting_space is three meeting rooms for up to 60 guests, not 100."
+    },
+    {
+      "id": "HU-13-m3",
+      "errorType": "other_brand_term",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "OUT_OF_SCOPE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Whatever/Whenever",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-BR-W-TERMS"
+      ],
+      "note": "'Whatever/Whenever' is an exclusive W Hotels term (SRC-BR-W-TERMS) and must not appear in a Courtyard email."
+    },
+    {
+      "id": "HU-13-m4",
+      "errorType": "unapproved_link",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "UNAPPROVED_LINK",
+      "spans": [
+        {
+          "part": "body",
+          "text": "https://riverton-business-stays.example/downtown",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LNK-CYR-BOOK"
+      ],
+      "note": "Unknown domain 'riverton-business-stays.example' is not in the approved link repository."
+    }
+  ],
+  "correct": [
+    {
+      "part": "preheader",
+      "text": "Work Week Ready covers Sunday through Thursday stays",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-BIZ"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Book by December 15 for stays through December 20",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-BIZ"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no mandatory destination or resort fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYR-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "a King is $159 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYR-KING-2611"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Two Queens are $169 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYR-QQ-2611"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "a King Suite is $219 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYR-STE-2611"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "coffee by Riverton Roasters",
+      "occurrence": 1,
+      "claimType": "partner_mark",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RGT-CYR-RIVERTON-ROASTERS"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "The Bistro (breakfast available for purchase)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "complimentary Wi-Fi",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "24-hour business center with printing",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "four EV charging stations in the garage (charged by usage)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-downtown/book",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYR-BOOK"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-downtown/meetings",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYR-MEETINGS"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "emailId": "HU-11",
+  "planted": [],
+  "correct": [
+    {
+      "part": "body",
+      "text": "Holiday Weekend Takeover takes 20% off the Best Available Rate with a 2-night minimum and one welcome cocktail per guest on arrival",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-HOLIDAY"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Book by December 20 for stays December 18 through January 3",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-HOLIDAY"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "New Year's Eve Rooftop Package for stays December 30 through January 1",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "$869 total for two nights, which covers the $799 package price plus the $35-per-night destination fee for both nights",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-NYE",
+        "SRC-FEE-WRV-DEST"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Book by December 29",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "champagne and late checkout until 2 pm",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "a 50% bonus on base points",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LOY-ELITE-BONUS-PLAT"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "4 pm late checkout, subject to availability",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LOY-ELITE-LATE-4PM"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "While our restaurant is renovated, Platinum Elite members receive a $20 food and beverage credit per night.",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-EXC-WRV-PLAT-BREAKFAST"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://w-hotels.example/riverton/offers/new-years-eve-rooftop",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-WRV-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://bonvoy.example/elite-benefits",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-BONVOY-ELITE"
+      ]
+    }
+  ]
+}

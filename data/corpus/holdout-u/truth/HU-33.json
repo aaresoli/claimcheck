@@ -1,0 +1,197 @@
+{
+  "emailId": "HU-33",
+  "planted": [
+    {
+      "id": "HU-33-m1",
+      "errorType": "wrong_amount",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "€279",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-CYL-NYE"
+      ],
+      "note": "SRC-OFF-CYL-NYE packagePrice is €299 for 2 nights, not €279."
+    },
+    {
+      "id": "HU-33-m2",
+      "errorType": "wrong_tax_statement",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "No extra city tax to pay at the hotel",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYL",
+        "SRC-OFF-CYL-NYE"
+      ],
+      "note": "SRC-FACT-CYL approvedPhrase: 'VAT included; the city tourist tax is paid at the hotel'."
+    },
+    {
+      "id": "HU-33-m3",
+      "errorType": "unsubstantiated_scarcity",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Hurry, only 3 rooms left",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LEG-EU-UCPD"
+      ],
+      "note": "EU UCPD (SRC-LEG-EU-UCPD) requires Legal review for scarcity claims."
+    },
+    {
+      "id": "HU-33-m4",
+      "errorType": "unapproved_link",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "UNAPPROVED_LINK",
+      "spans": [
+        {
+          "part": "body",
+          "text": "reservations@courtyard-lisboa.example",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LNK-CYL-EMAIL"
+      ],
+      "note": "Contact email uses unknown domain 'courtyard-lisboa.example'. Registered address is lisbon.sample@courtyard.example."
+    }
+  ],
+  "correct": [
+    {
+      "part": "preheader",
+      "text": "Two nights with daily breakfast and sparkling wine, 30 December to 1 January",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYL-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "two nights for two with daily breakfast and a bottle of sparkling wine",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYL-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "stays 30 December to 1 January",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYL-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Book by 29 December",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYL-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "20-minute drive from Lisbon Airport",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "12 minutes on foot from Lisbon city centre",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "complimentary Wi-Fi throughout the hotel",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "fitness center open 6:00–23:00",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "laundry and pressing service (charged)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Mobile Key in the Marriott Bonvoy app",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/lisbon-sample/offers/new-year",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYL-NYE"
+      ]
+    }
+  ]
+}

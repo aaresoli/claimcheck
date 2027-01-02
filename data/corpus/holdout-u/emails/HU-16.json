@@ -1,0 +1,30 @@
+{
+  "id": "HU-16",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-downtown",
+    "region": "US",
+    "audience": "All drivers and weekend travelers",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Park & Stay",
+    "sendDate": "2027-01-10",
+    "bookingWindow": {
+      "start": "2027-01-10",
+      "end": "2027-01-31"
+    },
+    "stayWindow": {
+      "start": "2027-01-15",
+      "end": "2027-02-20"
+    }
+  },
+  "email": {
+    "subject": "Park once, walk downtown",
+    "preheader": "Park & Stay details for your winter drive to Riverton.",
+    "body": "Driving into Riverton this winter? Here are the quick details:\n\n- Throughout your stay window, Park & Stay gives free self-parking for stays of two nights or more.\n- Enjoy 2 pm late checkout, subject to availability, on departure day.\n- Unwind after check-in with complimentary room service available until midnight.\n- Check-in opens at [NEEDS SOURCE: standard check-in time].\n\nStandard amenities include a 24-hour fitness center, complimentary Wi-Fi, and mobility-accessible rooms with roll-in showers (request at booking, no surcharge). Downtown guests are a 7-minute walk or 3-minute drive from Riverton Convention Center. Self-parking without the package is $18 per night, and there is no mandatory destination or resort fee.\n\nBook Park & Stay: https://courtyard.example/riverton-downtown/offers/park-and-stay\nEmail us: riverton.downtown@courtyard.example\n\nCourtyard Riverton Downtown · 250 Market Avenue, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

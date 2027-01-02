@@ -1,0 +1,30 @@
+{
+  "id": "HU-10",
+  "kind": "control",
+  "brandId": "w-hotels",
+  "campaign": {
+    "brandId": "w-hotels",
+    "propertyId": "w-riverton",
+    "region": "US",
+    "audience": "Riverton weekend travelers",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Winter WET Deck Sessions",
+    "sendDate": "2026-11-18",
+    "bookingWindow": {
+      "start": "2026-11-18",
+      "end": "2026-11-29"
+    },
+    "stayWindow": {
+      "start": "2026-11-20",
+      "end": "2026-11-30"
+    }
+  },
+  "email": {
+    "subject": "Turn up the rooftop heat",
+    "preheader": "Saturdays in November: heated pool, live DJ sets and all-in rates.",
+    "body": "November hits different from the roof. Every Saturday during Winter WET Deck Sessions, step into the heated rooftop pool, catch live DJ sets and enjoy one welcome cocktail per hotel guest. Studio Noir holds the decks through December 31.\n\nStraight-up November pricing, the $35 per night destination fee already folded in: a Wonderful King is $324 a night, a Fabulous King is $374 a night, and a Spectacular Suite is $684 a night, plus taxes.\n\nUpstairs, bath amenities by Maison Verde are waiting. Around the hotel: Wi-Fi costs nothing, the fitness studio stays open 24 hours, and Whatever/Whenever handles requests 24/7. Valet parking is $55 per night, and the hotel buys 100% renewable electricity through December 31, 2026.\n\nBook your stay: https://w-hotels.example/riverton/book\nOffer details: https://w-hotels.example/riverton/offers/winter-wet-deck-sessions\nMarriott Bonvoy terms: https://bonvoy.example/terms\n\nW Riverton · 100 Harbor Street, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

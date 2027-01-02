@@ -1,0 +1,30 @@
+{
+  "id": "HU-28",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-airport",
+    "region": "US",
+    "audience": "Marriott Bonvoy members",
+    "audienceSegment": {
+      "kind": "members"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Winter Double Up preview",
+    "sendDate": "2026-11-20",
+    "bookingWindow": {
+      "start": "2026-11-20",
+      "end": "2026-12-30"
+    },
+    "stayWindow": {
+      "start": "2026-12-01",
+      "end": "2026-12-31"
+    }
+  },
+  "email": {
+    "subject": "Between flights and family visits",
+    "preheader": "December rates are open now at Courtyard Riverton Airport.",
+    "body": "Give yourself breathing room before the next boarding call.\n\nOur indoor heated pool stays open 24 hours a day so you can unwind after late arrivals. Bath amenities by Maison Verde are stocked in every room.\n\nRegister for Winter Double Up to earn 2X base points on qualifying stays January 11 through February 28. Next shuttle departure runs every [NEEDS SOURCE: exact shuttle departure minutes].\n\nDecember rates: King $124 a night and Two Queens $134 a night, plus taxes. There is no kids club, no concierge and no room service. Grab snacks anytime at The Market (24/7, charged), and wash clothes in our coin-operated guest laundry room.\n\nHome page: https://courtyard.example/riverton-airport\nEmail the desk: riverton.airport@courtyard.example\n\nCourtyard Riverton Airport · 8 Runway Drive, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

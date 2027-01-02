@@ -1,0 +1,164 @@
+{
+  "emailId": "HU-37",
+  "planted": [
+    {
+      "id": "HU-37-m1",
+      "errorType": "wrong_location",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "5 minutes on foot",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ],
+      "note": "SRC-FACT-CYL lists Lisbon city center as walkMinutes: 12, not 5."
+    },
+    {
+      "id": "HU-37-m2",
+      "errorType": "unsubstantiated_review",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "4.8 out of 5 stars",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LEG-EU-UCPD"
+      ],
+      "note": "EU UCPD (SRC-LEG-EU-UCPD) requires Legal review for review ratings."
+    },
+    {
+      "id": "HU-37-m3",
+      "errorType": "wrong_property_scope",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "OUT_OF_SCOPE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "coffee by Riverton Roasters",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RGT-CYR-RIVERTON-ROASTERS"
+      ],
+      "note": "SRC-RGT-CYR-RIVERTON-ROASTERS is scoped to Courtyard Riverton Downtown (US) only, not Lisbon (EU)."
+    },
+    {
+      "id": "HU-37-m4",
+      "errorType": "protected_mark",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "World Cup watch party",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RGT-MRK-WORLD-CUP",
+        "SRC-LEG-EU-MARKS"
+      ],
+      "note": "Protected FIFA mark 'World Cup' requires legal review (onMention: legal_review)."
+    }
+  ],
+  "correct": [
+    {
+      "part": "body",
+      "text": "Winter City Break for 15% off stays of two nights or more",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYL-WINTER"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "book by 15 February; stays through 28 February",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYL-WINTER"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "tile workshop with Casa Azul",
+      "occurrence": 1,
+      "claimType": "partner_mark",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RGT-CYL-CASA-AZUL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "January King rooms are €119 per night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYL-KING-2701"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "VAT included; the city tourist tax is paid at the hotel",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "No mandatory resort fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYL-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/lisbon-sample/offers/winter-city-break",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYL-WINTER"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://bonvoy.example/join",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-BONVOY-JOIN"
+      ]
+    }
+  ]
+}

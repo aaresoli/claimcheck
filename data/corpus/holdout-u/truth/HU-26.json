@@ -1,0 +1,153 @@
+{
+  "emailId": "HU-26",
+  "planted": [
+    {
+      "id": "HU-26-m1",
+      "errorType": "wrong_amount",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "3X base points",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LOY-2X-HOLIDAY"
+      ],
+      "note": "SRC-LOY-2X-HOLIDAY multiplier is 2 (2X points), not 3X."
+    },
+    {
+      "id": "HU-26-m2",
+      "errorType": "wrong_amount",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "$50 cleaning fee per stay",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FEE-CYA-PET",
+        "SRC-FACT-CYA"
+      ],
+      "note": "SRC-FEE-CYA-PET and SRC-FACT-CYA specify $75 cleaning fee per stay, not $50."
+    },
+    {
+      "id": "HU-26-m3",
+      "errorType": "other_brand_term",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "OUT_OF_SCOPE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "W Lounge",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-BR-W-TERMS"
+      ],
+      "note": "'W Lounge' is an exclusive W Hotels brand term (SRC-BR-W-TERMS) and must not appear in a Courtyard email."
+    },
+    {
+      "id": "HU-26-m4",
+      "errorType": "unapproved_link",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "UNAPPROVED_LINK",
+      "spans": [
+        {
+          "part": "body",
+          "text": "https://airport-stays-deals.example/holiday",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LNK-CYA-BOOK"
+      ],
+      "note": "Unknown domain 'airport-stays-deals.example' is not in the approved link repository."
+    }
+  ],
+  "correct": [
+    {
+      "part": "body",
+      "text": "The Bistro for breakfast (available for purchase)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "December King rooms are $124 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYA-KING-2612"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Two Queens are $134 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYA-QQ-2612"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no valet service and no spa on site",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "airport shuttle is complimentary and runs 4:30 am to midnight every 30 minutes",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-airport/book",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYA-BOOK"
+      ]
+    }
+  ]
+}

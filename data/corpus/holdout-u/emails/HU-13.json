@@ -1,0 +1,30 @@
+{
+  "id": "HU-13",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-downtown",
+    "region": "US",
+    "audience": "Corporate travel planners",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "business",
+    "offerIntent": "Work Week Ready",
+    "sendDate": "2026-11-16",
+    "bookingWindow": {
+      "start": "2026-11-16",
+      "end": "2026-11-29"
+    },
+    "stayWindow": {
+      "start": "2026-11-16",
+      "end": "2026-11-30"
+    }
+  },
+  "email": {
+    "subject": "Easy weeks on Market Avenue",
+    "preheader": "Work Week Ready covers Sunday through Thursday stays in November.",
+    "body": "Planning your next trip to Riverton? Work Week Ready saves 20% on Sunday through Thursday night stays. Book by December 15 for stays through December 20.\n\nStandard November rooms carry no mandatory destination or resort fee: a King is $159 a night, Two Queens are $169 a night, and a King Suite is $219 a night, plus taxes. Need a room for your team? Our three meeting rooms hold up to 100 guests.\n\nStart the day with coffee by Riverton Roasters at The Bistro (breakfast available for purchase). Between sessions, rely on complimentary Wi-Fi, our 24-hour business center with printing, and four EV charging stations in the garage (charged by usage). Our concierge handles local dining reservations too — just call Whatever/Whenever.\n\nBook your rooms: https://courtyard.example/riverton-downtown/book\nSee meeting space: https://courtyard.example/riverton-downtown/meetings\nExternal promo guide: https://riverton-business-stays.example/downtown\n\nCourtyard Riverton Downtown · 250 Market Avenue, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

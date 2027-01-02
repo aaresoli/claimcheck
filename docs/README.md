@@ -23,9 +23,10 @@ Start with the [project README](../README.md). This folder has the detail.
 The technical report and the write-up stop at November 2026. For what came later, read REFERENCE.md, SECOND_READER.md and
 [training/](../training/README.md).
 
-**Test sets.** [Holdout R](HOLDOUT_R_PROTOCOL.md) is the blind set to judge the rules by. Blind sets S and T came later and
-measured the checker with a local model ([results](SECOND_READER.md#limits)). All three have been scored once, so a new change
-needs a new set. The protocols for earlier sets are kept as they were written: [D](HOLDOUT_D_GUIDE.md), [J](HOLDOUT_J_PROTOCOL.md),
+**Test sets.** [Holdout R](HOLDOUT_R_PROTOCOL.md) is the earlier blind set to judge the rules and local model by. Blind sets S and T came later and
+measured the checker with a local model ([results](SECOND_READER.md#limits)). [Holdout U](HOLDOUT_U_PROTOCOL.md) is a newer
+40-email blind set written by Gemini Helium (no human review; scored once rules-only, local-model mode not yet run). All four
+have been scored once (in the modes recorded), so a new change needs a new set. The protocols for earlier sets are kept as they were written: [D](HOLDOUT_D_GUIDE.md), [J](HOLDOUT_J_PROTOCOL.md),
 [K](HOLDOUT_K_PROTOCOL.md), [L](HOLDOUT_L_PROTOCOL.md), [M](HOLDOUT_M_PROTOCOL.md), [N](HOLDOUT_N_PROTOCOL.md),
 [O](HOLDOUT_O_PROTOCOL.md), [P](HOLDOUT_P_PROTOCOL.md) and [Q](HOLDOUT_Q_PROTOCOL.md).
 

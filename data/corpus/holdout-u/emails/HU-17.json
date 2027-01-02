@@ -1,0 +1,30 @@
+{
+  "id": "HU-17",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-downtown",
+    "region": "US",
+    "audience": "Extended-stay guests",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "business",
+    "offerIntent": "Extended Stay Saver",
+    "sendDate": "2026-11-18",
+    "bookingWindow": {
+      "start": "2026-11-18",
+      "end": "2026-12-15"
+    },
+    "stayWindow": {
+      "start": "2026-11-20",
+      "end": "2026-12-20"
+    }
+  },
+  "email": {
+    "subject": "Stay longer, pay less",
+    "preheader": "Extended Stay Saver rewards longer visits before December 20.",
+    "body": "Have a project running past midweek? Extended Stay Saver gives you your third night free with a 2-night minimum when you book by December 15 for stays through December 20.\n\nTake a quick break during the week with Lounge Social Hour two-for-one cocktails every evening. Looking for a warm-weather follow-up? Our Spring Break Family Deal takes 20% off March stays.\n\nBring your laptop and pack light: complimentary Wi-Fi covers the whole property, a coin-operated guest laundry room is on site, and Mobile Key works through the Marriott Bonvoy app. No valet service and no airport shuttle — self-parking is $18 per night, and the airport is a 20-minute drive.\n\nCompare our November King rate ($159 a night, plus taxes) — guaranteed lowest price in downtown Riverton.\n\nBook direct: https://courtyard.example/riverton-downtown/book\nHome page: https://courtyard.example/riverton-downtown\n\nCourtyard Riverton Downtown · 250 Market Avenue, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

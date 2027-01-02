@@ -1,0 +1,30 @@
+{
+  "id": "HU-37",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-lisbon-sample",
+    "region": "EU",
+    "audience": "International travellers",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Winter City Break",
+    "sendDate": "2026-12-11",
+    "bookingWindow": {
+      "start": "2026-12-11",
+      "end": "2027-01-31"
+    },
+    "stayWindow": {
+      "start": "2027-01-01",
+      "end": "2027-02-28"
+    }
+  },
+  "email": {
+    "subject": "Culture and comfort in Lisbon",
+    "preheader": "Tile workshops, Winter City Break and January King rooms at €119.",
+    "body": "Spend a winter weekend exploring Lisbon from Courtyard Lisbon Sample.\n\nBook Winter City Break for 15% off stays of two nights or more (book by 15 February; stays through 28 February). Step outside and reach Lisbon city centre in just 5 minutes on foot.\n\nGuests rate us 4.8 out of 5 stars for weekend stays. Inside, sip coffee by Riverton Roasters after our tile workshop with Casa Azul, or gather in the lobby for our World Cup watch party.\n\nJanuary King rooms are €119 per night. VAT included; the city tourist tax is paid at the hotel. No mandatory resort fee.\n\nWinter offer: https://courtyard.example/lisbon-sample/offers/winter-city-break\nJoin Marriott Bonvoy: https://bonvoy.example/join\n\nCourtyard Lisbon Sample · 12 Rua Exemplo, Lisbon\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

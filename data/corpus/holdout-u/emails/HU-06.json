@@ -1,0 +1,30 @@
+{
+  "id": "HU-06",
+  "kind": "holdout",
+  "brandId": "w-hotels",
+  "campaign": {
+    "brandId": "w-hotels",
+    "propertyId": "w-riverton",
+    "region": "US",
+    "audience": "Marriott Bonvoy members",
+    "audienceSegment": {
+      "kind": "members"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Holiday Weekend Takeover",
+    "sendDate": "2026-12-05",
+    "bookingWindow": {
+      "start": "2026-12-05",
+      "end": "2026-12-20"
+    },
+    "stayWindow": {
+      "start": "2026-12-18",
+      "end": "2027-01-03"
+    }
+  },
+  "email": {
+    "subject": "Three days, loud and easy",
+    "preheader": "Plan December 18 through January 3 at W Riverton.",
+    "body": "Friday. Check in with Mobile Key, drop the bags and head for our heated rooftop pool. If you missed last week, good news: our Black Friday Flash Sale is still open for 30% off through early winter.\n\nSaturday. Take a city bike between 8 am and 8 pm, then come back for DJ sets in the W Lounge from 9 pm (no cover charge for hotel guests). Earn Starwood Preferred Guest points on every round of weekend plans.\n\nSunday. Map out your next getaway — Valentine's Weekend Escape brings champagne and an upgrade subject to availability. Feel good about booking a carbon-neutral stay along the harbor.\n\nMarriott Bonvoy members who register for Holiday Double Points by December 15 earn 2X base points on qualifying stays through January 10. A mandatory $35 per night destination fee applies, plus taxes.\n\nBook direct: https://w-hotels.example/riverton/book\nJoin or manage points: https://bonvoy.example/terms\n\nW Riverton · 100 Harbor Street, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

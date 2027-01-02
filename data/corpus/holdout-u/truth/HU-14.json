@@ -1,0 +1,190 @@
+{
+  "emailId": "HU-14",
+  "planted": [
+    {
+      "id": "HU-14-m1",
+      "errorType": "source_conflict",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "SOURCE_CONFLICT",
+      "spans": [
+        {
+          "part": "body",
+          "text": "$399",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-CYR-HOLFAM-A",
+        "SRC-OFF-CYR-HOLFAM-B"
+      ],
+      "note": "Two approved in-scope sources conflict on Holiday Family Getaway package price: $399 (HOLFAM-A) vs $429 (HOLFAM-B)."
+    },
+    {
+      "id": "HU-14-m2",
+      "errorType": "draft_source",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "NOT_YET_VALID",
+      "spans": [
+        {
+          "part": "body",
+          "text": "December King rate is $149 a night",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RATE-CYR-KING-2612"
+      ],
+      "note": "SRC-RATE-CYR-KING-2612 has status 'draft' and awaits approval from the owner's revenue manager."
+    },
+    {
+      "id": "HU-14-m3",
+      "errorType": "retired_source",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "EXPIRED",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Fall weekday King rate at $179 a night",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RATE-CYR-FALL-RET"
+      ],
+      "note": "SRC-RATE-CYR-FALL-RET was retired on 2026-10-05 and its windows ended 2026-11-15."
+    },
+    {
+      "id": "HU-14-m4",
+      "errorType": "unsubstantiated_review",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "rated 4.9 stars on Tripadvisor",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LEG-US-REVIEWS",
+        "SRC-RGT-BRD-TRIPADVISOR"
+      ],
+      "note": "Unsubstantiated consumer review rating under FTC 16 CFR Part 465 (and mentions protected brand Tripadvisor)."
+    }
+  ],
+  "correct": [
+    {
+      "part": "preheader",
+      "text": "Holiday Family Getaway includes two nights and daily breakfast for two",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-HOLFAM-A",
+        "SRC-OFF-CYR-HOLFAM-B"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "two nights and daily breakfast for two at The Bistro",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-HOLFAM-A",
+        "SRC-OFF-CYR-HOLFAM-B"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Book by December 27 for stays December 18 through January 3",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-HOLFAM-A",
+        "SRC-OFF-CYR-HOLFAM-B"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no pool and no spa on site",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no mandatory destination or resort fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYR-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "The Market offers 24/7 grab-and-go snacks and drinks (charged)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "self-parking is $18 per night",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYR-PARK"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-downtown/book",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYR-BOOK"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "+1 312-555-0152",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYR-PHONE"
+      ]
+    }
+  ]
+}

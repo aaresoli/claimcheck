@@ -1,0 +1,30 @@
+{
+  "id": "HU-40",
+  "kind": "control",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-lisbon-sample",
+    "region": "EU",
+    "audience": "Marriott Bonvoy members",
+    "audienceSegment": {
+      "kind": "members"
+    },
+    "travelerProfile": "business",
+    "offerIntent": "Winter City Break",
+    "sendDate": "2027-01-12",
+    "bookingWindow": {
+      "start": "2027-01-12",
+      "end": "2027-02-15"
+    },
+    "stayWindow": {
+      "start": "2027-01-12",
+      "end": "2027-02-28"
+    }
+  },
+  "email": {
+    "subject": "Winter stays in Lisbon, simplified",
+    "preheader": "King rooms from €119 per night and 15% off two-night stays.",
+    "body": "Start the year in Lisbon with everything you need to work and rest.\n\nJanuary–March King rooms are €119 per night. VAT included; the city tourist tax is paid at the hotel. There is no mandatory resort fee.\n\nStaying longer? Winter City Break takes 15% off stays of two nights or more (book by 15 February; stays through 28 February). Signed-in Marriott Bonvoy members also save 10% with Member Rate when booking direct.\n\nOn site: complimentary Wi-Fi, two meeting rooms, a fitness center open 6:00–23:00, and breakfast buffet available for purchase at The Bistro. Laundry and pressing service is available (charged), and Mobile Key works in the Marriott Bonvoy app.\n\nReserve direct: https://courtyard.example/lisbon-sample/reserve\nMember Rates: https://bonvoy.example/member-rates\nCall us: +351 21 000 0174\n\nCourtyard Lisbon Sample · 12 Rua Exemplo, Lisbon\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

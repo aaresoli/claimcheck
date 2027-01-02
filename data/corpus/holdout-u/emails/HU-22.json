@@ -1,0 +1,30 @@
+{
+  "id": "HU-22",
+  "kind": "control",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-downtown",
+    "region": "US",
+    "audience": "Marriott Bonvoy members",
+    "audienceSegment": {
+      "kind": "members"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Spring Getaway Bonus",
+    "sendDate": "2027-02-20",
+    "bookingWindow": {
+      "start": "2027-02-20",
+      "end": "2027-02-27"
+    },
+    "stayWindow": {
+      "start": "2027-02-20",
+      "end": "2027-02-28"
+    }
+  },
+  "email": {
+    "subject": "Spring plans start with 2,500 points",
+    "preheader": "Courtyard Riverton Downtown joins Spring Getaway Bonus.",
+    "body": "Early spring is a good excuse to visit Riverton.\n\nCourtyard Riverton Downtown is participating in Spring Getaway Bonus. Marriott Bonvoy members who register and book by April 28 earn 2,500 bonus points per stay of two nights or more, for stays March 1 through April 30.\n\nLooking at February first? King rooms are $129 a night, plus taxes, with no mandatory resort or destination fee. Or plan ahead for Spring Break Family Deal (20% off stays March 1 through April 15; book by April 10).\n\nEvery stay includes complimentary Wi-Fi, 24-hour fitness center access, and four EV charging stations in the garage (charged by usage). Our guest laundry room is coin-operated, and we are a 20-minute drive from the airport.\n\nRegister for bonus points: https://bonvoy.example/promotions/spring-getaway-bonus\nBook your stay: https://courtyard.example/riverton-downtown/book\nEmail our team: riverton.downtown@courtyard.example\n\nCourtyard Riverton Downtown · 250 Market Avenue, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

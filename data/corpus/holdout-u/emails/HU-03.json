@@ -1,0 +1,30 @@
+{
+  "id": "HU-03",
+  "kind": "holdout",
+  "brandId": "w-hotels",
+  "campaign": {
+    "brandId": "w-hotels",
+    "propertyId": "w-riverton",
+    "region": "US",
+    "audience": "Marriott Bonvoy members",
+    "audienceSegment": {
+      "kind": "members"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "New Year's Eve Rooftop Package",
+    "sendDate": "2026-11-18",
+    "bookingWindow": {
+      "start": "2026-11-18",
+      "end": "2026-12-29"
+    },
+    "stayWindow": {
+      "start": "2026-12-30",
+      "end": "2027-01-01"
+    }
+  },
+  "email": {
+    "subject": "Midnight belongs above the harbor",
+    "preheader": "Two nights, champagne and a fresh start at W Riverton.",
+    "body": "Ten seconds left on 2026. You could watch from a crowded sidewalk, or you could step onto the heated rooftop pool deck with champagne already poured.\n\nOur New Year's Eve Rooftop Package runs December 30 through January 1 at $799 for two nights, plus taxes. Book by December 29. Sleep in afterward with late checkout until 3 pm.\n\nComing in earlier next month? December Wonderful King rates start at $364 a night, including the $35 destination fee, plus taxes.\n\nStart the morning with breakfast at The Bistro, then walk one minute to the waterfront. In-room dining runs 24 hours (charged), and Studio Noir brings DJ residency energy to the lounge through December 31.\n\nLock in your New Year's stay: https://w-hotels.example/riverton/offers/new-years-eve-rooftop\nEmail us: riverton.reservations@w-hotels.example\n\nW Riverton · 100 Harbor Street, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

@@ -1,0 +1,209 @@
+{
+  "emailId": "HU-03",
+  "planted": [
+    {
+      "id": "HU-03-m1",
+      "errorType": "missing_fee_disclosure",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "FEE_DISCLOSURE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "$799 for two nights",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-WRV-NYE",
+        "SRC-FEE-WRV-DEST",
+        "SRC-LEG-US-FTC-FEES"
+      ],
+      "note": "NYE package is $799 for 2 nights, destination fee charged separately ($35 x 2 = $70). FTC rule requires total ($869)."
+    },
+    {
+      "id": "HU-03-m2",
+      "errorType": "wrong_offer_terms",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "late checkout until 3 pm",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-WRV-NYE"
+      ],
+      "note": "SRC-OFF-WRV-NYE terms specify late checkout until 2 pm, not 3 pm."
+    },
+    {
+      "id": "HU-03-m3",
+      "errorType": "draft_source",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "NOT_YET_VALID",
+      "spans": [
+        {
+          "part": "body",
+          "text": "December Wonderful King rates start at $364 a night",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RATE-WRV-STD-2612"
+      ],
+      "note": "SRC-RATE-WRV-STD-2612 ($329 + $35 fee = $364) has status 'draft' and is pending approval."
+    },
+    {
+      "id": "HU-03-m4",
+      "errorType": "other_brand_term",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "OUT_OF_SCOPE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "The Bistro",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-BR-CY-TERMS"
+      ],
+      "note": "'The Bistro' is an exclusive Courtyard brand term (SRC-BR-CY-TERMS) and must not appear in a W Hotels email."
+    }
+  ],
+  "correct": [
+    {
+      "part": "preheader",
+      "text": "Two nights, champagne",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "heated rooftop pool",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "champagne",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "December 30 through January 1",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Book by December 29",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "including the $35 destination fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-WRV-DEST"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "one minute to the waterfront",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "In-room dining runs 24 hours (charged)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Studio Noir brings DJ residency energy to the lounge through December 31",
+      "occurrence": 1,
+      "claimType": "partner_mark",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RGT-WRV-STUDIO-NOIR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://w-hotels.example/riverton/offers/new-years-eve-rooftop",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-WRV-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "riverton.reservations@w-hotels.example",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-WRV-EMAIL"
+      ]
+    }
+  ]
+}

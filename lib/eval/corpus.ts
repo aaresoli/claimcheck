@@ -116,9 +116,40 @@ export const CorpusEmail = z.object({
 });
 export type CorpusEmail = z.infer<typeof CorpusEmail>;
 
+/**
+ * Aliases used by blind sets written without reading ErrorType (Holdout U). Applied on load so the sealed JSON files
+ * keep their original SHA-256 unchanged.
+ */
+const ERROR_TYPE_ALIASES: Record<string, ErrorType> = {
+  wrong_offer_terms: "offer_terms_violation",
+  wrong_amount: "wrong_price",
+  wrong_rate: "wrong_price",
+  draft_source: "not_yet_valid_offer",
+  not_yet_valid: "not_yet_valid_offer",
+  protected_mark: "unlicensed_mark",
+  audience_mismatch: "audience_not_eligible",
+  wrong_property_scope: "out_of_scope_offer",
+  no_source: "fabricated_claim",
+  wrong_discount: "wrong_percent_or_multiplier",
+  wrong_date: "past_deadline",
+  retired_brand_term: "other_brand_term",
+  unsubstantiated_environmental: "unsubstantiated_superlative",
+  unsubstantiated_guarantee: "unsubstantiated_superlative",
+  wrong_location: "unbacked_location_claim",
+  unsubstantiated_scarcity: "false_urgency",
+  partial_coverage: "stay_dates_outside_window",
+  unsubstantiated_review: "unsubstantiated_review_claim",
+  wrong_renovation: "unbacked_property_claim",
+  unregistered_contact: "unapproved_contact",
+  wrong_tax_statement: "false_tax_claim",
+  unsubstantiated_reference_price: "fictitious_reference_price",
+  active_exception: "exception_overridden_perk",
+  source_conflict: "conflicting_sources",
+};
+
 export const PlantedMistake = z.object({
   id: z.string(),
-  errorType: ErrorType,
+  errorType: z.preprocess((v) => (typeof v === "string" && v in ERROR_TYPE_ALIASES ? ERROR_TYPE_ALIASES[v] : v), ErrorType),
   expectedVerdict: Verdict.exclude(["PASS"]),
   expectedReason: ReasonCode,
   /** One mistake can appear in several places (e.g., subject and body); caught if any span is flagged. */
@@ -142,9 +173,9 @@ export interface CorpusItem {
   truth: GroundTruth;
 }
 
-export type CorpusSet = "main" | "holdout" | "holdout-b" | "holdout-c" | "v2" | "holdout-v2" | "holdout-e" | "holdout-f" | "holdout-d" | "holdout-i" | "holdout-j" | "holdout-k" | "holdout-l" | "holdout-m" | "holdout-n" | "holdout-o" | "holdout-p" | "holdout-q" | "holdout-r";
+export type CorpusSet = "main" | "holdout" | "holdout-b" | "holdout-c" | "v2" | "holdout-v2" | "holdout-e" | "holdout-f" | "holdout-d" | "holdout-i" | "holdout-j" | "holdout-k" | "holdout-l" | "holdout-m" | "holdout-n" | "holdout-o" | "holdout-p" | "holdout-q" | "holdout-r" | "holdout-u";
 export const ORIGINAL_SIX_SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2"];
-export const ALL_CORPUS_SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2", "holdout-e", "holdout-f", "holdout-d", "holdout-i", "holdout-j", "holdout-k", "holdout-l", "holdout-m", "holdout-n", "holdout-o", "holdout-p", "holdout-q", "holdout-r"];
+export const ALL_CORPUS_SETS: CorpusSet[] = ["main", "v2", "holdout", "holdout-b", "holdout-c", "holdout-v2", "holdout-e", "holdout-f", "holdout-d", "holdout-i", "holdout-j", "holdout-k", "holdout-l", "holdout-m", "holdout-n", "holdout-o", "holdout-p", "holdout-q", "holdout-r", "holdout-u"];
 
 /** The project's one clean blind set: scored once and reported as it comes out (never tuned against). Its per-email
  * results are counted, not read: the /evaluate page and every export show its totals only (see stripBlind). */

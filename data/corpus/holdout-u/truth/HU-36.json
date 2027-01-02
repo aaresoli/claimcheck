@@ -1,0 +1,174 @@
+{
+  "emailId": "HU-36",
+  "planted": [
+    {
+      "id": "HU-36-m1",
+      "errorType": "unsubstantiated_superlative",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Portugal's finest midscale hotel",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LEG-EU-UCPD"
+      ],
+      "note": "EU UCPD (SRC-LEG-EU-UCPD) requires Legal review for superlative claims."
+    },
+    {
+      "id": "HU-36-m2",
+      "errorType": "wrong_date",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "book by 22 December",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LOY-2X-HOLIDAY"
+      ],
+      "note": "SRC-LOY-2X-HOLIDAY bookingWindow.end is 2026-12-15, not 22 December."
+    },
+    {
+      "id": "HU-36-m3",
+      "errorType": "wrong_offer_terms",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "No registration is needed",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LOY-2X-HOLIDAY"
+      ],
+      "note": "SRC-LOY-2X-HOLIDAY conditions explicitly require registration ('Registration required')."
+    },
+    {
+      "id": "HU-36-m4",
+      "errorType": "perk_not_offered",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "rooftop bar and lounge",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ],
+      "note": "SRC-FACT-CYL bar_lounge is available: false ('No separate bar or lounge')."
+    }
+  ],
+  "correct": [
+    {
+      "part": "body",
+      "text": "2X base points on qualifying stays through 10 January",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LOY-2X-HOLIDAY"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Superior Twin for €145 per night in December",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYL-TWIN-2611"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "a King room for €129 per night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYL-KING-2611"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "VAT included; the city tourist tax is paid at the hotel",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no pool, no spa and no valet service",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "complimentary Wi-Fi",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "mobility-accessible rooms (request at booking, no surcharge)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/lisbon-sample/reserve",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYL-BOOK"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://bonvoy.example/terms",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-BONVOY-TERMS"
+      ]
+    }
+  ]
+}
