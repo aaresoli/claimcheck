@@ -1,0 +1,30 @@
+{
+  "id": "HU-19",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-downtown",
+    "region": "US",
+    "audience": "All guests",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Weekend Recharge",
+    "sendDate": "2026-12-16",
+    "bookingWindow": {
+      "start": "2026-12-16",
+      "end": "2027-02-28"
+    },
+    "stayWindow": {
+      "start": "2027-01-08",
+      "end": "2027-02-28"
+    }
+  },
+  "email": {
+    "subject": "Easy weekends ahead",
+    "preheader": "Plan Friday or Saturday arrivals with breakfast and 1 pm checkout.",
+    "body": "Need a quiet break in January or February? Book Weekend Recharge with Thursday arrival (2-night minimum) for daily breakfast for two at The Bistro and 1 pm late checkout. Book by March 12.\n\nMissed autumn? Fall Into Savings still takes 25% off downtown stays. Also enjoy full in-room kitchens so you can cook at your own pace.\n\nJanuary King rooms are $139 a night and February King rooms are $129 a night, plus taxes, with no mandatory destination fee. We have no club lounge and no kids club, and pets are not permitted (service animals welcome).\n\nBook Downtown: https://courtyard.example/riverton-downtown/book\nCheck another option: https://w-hotels.example/riverton\n\nCourtyard Riverton Downtown · 250 Market Avenue, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

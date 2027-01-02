@@ -1,0 +1,160 @@
+{
+  "emailId": "HU-40",
+  "planted": [],
+  "correct": [
+    {
+      "part": "body",
+      "text": "January–March King rooms are €119 per night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYL-KING-2701"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "VAT included; the city tourist tax is paid at the hotel",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no mandatory resort fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYL-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Winter City Break takes 15% off stays of two nights or more (book by 15 February; stays through 28 February)",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYL-WINTER"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Signed-in Marriott Bonvoy members also save 10% with Member Rate when booking direct",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LOY-MEMBER-RATE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "complimentary Wi-Fi",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "two meeting rooms",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "fitness center open 6:00–23:00",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "breakfast buffet available for purchase at The Bistro",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Laundry and pressing service is available (charged)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Mobile Key works in the Marriott Bonvoy app",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/lisbon-sample/reserve",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYL-BOOK"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://bonvoy.example/member-rates",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-BONVOY-MEMBER-RATES"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "+351 21 000 0174",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYL-PHONE"
+      ]
+    }
+  ]
+}

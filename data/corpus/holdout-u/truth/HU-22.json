@@ -1,0 +1,149 @@
+{
+  "emailId": "HU-22",
+  "planted": [],
+  "correct": [
+    {
+      "part": "body",
+      "text": "Marriott Bonvoy members who register and book by April 28 earn 2,500 bonus points per stay of two nights or more, for stays March 1 through April 30",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LOY-ENT-SPRING"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "King rooms are $129 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYR-KING-2702"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no mandatory resort or destination fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYR-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Spring Break Family Deal (20% off stays March 1 through April 15; book by April 10)",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-SPRING"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "complimentary Wi-Fi",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "24-hour fitness center",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "four EV charging stations in the garage (charged by usage)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "guest laundry room is coin-operated",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "20-minute drive from the airport",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://bonvoy.example/promotions/spring-getaway-bonus",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-BONVOY-SPRING"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-downtown/book",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYR-BOOK"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "riverton.downtown@courtyard.example",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYR-EMAIL"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "HU-21",
+  "kind": "control",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-downtown",
+    "region": "US",
+    "audience": "Gold Elite members and above",
+    "audienceSegment": {
+      "kind": "min_tier",
+      "minTier": "Gold"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Weekend Recharge",
+    "sendDate": "2027-01-10",
+    "bookingWindow": {
+      "start": "2027-01-10",
+      "end": "2027-01-30"
+    },
+    "stayWindow": {
+      "start": "2027-01-10",
+      "end": "2027-01-31"
+    }
+  },
+  "email": {
+    "subject": "Two easy nights in Riverton",
+    "preheader": "Weekend Recharge pairs breakfast for two with 1 pm late checkout.",
+    "body": "Make your next weekend simple.\n\nWeekend Recharge covers Friday or Saturday arrivals with a 2-night minimum. It includes daily breakfast for two at The Bistro and 1 pm late checkout. Book by March 12 for stays January 8 through March 28.\n\nJanuary rates: King rooms are $139 a night and Two Queens are $145 a night, plus taxes, with no mandatory destination or resort fee. Parking for two nights or more is free with Park & Stay through January 31.\n\nAs a Gold Elite member, you earn a 25% bonus on base points and can ask for 2 pm late checkout, subject to availability, on eligible stays. Rooms come with complimentary Wi-Fi, and the 24-hour fitness center is ready anytime.\n\nBook Weekend Recharge: https://courtyard.example/riverton-downtown/offers/weekend-recharge\nPark & Stay: https://courtyard.example/riverton-downtown/offers/park-and-stay\nElite benefits: https://bonvoy.example/elite-benefits\n\nCourtyard Riverton Downtown · 250 Market Avenue, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

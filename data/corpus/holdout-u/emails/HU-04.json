@@ -1,0 +1,31 @@
+{
+  "id": "HU-04",
+  "kind": "holdout",
+  "brandId": "w-hotels",
+  "campaign": {
+    "brandId": "w-hotels",
+    "propertyId": "w-riverton",
+    "region": "US",
+    "audience": "Platinum Elite members and above",
+    "audienceSegment": {
+      "kind": "min_tier",
+      "minTier": "Platinum"
+    },
+    "travelerProfile": "business",
+    "offerIntent": "Lounge Social Hour",
+    "sendDate": "2026-11-20",
+    "bookingWindow": {
+      "start": "2026-11-20",
+      "end": "2026-11-29"
+    },
+    "stayWindow": {
+      "start": "2026-11-21",
+      "end": "2026-11-29"
+    }
+  },
+  "email": {
+    "subject": "Close the laptop at five",
+    "preheader": "Two-for-one house cocktails nightly from 5 to 7 pm, plus Platinum perks.",
+    "body": "Meetings done. Now claim your seat.\n\nLounge Social Hour serves two-for-one house cocktails daily from 5 to 7 pm. As a Platinum Elite guest, you earn a 50% bonus on base points and can ask for 4 pm late checkout, subject to availability.\n\nMornings are covered too: Platinum Elite members receive complimentary breakfast during every stay. Also skip the curb wait with complimentary self-parking right under the lobby.\n\nBack upstairs, brew your first cup on Nespresso machines in every room, then catch our 6-minute drive to the convention center. November Wonderful King rooms are $324 a night, including the $35 destination fee, plus taxes.\n\nPrivate lounge pass: https://riverton-vip.example/lounge-access\nCheck dining options: https://w-hotels.example/riverton/dining\n\nW Riverton · 100 Harbor Street, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

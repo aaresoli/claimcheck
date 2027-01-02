@@ -1,0 +1,194 @@
+{
+  "emailId": "HU-39",
+  "planted": [],
+  "correct": [
+    {
+      "part": "body",
+      "text": "New Year in Lisbon is €299 for two nights for two (stays 30 December to 1 January; book by 29 December)",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYL-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "daily breakfast and a bottle of sparkling wine",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYL-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "City tax paid at the hotel",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYL-NYE",
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Winter City Break offers 15% off stays of two nights or more (stays 1 November to 28 February; book by 15 February)",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYL-WINTER"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "a King room is €129 per night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYL-KING-2611"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "a Superior Twin is €145 per night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYL-TWIN-2611"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "VAT included; the city tourist tax is paid at the hotel",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "12 minutes on foot from Lisbon city centre",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "20-minute drive from Lisbon Airport",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "complimentary Wi-Fi",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "fitness center open 6:00–23:00",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "tile workshop with Casa Azul",
+      "occurrence": 1,
+      "claimType": "partner_mark",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RGT-CYL-CASA-AZUL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Underground parking is €15 per night",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no mandatory resort fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYL-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/lisbon-sample/offers/new-year",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYL-NYE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/lisbon-sample/offers/winter-city-break",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYL-WINTER"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "lisbon.sample@courtyard.example",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYL-EMAIL"
+      ]
+    }
+  ]
+}

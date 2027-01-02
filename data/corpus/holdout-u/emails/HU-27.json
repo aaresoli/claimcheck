@@ -1,0 +1,31 @@
+{
+  "id": "HU-27",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-airport",
+    "region": "US",
+    "audience": "Silver Elite members",
+    "audienceSegment": {
+      "kind": "min_tier",
+      "minTier": "Silver"
+    },
+    "travelerProfile": "business",
+    "offerIntent": "Winter Double Up",
+    "sendDate": "2026-12-09",
+    "bookingWindow": {
+      "start": "2026-12-09",
+      "end": "2027-01-30"
+    },
+    "stayWindow": {
+      "start": "2027-01-11",
+      "end": "2027-01-31"
+    }
+  },
+  "email": {
+    "subject": "Quick airport stays for Silver members",
+    "preheader": "Winter Double Up opens January 11 for registered members.",
+    "body": "Start January with an easier travel rhythm.\n\nAs a Silver Elite member, you earn a 10% bonus on base points — plus enjoy 2 pm late checkout, subject to availability, after morning meetings.\n\nJanuary King rooms are $119 a night (regularly $149), plus taxes, with no mandatory resort fee. Our guest rooms were completely renovated this year for quieter sleep.\n\nNeed to get downtown? We are a 10-minute drive from Riverton Convention Center. Register for Winter Double Up and book by February 20 for 2X base points on qualifying stays January 11 through February 28.\n\nRegister: https://bonvoy.example/promotions/winter-double-up\nCall us: +1 312-555-0163\n\nCourtyard Riverton Airport · 8 Runway Drive, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

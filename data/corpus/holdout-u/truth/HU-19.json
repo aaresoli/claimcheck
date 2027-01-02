@@ -1,0 +1,196 @@
+{
+  "emailId": "HU-19",
+  "planted": [
+    {
+      "id": "HU-19-m1",
+      "errorType": "wrong_offer_terms",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Thursday arrival",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-CYR-WEEKEND"
+      ],
+      "note": "SRC-OFF-CYR-WEEKEND conditions.arrivalDays are ['fri', 'sat'] only, not Thursday."
+    },
+    {
+      "id": "HU-19-m2",
+      "errorType": "expired_offer",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "EXPIRED",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Fall Into Savings still takes 25% off",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-CYR-FALL"
+      ],
+      "note": "SRC-OFF-CYR-FALL is retired (withdrawn 2026-10-05) and its windows ended 2026-11-15."
+    },
+    {
+      "id": "HU-19-m3",
+      "errorType": "perk_not_offered",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "full in-room kitchens",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ],
+      "note": "SRC-FACT-CYR kitchenette is available: false ('No in-room kitchens; microwaves on request')."
+    },
+    {
+      "id": "HU-19-m4",
+      "errorType": "unapproved_link",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "UNAPPROVED_LINK",
+      "spans": [
+        {
+          "part": "body",
+          "text": "https://w-hotels.example/riverton",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LNK-WRV-HOME"
+      ],
+      "note": "Link points to another brand's domain (w-hotels.example) inside a Courtyard email."
+    }
+  ],
+  "correct": [
+    {
+      "part": "preheader",
+      "text": "Friday or Saturday arrivals with breakfast and 1 pm checkout",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-WEEKEND"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "2-night minimum",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-WEEKEND"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "daily breakfast for two at The Bistro and 1 pm late checkout",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-WEEKEND"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Book by March 12",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-WEEKEND"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "January King rooms are $139 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYR-KING-2701"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "February King rooms are $129 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYR-KING-2702"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no mandatory destination fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYR-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no club lounge and no kids club",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "pets are not permitted (service animals welcome)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-downtown/book",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYR-BOOK"
+      ]
+    }
+  ]
+}

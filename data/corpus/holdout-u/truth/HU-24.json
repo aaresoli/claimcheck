@@ -1,0 +1,163 @@
+{
+  "emailId": "HU-24",
+  "planted": [
+    {
+      "id": "HU-24-m1",
+      "errorType": "wrong_offer_terms",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Flexible cancellation up to 24 hours before arrival",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-CYA-ADVANCE"
+      ],
+      "note": "SRC-OFF-CYA-ADVANCE conditions.refundable is false ('prepaid and non-refundable')."
+    },
+    {
+      "id": "HU-24-m2",
+      "errorType": "draft_source",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "NOT_YET_VALID",
+      "spans": [
+        {
+          "part": "body",
+          "text": "February King rooms are $129 a night",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RATE-CYA-KING-2702"
+      ],
+      "note": "SRC-RATE-CYA-KING-2702 has status 'draft' and publishWindow starts 2026-12-15."
+    },
+    {
+      "id": "HU-24-m3",
+      "errorType": "unbacked_property_claim",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "four meeting rooms for up to 200 guests",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ],
+      "note": "SRC-FACT-CYA meeting_space is four meeting rooms for up to 120 guests, not 200."
+    },
+    {
+      "id": "HU-24-m4",
+      "errorType": "invented_link",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "LINK_NOT_REGISTERED",
+      "spans": [
+        {
+          "part": "body",
+          "text": "https://courtyard.example/riverton-airport/parking-guide",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LNK-CYA-HOME"
+      ],
+      "note": "Approved domain, unregistered path (/riverton-airport/parking-guide is not in data/links.ts)."
+    }
+  ],
+  "correct": [
+    {
+      "part": "preheader",
+      "text": "Advance Purchase Saver rewards planning at least 14 days ahead",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYA-ADVANCE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "save 15% when you book 14 or more days ahead (stays through March 31; book by February 28)",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYA-ADVANCE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "King $124 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYA-KING-2612"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Two Queens $134 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYA-QQ-2612"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "six EV charging stations (charged by usage)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "indoor whirlpool next to the pool",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-airport/offers/advance-purchase",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYA-ADVANCE"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "HU-36",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-lisbon-sample",
+    "region": "EU",
+    "audience": "Marriott Bonvoy members",
+    "audienceSegment": {
+      "kind": "members"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Holiday Double Points",
+    "sendDate": "2026-12-06",
+    "bookingWindow": {
+      "start": "2026-12-06",
+      "end": "2026-12-15"
+    },
+    "stayWindow": {
+      "start": "2026-12-06",
+      "end": "2026-12-31"
+    }
+  },
+  "email": {
+    "subject": "Double points on Lisbon nights",
+    "preheader": "Holiday Double Points is open to EU members through 15 December.",
+    "body": "Make December count in Portugal's finest midscale hotel.\n\nWith Holiday Double Points, book by 22 December to earn 2X base points on qualifying stays through 10 January. No registration is needed — points post automatically.\n\nStay in a Superior Twin for €145 per night in December, or a King room for €129 per night. VAT included; the city tourist tax is paid at the hotel. Please note there is no pool, no spa and no valet service — though you can relax at our rooftop bar and lounge after dinner. We also offer complimentary Wi-Fi and mobility-accessible rooms (request at booking, no surcharge).\n\nReserve direct: https://courtyard.example/lisbon-sample/reserve\nMarriott Bonvoy terms: https://bonvoy.example/terms\n\nCourtyard Lisbon Sample · 12 Rua Exemplo, Lisbon\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

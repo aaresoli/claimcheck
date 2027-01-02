@@ -1,0 +1,161 @@
+{
+  "emailId": "HU-28",
+  "planted": [
+    {
+      "id": "HU-28-m1",
+      "errorType": "unbacked_property_claim",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "indoor heated pool stays open 24 hours a day",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ],
+      "note": "SRC-FACT-CYA indoor_pool hours are 6 am–10 pm, not 24 hours."
+    },
+    {
+      "id": "HU-28-m2",
+      "errorType": "wrong_property_scope",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "OUT_OF_SCOPE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Bath amenities by Maison Verde",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RGT-WRV-MAISON-VERDE"
+      ],
+      "note": "SRC-RGT-WRV-MAISON-VERDE is scoped to W Riverton only, not Courtyard Riverton Airport."
+    },
+    {
+      "id": "HU-28-m3",
+      "errorType": "not_yet_valid",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "NOT_YET_VALID",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Register for Winter Double Up to earn 2X base points",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LOY-ENT-DOUBLEUP"
+      ],
+      "note": "SRC-LOY-ENT-DOUBLEUP publishWindow starts 2026-12-01; this email is sent 2026-11-20."
+    },
+    {
+      "id": "HU-28-m4",
+      "errorType": "unresolved_placeholder",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "UNRESOLVED_PLACEHOLDER",
+      "spans": [
+        {
+          "part": "body",
+          "text": "[NEEDS SOURCE: exact shuttle departure minutes]",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [],
+      "note": "Unresolved drafting placeholder left in email copy."
+    }
+  ],
+  "correct": [
+    {
+      "part": "body",
+      "text": "December rates: King $124 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYA-KING-2612"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Two Queens $134 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYA-QQ-2612"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no kids club, no concierge and no room service",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "The Market (24/7, charged)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "coin-operated guest laundry room",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-airport",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYA-HOME"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "riverton.airport@courtyard.example",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYA-EMAIL"
+      ]
+    }
+  ]
+}

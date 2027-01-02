@@ -1,0 +1,31 @@
+{
+  "id": "HU-11",
+  "kind": "control",
+  "brandId": "w-hotels",
+  "campaign": {
+    "brandId": "w-hotels",
+    "propertyId": "w-riverton",
+    "region": "US",
+    "audience": "Platinum Elite members and above",
+    "audienceSegment": {
+      "kind": "min_tier",
+      "minTier": "Platinum"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "New Year's Eve Rooftop Package",
+    "sendDate": "2026-12-10",
+    "bookingWindow": {
+      "start": "2026-12-10",
+      "end": "2026-12-20"
+    },
+    "stayWindow": {
+      "start": "2026-12-18",
+      "end": "2027-01-01"
+    }
+  },
+  "email": {
+    "subject": "Year-end plans, Platinum style",
+    "preheader": "Holiday savings, NYE rooftop nights and your Platinum Elite benefits.",
+    "body": "Two ways to close out December at W Riverton.\n\nHoliday Weekend Takeover takes 20% off the Best Available Rate with a 2-night minimum and one welcome cocktail per guest on arrival. Book by December 20 for stays December 18 through January 3.\n\nRing in the new year with the New Year's Eve Rooftop Package for stays December 30 through January 1: $869 total for two nights, which covers the $799 package price plus the $35-per-night destination fee for both nights, plus taxes. Book by December 29. It comes with champagne and late checkout until 2 pm.\n\nYour Platinum Elite tier includes a 50% bonus on base points and 4 pm late checkout, subject to availability. While our restaurant is renovated, Platinum Elite members receive a $20 food and beverage credit per night.\n\nNYE package: https://w-hotels.example/riverton/offers/new-years-eve-rooftop\nElite benefits: https://bonvoy.example/elite-benefits\n\nW Riverton · 100 Harbor Street, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

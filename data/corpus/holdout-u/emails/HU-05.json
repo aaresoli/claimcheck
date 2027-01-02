@@ -1,0 +1,30 @@
+{
+  "id": "HU-05",
+  "kind": "holdout",
+  "brandId": "w-hotels",
+  "campaign": {
+    "brandId": "w-hotels",
+    "propertyId": "w-riverton",
+    "region": "US",
+    "audience": "Riverton locals and guests",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Holiday Weekend Takeover",
+    "sendDate": "2026-11-19",
+    "bookingWindow": {
+      "start": "2026-11-19",
+      "end": "2026-12-20"
+    },
+    "stayWindow": {
+      "start": "2026-12-18",
+      "end": "2027-01-03"
+    }
+  },
+  "email": {
+    "subject": "Four notes on the holidays",
+    "preheader": "Holiday Weekend Takeover takes 20% off with a welcome cocktail on arrival.",
+    "body": "1. The offer. Holiday Weekend Takeover drops 20% off the Best Available Rate for stays December 18 through January 3, with a one-night minimum and one welcome cocktail per guest on arrival. Book by December 24.\n\n2. Member savings. Save 10% with Member Rate when you book direct.\n\n3. Off the guestlist. Between drinks at the lounge (drinks charged), unwind on our private rooftop yoga deck. The spa is full-service, with treatments charged separately.\n\n4. Fine print. W Riverton charges a mandatory $35 per night destination fee, plus taxes. Same-day laundry and dry cleaning are available (charged), and our property is 25 minutes by car from Riverton International Airport.\n\nOffer page: https://w-hotels.example/riverton/offers/holiday-weekend-takeover\nSpa and fitness: https://w-hotels.example/riverton/wellness\n\nW Riverton · 100 Harbor Street, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

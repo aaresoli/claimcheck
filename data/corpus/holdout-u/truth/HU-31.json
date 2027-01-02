@@ -1,0 +1,149 @@
+{
+  "emailId": "HU-31",
+  "planted": [],
+  "correct": [
+    {
+      "part": "body",
+      "text": "no mandatory destination or resort fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYA-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "King $124 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYA-KING-2612"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Two Queens $134 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYA-QQ-2612"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Advance Purchase Saver takes 15% off when booked 14 or more days ahead (prepaid and non-refundable; book by February 28 for stays through March 31)",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYA-ADVANCE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Register and book by February 20 to earn 2X base points on qualifying stays January 11 through February 28",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LOY-ENT-DOUBLEUP"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "The Bistro serves breakfast and evening dining (charged)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "The Bistro bar serves beer, wine and cocktails from 5 pm (charged)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Outdoor self-parking is $12 per night",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYA-PARK"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "six EV charging stations are charged by usage",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://bonvoy.example/promotions/winter-double-up",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-BONVOY-DOUBLEUP"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-airport/book",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYA-BOOK"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "riverton.airport@courtyard.example",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYA-EMAIL"
+      ]
+    }
+  ]
+}

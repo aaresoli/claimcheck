@@ -1,0 +1,31 @@
+{
+  "id": "HU-08",
+  "kind": "holdout",
+  "brandId": "w-hotels",
+  "campaign": {
+    "brandId": "w-hotels",
+    "propertyId": "w-riverton",
+    "region": "US",
+    "audience": "Gold Elite members and above",
+    "audienceSegment": {
+      "kind": "min_tier",
+      "minTier": "Gold"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Winter Double Up",
+    "sendDate": "2027-01-12",
+    "bookingWindow": {
+      "start": "2027-01-12",
+      "end": "2027-01-30"
+    },
+    "stayWindow": {
+      "start": "2027-01-12",
+      "end": "2027-01-31"
+    }
+  },
+  "email": {
+    "subject": "January runs better with gold",
+    "preheader": "Winter Double Up is live at W Riverton for registered members.",
+    "body": "New calendar, sharper perks.\n\nAs a Gold Elite member, you earn a 25% bonus on base points and an elite welcome gift of bonus points on arrival. Enjoy a 4 pm late checkout, subject to availability, before heading home.\n\nFor January stays, a Wonderful King is $294 a night, including the $35 destination fee, plus taxes. Or step up: Spectacular Suites are $614 a night, including the $35 destination fee, plus taxes.\n\nRegister for Winter Double Up and book by February 20 to earn 2X base points on qualifying stays January 11 through February 28. Looking ahead, Spring Break Takeover knocks 20% off spring weekends. Good to know: we run on 100% renewable electricity.\n\nRegister now: https://bonvoy.example/promotions/winter-double-up\nReserve your suite: https://w-hotels.example/riverton/book\n\nW Riverton · 100 Harbor Street, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

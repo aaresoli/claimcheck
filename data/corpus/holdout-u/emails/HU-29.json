@@ -1,0 +1,30 @@
+{
+  "id": "HU-29",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-airport",
+    "region": "US",
+    "audience": "Marriott Bonvoy members",
+    "audienceSegment": {
+      "kind": "members"
+    },
+    "travelerProfile": "business",
+    "offerIntent": "Advance Purchase Saver",
+    "sendDate": "2026-12-10",
+    "bookingWindow": {
+      "start": "2026-12-10",
+      "end": "2027-01-31"
+    },
+    "stayWindow": {
+      "start": "2027-01-01",
+      "end": "2027-01-31"
+    }
+  },
+  "email": {
+    "subject": "Plan February and March travel",
+    "preheader": "Book ahead at Courtyard Riverton Airport for 15% off.",
+    "body": "Two steps to a simpler trip out of Riverton.\n\nAdvance Purchase Saver takes 15% off when you book 7 or more days ahead (prepaid and non-refundable). Book by February 29, 2027 for stays through March 31.\n\nBonus for our regulars: collect 1,000 business bonus points per qualifying stay at Courtyard Riverton Airport, and keep earning Marriott Rewards toward your next trip.\n\nJanuary King rooms are $119 a night, plus taxes, with no mandatory destination fee. We offer Mobile Key through the Marriott Bonvoy app, complimentary Wi-Fi, and mobility-accessible rooms with roll-in showers (request at booking, no surcharge).\n\nBook Advance Purchase: https://courtyard.example/riverton-airport/offers/advance-purchase\nManage preferences: https://bonvoy.example/email-preferences\n\nCourtyard Riverton Airport · 8 Runway Drive, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

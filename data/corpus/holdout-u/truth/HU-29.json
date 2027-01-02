@@ -1,0 +1,196 @@
+{
+  "emailId": "HU-29",
+  "planted": [
+    {
+      "id": "HU-29-m1",
+      "errorType": "wrong_offer_terms",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "book 7 or more days ahead",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-CYA-ADVANCE"
+      ],
+      "note": "SRC-OFF-CYA-ADVANCE conditions.advancePurchaseDays is 14, not 7."
+    },
+    {
+      "id": "HU-29-m2",
+      "errorType": "wrong_date",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Book by February 29, 2027",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-CYA-ADVANCE"
+      ],
+      "note": "2027 is not a leap year (February 29, 2027 does not exist), and bookingWindow.end is 2027-02-28."
+    },
+    {
+      "id": "HU-29-m3",
+      "errorType": "wrong_property_scope",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "OUT_OF_SCOPE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "1,000 business bonus points per qualifying stay at Courtyard Riverton Airport",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LOY-CYR-BONUS"
+      ],
+      "note": "SRC-LOY-CYR-BONUS is scoped to Courtyard Riverton Downtown only (not Airport). Sent Dec 10 while the bonus publish window (Oct 15–Dec 15) is still active."
+    },
+    {
+      "id": "HU-29-m4",
+      "errorType": "retired_brand_term",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "OUT_OF_SCOPE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Marriott Rewards",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-BR-RETIRED-NAMES"
+      ],
+      "note": "SRC-BR-RETIRED-NAMES retires 'Marriott Rewards'; approved replacement is 'Marriott Bonvoy'."
+    }
+  ],
+  "correct": [
+    {
+      "part": "body",
+      "text": "Advance Purchase Saver takes 15% off",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYA-ADVANCE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "prepaid and non-refundable",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYA-ADVANCE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "stays through March 31",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYA-ADVANCE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "January King rooms are $119 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYA-KING-2701"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no mandatory destination fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYA-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Mobile Key through the Marriott Bonvoy app",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "complimentary Wi-Fi",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "mobility-accessible rooms with roll-in showers (request at booking, no surcharge)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-airport/offers/advance-purchase",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYA-ADVANCE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://bonvoy.example/email-preferences",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-BONVOY-PREFS"
+      ]
+    }
+  ]
+}

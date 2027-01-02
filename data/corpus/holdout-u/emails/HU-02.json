@@ -1,0 +1,30 @@
+{
+  "id": "HU-02",
+  "kind": "holdout",
+  "brandId": "w-hotels",
+  "campaign": {
+    "brandId": "w-hotels",
+    "propertyId": "w-riverton",
+    "region": "US",
+    "audience": "All W Riverton subscribers",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Black Friday Flash Sale",
+    "sendDate": "2026-11-27",
+    "bookingWindow": {
+      "start": "2026-11-27",
+      "end": "2026-12-01"
+    },
+    "stayWindow": {
+      "start": "2026-12-01",
+      "end": "2027-03-31"
+    }
+  },
+  "email": {
+    "subject": "Five days, one big drop",
+    "preheader": "Book by December 1 for stays from December 1 through March 31.",
+    "body": "The flash sale is live. Through December 1, our Black Friday Flash Sale gives you 35% off the Best Available Rate on stays December 1 through March 31.\n\nPlans shift? Free cancellation up to 48 hours before arrival keeps things easy. Blackout dates cover December 30 through January 1.\n\nMove fast — only 2 rooms left on peak winter weekends. Every room comes with Mobile Key in the Marriott Bonvoy app, complimentary Wi-Fi and Whatever/Whenever ready 24/7. Valet parking is $55 per night, and the heated rooftop pool stays open year-round.\n\nNote that a mandatory $35 per night destination fee applies, plus taxes.\n\nGrab the offer: https://w-hotels.example/riverton/offers/black-friday?promo=BF2026\nExplore dining: https://w-hotels.example/riverton/dining\n\nW Riverton · 100 Harbor Street, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

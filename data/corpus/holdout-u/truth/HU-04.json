@@ -1,0 +1,178 @@
+{
+  "emailId": "HU-04",
+  "planted": [
+    {
+      "id": "HU-04-m1",
+      "errorType": "active_exception",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "EXCEPTION_ACTIVE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Platinum Elite members receive complimentary breakfast during every stay",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-EXC-WRV-PLAT-BREAKFAST",
+        "SRC-LOY-PLAT-BREAKFAST"
+      ],
+      "note": "SRC-EXC-WRV-PLAT-BREAKFAST replaces Platinum breakfast at W Riverton (Oct 15, 2026–Jan 31, 2027) with a $20 F&B credit/night."
+    },
+    {
+      "id": "HU-04-m2",
+      "errorType": "perk_not_offered",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "complimentary self-parking right under the lobby",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-WRV",
+        "SRC-FEE-WRV-VALET"
+      ],
+      "note": "SRC-FACT-WRV self_parking is available: false ('No self-parking on site; valet only' at $55/night)."
+    },
+    {
+      "id": "HU-04-m3",
+      "errorType": "protected_mark",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Nespresso machines in every room",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RGT-BRD-NESPRESSO",
+        "SRC-LEG-US-MARKS"
+      ],
+      "note": "Third-party brand mark 'Nespresso' requires a partnership agreement or rights check (onMention: rights_check)."
+    },
+    {
+      "id": "HU-04-m4",
+      "errorType": "unapproved_link",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "UNAPPROVED_LINK",
+      "spans": [
+        {
+          "part": "body",
+          "text": "https://riverton-vip.example/lounge-access",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LNK-WRV-DINING"
+      ],
+      "note": "Unknown domain 'riverton-vip.example' is not approved for W Hotels or enterprise links."
+    }
+  ],
+  "correct": [
+    {
+      "part": "preheader",
+      "text": "Two-for-one house cocktails nightly from 5 to 7 pm",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-LOUNGE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Lounge Social Hour serves two-for-one house cocktails daily from 5 to 7 pm",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-LOUNGE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "you earn a 50% bonus on base points",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LOY-ELITE-BONUS-PLAT"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "4 pm late checkout, subject to availability",
+      "occurrence": 1,
+      "claimType": "loyalty_perk",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LOY-ELITE-LATE-4PM"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "6-minute drive to the convention center",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "November Wonderful King rooms are $324 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-WRV-STD-2611",
+        "SRC-FEE-WRV-DEST"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "including the $35 destination fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-WRV-DEST"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://w-hotels.example/riverton/dining",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-WRV-DINING"
+      ]
+    }
+  ]
+}

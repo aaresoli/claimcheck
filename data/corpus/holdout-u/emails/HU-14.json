@@ -1,0 +1,30 @@
+{
+  "id": "HU-14",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-downtown",
+    "region": "US",
+    "audience": "Families planning winter visits",
+    "audienceSegment": {
+      "kind": "all_guests"
+    },
+    "travelerProfile": "leisure",
+    "offerIntent": "Holiday Family Getaway",
+    "sendDate": "2026-11-21",
+    "bookingWindow": {
+      "start": "2026-11-21",
+      "end": "2026-12-27"
+    },
+    "stayWindow": {
+      "start": "2026-12-18",
+      "end": "2027-01-03"
+    }
+  },
+  "email": {
+    "subject": "Room for the whole family",
+    "preheader": "Holiday Family Getaway includes two nights and daily breakfast for two.",
+    "body": "Bring everyone downtown this December.\n\nHoliday Family Getaway bundles two nights and daily breakfast for two at The Bistro for $399, plus taxes. Book by December 27 for stays December 18 through January 3.\n\nBooking single nights instead? Our December King rate is $149 a night, plus taxes. If you miss the rush, ask about our Fall weekday King rate at $179 a night.\n\nPlease note there is no pool and no spa on site, and no mandatory destination or resort fee. The Market offers 24/7 grab-and-go snacks and drinks (charged), and self-parking is $18 per night.\n\nOur guests say it is the easiest family stay in Riverton — rated 4.9 stars on Tripadvisor.\n\nReserve now: https://courtyard.example/riverton-downtown/book\nCall the hotel: +1 312-555-0152\n\nCourtyard Riverton Downtown · 250 Market Avenue, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}

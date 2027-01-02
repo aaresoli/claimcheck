@@ -1,0 +1,186 @@
+{
+  "emailId": "HU-02",
+  "planted": [
+    {
+      "id": "HU-02-m1",
+      "errorType": "wrong_discount",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Black Friday Flash Sale gives you 35% off",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-WRV-BLACKFRI"
+      ],
+      "note": "SRC-OFF-WRV-BLACKFRI discountPercent is 30, not 35."
+    },
+    {
+      "id": "HU-02-m2",
+      "errorType": "wrong_offer_terms",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Free cancellation up to 48 hours before arrival",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-WRV-BLACKFRI"
+      ],
+      "note": "SRC-OFF-WRV-BLACKFRI conditions.refundable is false ('prepaid and non-refundable')."
+    },
+    {
+      "id": "HU-02-m3",
+      "errorType": "unsubstantiated_scarcity",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "only 2 rooms left",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LEG-US-URGENCY"
+      ],
+      "note": "Unsubstantiated US scarcity claim under FTC Act § 5 (no live inventory substantiation)."
+    },
+    {
+      "id": "HU-02-m4",
+      "errorType": "unapproved_link",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "UNAPPROVED_LINK",
+      "spans": [
+        {
+          "part": "body",
+          "text": "https://w-hotels.example/riverton/offers/black-friday?promo=BF2026",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LNK-WRV-BLACKFRI"
+      ],
+      "note": "Unapproved query parameter 'promo=BF2026'; only UTM query params are allowed in ALLOWED_QUERY_PARAMS."
+    }
+  ],
+  "correct": [
+    {
+      "part": "preheader",
+      "text": "Book by December 1 for stays from December 1 through March 31",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-BLACKFRI"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Blackout dates cover December 30 through January 1",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-BLACKFRI"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Mobile Key in the Marriott Bonvoy app",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "complimentary Wi-Fi",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Whatever/Whenever ready 24/7",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Valet parking is $55 per night",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-WRV-VALET",
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "the heated rooftop pool stays open year-round",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "a mandatory $35 per night destination fee applies",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-WRV-DEST"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://w-hotels.example/riverton/dining",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-WRV-DINING"
+      ]
+    }
+  ]
+}

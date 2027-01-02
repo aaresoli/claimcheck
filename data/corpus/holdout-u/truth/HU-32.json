@@ -1,0 +1,185 @@
+{
+  "emailId": "HU-32",
+  "planted": [
+    {
+      "id": "HU-32-m1",
+      "errorType": "wrong_discount",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Winter City Break saves 25%",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-CYL-WINTER"
+      ],
+      "note": "SRC-OFF-CYL-WINTER discountPercent is 15, not 25."
+    },
+    {
+      "id": "HU-32-m2",
+      "errorType": "unsubstantiated_environmental",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "eco-friendly city break",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LEG-EU-GREEN"
+      ],
+      "note": "EU Directive (EU) 2024/825 requires Legal review for generic environmental claims ('eco-friendly')."
+    },
+    {
+      "id": "HU-32-m3",
+      "errorType": "unbacked_property_claim",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "24-hour fitness center",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ],
+      "note": "SRC-FACT-CYL fitness_center is open 6:00–23:00, not 24 hours."
+    },
+    {
+      "id": "HU-32-m4",
+      "errorType": "invented_link",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "LINK_NOT_REGISTERED",
+      "spans": [
+        {
+          "part": "body",
+          "text": "https://courtyard.example/lisbon-sample/offers/winter-escape",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LNK-CYL-WINTER"
+      ],
+      "note": "Approved domain, unregistered path. Registered URL is /lisbon-sample/offers/winter-city-break."
+    }
+  ],
+  "correct": [
+    {
+      "part": "body",
+      "text": "stays of two nights or more, for travel between 1 November and 28 February",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYL-WINTER"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Book by 15 February",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYL-WINTER"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "12 minutes on foot from Lisbon city centre",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "a King room is €129 per night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYL-KING-2611"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "a Superior Twin is €145 per night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYL-TWIN-2611"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "VAT included; the city tourist tax is paid at the hotel",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "tile workshop with Casa Azul",
+      "occurrence": 1,
+      "claimType": "partner_mark",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RGT-CYL-CASA-AZUL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Underground parking is €15 per night",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYL"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no mandatory resort fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYL-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/lisbon-sample/reserve",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYL-BOOK"
+      ]
+    }
+  ]
+}

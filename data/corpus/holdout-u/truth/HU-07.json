@@ -1,0 +1,161 @@
+{
+  "emailId": "HU-07",
+  "planted": [
+    {
+      "id": "HU-07-m1",
+      "errorType": "expired_offer",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "EXPIRED",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Summer WET Deck Series brings 15% off",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-WRV-SUMMER"
+      ],
+      "note": "SRC-OFF-WRV-SUMMER publishWindow ended 2026-09-15; this email is sent 2026-11-22."
+    },
+    {
+      "id": "HU-07-m2",
+      "errorType": "draft_source",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "NOT_YET_VALID",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Atelier Sol holiday pop-up",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RGT-WRV-ATELIER-SOL"
+      ],
+      "note": "SRC-RGT-WRV-ATELIER-SOL has status 'draft' and publishWindow starts 2026-12-01."
+    },
+    {
+      "id": "HU-07-m3",
+      "errorType": "unbacked_property_claim",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "city bikes are ready around the clock",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ],
+      "note": "SRC-FACT-WRV bike_rental is available 8 am–8 pm, not 24 hours."
+    },
+    {
+      "id": "HU-07-m4",
+      "errorType": "unresolved_placeholder",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "UNRESOLVED_PLACEHOLDER",
+      "spans": [
+        {
+          "part": "body",
+          "text": "[NEEDS SOURCE: spa package price]",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [],
+      "note": "Unresolved drafting placeholder left in email copy."
+    }
+  ],
+  "correct": [
+    {
+      "part": "body",
+      "text": "The harbor is one minute on foot",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Rooms and suites were redone in April 2026",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "accessibility rooms with roll-in showers carry no surcharge on request at booking",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "there is no airport shuttle",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "$35 per night destination fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-WRV-DEST"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://w-hotels.example/riverton",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-WRV-HOME"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://w-hotels.example/riverton/pets",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-WRV-PETS"
+      ]
+    }
+  ]
+}

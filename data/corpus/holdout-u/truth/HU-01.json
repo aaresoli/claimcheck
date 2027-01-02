@@ -1,0 +1,222 @@
+{
+  "emailId": "HU-01",
+  "planted": [
+    {
+      "id": "HU-01-m1",
+      "errorType": "unsubstantiated_superlative",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Riverton's #1 rooftop scene",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LEG-US-SUBST"
+      ],
+      "note": "Unsubstantiated US superlative claim ('#1 rooftop scene'); no substantiation record exists."
+    },
+    {
+      "id": "HU-01-m2",
+      "errorType": "unbacked_property_claim",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "our heated indoor pool",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ],
+      "note": "SRC-FACT-WRV indoor_pool is available: false ('No indoor pool; the hotel's pool is the heated rooftop pool')."
+    },
+    {
+      "id": "HU-01-m3",
+      "errorType": "missing_fee_disclosure",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "FEE_DISCLOSURE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "a Wonderful King is $289 a night",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RATE-WRV-STD-2611",
+        "SRC-FEE-WRV-DEST",
+        "SRC-LEG-US-FTC-FEES"
+      ],
+      "note": "Base rate is $289/night in Nov, but mandatory $35/night destination fee is omitted; FTC rule requires total ($324)."
+    },
+    {
+      "id": "HU-01-m4",
+      "errorType": "invented_link",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "LINK_NOT_REGISTERED",
+      "spans": [
+        {
+          "part": "body",
+          "text": "https://w-hotels.example/riverton/offers/wet-deck-winter",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LNK-WRV-WETDECK"
+      ],
+      "note": "Approved domain, unregistered path. Registered offer URL is /riverton/offers/winter-wet-deck-sessions."
+    }
+  ],
+  "correct": [
+    {
+      "part": "preheader",
+      "text": "Winter WET Deck Sessions run Saturdays through November with live DJ sets",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-WINTERWET"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Every Saturday through November",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-WINTERWET"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "live DJ sets",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-WINTERWET"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "one welcome cocktail per hotel guest",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-WINTERWET"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Bath amenities by Maison Verde",
+      "occurrence": 1,
+      "claimType": "partner_mark",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RGT-WRV-MAISON-VERDE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "A Spectacular Suite is $684 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-WRV-STE-2611",
+        "SRC-FEE-WRV-DEST"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "including the $35 destination fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-WRV-DEST"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Wi-Fi is complimentary throughout the hotel",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "the 24-hour fitness studio",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Pets are welcome for a $150 one-time pet fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV",
+        "SRC-FEE-WRV-PET"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://w-hotels.example/riverton/book",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-WRV-BOOK"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "+1 312-555-0141",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-WRV-PHONE"
+      ]
+    }
+  ]
+}

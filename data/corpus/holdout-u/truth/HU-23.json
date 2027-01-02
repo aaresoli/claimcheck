@@ -1,0 +1,219 @@
+{
+  "emailId": "HU-23",
+  "planted": [
+    {
+      "id": "HU-23-m1",
+      "errorType": "wrong_amount",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Park, Sleep & Fly at $179 for one night",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-CYA-PSF"
+      ],
+      "note": "SRC-OFF-CYA-PSF packagePrice is $199 for one night, not $179."
+    },
+    {
+      "id": "HU-23-m2",
+      "errorType": "unbacked_property_claim",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "every 15 minutes",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ],
+      "note": "SRC-FACT-CYA airport_shuttle runs every 30 minutes (4:30 am–midnight), not every 15 minutes."
+    },
+    {
+      "id": "HU-23-m3",
+      "errorType": "retired_source",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "EXPIRED",
+      "spans": [
+        {
+          "part": "body",
+          "text": "fitness classes by Lumen Fitness",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-RGT-CYA-LUMEN-FITNESS"
+      ],
+      "note": "SRC-RGT-CYA-LUMEN-FITNESS ended 2026-09-30 and has status 'retired'."
+    },
+    {
+      "id": "HU-23-m4",
+      "errorType": "unsubstantiated_environmental",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "LEGAL_RULE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "eco-friendly hotel",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LEG-US-GREEN",
+        "SRC-LEG-SUBST-CYA-LEED"
+      ],
+      "note": "SRC-LEG-SUBST-CYA-LEED backs 'LEED Silver' wording only, not generic 'eco-friendly' under FTC Green Guides."
+    }
+  ],
+  "correct": [
+    {
+      "part": "preheader",
+      "text": "Park, Sleep & Fly bundles one King night, parking and our airport shuttle",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYA-PSF"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "self-parking for up to 7 days and the airport shuttle",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYA-PSF"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "the terminal is a 5-minute drive",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "indoor heated pool (6 am to 10 pm)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "LEED Silver certification",
+      "occurrence": 1,
+      "claimType": "legal_rule",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LEG-SUBST-CYA-LEED"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no mandatory destination or resort fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYA-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "King $134 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYA-KING-2611"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "they were $154 before this month",
+      "occurrence": 1,
+      "claimType": "legal_rule",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LEG-SUBST-CYA-REFPRICE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Two Queens $144 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYA-QQ-2611"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "24-hour business center",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYA"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-airport/offers/park-sleep-fly",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYA-PSF"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-airport/shuttle",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYA-SHUTTLE"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "emailId": "HU-15",
+  "planted": [
+    {
+      "id": "HU-15-m1",
+      "errorType": "wrong_offer_terms",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "2 pm late checkout",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-CYR-WEEKEND"
+      ],
+      "note": "SRC-OFF-CYR-WEEKEND includes 1 pm late checkout, not 2 pm."
+    },
+    {
+      "id": "HU-15-m2",
+      "errorType": "not_participating",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "NOT_PARTICIPATING",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Marriott Bonvoy members who register for Winter Double Up and book by February 20 earn 2X base points here",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LOY-ENT-DOUBLEUP",
+        "OPT-DOUBLEUP-CYR"
+      ],
+      "note": "OPT-DOUBLEUP-CYR shows Courtyard Riverton Downtown declined CMP-WINTER-DOUBLE-UP."
+    },
+    {
+      "id": "HU-15-m3",
+      "errorType": "wrong_renovation",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "freshly renovated last year",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ],
+      "note": "SRC-FACT-CYR renovation.completedOn is 2019-06-30, not 2025 ('last year' relative to Dec 2026)."
+    },
+    {
+      "id": "HU-15-m4",
+      "errorType": "unregistered_contact",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "LINK_NOT_REGISTERED",
+      "spans": [
+        {
+          "part": "body",
+          "text": "(312) 555-0199",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LNK-CYR-PHONE"
+      ],
+      "note": "Unregistered phone number. Registered phone for Courtyard Downtown is +1 312-555-0152."
+    }
+  ],
+  "correct": [
+    {
+      "part": "body",
+      "text": "Weekend Recharge (Friday or Saturday arrivals, 2-night minimum)",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-WEEKEND"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "daily breakfast for two at The Bistro",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-WEEKEND"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Book by March 12 for stays January 8 through March 28",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-CYR-WEEKEND"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "January King rate is $139 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYR-KING-2701"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Two Queens are $145 a night",
+      "occurrence": 1,
+      "claimType": "rate",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-RATE-CYR-QQ-2701"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-CYR"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "no mandatory resort fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-CYR-NONE"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://courtyard.example/riverton-downtown/offers/weekend-recharge",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-CYR-WEEKEND"
+      ]
+    }
+  ]
+}

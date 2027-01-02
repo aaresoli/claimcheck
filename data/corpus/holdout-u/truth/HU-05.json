@@ -1,0 +1,196 @@
+{
+  "emailId": "HU-05",
+  "planted": [
+    {
+      "id": "HU-05-m1",
+      "errorType": "wrong_offer_terms",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "a one-night minimum",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-WRV-HOLIDAY"
+      ],
+      "note": "SRC-OFF-WRV-HOLIDAY requires minNights: 2, not 1."
+    },
+    {
+      "id": "HU-05-m2",
+      "errorType": "wrong_date",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "CONTRADICTS_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Book by December 24",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-OFF-WRV-HOLIDAY"
+      ],
+      "note": "SRC-OFF-WRV-HOLIDAY bookingWindow.end is 2026-12-20, not December 24."
+    },
+    {
+      "id": "HU-05-m3",
+      "errorType": "audience_mismatch",
+      "expectedVerdict": "ESCALATE",
+      "expectedReason": "AUDIENCE_NOT_ELIGIBLE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "Save 10% with Member Rate when you book direct",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-LOY-MEMBER-RATE"
+      ],
+      "note": "Campaign audienceSegment is all_guests, but Member Rate requires Marriott Bonvoy membership (qualifier missing)."
+    },
+    {
+      "id": "HU-05-m4",
+      "errorType": "no_source",
+      "expectedVerdict": "CLARIFY",
+      "expectedReason": "NO_SOURCE",
+      "spans": [
+        {
+          "part": "body",
+          "text": "private rooftop yoga deck",
+          "occurrence": 1
+        }
+      ],
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ],
+      "note": "SRC-FACT-WRV lists rooftop_pool, spa and fitness_center, with no entry for a rooftop yoga deck."
+    }
+  ],
+  "correct": [
+    {
+      "part": "preheader",
+      "text": "Holiday Weekend Takeover takes 20% off with a welcome cocktail on arrival",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-HOLIDAY"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Holiday Weekend Takeover drops 20% off the Best Available Rate for stays December 18 through January 3",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-HOLIDAY"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "one welcome cocktail per guest on arrival",
+      "occurrence": 1,
+      "claimType": "offer",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-OFF-WRV-HOLIDAY"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "drinks at the lounge (drinks charged)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "The spa is full-service, with treatments charged separately",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "mandatory $35 per night destination fee",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FEE-WRV-DEST"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "plus taxes",
+      "occurrence": 1,
+      "claimType": "fee",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "Same-day laundry and dry cleaning are available (charged)",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "25 minutes by car from Riverton International Airport",
+      "occurrence": 1,
+      "claimType": "property_fact",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-FACT-WRV"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://w-hotels.example/riverton/offers/holiday-weekend-takeover",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-WRV-HOLIDAY"
+      ]
+    },
+    {
+      "part": "body",
+      "text": "https://w-hotels.example/riverton/wellness",
+      "occurrence": 1,
+      "claimType": "link",
+      "expectedVerdict": "PASS",
+      "expectedReason": "VERIFIED",
+      "sourceIds": [
+        "SRC-LNK-WRV-WELLNESS"
+      ]
+    }
+  ]
+}

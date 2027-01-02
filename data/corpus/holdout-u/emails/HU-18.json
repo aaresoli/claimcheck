@@ -1,0 +1,30 @@
+{
+  "id": "HU-18",
+  "kind": "holdout",
+  "brandId": "courtyard",
+  "campaign": {
+    "brandId": "courtyard",
+    "propertyId": "courtyard-riverton-downtown",
+    "region": "US",
+    "audience": "Marriott Bonvoy members",
+    "audienceSegment": {
+      "kind": "members"
+    },
+    "travelerProfile": "business",
+    "offerIntent": "Work Week Ready",
+    "sendDate": "2026-11-24",
+    "bookingWindow": {
+      "start": "2026-11-24",
+      "end": "2026-12-15"
+    },
+    "stayWindow": {
+      "start": "2026-11-25",
+      "end": "2026-12-20"
+    }
+  },
+  "email": {
+    "subject": "Midweek calm near the convention center",
+    "preheader": "Work Week Ready takes 15% off Sunday–Thursday nights.",
+    "body": "Get work done, then unwind without complications.\n\nWork Week Ready takes 15% off Sunday through Thursday night stays. Book by December 15 for stays through December 20. Members also collect 1,000 bonus points per qualifying stay through December 20.\n\nRates come with all taxes included, so nothing extra shows up at checkout. Even better, relax beside our outdoor fire pit courtyard after dinner at The Bistro (beer and wine charged separately).\n\nOur November King rate is $159 a night, with no mandatory resort fee. Before you fly in, earn Bonvoy Rewards points and check our offer page for March Madness weekend stays.\n\nSee Work Week Ready: https://courtyard.example/riverton-downtown/offers/work-week-ready\nBook direct: https://courtyard.example/riverton-downtown/book\n\nCourtyard Riverton Downtown · 250 Market Avenue, Riverton\nRates and offers subject to availability. Terms apply.\nUnsubscribe | Manage preferences"
+  }
+}
