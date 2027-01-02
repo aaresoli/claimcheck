@@ -150,6 +150,17 @@ export function sentenceAround(text: string, start: number, end: number): string
   return text.slice(from, to).trim();
 }
 
+const numbersIn = (text: string): number[] => (text.replace(URL, " ").replace(MONEY, " ").match(NUMBER) ?? []).map(num);
+
+/** True when `after` is `before` with one run of text inserted and nothing removed or reworded. */
+export function insertsOnly(before: string, after: string): boolean {
+  const [a, b] = [before.trim(), after.trim()];
+  if (!a || b.length < a.length) return false;
+  let prefix = 0;
+  while (prefix < a.length && a[prefix] === b[prefix]) prefix += 1;
+  return b.endsWith(a.slice(prefix));
+}
+
 /** Problems with one fix; empty when every value is grounded in the cited, valid sources. */
 export function fixViolations(c: Claim, v: VerdictRecord, campaign: Campaign, registry: Registry, sentence = ""): string[] {
   if (v.fix.kind !== "replace" && v.fix.kind !== "replace_sentence") return [];
@@ -174,10 +185,13 @@ export function fixViolations(c: Claim, v: VerdictRecord, campaign: Campaign, re
     if (!allowed.money.has(amount) && !totals.has(amount)) problems.push(`amount ${amount} is not in the cited sources`);
   }
   rest = rest.replace(MONEY, " ");
-  const baselineText = v.fix.kind === "replace_sentence" && sentence ? sentence : c.text;
-  const claimNumbers = new Set((baselineText.replace(MONEY, " ").match(NUMBER) ?? []).map(num));
-  for (const n of rest.match(NUMBER) ?? []) {
-    if (!allowed.numbers.has(num(n)) && !claimNumbers.has(num(n))) problems.push(`number ${n} is not in the cited sources`);
+  const claimNumbers = new Set(numbersIn(c.text));
+  // A sentence fix that only inserts words keeps the sentence's own numbers, each as often as it was written.
+  const kept = v.fix.kind === "replace_sentence" && insertsOnly(sentence, v.fix.replacement) ? numbersIn(sentence) : [];
+  for (const n of numbersIn(rest)) {
+    const at = kept.indexOf(n);
+    if (at >= 0) kept.splice(at, 1);
+    else if (!allowed.numbers.has(n) && !claimNumbers.has(n)) problems.push(`number ${n} is not in the cited sources`);
   }
   return problems;
 }
@@ -241,6 +255,20 @@ describe("no invention — suggested fixes use only registry values", { timeout:
     expect(problems.some((p) => p.includes("link https://example.com/deal"))).toBe(true);
     const draftSource: VerdictRecord = { ...invented, fix: { kind: "replace", replacement: "$149 per night", sourceIds: ["SRC-RATE-CYR-KING-2612"], description: "" } };
     expect(fixViolations(c, draftSource, nov, staticRegistry).some((p) => p.includes("not approved"))).toBe(true);
+  });
+
+  it("lets a sentence fix keep the sentence's own numbers only when it just inserts words (negative controls)", () => {
+    const campaign = scenarios.find((s) => s.id === "cy-december-rates")!.campaign;
+    const c = { id: "x", part: "body", start: 0, end: 4, text: "2 pm", sentenceId: "body:0", claimType: "loyalty_perk", value: { kind: "other" }, subjectRefs: [], confidence: 1, extractor: "rules" } as unknown as Claim;
+    const sentence = "Members save 10% and enjoy 2 pm late checkout.";
+    const flagged = (replacement: string) => {
+      const v = { fix: { kind: "replace_sentence", replacement, sourceIds: [], description: "" } } as unknown as VerdictRecord;
+      return fixViolations(c, v, campaign, staticRegistry, sentence).filter((p) => p.startsWith("number "));
+    };
+    expect(flagged("Members save 10% and enjoy 2 pm late checkout for Gold Elite members.")).toEqual([]);
+    expect(flagged("Members save 10% and enjoy 2 pm late checkout for 10 nights.")).toHaveLength(1);
+    expect(flagged("Members save 100% and enjoy 2 pm late checkout.")).toHaveLength(1);
+    expect(flagged("Enjoy late checkout for 10 nights.")).toHaveLength(1);
   });
 
   it("accepts a stay total only as nights stated in the sentence × cited nightly amounts (negative controls)", () => {
